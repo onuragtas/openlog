@@ -173,6 +173,13 @@ class OpenlogClient {
   /// The organization to act in, for a person who belongs to several.
   String? orgId;
 
+  /// An operator's read-only view of another organization. The server then
+  /// takes the organization from it, and records what is looked at.
+  String? supportSession;
+
+  /// Called when the server says that the support view has ended.
+  void Function()? onSupportEnded;
+
   /// Asks the person to prove themselves again when the server wants that for
   /// what was just tried (D-181), and answers whether they did. The request is
   /// then sent once more. Null while there is no screen to ask on.
@@ -219,7 +226,7 @@ class OpenlogClient {
     );
   }
 
-  Map<String, String> _headers({bool json = false}) {
+  Map<String, String> _headers(String path, {bool json = false}) {
     final h = <String, String>{'accept': 'application/json'};
     if (json) h['content-type'] = 'application/json';
     // No CSRF header: a device session is a bearer credential, and no other
@@ -228,6 +235,10 @@ class OpenlogClient {
     if (t != null) h['authorization'] = 'Bearer $t';
     final o = orgId;
     if (o != null) h['x-openlog-org-id'] = o;
+    final support = supportSession;
+    if (support != null && !path.startsWith('/api/v1/operator/')) {
+      h['x-openlog-support-session'] = support;
+    }
     return h;
   }
 
@@ -287,6 +298,106 @@ class OpenlogClient {
 
   Future<void> endStepUp() => _send('DELETE', '/api/v1/auth/device/elevation');
 
+  /// Whether an address signs in with single sign-on, and where.
+  Future<SSODiscovery> discoverSso(String email) async => SSODiscovery.fromJson(
+    await _send('POST', '/api/v1/auth/sso/discover', body: {'email': email}),
+  );
+
+  /// Where the phone's browser goes to sign in. [challenge] is the hash of the
+  /// secret that [finishSso] shows (sso_sign_in.dart).
+  Future<SSODeviceStart> startSso({
+    required String email,
+    required String challenge,
+    required String deviceName,
+  }) async => SSODeviceStart.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/auth/sso/device/start',
+      body: {
+        'email': email,
+        'code_challenge': challenge,
+        'device_name': deviceName,
+      },
+    ),
+  );
+
+  /// Exchanges the code the browser came back with for a session.
+  Future<DeviceSession> finishSso({
+    required String code,
+    required String verifier,
+  }) async => _keep(
+    DeviceSession.fromJson(
+      await _send(
+        'POST',
+        '/api/v1/auth/sso/device',
+        body: {'code': code, 'code_verifier': verifier},
+      ),
+    ),
+  );
+
+  /// Whether this session came from single sign-on, and whether the identity
+  /// provider can be told that it ends.
+  Future<SSOSessionInfo> ssoSession() async =>
+      SSOSessionInfo.fromJson(await _send('GET', '/api/v1/auth/sso/session'));
+
+  /// Ends this session, the person's others of the same connection, and says
+  /// where the one at the identity provider ends.
+  Future<SSOLogoutResult> ssoLogout() async => SSOLogoutResult.fromJson(
+    await _send('POST', '/api/v1/auth/sso/logout', body: const {}),
+  );
+
+  /// What an invitation is for. 404 when it is not good any more.
+  Future<InvitationLookup> lookupInvitation(String token) async =>
+      InvitationLookup.fromJson(
+        await _send(
+          'POST',
+          '/api/v1/invitations/lookup',
+          body: {'token': token},
+        ),
+      );
+
+  /// Joins the organization and signs this device in. [password] is a new one,
+  /// or the one the address already has.
+  Future<DeviceSession> acceptInvitation({
+    required String token,
+    required String password,
+    required String deviceName,
+    String name = '',
+    String code = '',
+    required String email,
+  }) async {
+    final answer = await _send(
+      'POST',
+      '/api/v1/invitations/accept',
+      body: {
+        'token': token,
+        'password': password,
+        if (name.isNotEmpty) 'name': name,
+        if (code.isNotEmpty) 'code': code,
+        'device_name': deviceName,
+      },
+    );
+    if (answer is Map && answer['token'] is String) {
+      return _keep(DeviceSession.fromJson(answer));
+    }
+    // An older server, which answered a browser: joined, and not signed in here.
+    return signIn(email: email, password: password, deviceName: deviceName);
+  }
+
+  /// Confirms an e-mail address with the code of the link that went to it.
+  Future<void> verifyEmail(String token) =>
+      _send('POST', '/api/v1/auth/verify-email', body: {'token': token});
+
+  /// The same for a domain of single sign-on. Answers which one.
+  Future<String> verifySsoDomainLink(String token) async {
+    final answer = await _send(
+      'POST',
+      '/api/v1/sso/domains/verify-email',
+      body: {'token': token},
+    );
+    return answer is Map ? '${answer['domain'] ?? ''}' : '';
+  }
+
   DeviceSession _keep(DeviceSession session) {
     token = session.token;
     orgId = session.me.organization?.id;
@@ -301,7 +412,7 @@ class OpenlogClient {
   ///
   /// `organization_name` is required by the contract, so this button creates an
   /// installation owner rather than a user: someone invited to an existing
-  /// organization accepts that invitation on the web and then signs in here.
+  /// organization has an invitation ([acceptInvitation]).
   Future<DeviceSession> signUp({
     required String email,
     required String password,
@@ -2871,13 +2982,57 @@ class OpenlogClient {
   Future<SSOState> ssoConnections() async =>
       SSOState.fromJson(await _send('GET', '/api/v1/sso/connections'));
 
-  /// Turns one on or off. The whole connection is not sent back: this
-  /// endpoint takes the one field.
-  Future<void> setSsoConnectionEnabled(String id, {required bool enabled}) =>
-      _send(
-        'PATCH',
-        '/api/v1/sso/connections/${Uri.encodeComponent(id)}',
-        body: {'enabled': enabled},
+  /// One of them. The URLs that the identity provider needs are its own.
+  Future<SSOState> ssoConnection(String id) async => SSOState.fromJson(
+    await _send('GET', '/api/v1/sso/connections/${Uri.encodeComponent(id)}'),
+  );
+
+  /// [input] is the whole connection (SSOConnectionInput of the contract):
+  /// what is left out is reset, except a secret, which then stays.
+  Future<SSOState> createSsoConnection(Map<String, Object?> input) async =>
+      SSOState.fromJson(
+        await _send('POST', '/api/v1/sso/connections', body: input),
+      );
+
+  Future<SSOState> updateSsoConnection(
+    String id,
+    Map<String, Object?> input,
+  ) async => SSOState.fromJson(
+    await _send(
+      'PUT',
+      '/api/v1/sso/connections/${Uri.encodeComponent(id)}',
+      body: input,
+    ),
+  );
+
+  Future<void> deleteSsoConnection(String id) =>
+      _send('DELETE', '/api/v1/sso/connections/${Uri.encodeComponent(id)}');
+
+  /// Where the browser goes for a test sign-in, which signs nobody in.
+  Future<String> startSsoTest(String id) async {
+    final answer = await _send(
+      'POST',
+      '/api/v1/sso/connections/${Uri.encodeComponent(id)}/test/start',
+    );
+    return answer is Map ? '${answer['redirect_url'] ?? ''}' : '';
+  }
+
+  /// Reads the documents of the identity provider again.
+  Future<SSOState> refreshSsoConnection(String id) async => SSOState.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/sso/connections/${Uri.encodeComponent(id)}/refresh',
+    ),
+  );
+
+  /// Confirms a change of the metadata that waits, named by its [digest].
+  Future<SSOState> acceptSsoMetadata(String id, String digest) async =>
+      SSOState.fromJson(
+        await _send(
+          'POST',
+          '/api/v1/sso/connections/${Uri.encodeComponent(id)}/metadata/accept',
+          body: {'digest': digest},
+        ),
       );
 
   /// What the server can check about a connection without anybody signing
@@ -2913,17 +3068,28 @@ class OpenlogClient {
     ),
   );
 
+  /// Which connection a domain signs in through; null is the default one.
+  Future<SSODomain> assignSsoDomain(String id, String? connectionId) async =>
+      SSODomain.fromJson(
+        await _send(
+          'PUT',
+          '/api/v1/sso/domains/${Uri.encodeComponent(id)}',
+          body: {'connection_id': connectionId},
+        ),
+      );
+
   Future<void> deleteSsoDomain(String id) =>
       _send('DELETE', '/api/v1/sso/domains/${Uri.encodeComponent(id)}');
 
   /// Whether everyone has to sign in through SSO, and who may not.
-  Future<SSOState> setSsoEnforcement({
+  Future<SSOState> setSsoEnforcement(
+    String id, {
     required bool enforce,
     required List<String> breakGlassUserIds,
   }) async => SSOState.fromJson(
     await _send(
       'PUT',
-      '/api/v1/sso/enforcement',
+      '/api/v1/sso/connections/${Uri.encodeComponent(id)}/enforcement',
       body: {
         'enforce': enforce,
         // Sent whole, because the endpoint replaces the list: leaving it
@@ -2933,24 +3099,45 @@ class OpenlogClient {
     ),
   );
 
-  /// Which IdP group becomes which role.
-  Future<SSORoleMappingPage> ssoRoleMappings() async =>
-      SSORoleMappingPage.fromJson(
-        await _send('GET', '/api/v1/sso/role-mappings'),
-      );
+  /// Which IdP group becomes which role: of one connection, or with null of the
+  /// organization, which is what a connection without its own uses.
+  Future<List<SSORoleMapping>> ssoRoleMappings([String? connectionId]) async {
+    final answer = connectionId == null
+        ? await _send('GET', '/api/v1/sso/role-mappings')
+        : await _send(
+            'GET',
+            '/api/v1/sso/connections/${Uri.encodeComponent(connectionId)}/role-mappings',
+          );
+    return SSORoleMappingPage.fromJson(answer).mappings;
+  }
 
   /// Replaces the whole set, as the endpoint does.
-  Future<void> putSsoRoleMappings(List<SSORoleMapping> mappings) => _send(
-    'PUT',
-    '/api/v1/sso/role-mappings',
-    body: {
+  Future<List<SSORoleMapping>> putSsoRoleMappings(
+    String? connectionId,
+    List<SSORoleMapping> mappings,
+  ) async {
+    final body = {
       'mappings': [for (final m in mappings) m.toJson()],
-    },
-  );
+    };
+    final answer = connectionId == null
+        ? await _send('PUT', '/api/v1/sso/role-mappings', body: body)
+        : await _send(
+            'PUT',
+            '/api/v1/sso/connections/${Uri.encodeComponent(connectionId)}/role-mappings',
+            body: body,
+          );
+    return SSORoleMappingPage.fromJson(answer).mappings;
+  }
 
   /// The tokens an identity provider provisions users with.
   Future<ScimTokenPage> scimTokens() async =>
       ScimTokenPage.fromJson(await _send('GET', '/api/v1/scim/tokens'));
+
+  /// Its secret is in this answer and nowhere else.
+  Future<ScimTokenCreated> createScimToken(String name) async =>
+      ScimTokenCreated.fromJson(
+        await _send('POST', '/api/v1/scim/tokens', body: {'name': name}),
+      );
 
   Future<void> revokeScimToken(String id) =>
       _send('DELETE', '/api/v1/scim/tokens/${Uri.encodeComponent(id)}');
@@ -3681,13 +3868,21 @@ class OpenlogClient {
     '/api/v1/security/telegram/links/${Uri.encodeComponent(userId)}',
   );
 
-  /// Whether this person may let organizations use the scanner. An older server
-  /// does not say, and then they may not from here.
+  /// The plans of this installation.
+  Future<List<Plan>> plans() async =>
+      PlanCatalog.fromJson(await _send('GET', '/api/v1/plans')).plans;
+
+  /// Whether this person operates the installation. An older server says no to
+  /// a phone; then only the scanner may be allowed from here, if it says so.
   Future<OperatorMe> operatorMe() async =>
       OperatorMe.fromJson(await _send('GET', '/api/v1/operator/me'));
 
   Future<OperatorOrgList> operatorOrgs({
     String q = '',
+    String plan = '',
+    String state = '',
+    String sort = 'name',
+    String dir = 'asc',
     int limit = 50,
     int offset = 0,
   }) async => OperatorOrgList.fromJson(
@@ -3697,13 +3892,109 @@ class OpenlogClient {
         '/api/v1/operator/orgs',
         q,
         extra: {
-          'sort': 'name',
-          'dir': 'asc',
+          'sort': sort,
+          'dir': dir,
           'limit': '$limit',
+          if (plan.isNotEmpty) 'plan': plan,
+          if (state.isNotEmpty) 'state': state,
           if (offset > 0) 'offset': '$offset',
         },
       ),
     ),
+  );
+
+  Future<OperatorOrgDetail> operatorOrg(String orgId) async =>
+      OperatorOrgDetail.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/operator/orgs/${Uri.encodeComponent(orgId)}',
+        ),
+      );
+
+  /// The [reason] of every one of these goes into the audit log of the
+  /// organization.
+  Future<void> suspendOrg(String orgId, String reason) => _send(
+    'POST',
+    '/api/v1/operator/orgs/${Uri.encodeComponent(orgId)}/suspend',
+    body: {'reason': reason},
+  );
+
+  Future<void> unsuspendOrg(String orgId, String reason) => _send(
+    'POST',
+    '/api/v1/operator/orgs/${Uri.encodeComponent(orgId)}/unsuspend',
+    body: {'reason': reason},
+  );
+
+  /// Starts a trial of [planId], or with null extends the one that runs. Without
+  /// [days] it lasts as long as the plan says.
+  Future<void> setOrgTrial(
+    String orgId, {
+    required String reason,
+    String? planId,
+    int? days,
+  }) => _send(
+    'POST',
+    '/api/v1/operator/orgs/${Uri.encodeComponent(orgId)}/trial',
+    body: {'reason': reason, 'plan_id': ?planId, 'days': ?days},
+  );
+
+  Future<void> resetOrgQuotaNotifications(String orgId, String reason) => _send(
+    'POST',
+    '/api/v1/operator/orgs/${Uri.encodeComponent(orgId)}/reset-quota-notifications',
+    body: {'reason': reason},
+  );
+
+  /// Signs every member out, on every device.
+  Future<void> forceOrgLogout(String orgId, String reason) => _send(
+    'POST',
+    '/api/v1/operator/orgs/${Uri.encodeComponent(orgId)}/force-logout',
+    body: {'reason': reason},
+  );
+
+  Future<void> resendOrgVerification(String orgId, String reason) => _send(
+    'POST',
+    '/api/v1/operator/orgs/${Uri.encodeComponent(orgId)}/resend-verification',
+    body: {'reason': reason},
+  );
+
+  /// What looks like abuse: `open`, `dismissed`, `actioned` or `all`.
+  Future<List<AbuseFlag>> operatorFlags({String status = 'open'}) async =>
+      AbuseFlagPage.fromJson(
+        await _send('GET', '/api/v1/operator/flags?status=$status'),
+      ).flags;
+
+  Future<void> resolveOperatorFlag(
+    int id, {
+    required String status,
+    required String note,
+  }) => _send(
+    'POST',
+    '/api/v1/operator/flags/$id/resolve',
+    body: {'status': status, 'note': note},
+  );
+
+  /// Opens a read-only view of an organization that lets support in.
+  Future<SupportSession> startSupportSession(
+    String orgId,
+    String reason,
+  ) async => SupportSession.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/operator/orgs/${Uri.encodeComponent(orgId)}/support-sessions',
+      body: {'reason': reason},
+    ),
+  );
+
+  Future<void> endSupportSession(String id) => _send(
+    'DELETE',
+    '/api/v1/operator/support-sessions/${Uri.encodeComponent(id)}',
+  );
+
+  /// Tells the organization which page was looked at, by the web's path.
+  Future<void> recordSupportView(String id, String path) => _send(
+    'POST',
+    '/api/v1/operator/support-sessions/${Uri.encodeComponent(id)}/views',
+    body: {'path': path},
   );
 
   /// Lets an organization use the scanner, or ends it. [reason] goes into the
@@ -4498,7 +4789,7 @@ class OpenlogClient {
     List<int>? bytes,
   }) async {
     final request = http.Request(method, _uri(path))
-      ..headers.addAll(_headers(json: body != null));
+      ..headers.addAll(_headers(path, json: body != null));
     if (body != null) request.body = jsonEncode(body);
     if (bytes != null) {
       request.headers['content-type'] = 'application/octet-stream';
@@ -4533,7 +4824,9 @@ class OpenlogClient {
         );
       }
     }
-    throw _error(response);
+    final error = _error(response);
+    if (error.code == 'support_session_ended') onSupportEnded?.call();
+    throw error;
   }
 
   ApiException _error(http.Response response) {

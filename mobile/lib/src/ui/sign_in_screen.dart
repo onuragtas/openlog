@@ -1,4 +1,5 @@
-// Sign in, and create an account on a server that allows it.
+// Sign in with a password or with single sign-on, and create an account on a
+// server that allows it.
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../session.dart';
 import 'failure_text.dart';
+import 'mail_link_screen.dart';
 
 /// A starting point for the device name. The person can change it, and should:
 /// it is what they will pick this phone out by in their session list on the web.
@@ -34,6 +36,9 @@ class _SignInScreenState extends State<SignInScreen> {
   final _code = TextEditingController();
 
   bool _creating = false;
+
+  /// Asking for the address alone, for single sign-on.
+  bool _sso = false;
   String? _localError;
 
   @override
@@ -57,6 +62,10 @@ class _SignInScreenState extends State<SignInScreen> {
     final staticMode = config?.mode == AuthConfigMode.static;
 
     if (session.pendingToken != null) return _codeStep(l, text, baseUrl);
+    // The password was right and is not what the organization wants.
+    if (_sso || session.failure?.kind == 'ssoRequired') {
+      return _ssoStep(l, text, baseUrl);
+    }
 
     return Scaffold(
       body: SafeArea(
@@ -146,6 +155,13 @@ class _SignInScreenState extends State<SignInScreen> {
                     ],
                     FailureBanner(failure: session.failure, baseUrl: baseUrl),
                     const SizedBox(height: 8),
+                    if (!_creating && (config?.ssoEnabled ?? false))
+                      OutlinedButton.icon(
+                        key: const Key('sso'),
+                        onPressed: session.busy ? null : () => _showSso(true),
+                        icon: const Icon(Icons.key_outlined, size: 18),
+                        label: Text(l.ssoLoginButton),
+                      ),
                     // Only offered when the server offers it: showing it on a
                     // server with sign-up closed turns its own rule into an error.
                     if (config?.signupEnabled ?? false)
@@ -168,11 +184,127 @@ class _SignInScreenState extends State<SignInScreen> {
                         ],
                       ),
                   ],
+                  if (!staticMode)
+                    TextButton(
+                      key: const Key('mail-link'),
+                      onPressed: session.busy
+                          ? null
+                          : () => openMailLink(context, session),
+                      child: Text(l.mailLinkOpen),
+                    ),
                   TextButton(
                     key: const Key('change-server'),
                     onPressed: session.forgetServer,
                     child: Text(l.serverChange),
                   ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showSso(bool on) {
+    widget.session.clearFailure();
+    setState(() {
+      _sso = on;
+      _localError = null;
+    });
+  }
+
+  /// Single sign-on: who it is decides where the phone's browser goes.
+  Widget _ssoStep(L l, TextTheme text, String baseUrl) {
+    final session = widget.session;
+    void submit() {
+      final email = _email.text.trim();
+      final device = _device.text.trim();
+      final error = !RegExp(r'^[^@\s]+@[^@\s]+$').hasMatch(email)
+          ? l.ssoEmailRequired
+          : device.isEmpty
+          ? l.deviceNameRequired
+          : null;
+      setState(() {
+        _sso = true;
+        _localError = error;
+      });
+      if (error == null) {
+        session.signInWithSso(email: email, deviceName: device);
+      }
+    }
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(l.ssoLoginTitle, style: text.headlineSmall),
+                  const SizedBox(height: 8),
+                  Text(l.ssoLoginDescription, style: text.bodyMedium),
+                  const SizedBox(height: 4),
+                  Text(
+                    baseUrl,
+                    style: text.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  _field(
+                    _email,
+                    l.ssoLoginEmailLabel,
+                    key: 'sso-email',
+                    hint: l.emailHint,
+                    keyboard: TextInputType.emailAddress,
+                  ),
+                  const SizedBox(height: 12),
+                  _field(_device, l.deviceNameLabel, key: 'sso-device-name'),
+                  const SizedBox(height: 6),
+                  Text(l.deviceNameHelp, style: text.bodySmall),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    key: const Key('sso-submit'),
+                    onPressed: session.busy ? null : submit,
+                    child: Text(
+                      session.busy ? l.ssoLoginRedirecting : l.ssoLoginContinue,
+                    ),
+                  ),
+                  if (session.signingInElsewhere) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      l.ssoLoginInBrowser,
+                      key: const Key('sso-in-browser'),
+                      style: text.bodySmall,
+                    ),
+                  ],
+                  if (_localError != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _localError!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                  FailureBanner(failure: session.failure, baseUrl: baseUrl),
+                  const SizedBox(height: 8),
+                  if (session.signingInElsewhere)
+                    TextButton(
+                      key: const Key('sso-cancel'),
+                      onPressed: session.cancelSso,
+                      child: Text(l.cancel),
+                    )
+                  else
+                    TextButton(
+                      key: const Key('sso-back'),
+                      onPressed: session.busy ? null : () => _showSso(false),
+                      child: Text(l.ssoLoginBack),
+                    ),
                 ],
               ),
             ),

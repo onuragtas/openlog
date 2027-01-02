@@ -17,8 +17,7 @@ enum StepUpOffer {
   /// An older server, which keeps these changes to a browser.
   olderServer,
 
-  /// The account has no password: its proof is at the identity provider, which
-  /// only a browser reaches.
+  /// The account has no password to ask for: it signs in with single sign-on.
   noPassword,
 }
 

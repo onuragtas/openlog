@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 
 import 'api/client.dart';
 import 'api/schema.g.dart';
+import 'auth_browser.dart';
+import 'sso_sign_in.dart';
 import 'storage/token_store.dart';
 
 /// Where the app is in getting to a usable screen.
@@ -27,10 +29,11 @@ class SessionFailure {
 
   /// `unreachable`, `notOpenlog`, `badAddress`, `badCredentials`,
   /// `rateLimited`, `wrongCode`, `codeExpired`, `signUpClosed`,
-  /// `signUpNeedsCaptcha` or `unexpected`.
+  /// `signUpNeedsCaptcha`, `sso` or `unexpected`.
   final String kind;
 
-  /// The server's own message when there was one, for `unexpected`.
+  /// The server's own message when there was one, for `unexpected`. For `sso`
+  /// what went wrong there (`SSO_ERROR_CODES` of the web).
   final String detail;
 }
 
@@ -44,8 +47,12 @@ class SessionController extends ChangeNotifier {
   SessionController({
     required TokenStore store,
     OpenlogClient Function(String baseUrl)? openClient,
+    this.browser = openAuthBrowser,
   }) : _store = store,
        _open = openClient ?? ((baseUrl) => OpenlogClient(baseUrl: baseUrl));
+
+  /// Where single sign-on happens; injected by tests.
+  final AuthBrowser browser;
 
   final TokenStore _store;
   final OpenlogClient Function(String baseUrl) _open;
@@ -100,6 +107,7 @@ class SessionController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _home?.close();
     _client?.close();
     super.dispose();
   }
@@ -114,6 +122,9 @@ class SessionController extends ChangeNotifier {
     this.busy = busy;
     notifyListeners();
   }
+
+  /// Forgets what went wrong, when a screen turns to something else.
+  void clearFailure() => _settle(busy: busy);
 
   /// Reads what was stored and, if there is a token, checks it still works.
   ///
@@ -194,6 +205,7 @@ class SessionController extends ChangeNotifier {
   /// too: it belongs to the address being left.
   Future<void> forgetServer() async {
     await _store.clear();
+    _dropSupport();
     _client?.close();
     _client = null;
     authConfig = null;
@@ -249,17 +261,7 @@ class SessionController extends ChangeNotifier {
   ) async {
     _settle(busy: true);
     try {
-      final session = await step();
-      pendingToken = null;
-      me = session.me;
-      await _store.write(
-        StoredSession(
-          baseUrl: client.baseUrl,
-          token: session.token,
-          orgId: session.me.organization?.id,
-        ),
-      );
-      _settle(stage: SessionStage.signedIn);
+      await _signedIn(client, await step());
     } on ApiUnreachable {
       _settle(failure: const SessionFailure('unreachable', ''));
     } on ApiException catch (e) {
@@ -272,17 +274,290 @@ class SessionController extends ChangeNotifier {
         // It took too long, or had too many tries: the password again.
         pendingToken = null;
         _settle(failure: const SessionFailure('codeExpired', ''));
+      } else if (e.code == 'permission_denied' &&
+          (authConfig?.ssoEnabled ?? false)) {
+        // The password was right, and every organization of the person wants
+        // single sign-on instead.
+        _settle(failure: const SessionFailure('ssoRequired', ''));
       } else {
         _settle(failure: _failureOf(e));
       }
     }
   }
 
+  /// True while the phone's browser is open for a sign-in.
+  bool signingInElsewhere = false;
+
+  /// Which sign-in the browser is open for. What an abandoned one brings back
+  /// later belongs to nobody.
+  int _ssoRun = 0;
+
+  /// Signs in at the identity provider of the organization that [email] belongs
+  /// to, in the phone's own browser (sso_sign_in.dart). Closing the browser is
+  /// no failure.
+  Future<void> signInWithSso({
+    required String email,
+    required String deviceName,
+  }) async {
+    final client = _client;
+    if (client == null) {
+      _settle(stage: SessionStage.needsServer);
+      return;
+    }
+    final run = ++_ssoRun;
+    final secret = SsoSecret();
+    _settle(busy: true);
+    try {
+      final found = await client.discoverSso(email);
+      if (run != _ssoRun) return;
+      if (!found.sso) {
+        _settle(failure: const SessionFailure('ssoNotConfigured', ''));
+        return;
+      }
+      final start = await client.startSso(
+        email: email,
+        challenge: secret.challenge,
+        deviceName: deviceName,
+      );
+      if (run != _ssoRun) return;
+      signingInElsewhere = true;
+      notifyListeners();
+      final back = await browser(Uri.parse(start.url));
+      if (run != _ssoRun) return;
+      signingInElsewhere = false;
+      final code = back?.queryParameters['code'];
+      if (code == null) {
+        final error = back?.queryParameters['error'] ?? 'cancelled';
+        _settle(
+          failure: error == 'cancelled' ? null : SessionFailure('sso', error),
+        );
+        return;
+      }
+      await _signedIn(
+        client,
+        await client.finishSso(code: code, verifier: secret.verifier),
+      );
+    } on AuthBrowserUnavailable {
+      if (run != _ssoRun) return;
+      signingInElsewhere = false;
+      _settle(failure: const SessionFailure('ssoNoBrowser', ''));
+    } on ApiUnreachable {
+      if (run != _ssoRun) return;
+      _settle(failure: const SessionFailure('unreachable', ''));
+    } on ApiException catch (e) {
+      if (run != _ssoRun) return;
+      _settle(
+        failure: switch (e) {
+          _ when e.noSuchEndpoint => const SessionFailure('ssoOlderServer', ''),
+          _ when e.isUnauthenticated => const SessionFailure('sso', 'expired'),
+          ApiException(status: 404) => const SessionFailure(
+            'ssoNotConfigured',
+            '',
+          ),
+          ApiException(status: 503) => const SessionFailure(
+            'sso',
+            'unavailable',
+          ),
+          _ => _failureOf(e),
+        },
+      );
+    }
+  }
+
+  /// Gives up on the browser that is still open somewhere.
+  void cancelSso() {
+    _ssoRun++;
+    signingInElsewhere = false;
+    _settle();
+  }
+
+  /// Joins the organization of an invitation and signs this device in. Answers
+  /// what went wrong, for the form.
+  Future<SessionFailure?> acceptInvitation({
+    required String token,
+    required InvitationLookup invitation,
+    required String password,
+    required String deviceName,
+    String name = '',
+    String code = '',
+  }) async {
+    final client = _client;
+    if (client == null) return const SessionFailure('unexpected', '');
+    final before = client.token;
+    try {
+      final session = await client.acceptInvitation(
+        token: token,
+        email: invitation.email,
+        password: password,
+        name: name,
+        code: code,
+        deviceName: deviceName,
+      );
+      if (before != null) {
+        // Whoever was signed in here is not any more.
+        final old = _open(client.baseUrl)..token = before;
+        try {
+          await old.signOut();
+        } on ApiException {
+          // It was over already.
+        } on ApiUnreachable {
+          // It ends by itself.
+        } finally {
+          old.close();
+        }
+      }
+      await _signedIn(client, session);
+      return null;
+    } on ApiUnreachable {
+      return const SessionFailure('unreachable', '');
+    } on ApiException catch (e) {
+      return switch (e.code) {
+        'two_factor_code_required' => const SessionFailure('inviteCode', ''),
+        'two_factor_code_wrong' => const SessionFailure('wrongCode', ''),
+        _ when e.status == 401 => const SessionFailure(
+          'inviteWrongPassword',
+          '',
+        ),
+        _ when e.status == 404 => const SessionFailure('inviteInvalid', ''),
+        'already_exists' => const SessionFailure('inviteAlreadyMember', ''),
+        _ when e.status == 429 => const SessionFailure('rateLimited', ''),
+        _ => SessionFailure('refused', e.message),
+      };
+    }
+  }
+
+  Future<void> _signedIn(OpenlogClient client, DeviceSession session) async {
+    pendingToken = null;
+    me = session.me;
+    await _store.write(
+      StoredSession(
+        baseUrl: client.baseUrl,
+        token: session.token,
+        orgId: session.me.organization?.id,
+      ),
+    );
+    _settle(stage: SessionStage.signedIn);
+  }
+
+  /// The read-only view of another organization that an operator has open. It is
+  /// not stored: an app that starts again is back in its own organization.
+  SupportSession? support;
+
+  /// The client of the person's own organization while [support] is set.
+  OpenlogClient? _home;
+
+  /// Looks at another organization from now on. A client of its own, so that
+  /// nothing read before is shown under the other name.
+  Future<void> enterSupport(SupportSession view) async {
+    final home = _home ?? _client;
+    if (home == null) return;
+    final client = _open(home.baseUrl)
+      ..token = home.token
+      ..orgId = home.orgId
+      ..onStepUp = home.onStepUp
+      ..supportSession = view.id;
+    try {
+      final seen = await client.me();
+      client.onSupportEnded = () {
+        if (identical(_client, client)) leaveSupport(ended: true);
+      };
+      _home = home;
+      _client = client;
+      support = view;
+      me = seen;
+      _settle(stage: SessionStage.signedIn);
+    } on Object {
+      client.close();
+      rethrow;
+    }
+  }
+
+  /// Back to the person's own organization. [ended]: the server has closed the
+  /// view already.
+  Future<void> leaveSupport({bool ended = false}) async {
+    final home = _home, view = support, client = _client;
+    if (home == null || view == null) return;
+    _home = null;
+    support = null;
+    _client = home;
+    SessionFailure? failure;
+    try {
+      me = await home.me();
+    } on ApiUnreachable {
+      failure = const SessionFailure('unreachable', '');
+    } on ApiException catch (e) {
+      failure = _failureOf(e);
+    }
+    _settle(
+      stage: SessionStage.signedIn,
+      failure: ended ? const SessionFailure('supportEnded', '') : failure,
+    );
+    client?.close();
+    if (ended) return;
+    try {
+      await home.endSupportSession(view.id);
+    } on ApiException {
+      // It ends by itself after two hours at most.
+    } on ApiUnreachable {
+      // The same.
+    }
+  }
+
+  /// Ends every session of this single sign-on, and the one at the identity
+  /// provider in the phone's browser. False when that one may still be open.
+  Future<bool> signOutEverywhere() async {
+    final client = _client;
+    if (client == null) return false;
+    _settle(busy: true);
+    SSOLogoutResult? result;
+    try {
+      result = await client.ssoLogout();
+    } on ApiException {
+      // As with signOut: whatever it said, the person wants to be out.
+    } on ApiUnreachable {
+      // The same.
+    }
+    if (result == null) {
+      await signOut();
+      return false;
+    }
+    client.token = null;
+    client.orgId = null;
+    await _forget();
+    final url = result.redirectUrl;
+    if (url == null) return result.post == null;
+    try {
+      return (await browser(Uri.parse(url)))?.queryParameters['signed_out'] ==
+          '1';
+    } on AuthBrowserUnavailable {
+      return false;
+    }
+  }
+
+  Future<void> _forget() async {
+    await _store.clear();
+    _dropSupport();
+    me = null;
+    _settle(stage: SessionStage.needsSignIn);
+  }
+
+  /// Nobody is signed in any more, so nothing is being looked at either.
+  void _dropSupport() {
+    final home = _home;
+    if (home == null) return;
+    _client?.close();
+    _client = home
+      ..token = null
+      ..orgId = null;
+    _home = null;
+    support = null;
+  }
+
   /// Asks again who this is, after something about the account was changed
   /// elsewhere.
   Future<void> reloadMe() async {
     final client = _client;
-    if (client == null) return;
+    if (client == null || support != null) return;
     _settle(busy: true);
     try {
       me = await client.me();
@@ -362,6 +637,7 @@ class SessionController extends ChangeNotifier {
 
   /// Acts in another of the person's organizations from now on.
   Future<void> switchOrganization(String orgId) async {
+    if (support != null) await leaveSupport();
     final client = _client;
     if (client == null) return;
     final previous = client.orgId;
@@ -402,9 +678,7 @@ class SessionController extends ChangeNotifier {
     } on ApiUnreachable {
       // Offline; the server-side session outlives this, by design.
     } finally {
-      await _store.clear();
-      me = null;
-      _settle(stage: SessionStage.needsSignIn);
+      await _forget();
     }
   }
 

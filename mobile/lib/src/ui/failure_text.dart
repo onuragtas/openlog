@@ -35,6 +35,26 @@ String? failureText(
       return l.signUpOnWeb(baseUrl);
     case 'emailTaken':
       return l.signUpEmailTaken;
+    case 'sso':
+      return ssoErrorText(l, failure.detail);
+    case 'ssoRequired':
+      return l.ssoLoginRequired;
+    case 'ssoNotConfigured':
+      return l.ssoLoginNotConfigured;
+    case 'ssoOlderServer':
+      return l.ssoLoginOlderServer;
+    case 'ssoNoBrowser':
+      return l.ssoLoginNoBrowser;
+    case 'inviteInvalid':
+      return l.inviteInvalid;
+    case 'inviteWrongPassword':
+      return l.inviteWrongPassword;
+    case 'inviteAlreadyMember':
+      return l.inviteAlreadyMember;
+    case 'inviteCode':
+      return l.stepUpNeedsCode;
+    case 'supportEnded':
+      return l.saasSupportEnded;
     // Every forbidden kind a controller can produce has to be named here. They
     // were not, and a member without the APM permission was told "something
     // went wrong:" with nothing after the colon, which reads like a bug in the
@@ -128,6 +148,25 @@ String? failureText(
       return l.errorUnexpected(failure.detail);
   }
 }
+
+/// What went wrong at the identity provider, by the codes that the web's sign-in
+/// page knows.
+String ssoErrorText(L l, String code) => switch (code) {
+  'expired' => l.ssoLoginErrorsExpired,
+  'invalid_request' => l.ssoLoginErrorsInvalidRequest,
+  'idp_error' => l.ssoLoginErrorsIdpError,
+  'invalid_response' => l.ssoLoginErrorsInvalidResponse,
+  'replay' => l.ssoLoginErrorsReplay,
+  'disabled' => l.ssoLoginErrorsDisabled,
+  'email_missing' => l.ssoLoginErrorsEmailMissing,
+  'email_not_verified' => l.ssoLoginErrorsEmailNotVerified,
+  'domain_not_verified' => l.ssoLoginErrorsDomainNotVerified,
+  'not_member' => l.ssoLoginErrorsNotMember,
+  'deprovisioned' => l.ssoLoginErrorsDeprovisioned,
+  'account_disabled' => l.ssoLoginErrorsAccountDisabled,
+  'user_limit' => l.ssoLoginErrorsUserLimit,
+  _ => l.ssoLoginErrorsUnavailable,
+};
 
 /// A red block under a form. Nothing when there is no failure, so the layout
 /// does not keep space for a message that is not there.

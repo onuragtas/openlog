@@ -586,6 +586,8 @@
   "dashboardNoData": "No data",
   "dashboardLoading": "Running the queries…",
   "navApm": "APM",
+  "navOperator": "Operator",
+  "navSignOutEverywhere": "Sign out everywhere (IdP)",
   "navSettings": "Settings",
   "navMain": "Main navigation",
   "settingsAccount": "Account",
@@ -2038,6 +2040,52 @@
   },
   "invitationsTokenOnce": "This code is shown only once.",
   "invitationsDone": "Done",
+  "inviteAlreadyMember": "You are already a member of this organization.",
+  "inviteConfirmLabel": "Repeat password",
+  "inviteDescription": "{email} was invited with the role {role}.",
+  "@inviteDescription": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteExistingUser": "You already have an account. Enter your password to accept the invitation.",
+  "inviteInvalid": "This invitation link is invalid, already used or expired.",
+  "inviteMismatch": "The passwords do not match.",
+  "inviteNameLabel": "Your name",
+  "inviteNewUser": "Choose a password to create your account.",
+  "invitePasswordLabel": "Password",
+  "inviteSubmit": "Accept invitation",
+  "inviteTitle": "Join {org}",
+  "@inviteTitle": {
+    "placeholders": {
+      "org": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteWrongPassword": "Incorrect password.",
+  "mailLinkContinue": "Continue",
+  "mailLinkHint": "Paste the link of an invitation or of a confirmation e-mail. Copy it in your mail app by holding it down.",
+  "mailLinkLabel": "Link or code",
+  "mailLinkNeedsServer": "A code alone does not say which server it is from. Paste the whole link.",
+  "mailLinkOpen": "I have a link from an e-mail",
+  "mailLinkOtherServer": "This link is from {server}. Sign out here first.",
+  "@mailLinkOtherServer": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "mailLinkTitle": "Link from an e-mail",
+  "mailLinkUnknown": "This is not a link of an openlog invitation or confirmation.",
+  "verifyEmailInvalid": "This confirmation link is invalid, already used or expired. Sign in and request a new one.",
+  "verifyEmailSuccess": "Your e-mail address is confirmed.",
   "invitationsExpiredAt": "ended {when}",
   "@invitationsExpiredAt": {
     "placeholders": {
@@ -2290,48 +2338,286 @@
   "storageForbidden": "Your role does not allow seeing disk status.",
   "settingsSso": "SSO",
   "ssoUnavailable": "SSO cannot be used: the server's public URL (OPENLOG_PUBLIC_URL) is not set.",
-  "ssoSecretsPlain": "Secrets are stored unencrypted; set a key on the server.",
   "ssoConnections": "Connections",
   "ssoNoConnections": "No SSO connections.",
-  "ssoEditOnWeb": "Creating and editing a connection is on the web: it means pasting a metadata URL, a client secret and a certificate.",
-  "ssoTestOk": "The server-side checks passed.",
-  "ssoTestFailed": "Checks that failed: {checks}",
-  "@ssoTestFailed": {
+  "ssoDomains": "Domains",
+  "ssoRoleMappings": "Group mappings",
+  "ssoForbidden": "Your role does not allow seeing the SSO settings.",
+  "ssoConnectionAcsUrl": "Assertion consumer service (ACS) URL",
+  "ssoConnectionAllowExternalInvitations": "Allow invitations to other organizations with a password",
+  "ssoConnectionAllowExternalInvitationsHint": "Members whose domain signs in through this connection may accept invitations of other organizations with a password.",
+  "ssoConnectionAllowIdpInitiated": "Allow IdP-initiated sign-in",
+  "ssoConnectionAllowIdpInitiatedHint": "Sign-ins started from the identity provider's app launcher cannot be bound to the browser; leave this off unless you need it.",
+  "ssoConnectionAllowUnsignedMetadata": "Allow unsigned metadata",
+  "ssoConnectionAllowUnsignedMetadataHint": "Only for identity providers that do not sign their metadata. New signing certificates or endpoints then wait for your confirmation.",
+  "ssoConnectionAttributeDefault": "Default: {value}",
+  "@ssoConnectionAttributeDefault": {
     "placeholders": {
-      "checks": {
+      "value": {
         "type": "String"
       }
     }
   },
-  "ssoEnforce": "SSO required",
-  "ssoEnforceHint": "On, everybody signs in through the identity provider.",
-  "ssoBreakGlass": "{count} people can still sign in with a password.",
-  "@ssoBreakGlass": {
+  "ssoConnectionBack": "Back",
+  "ssoConnectionBackchannelLogoutUri": "Back-channel logout URI",
+  "ssoConnectionCertificate": "Service provider certificate",
+  "ssoConnectionCheckFailed": "Failed",
+  "ssoConnectionCheckOk": "OK",
+  "ssoConnectionClientId": "Client ID",
+  "ssoConnectionClientSecret": "Client secret",
+  "ssoConnectionClientSecretKeep": "A secret is stored. Leave empty to keep it.",
+  "ssoConnectionClientSecretRemove": "Remove the stored secret (public client with PKCE)",
+  "ssoConnectionDefaultRole": "Default role",
+  "ssoConnectionDefaultRoleHint": "Role of new members when no group mapping matches.",
+  "ssoConnectionDelete": "Delete connection",
+  "ssoConnectionDeleteBody": "Sessions that came from this connection end at once. Its settings cannot be brought back.",
+  "ssoConnectionDescription": "Connect an OIDC or SAML 2.0 identity provider (Okta, Microsoft Entra ID, Google Workspace, Keycloak …).",
+  "ssoConnectionEditTitle": "Edit connection: {name}",
+  "@ssoConnectionEditTitle": {
     "placeholders": {
-      "count": {
-        "type": "int"
+      "name": {
+        "type": "String"
       }
     }
   },
-  "ssoNoBreakGlass": "Nobody is allowed to sign in with a password.",
-  "ssoDomains": "Domains",
-  "ssoDomainsHint": "E-mail addresses in these domains sign in through SSO.",
-  "ssoDomainAdd": "Add a domain",
-  "ssoVerified": "verified",
-  "ssoUnverified": "unverified",
-  "ssoVerifyDns": "Verify by DNS",
-  "ssoVerifyEmail": "Verify by e-mail",
-  "ssoRoleMappings": "Group mappings",
-  "ssoRoleMappingsHint": "A group at the identity provider becomes a role here. Owner is not given by a mapping.",
-  "ssoGroup": "Group",
-  "ssoScimTokens": "SCIM tokens",
-  "ssoNoScimTokens": "No SCIM tokens.",
-  "ssoForbidden": "Your role does not allow seeing the SSO settings.",
-  "ssoTest": "Test the connection",
-  "ssoHealthOk": "Healthy",
-  "ssoHealthWarning": "Warning",
-  "ssoHealthError": "Error",
-  "ssoHealthUnknown": "Not checked yet",
+  "ssoConnectionEmailAttribute": "E-mail attribute",
+  "ssoConnectionEnabled": "Enable sign-in with this connection",
+  "ssoConnectionEntityId": "Entity ID (audience)",
+  "ssoConnectionFrontchannelLogoutUri": "Front-channel logout URI",
+  "ssoConnectionGroupsAttribute": "Groups attribute",
+  "ssoConnectionIdpCert": "IdP signing certificate (SHA-256)",
+  "ssoConnectionIdpCertExpires": "Certificate valid until {date}",
+  "@ssoConnectionIdpCertExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ssoConnectionIdpEntityId": "IdP entity ID",
+  "ssoConnectionIdpNoSlo": "The IdP metadata has no single logout service: signing out everywhere ends only the openlog sessions.",
+  "ssoConnectionIdpSloUrl": "IdP single logout URL",
+  "ssoConnectionIdpSsoUrl": "IdP sign-in URL",
+  "ssoConnectionIssuer": "Issuer URL",
+  "ssoConnectionIssuerHint": "e.g. https://acme.okta.com or https://login.microsoftonline.com/<tenant>/v2.0",
+  "ssoConnectionJit": "Create members on first sign-in (just-in-time provisioning)",
+  "ssoConnectionLastTest": "Last test sign-in",
+  "ssoConnectionLastTestFailed": "Failed",
+  "ssoConnectionLastTestOk": "Succeeded",
+  "ssoConnectionLastTestOutdated": "The settings changed since this test.",
+  "ssoConnectionLogoutRedirects": "Logout redirect paths",
+  "ssoConnectionLogoutRedirectsHint": "One relative path per line, e.g. /goodbye. After signing out everywhere the identity provider may return to these pages; /login is always allowed.",
+  "ssoConnectionLogoutUrisHint": "Register one of these at the identity provider (with session required) so that signing out there also ends the openlog sessions.",
+  "ssoConnectionLogoutUrisSaveFirst": "The back-channel and front-channel logout URIs are shown after the connection is saved.",
+  "ssoConnectionMaxAge1h": "1 hour",
+  "ssoConnectionMaxAge24h": "24 hours",
+  "ssoConnectionMaxAge7d": "7 days",
+  "ssoConnectionMaxAge8h": "8 hours",
+  "ssoConnectionMaxAgeNone": "Server default",
+  "ssoConnectionMetadataHint": "Enter the metadata URL or paste the metadata XML.",
+  "ssoConnectionMetadataSigningCert": "Metadata signing certificate (PEM)",
+  "ssoConnectionMetadataSigningCertHint": "The certificate the metadata from the URL must be signed with. Leave empty to keep the pinned certificate; signed metadata pins its signer when first saved.",
+  "ssoConnectionMetadataSigningPinned": "Pinned metadata signing certificate (SHA-256)",
+  "ssoConnectionMetadataStored": "IdP metadata is stored; leave both empty to keep it.",
+  "ssoConnectionMetadataUrl": "Service provider metadata URL",
+  "ssoConnectionMetadataUrlLabel": "IdP metadata URL",
+  "ssoConnectionMetadataXml": "IdP metadata XML",
+  "ssoConnectionName": "Display name",
+  "ssoConnectionNameAttribute": "Name attribute",
+  "ssoConnectionNewTitle": "New connection",
+  "ssoConnectionNext": "Next",
+  "ssoConnectionOidc": "OpenID Connect",
+  "ssoConnectionOidcHelp": "Authorization code flow with PKCE. Recommended when your provider supports it.",
+  "ssoConnectionPendingChanged": "The unsigned metadata now lists other signing certificates or endpoints. Verify them with your identity provider before confirming.",
+  "ssoConnectionPendingConfirm": "Confirm change",
+  "ssoConnectionPendingConfirmed": "The metadata change was applied.",
+  "ssoConnectionPendingSigner": "New metadata signing certificate",
+  "ssoConnectionPendingSignerChanged": "The metadata is signed by a certificate that is not pinned. Verify its fingerprint with your identity provider before confirming.",
+  "ssoConnectionPendingTitle": "An IdP metadata change awaits confirmation",
+  "ssoConnectionPostLogoutRedirectUri": "Post-logout redirect URI",
+  "ssoConnectionRedirectUri": "Redirect URI",
+  "ssoConnectionRelayStates": "Allowed start pages (RelayState)",
+  "ssoConnectionRelayStatesHint": "One relative path per line, e.g. /hosts",
+  "ssoConnectionRequireEmailVerified": "Require email_verified=true from the provider",
+  "ssoConnectionSaml": "SAML 2.0",
+  "ssoConnectionSamlHelp": "Signed assertions: HTTP-Redirect request, HTTP-POST response.",
+  "ssoConnectionSamlSaveFirst": "The SAML service provider values are generated when the connection is saved for the first time.",
+  "ssoConnectionSave": "Save connection",
+  "ssoConnectionSaved": "Connection saved.",
+  "ssoConnectionScopes": "Additional scopes",
+  "ssoConnectionScopesHint": "Space-separated, e.g. groups",
+  "ssoConnectionSessionMaxAge": "Maximum session length",
+  "ssoConnectionSessionMaxAgeHint": "After this time users sign in at the identity provider again.",
+  "ssoConnectionSignRequests": "Sign authentication requests",
+  "ssoConnectionSloSoapUrl": "SOAP single logout URL (back-channel)",
+  "ssoConnectionSloUrl": "Single logout URL",
+  "ssoConnectionSpIntro": "Register openlog at your identity provider with these values.",
+  "ssoConnectionStepIdentityProvider": "Identity provider",
+  "ssoConnectionStepProtocol": "Protocol",
+  "ssoConnectionStepServiceProvider": "Service provider",
+  "ssoConnectionStepUsers": "Users and roles",
+  "ssoConnectionStepsLabel": "Setup steps",
+  "ssoConnectionTestChecks": "Check configuration",
+  "ssoConnectionTestSignIn": "Test sign-in",
+  "ssoConnectionTestSignInHint": "Signs you in at the identity provider without creating a session or member. Enforcement needs a successful test of the current settings.",
+  "ssoConnectionTestTitle": "Test the connection",
+  "ssoConnectionTestedAs": "Signed in as {email} with the role {role}.",
+  "@ssoConnectionTestedAs": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "ssoConnectionTestedGroups": "Groups: {groups}",
+  "@ssoConnectionTestedGroups": {
+    "placeholders": {
+      "groups": {
+        "type": "String"
+      }
+    }
+  },
+  "ssoConnectionTestedNoGroups": "The provider sent no groups.",
+  "ssoConnectionsAdd": "Add connection",
+  "ssoConnectionsDefault": "Default",
+  "ssoConnectionsDescription": "Each verified domain signs in through one connection. Domains without an assignment use the default connection.",
+  "ssoConnectionsDisable": "Disable",
+  "ssoConnectionsDisabled": "Disabled",
+  "ssoConnectionsEdit": "Edit",
+  "ssoConnectionsEnable": "Enable",
+  "ssoConnectionsEnabled": "Enabled",
+  "ssoConnectionsEnforced": "Enforced",
+  "ssoConnectionsHealthError": "Error",
+  "ssoConnectionsHealthOk": "Healthy",
+  "ssoConnectionsHealthUnknown": "Not checked yet",
+  "ssoConnectionsHealthWarning": "Warning",
+  "ssoConnectionsLastChecked": "Last checked",
+  "ssoConnectionsRefresh": "Refresh now",
+  "ssoConnectionsTitle": "Connections",
+  "ssoDomainsAdd": "Add domain",
+  "ssoDomainsCheckDns": "Check DNS",
+  "ssoDomainsConnection": "Connection",
+  "ssoDomainsDefaultConnection": "Default connection",
+  "ssoDomainsDescription": "Claim your organization's e-mail domains. Only addresses in a verified domain can sign in with SSO or be provisioned by SCIM.",
+  "ssoDomainsDnsHint": "Create this DNS TXT record, then check DNS.",
+  "ssoDomainsEmailSent": "Verification e-mail sent to {address}.",
+  "@ssoDomainsEmailSent": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "ssoDomainsEmailTo": "Or send a link to",
+  "ssoDomainsEmpty": "No domains claimed yet.",
+  "ssoDomainsLabel": "Domain",
+  "ssoDomainsPending": "Not verified",
+  "ssoDomainsPlaceholder": "example.com",
+  "ssoDomainsRecordName": "Record name",
+  "ssoDomainsRecordValue": "Record value",
+  "ssoDomainsRemove": "Remove",
+  "ssoDomainsRemoveBody": "People of this domain can then no longer sign in with single sign-on.",
+  "ssoDomainsSendEmail": "Send e-mail",
+  "ssoDomainsTitle": "Verified domains",
+  "ssoDomainsVerified": "Verified",
+  "ssoDomainsViaDns": "via DNS TXT record",
+  "ssoDomainsViaEmail": "via e-mail",
+  "ssoEmailRequired": "Enter your work e-mail address.",
+  "ssoEnforcementActive": "Single sign-on is enforced.",
+  "ssoEnforcementBreakGlass": "Break-glass owners",
+  "ssoEnforcementBreakGlassHint": "These owners can still sign in with a password when the identity provider is unavailable.",
+  "ssoEnforcementConfirm": "Password sessions of affected members lose access immediately.",
+  "ssoEnforcementConfirmButton": "Enforce now",
+  "ssoEnforcementConnection": "Connection",
+  "ssoEnforcementDescription": "Enforcement applies to members whose verified e-mail domain signs in through this connection: they must sign in with SSO. The break-glass owners you select can still use their password.",
+  "ssoEnforcementDisable": "Stop enforcing",
+  "ssoEnforcementEnforce": "Enforce SSO",
+  "ssoEnforcementInactive": "Single sign-on is optional.",
+  "ssoEnforcementOwnerOnly": "Only owners can change enforcement.",
+  "ssoEnforcementPrerequisites": "Before enforcing",
+  "ssoEnforcementReqBreakGlass": "At least one break-glass owner is selected",
+  "ssoEnforcementReqDomain": "At least one verified domain signs in through this connection",
+  "ssoEnforcementReqEnabled": "The connection is enabled",
+  "ssoEnforcementReqTested": "A test sign-in of the current settings succeeded",
+  "ssoEnforcementSaveBreakGlass": "Save break-glass owners",
+  "ssoEnforcementTitle": "Enforce single sign-on",
+  "ssoEnforcementYou": "(you)",
+  "ssoLoginBack": "Sign in with password",
+  "ssoLoginButton": "Continue with SSO",
+  "ssoLoginContinue": "Continue",
+  "ssoLoginDescription": "Enter your work e-mail address. You continue at your organization's identity provider.",
+  "ssoLoginEmailLabel": "Work e-mail",
+  "ssoLoginErrorsAccountDisabled": "This account is disabled.",
+  "ssoLoginErrorsDeprovisioned": "Your access was removed by your organization's provisioning.",
+  "ssoLoginErrorsDisabled": "Single sign-on is not enabled for your organization.",
+  "ssoLoginErrorsDomainNotVerified": "Your e-mail domain is not verified for this organization.",
+  "ssoLoginErrorsEmailMissing": "Your identity provider did not send an e-mail address. Contact your administrator.",
+  "ssoLoginErrorsEmailNotVerified": "Your identity provider has not verified your e-mail address.",
+  "ssoLoginErrorsExpired": "The sign-in expired or was started in another browser. Please try again.",
+  "ssoLoginErrorsIdpError": "Your identity provider did not complete the sign-in.",
+  "ssoLoginErrorsInvalidRequest": "The sign-in request was invalid. Please try again.",
+  "ssoLoginErrorsInvalidResponse": "The response of your identity provider could not be verified. Contact your administrator.",
+  "ssoLoginErrorsNotMember": "You do not have access to this organization. Ask an administrator to add you.",
+  "ssoLoginErrorsReplay": "This sign-in response was already used. Please sign in again.",
+  "ssoLoginErrorsUnavailable": "Single sign-on is temporarily unavailable. Try again later.",
+  "ssoLoginErrorsUserLimit": "Your organization has reached the user limit of its plan. Ask an owner to upgrade the plan or contact support.",
+  "ssoLoginInBrowser": "Continue in the browser that has opened, then come back here.",
+  "ssoLoginInviteClaimed": "{org} uses single sign-on for {email}.",
+  "@ssoLoginInviteClaimed": {
+    "placeholders": {
+      "org": {
+        "type": "String"
+      },
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "ssoLoginInviteOtherOrg": "Your organization requires single sign-on; ask the inviting organization to invite another address.",
+  "ssoLoginInviteSameOrg": "Sign in with single sign-on to accept the invitation.",
+  "ssoLoginLogoutOk": "You are signed out of openlog and your identity provider.",
+  "ssoLoginLogoutPartial": "You are signed out of openlog, but the identity provider did not confirm the sign-out. Close the browser to end the IdP session.",
+  "ssoLoginNoBrowser": "The phone could not open a browser for the sign-in.",
+  "ssoLoginNotConfigured": "Single sign-on is not set up for this e-mail domain. Sign in with your password.",
+  "ssoLoginOlderServer": "This server cannot sign the app in with single sign-on yet. Update the server, or use the web console.",
+  "ssoLoginRedirecting": "Redirecting…",
+  "ssoLoginRequired": "Your organization requires single sign-on.",
+  "ssoLoginTitle": "Sign in with single sign-on",
+  "ssoMappingsAdd": "Add mapping",
+  "ssoMappingsDescription": "Map identity provider groups (OIDC claim, SAML attribute or SCIM group name) to roles. The highest matching role wins; owners are never changed.",
+  "ssoMappingsEmpty": "No mappings: members keep the role they got when they joined.",
+  "ssoMappingsFallbackHint": "A connection without its own mappings uses the organization-wide mappings.",
+  "ssoMappingsGroup": "Group",
+  "ssoMappingsOrgWide": "Organization-wide",
+  "ssoMappingsRemove": "Remove mapping",
+  "ssoMappingsRole": "Role",
+  "ssoMappingsSave": "Save mappings",
+  "ssoMappingsSaved": "Mappings saved.",
+  "ssoMappingsScope": "Applies to",
+  "ssoMappingsTitle": "Role mappings",
+  "ssoScimBaseUrl": "SCIM base URL",
+  "ssoScimCreate": "Create SCIM token",
+  "ssoScimDescription": "Let your identity provider create, update and deactivate members. Deactivated members lose access immediately.",
+  "ssoScimDisabled": "SCIM is disabled on this server (OPENLOG_SCIM_ENABLED).",
+  "ssoScimEmpty": "No SCIM tokens.",
+  "ssoScimRevokeBody": "The identity provider can no longer create, change or deactivate members with it.",
+  "ssoScimTitle": "SCIM provisioning",
+  "ssoScimTokenCreated": "SCIM token",
+  "ssoScimTokenName": "Token name",
+  "ssoScimTokenPlaceholder": "e.g. Okta provisioning",
+  "ssoSecretsUnencrypted": "Neither OPENLOG_SSO_SECRET_KEY nor OPENLOG_KEY_HASH_SECRET is set: client secrets and SAML keys are stored unencrypted.",
+  "ssoVerifyDomainInvalid": "The verification link is invalid or expired.",
+  "ssoVerifyDomainSuccess": "The domain {domain} is verified.",
+  "@ssoVerifyDomainSuccess": {
+    "placeholders": {
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
   "privacySsoReauth": "This account has no password; the server wants a recent single sign-on instead.",
   "privacyDelete": "Delete",
   "privacyUnverified": "{email} is not verified.",
@@ -5187,6 +5473,8 @@
   "outboundLearnedCountsHint": "Switch this off to allow only what you allowed yourself. Expect many findings until the list is complete.",
   "securityTabCoverage": "Coverage",
   "securityTabLog": "Security log",
+  "unsavedLeave": "Discard",
+  "unsavedStay": "Keep editing",
   "settingsUnsaved": "You have changes that are not saved.",
   "findingSettingsTitle": "Messages and deadlines",
   "findingSettingsIntro": "Who is told, when and in which language; decoy accounts, how long logs about logins are kept, and by when a finding should be fixed.",
@@ -6182,6 +6470,141 @@
   "scannerPermissionEmpty": "No organization matches.",
   "scannerPermissionAllowed": "May scan",
   "scannerPermissionReviewerAllowed": "May use the reviewer",
+  "operatorActionsDone": "Done.",
+  "operatorActionsExtendTrial": "Extend trial",
+  "operatorActionsForceLogout": "Force logout members",
+  "operatorActionsNoTrialPlans": "No plan of the catalog defines trial_days.",
+  "operatorActionsResendVerification": "Resend verification to owners",
+  "operatorActionsResetNotifications": "Reset quota notifications",
+  "operatorActionsSupport": "Open support view",
+  "operatorActionsSupportUnavailable": "The organization has not granted support access.",
+  "operatorActionsSuspend": "Suspend",
+  "operatorActionsTitle": "Actions",
+  "operatorActionsTrial": "Start trial",
+  "operatorActionsTrialDays": "Days",
+  "operatorActionsTrialDaysDefault": "plan default",
+  "operatorActionsTrialPlan": "Trial plan",
+  "operatorActionsTrialPlanOption": "{count, plural, one {{name} ({count} day)} other {{name} ({count} days)}}",
+  "@operatorActionsTrialPlanOption": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "operatorActionsUnsuspend": "Unsuspend",
+  "operatorColumnsHosts": "Hosts",
+  "operatorColumnsIngest": "Ingest (period)",
+  "operatorColumnsLastIngest": "Last ingest",
+  "operatorColumnsMembers": "Members",
+  "operatorDetailAudit": "Recent audit log",
+  "operatorDetailCreated": "Created",
+  "operatorDetailDisabled": "disabled",
+  "operatorDetailDomains": "Verified domains",
+  "operatorDetailFlags": "Flags",
+  "operatorDetailInvitations": "Pending invitations",
+  "operatorDetailKeys": "Credentials",
+  "operatorDetailKeysValue": "{license} license keys ({revoked} revoked) · {api} API keys · {scim} SCIM tokens",
+  "@operatorDetailKeysValue": {
+    "placeholders": {
+      "license": {
+        "type": "int"
+      },
+      "revoked": {
+        "type": "int"
+      },
+      "api": {
+        "type": "int"
+      },
+      "scim": {
+        "type": "int"
+      }
+    }
+  },
+  "operatorDetailLastIngest": "Last ingest",
+  "operatorDetailMembers": "Members",
+  "operatorDetailNoQuota": "Not evaluated yet.",
+  "operatorDetailNoSso": "No SSO connections.",
+  "operatorDetailNoSupportSessions": "No support sessions.",
+  "operatorDetailOverview": "Overview",
+  "operatorDetailPlan": "Plan",
+  "operatorDetailQuota": "Quota status",
+  "operatorDetailSso": "Single sign-on",
+  "operatorDetailSsoEnabled": "enabled",
+  "operatorDetailSsoEnforced": "enforced",
+  "operatorDetailSsoJit": "JIT",
+  "operatorDetailSupportAccess": "Support access until",
+  "operatorDetailSupportSessions": "Support sessions",
+  "operatorDetailTenant": "Tenant",
+  "operatorDetailTrialEnds": "Trial ends",
+  "operatorDetailUnverified": "unverified",
+  "operatorDetailUsage": "Ingest this period",
+  "operatorDetailUsageUnavailable": "Usage data is unavailable right now.",
+  "operatorEmpty": "No organizations match.",
+  "operatorFiltersAny": "Any",
+  "operatorFiltersPlan": "Plan",
+  "operatorFiltersSearchPlaceholder": "Name, tenant, id or member e-mail",
+  "operatorFiltersState": "State",
+  "operatorFlagsActioned": "Mark actioned",
+  "operatorFlagsAutoSuspended": "Suspended automatically",
+  "operatorFlagsDismiss": "Dismiss",
+  "operatorFlagsEmpty": "No open flags.",
+  "operatorFlagsKindsIngestSourceIps": "Many source addresses",
+  "operatorFlagsKindsIngestSpike": "Ingest spike",
+  "operatorFlagsKindsNewOrgHosts": "Many hosts in a new organization",
+  "operatorFlagsLastSeen": "Last seen",
+  "operatorFlagsNote": "Note",
+  "operatorFlagsOccurrences": "Seen {count} times",
+  "@operatorFlagsOccurrences": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "operatorFlagsStatusActioned": "actioned",
+  "operatorFlagsStatusDismissed": "dismissed",
+  "operatorFlagsStatusOpen": "open",
+  "operatorForceLogoutHint": "Every member is signed out, in browsers and on phones.",
+  "operatorSaasModeOff": "OPENLOG_SAAS_MODE is off: suspension, limits, trials and abuse detection are not enforced.",
+  "operatorSortCreated": "Newest",
+  "operatorSortIngest": "Ingest this period",
+  "operatorSortLastIngest": "Last ingest",
+  "operatorSortMembers": "Members",
+  "operatorSortName": "Name",
+  "operatorStatesActive": "Active",
+  "operatorStatesFlagged": "Flagged",
+  "operatorStatesSuspended": "Suspended",
+  "operatorStatesTrial": "Trial",
+  "operatorSupportHint": "You see the organization read-only. Every page you open is recorded in its audit log.",
+  "operatorSuspendHint": "The organization becomes read-only and its new data is rejected.",
+  "operatorTabsFlagged": "Flagged",
+  "operatorTabsOrganizations": "Organizations",
+  "operatorTitle": "Operator console",
+  "operatorTotal": "{count} organizations",
+  "@operatorTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "saasSupportBanner": "Support view of {org} (read-only). Every page you open is recorded in the organization's audit log. Ends {date}.",
+  "@saasSupportBanner": {
+    "placeholders": {
+      "org": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "saasSupportEnded": "The support view has ended.",
+  "saasSupportExit": "Exit support view",
   "scannerPermissionReasonHint": "At least 3 characters. The organization sees it in its audit log.",
   "telegramSharedBot": "Another program reads this bot too. Telegram gives each message to one of them only, so commands and pressed buttons get lost. Give openlog a bot of its own, or stop the other program.",
   "telegramOwnBotCreate": "In Telegram, write /newbot to @BotFather and copy the token it gives you.",

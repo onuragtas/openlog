@@ -696,6 +696,106 @@ enum SSODomainDnsRecordType {
   }
 }
 
+/// SSODiscoveryProtocol of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SSODiscoveryProtocol {
+  oidc('oidc'),
+  saml('saml'),
+  unknown('');
+
+  const SSODiscoveryProtocol(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SSODiscoveryProtocol fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SSOSessionInfoProtocol of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SSOSessionInfoProtocol {
+  oidc('oidc'),
+  saml('saml'),
+  unknown('');
+
+  const SSOSessionInfoProtocol(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SSOSessionInfoProtocol fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SSOLogoutResultProtocol of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SSOLogoutResultProtocol {
+  oidc('oidc'),
+  saml('saml'),
+  unknown('');
+
+  const SSOLogoutResultProtocol(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SSOLogoutResultProtocol fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// InvitationLookupSsoProtocol of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum InvitationLookupSsoProtocol {
+  oidc('oidc'),
+  saml('saml'),
+  unknown('');
+
+  const InvitationLookupSsoProtocol(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static InvitationLookupSsoProtocol fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// SessionKind of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -1930,6 +2030,139 @@ enum SecurityCoverageState {
   final String wire;
 
   static SecurityCoverageState fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// OperatorOrgDetailOrganizationState of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum OperatorOrgDetailOrganizationState {
+  active('active'),
+  suspended('suspended'),
+  trial('trial'),
+  unknown('');
+
+  const OperatorOrgDetailOrganizationState(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static OperatorOrgDetailOrganizationState fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// OperatorOrgDetailOrganizationQuotaLevel of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum OperatorOrgDetailOrganizationQuotaLevel {
+  ok('ok'),
+  warning('warning'),
+  exceeded('exceeded'),
+  unknown('');
+
+  const OperatorOrgDetailOrganizationQuotaLevel(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static OperatorOrgDetailOrganizationQuotaLevel fromJson(
+    Object? v,
+    String path,
+  ) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// OperatorOrgDetailQuotaLevel of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum OperatorOrgDetailQuotaLevel {
+  ok('ok'),
+  warning('warning'),
+  exceeded('exceeded'),
+  unknown('');
+
+  const OperatorOrgDetailQuotaLevel(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static OperatorOrgDetailQuotaLevel fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AbuseFlagKind of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AbuseFlagKind {
+  ingestSpike('ingest_spike'),
+  newOrgHosts('new_org_hosts'),
+  ingestSourceIps('ingest_source_ips'),
+  unknown('');
+
+  const AbuseFlagKind(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AbuseFlagKind fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// AbuseFlagStatus of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum AbuseFlagStatus {
+  open('open'),
+  dismissed('dismissed'),
+  actioned('actioned'),
+  unknown('');
+
+  const AbuseFlagStatus(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static AbuseFlagStatus fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -4247,6 +4480,58 @@ enum OperatorOrgQuotaLevel {
   final String wire;
 
   static OperatorOrgQuotaLevel fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// OperatorMemberRole of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum OperatorMemberRole {
+  owner('owner'),
+  admin('admin'),
+  member('member'),
+  viewer('viewer'),
+  unknown('');
+
+  const OperatorMemberRole(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static OperatorMemberRole fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// OperatorSSOConnectionProtocol of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum OperatorSSOConnectionProtocol {
+  oidc('oidc'),
+  saml('saml'),
+  unknown('');
+
+  const OperatorSSOConnectionProtocol(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static OperatorSSOConnectionProtocol fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -8043,6 +8328,269 @@ class SSOTestResultChecksItem {
   final String name;
   final bool ok;
   final String message;
+}
+
+/// `SSODiscovery` of the openlog API contract.
+class SSODiscovery {
+  const SSODiscovery({
+    required this.sso,
+    this.organizationName,
+    this.connectionName,
+    this.protocol,
+    required this.enforced,
+  });
+
+  factory SSODiscovery.fromJson(Object? json, [String path = 'SSODiscovery']) {
+    final m = _obj(json, path);
+    return SSODiscovery(
+      sso: _req(m, 'sso', path, _bool),
+      organizationName: _opt(m, 'organization_name', path, _str),
+      connectionName: _opt(m, 'connection_name', path, _str),
+      protocol: _opt(m, 'protocol', path, SSODiscoveryProtocol.fromJson),
+      enforced: _req(m, 'enforced', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'sso': sso,
+    'organization_name': ?organizationName,
+    'connection_name': ?connectionName,
+    if (protocol != null) 'protocol': protocol!.wire,
+    'enforced': enforced,
+  };
+
+  final bool sso;
+  final String? organizationName;
+  final String? connectionName;
+  final SSODiscoveryProtocol? protocol;
+  final bool enforced;
+}
+
+/// `SSODeviceStart` of the openlog API contract.
+class SSODeviceStart {
+  const SSODeviceStart({required this.url, required this.expiresAt});
+
+  factory SSODeviceStart.fromJson(
+    Object? json, [
+    String path = 'SSODeviceStart',
+  ]) {
+    final m = _obj(json, path);
+    return SSODeviceStart(
+      url: _req(m, 'url', path, _str),
+      expiresAt: _req(m, 'expires_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'url': url,
+    'expires_at': expiresAt.toUtc().toIso8601String(),
+  };
+
+  final String url;
+  final DateTime expiresAt;
+}
+
+/// `SSOSessionInfo` of the openlog API contract.
+class SSOSessionInfo {
+  const SSOSessionInfo({
+    required this.sso,
+    this.protocol,
+    this.connectionId,
+    this.connectionName,
+    required this.idpLogout,
+  });
+
+  factory SSOSessionInfo.fromJson(
+    Object? json, [
+    String path = 'SSOSessionInfo',
+  ]) {
+    final m = _obj(json, path);
+    return SSOSessionInfo(
+      sso: _req(m, 'sso', path, _bool),
+      protocol: _opt(m, 'protocol', path, SSOSessionInfoProtocol.fromJson),
+      connectionId: _opt(m, 'connection_id', path, _str),
+      connectionName: _opt(m, 'connection_name', path, _str),
+      idpLogout: _req(m, 'idp_logout', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'sso': sso,
+    if (protocol != null) 'protocol': protocol!.wire,
+    'connection_id': ?connectionId,
+    'connection_name': ?connectionName,
+    'idp_logout': idpLogout,
+  };
+
+  final bool sso;
+  final SSOSessionInfoProtocol? protocol;
+  final String? connectionId;
+  final String? connectionName;
+  final bool idpLogout;
+}
+
+/// `SSOLogoutResult` of the openlog API contract.
+class SSOLogoutResult {
+  const SSOLogoutResult({
+    this.protocol,
+    this.redirectUrl,
+    this.post,
+    required this.revokedSessions,
+  });
+
+  factory SSOLogoutResult.fromJson(
+    Object? json, [
+    String path = 'SSOLogoutResult',
+  ]) {
+    final m = _obj(json, path);
+    return SSOLogoutResult(
+      protocol: _opt(m, 'protocol', path, SSOLogoutResultProtocol.fromJson),
+      redirectUrl: _opt(m, 'redirect_url', path, _str),
+      post: _opt(m, 'post', path, (v, p) => SSOLogoutResultPost.fromJson(v, p)),
+      revokedSessions: _req(m, 'revoked_sessions', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    if (protocol != null) 'protocol': protocol!.wire,
+    'redirect_url': ?redirectUrl,
+    if (post != null) 'post': post!.toJson(),
+    'revoked_sessions': revokedSessions,
+  };
+
+  final SSOLogoutResultProtocol? protocol;
+  final String? redirectUrl;
+  final SSOLogoutResultPost? post;
+  final int revokedSessions;
+}
+
+/// `SSOLogoutResultPost` of the openlog API contract.
+class SSOLogoutResultPost {
+  const SSOLogoutResultPost({required this.url, required this.fields});
+
+  factory SSOLogoutResultPost.fromJson(
+    Object? json, [
+    String path = 'SSOLogoutResultPost',
+  ]) {
+    final m = _obj(json, path);
+    return SSOLogoutResultPost(
+      url: _req(m, 'url', path, _str),
+      fields: _req(m, 'fields', path, (v, p) => _map<String>(v, p, _str)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'url': url, 'fields': fields};
+
+  final String url;
+  final Map<String, String> fields;
+}
+
+/// `InvitationLookup` of the openlog API contract.
+class InvitationLookup {
+  const InvitationLookup({
+    required this.organizationName,
+    required this.email,
+    required this.role,
+    required this.expiresAt,
+    required this.userExists,
+    this.sso,
+  });
+
+  factory InvitationLookup.fromJson(
+    Object? json, [
+    String path = 'InvitationLookup',
+  ]) {
+    final m = _obj(json, path);
+    return InvitationLookup(
+      organizationName: _req(m, 'organization_name', path, _str),
+      email: _req(m, 'email', path, _str),
+      role: _req(m, 'role', path, Role.fromJson),
+      expiresAt: _req(m, 'expires_at', path, _time),
+      userExists: _req(m, 'user_exists', path, _bool),
+      sso: _opt(m, 'sso', path, (v, p) => InvitationLookupSso.fromJson(v, p)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'organization_name': organizationName,
+    'email': email,
+    'role': role.wire,
+    'expires_at': expiresAt.toUtc().toIso8601String(),
+    'user_exists': userExists,
+    if (sso != null) 'sso': sso!.toJson(),
+  };
+
+  final String organizationName;
+  final String email;
+  final Role role;
+  final DateTime expiresAt;
+  final bool userExists;
+  final InvitationLookupSso? sso;
+}
+
+/// `InvitationLookupSso` of the openlog API contract.
+class InvitationLookupSso {
+  const InvitationLookupSso({
+    required this.required,
+    required this.organizationName,
+    required this.connectionName,
+    required this.protocol,
+    required this.sameOrganization,
+  });
+
+  factory InvitationLookupSso.fromJson(
+    Object? json, [
+    String path = 'InvitationLookupSso',
+  ]) {
+    final m = _obj(json, path);
+    return InvitationLookupSso(
+      required: _req(m, 'required', path, _bool),
+      organizationName: _req(m, 'organization_name', path, _str),
+      connectionName: _req(m, 'connection_name', path, _str),
+      protocol: _req(m, 'protocol', path, InvitationLookupSsoProtocol.fromJson),
+      sameOrganization: _req(m, 'same_organization', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'required': required,
+    'organization_name': organizationName,
+    'connection_name': connectionName,
+    'protocol': protocol.wire,
+    'same_organization': sameOrganization,
+  };
+
+  final bool required;
+  final String organizationName;
+  final String connectionName;
+  final InvitationLookupSsoProtocol protocol;
+  final bool sameOrganization;
+}
+
+/// `PlanCatalog` of the openlog API contract.
+class PlanCatalog {
+  const PlanCatalog({required this.plans, required this.defaultValue});
+
+  factory PlanCatalog.fromJson(Object? json, [String path = 'PlanCatalog']) {
+    final m = _obj(json, path);
+    return PlanCatalog(
+      plans: _req(
+        m,
+        'plans',
+        path,
+        (v, p) => _list<Plan>(v, p, (v, p) => Plan.fromJson(v, p)),
+      ),
+      defaultValue: _req(m, 'default', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'plans': [for (final e in plans) e.toJson()],
+    'default': defaultValue,
+  };
+
+  final List<Plan> plans;
+  final String defaultValue;
 }
 
 /// `Session` of the openlog API contract.
@@ -18224,6 +18772,661 @@ class OperatorOrgList {
   final bool saasMode;
 }
 
+/// `OperatorOrgDetail` of the openlog API contract.
+class OperatorOrgDetail {
+  const OperatorOrgDetail({
+    required this.organization,
+    this.plan,
+    this.quota,
+    required this.lifecycle,
+    required this.audit,
+    required this.usage,
+    required this.saasMode,
+  });
+
+  factory OperatorOrgDetail.fromJson(
+    Object? json, [
+    String path = 'OperatorOrgDetail',
+  ]) {
+    final m = _obj(json, path);
+    return OperatorOrgDetail(
+      organization: _req(
+        m,
+        'organization',
+        path,
+        (v, p) => OperatorOrgDetailOrganization.fromJson(v, p),
+      ),
+      plan: _opt(m, 'plan', path, (v, p) => OrgPlan.fromJson(v, p)),
+      quota: _opt(
+        m,
+        'quota',
+        path,
+        (v, p) => OperatorOrgDetailQuota.fromJson(v, p),
+      ),
+      lifecycle: _req(
+        m,
+        'lifecycle',
+        path,
+        (v, p) => OrgLifecycle.fromJson(v, p),
+      ),
+      audit: _req(
+        m,
+        'audit',
+        path,
+        (v, p) => _list<OperatorAuditEntry>(
+          v,
+          p,
+          (v, p) => OperatorAuditEntry.fromJson(v, p),
+        ),
+      ),
+      usage: _req(
+        m,
+        'usage',
+        path,
+        (v, p) => OperatorOrgDetailUsage.fromJson(v, p),
+      ),
+      saasMode: _req(m, 'saas_mode', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'organization': organization.toJson(),
+    if (plan != null) 'plan': plan!.toJson(),
+    if (quota != null) 'quota': quota!.toJson(),
+    'lifecycle': lifecycle.toJson(),
+    'audit': [for (final e in audit) e.toJson()],
+    'usage': usage.toJson(),
+    'saas_mode': saasMode,
+  };
+
+  final OperatorOrgDetailOrganization organization;
+  final OrgPlan? plan;
+  final OperatorOrgDetailQuota? quota;
+  final OrgLifecycle lifecycle;
+  final List<OperatorAuditEntry> audit;
+  final OperatorOrgDetailUsage usage;
+  final bool saasMode;
+}
+
+/// `OperatorOrgDetailOrganization` of the openlog API contract.
+class OperatorOrgDetailOrganization {
+  const OperatorOrgDetailOrganization({
+    required this.id,
+    required this.tenantId,
+    required this.name,
+    required this.createdAt,
+    required this.planId,
+    required this.planAssigned,
+    required this.state,
+    this.suspendedAt,
+    required this.suspendReason,
+    required this.trialPlanId,
+    this.trialEndsAt,
+    this.supportAccessUntil,
+    required this.members,
+    required this.activeHosts,
+    required this.ingestBytes,
+    required this.quotaLevel,
+    this.lastIngestAt,
+    required this.openFlags,
+    this.scannerAllowed,
+    this.reviewerAllowed,
+    required this.memberList,
+    required this.pendingInvitations,
+    required this.keys,
+    required this.ssoConnections,
+    required this.verifiedDomains,
+    required this.flags,
+    required this.supportSessions,
+    required this.supportAccessGrantedBy,
+  });
+
+  factory OperatorOrgDetailOrganization.fromJson(
+    Object? json, [
+    String path = 'OperatorOrgDetailOrganization',
+  ]) {
+    final m = _obj(json, path);
+    return OperatorOrgDetailOrganization(
+      id: _req(m, 'id', path, _str),
+      tenantId: _req(m, 'tenant_id', path, _str),
+      name: _req(m, 'name', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      planId: _req(m, 'plan_id', path, _str),
+      planAssigned: _req(m, 'plan_assigned', path, _bool),
+      state: _req(
+        m,
+        'state',
+        path,
+        OperatorOrgDetailOrganizationState.fromJson,
+      ),
+      suspendedAt: _opt(m, 'suspended_at', path, _time),
+      suspendReason: _req(m, 'suspend_reason', path, _str),
+      trialPlanId: _req(m, 'trial_plan_id', path, _str),
+      trialEndsAt: _opt(m, 'trial_ends_at', path, _time),
+      supportAccessUntil: _opt(m, 'support_access_until', path, _time),
+      members: _req(m, 'members', path, _int),
+      activeHosts: _req(m, 'active_hosts', path, _int),
+      ingestBytes: _req(m, 'ingest_bytes', path, _int),
+      quotaLevel: _req(
+        m,
+        'quota_level',
+        path,
+        OperatorOrgDetailOrganizationQuotaLevel.fromJson,
+      ),
+      lastIngestAt: _opt(m, 'last_ingest_at', path, _time),
+      openFlags: _req(m, 'open_flags', path, _int),
+      scannerAllowed: _opt(m, 'scanner_allowed', path, _bool),
+      reviewerAllowed: _opt(m, 'reviewer_allowed', path, _bool),
+      memberList: _req(
+        m,
+        'member_list',
+        path,
+        (v, p) => _list<OperatorMember>(
+          v,
+          p,
+          (v, p) => OperatorMember.fromJson(v, p),
+        ),
+      ),
+      pendingInvitations: _req(m, 'pending_invitations', path, _int),
+      keys: _req(
+        m,
+        'keys',
+        path,
+        (v, p) => OperatorOrgDetailOrganizationKeys.fromJson(v, p),
+      ),
+      ssoConnections: _req(
+        m,
+        'sso_connections',
+        path,
+        (v, p) => _list<OperatorSSOConnection>(
+          v,
+          p,
+          (v, p) => OperatorSSOConnection.fromJson(v, p),
+        ),
+      ),
+      verifiedDomains: _req(m, 'verified_domains', path, _int),
+      flags: _req(
+        m,
+        'flags',
+        path,
+        (v, p) => _list<AbuseFlag>(v, p, (v, p) => AbuseFlag.fromJson(v, p)),
+      ),
+      supportSessions: _req(
+        m,
+        'support_sessions',
+        path,
+        (v, p) => _list<SupportSession>(
+          v,
+          p,
+          (v, p) => SupportSession.fromJson(v, p),
+        ),
+      ),
+      supportAccessGrantedBy: _req(m, 'support_access_granted_by', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'tenant_id': tenantId,
+    'name': name,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'plan_id': planId,
+    'plan_assigned': planAssigned,
+    'state': state.wire,
+    if (suspendedAt != null)
+      'suspended_at': suspendedAt!.toUtc().toIso8601String(),
+    'suspend_reason': suspendReason,
+    'trial_plan_id': trialPlanId,
+    if (trialEndsAt != null)
+      'trial_ends_at': trialEndsAt!.toUtc().toIso8601String(),
+    if (supportAccessUntil != null)
+      'support_access_until': supportAccessUntil!.toUtc().toIso8601String(),
+    'members': members,
+    'active_hosts': activeHosts,
+    'ingest_bytes': ingestBytes,
+    'quota_level': quotaLevel.wire,
+    if (lastIngestAt != null)
+      'last_ingest_at': lastIngestAt!.toUtc().toIso8601String(),
+    'open_flags': openFlags,
+    'scanner_allowed': ?scannerAllowed,
+    'reviewer_allowed': ?reviewerAllowed,
+    'member_list': [for (final e in memberList) e.toJson()],
+    'pending_invitations': pendingInvitations,
+    'keys': keys.toJson(),
+    'sso_connections': [for (final e in ssoConnections) e.toJson()],
+    'verified_domains': verifiedDomains,
+    'flags': [for (final e in flags) e.toJson()],
+    'support_sessions': [for (final e in supportSessions) e.toJson()],
+    'support_access_granted_by': supportAccessGrantedBy,
+  };
+
+  final String id;
+  final String tenantId;
+  final String name;
+  final DateTime createdAt;
+  final String planId;
+  final bool planAssigned;
+  final OperatorOrgDetailOrganizationState state;
+  final DateTime? suspendedAt;
+  final String suspendReason;
+  final String trialPlanId;
+  final DateTime? trialEndsAt;
+  final DateTime? supportAccessUntil;
+  final int members;
+  final int activeHosts;
+  final int ingestBytes;
+  final OperatorOrgDetailOrganizationQuotaLevel quotaLevel;
+  final DateTime? lastIngestAt;
+  final int openFlags;
+  final bool? scannerAllowed;
+  final bool? reviewerAllowed;
+  final List<OperatorMember> memberList;
+  final int pendingInvitations;
+  final OperatorOrgDetailOrganizationKeys keys;
+  final List<OperatorSSOConnection> ssoConnections;
+  final int verifiedDomains;
+  final List<AbuseFlag> flags;
+  final List<SupportSession> supportSessions;
+  final String supportAccessGrantedBy;
+}
+
+/// `OperatorOrgDetailOrganizationKeys` of the openlog API contract.
+class OperatorOrgDetailOrganizationKeys {
+  const OperatorOrgDetailOrganizationKeys({
+    required this.licenseKeysActive,
+    required this.licenseKeysRevoked,
+    required this.apiKeysActive,
+    required this.scimTokensActive,
+    this.lastIngestAt,
+  });
+
+  factory OperatorOrgDetailOrganizationKeys.fromJson(
+    Object? json, [
+    String path = 'OperatorOrgDetailOrganizationKeys',
+  ]) {
+    final m = _obj(json, path);
+    return OperatorOrgDetailOrganizationKeys(
+      licenseKeysActive: _req(m, 'license_keys_active', path, _int),
+      licenseKeysRevoked: _req(m, 'license_keys_revoked', path, _int),
+      apiKeysActive: _req(m, 'api_keys_active', path, _int),
+      scimTokensActive: _req(m, 'scim_tokens_active', path, _int),
+      lastIngestAt: _opt(m, 'last_ingest_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'license_keys_active': licenseKeysActive,
+    'license_keys_revoked': licenseKeysRevoked,
+    'api_keys_active': apiKeysActive,
+    'scim_tokens_active': scimTokensActive,
+    if (lastIngestAt != null)
+      'last_ingest_at': lastIngestAt!.toUtc().toIso8601String(),
+  };
+
+  final int licenseKeysActive;
+  final int licenseKeysRevoked;
+  final int apiKeysActive;
+  final int scimTokensActive;
+  final DateTime? lastIngestAt;
+}
+
+/// `OperatorOrgDetailQuota` of the openlog API contract.
+class OperatorOrgDetailQuota {
+  const OperatorOrgDetailQuota({
+    required this.level,
+    required this.ingestBlocked,
+    required this.metrics,
+    required this.evaluatedAt,
+    required this.periodStart,
+  });
+
+  factory OperatorOrgDetailQuota.fromJson(
+    Object? json, [
+    String path = 'OperatorOrgDetailQuota',
+  ]) {
+    final m = _obj(json, path);
+    return OperatorOrgDetailQuota(
+      level: _req(m, 'level', path, OperatorOrgDetailQuotaLevel.fromJson),
+      ingestBlocked: _req(m, 'ingest_blocked', path, _bool),
+      metrics: _req(
+        m,
+        'metrics',
+        path,
+        (v, p) =>
+            _list<QuotaMetric>(v, p, (v, p) => QuotaMetric.fromJson(v, p)),
+      ),
+      evaluatedAt: _req(m, 'evaluated_at', path, _time),
+      periodStart: _req(m, 'period_start', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'level': level.wire,
+    'ingest_blocked': ingestBlocked,
+    'metrics': [for (final e in metrics) e.toJson()],
+    'evaluated_at': evaluatedAt.toUtc().toIso8601String(),
+    'period_start': periodStart,
+  };
+
+  final OperatorOrgDetailQuotaLevel level;
+  final bool ingestBlocked;
+  final List<QuotaMetric> metrics;
+  final DateTime evaluatedAt;
+  final String periodStart;
+}
+
+/// `OperatorOrgDetailUsage` of the openlog API contract.
+class OperatorOrgDetailUsage {
+  const OperatorOrgDetailUsage({
+    required this.period,
+    required this.days,
+    required this.available,
+  });
+
+  factory OperatorOrgDetailUsage.fromJson(
+    Object? json, [
+    String path = 'OperatorOrgDetailUsage',
+  ]) {
+    final m = _obj(json, path);
+    return OperatorOrgDetailUsage(
+      period: _req(m, 'period', path, (v, p) => UsagePeriod.fromJson(v, p)),
+      days: _req(
+        m,
+        'days',
+        path,
+        (v, p) => _list<UsageDay>(v, p, (v, p) => UsageDay.fromJson(v, p)),
+      ),
+      available: _req(m, 'available', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'period': period.toJson(),
+    'days': [for (final e in days) e.toJson()],
+    'available': available,
+  };
+
+  final UsagePeriod period;
+  final List<UsageDay> days;
+  final bool available;
+}
+
+/// `AbuseFlag` of the openlog API contract.
+class AbuseFlag {
+  const AbuseFlag({
+    required this.id,
+    required this.orgId,
+    required this.orgName,
+    required this.tenantId,
+    required this.kind,
+    required this.status,
+    this.details,
+    required this.occurrences,
+    required this.firstSeenAt,
+    required this.lastSeenAt,
+    required this.autoSuspended,
+    required this.resolvedByEmail,
+    this.resolvedAt,
+    required this.resolutionNote,
+    required this.orgSuspended,
+  });
+
+  factory AbuseFlag.fromJson(Object? json, [String path = 'AbuseFlag']) {
+    final m = _obj(json, path);
+    return AbuseFlag(
+      id: _req(m, 'id', path, _int),
+      orgId: _req(m, 'org_id', path, _str),
+      orgName: _req(m, 'org_name', path, _str),
+      tenantId: _req(m, 'tenant_id', path, _str),
+      kind: _req(m, 'kind', path, AbuseFlagKind.fromJson),
+      status: _req(m, 'status', path, AbuseFlagStatus.fromJson),
+      details: _opt(m, 'details', path, (v, p) => _map<Object?>(v, p, _any)),
+      occurrences: _req(m, 'occurrences', path, _int),
+      firstSeenAt: _req(m, 'first_seen_at', path, _time),
+      lastSeenAt: _req(m, 'last_seen_at', path, _time),
+      autoSuspended: _req(m, 'auto_suspended', path, _bool),
+      resolvedByEmail: _req(m, 'resolved_by_email', path, _str),
+      resolvedAt: _opt(m, 'resolved_at', path, _time),
+      resolutionNote: _req(m, 'resolution_note', path, _str),
+      orgSuspended: _req(m, 'org_suspended', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'org_id': orgId,
+    'org_name': orgName,
+    'tenant_id': tenantId,
+    'kind': kind.wire,
+    'status': status.wire,
+    'details': ?details,
+    'occurrences': occurrences,
+    'first_seen_at': firstSeenAt.toUtc().toIso8601String(),
+    'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
+    'auto_suspended': autoSuspended,
+    'resolved_by_email': resolvedByEmail,
+    if (resolvedAt != null)
+      'resolved_at': resolvedAt!.toUtc().toIso8601String(),
+    'resolution_note': resolutionNote,
+    'org_suspended': orgSuspended,
+  };
+
+  final int id;
+  final String orgId;
+  final String orgName;
+  final String tenantId;
+  final AbuseFlagKind kind;
+  final AbuseFlagStatus status;
+  final Map<String, Object?>? details;
+  final int occurrences;
+  final DateTime firstSeenAt;
+  final DateTime lastSeenAt;
+  final bool autoSuspended;
+  final String resolvedByEmail;
+  final DateTime? resolvedAt;
+  final String resolutionNote;
+  final bool orgSuspended;
+}
+
+/// `SupportSession` of the openlog API contract.
+class SupportSession {
+  const SupportSession({
+    required this.id,
+    required this.orgId,
+    required this.orgName,
+    required this.tenantId,
+    required this.operatorEmail,
+    required this.reason,
+    required this.startedAt,
+    required this.expiresAt,
+    this.endedAt,
+  });
+
+  factory SupportSession.fromJson(
+    Object? json, [
+    String path = 'SupportSession',
+  ]) {
+    final m = _obj(json, path);
+    return SupportSession(
+      id: _req(m, 'id', path, _str),
+      orgId: _req(m, 'org_id', path, _str),
+      orgName: _req(m, 'org_name', path, _str),
+      tenantId: _req(m, 'tenant_id', path, _str),
+      operatorEmail: _req(m, 'operator_email', path, _str),
+      reason: _req(m, 'reason', path, _str),
+      startedAt: _req(m, 'started_at', path, _time),
+      expiresAt: _req(m, 'expires_at', path, _time),
+      endedAt: _opt(m, 'ended_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'org_id': orgId,
+    'org_name': orgName,
+    'tenant_id': tenantId,
+    'operator_email': operatorEmail,
+    'reason': reason,
+    'started_at': startedAt.toUtc().toIso8601String(),
+    'expires_at': expiresAt.toUtc().toIso8601String(),
+    if (endedAt != null) 'ended_at': endedAt!.toUtc().toIso8601String(),
+  };
+
+  final String id;
+  final String orgId;
+  final String orgName;
+  final String tenantId;
+  final String operatorEmail;
+  final String reason;
+  final DateTime startedAt;
+  final DateTime expiresAt;
+  final DateTime? endedAt;
+}
+
+/// `OrgSaaSState` of the openlog API contract.
+class OrgSaaSState {
+  const OrgSaaSState({
+    required this.saasMode,
+    required this.suspended,
+    this.trial,
+    this.supportAccess,
+    this.supportSession,
+    required this.canManageSupportAccess,
+  });
+
+  factory OrgSaaSState.fromJson(Object? json, [String path = 'OrgSaaSState']) {
+    final m = _obj(json, path);
+    return OrgSaaSState(
+      saasMode: _req(m, 'saas_mode', path, _bool),
+      suspended: _req(m, 'suspended', path, _bool),
+      trial: _opt(m, 'trial', path, (v, p) => OrgSaaSStateTrial.fromJson(v, p)),
+      supportAccess: _opt(
+        m,
+        'support_access',
+        path,
+        (v, p) => OrgSaaSStateSupportAccess.fromJson(v, p),
+      ),
+      supportSession: _opt(
+        m,
+        'support_session',
+        path,
+        (v, p) => OrgSaaSStateSupportSession.fromJson(v, p),
+      ),
+      canManageSupportAccess: _req(m, 'can_manage_support_access', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'saas_mode': saasMode,
+    'suspended': suspended,
+    if (trial != null) 'trial': trial!.toJson(),
+    if (supportAccess != null) 'support_access': supportAccess!.toJson(),
+    if (supportSession != null) 'support_session': supportSession!.toJson(),
+    'can_manage_support_access': canManageSupportAccess,
+  };
+
+  final bool saasMode;
+  final bool suspended;
+  final OrgSaaSStateTrial? trial;
+  final OrgSaaSStateSupportAccess? supportAccess;
+  final OrgSaaSStateSupportSession? supportSession;
+  final bool canManageSupportAccess;
+}
+
+/// `OrgSaaSStateTrial` of the openlog API contract.
+class OrgSaaSStateTrial {
+  const OrgSaaSStateTrial({
+    required this.planId,
+    required this.planName,
+    required this.endsAt,
+    required this.fallbackPlanId,
+  });
+
+  factory OrgSaaSStateTrial.fromJson(
+    Object? json, [
+    String path = 'OrgSaaSStateTrial',
+  ]) {
+    final m = _obj(json, path);
+    return OrgSaaSStateTrial(
+      planId: _req(m, 'plan_id', path, _str),
+      planName: _req(m, 'plan_name', path, _str),
+      endsAt: _req(m, 'ends_at', path, _time),
+      fallbackPlanId: _req(m, 'fallback_plan_id', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'plan_id': planId,
+    'plan_name': planName,
+    'ends_at': endsAt.toUtc().toIso8601String(),
+    'fallback_plan_id': fallbackPlanId,
+  };
+
+  final String planId;
+  final String planName;
+  final DateTime endsAt;
+  final String fallbackPlanId;
+}
+
+/// `OrgSaaSStateSupportAccess` of the openlog API contract.
+class OrgSaaSStateSupportAccess {
+  const OrgSaaSStateSupportAccess({required this.until, this.grantedAt});
+
+  factory OrgSaaSStateSupportAccess.fromJson(
+    Object? json, [
+    String path = 'OrgSaaSStateSupportAccess',
+  ]) {
+    final m = _obj(json, path);
+    return OrgSaaSStateSupportAccess(
+      until: _req(m, 'until', path, _time),
+      grantedAt: _opt(m, 'granted_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'until': until.toUtc().toIso8601String(),
+    if (grantedAt != null) 'granted_at': grantedAt!.toUtc().toIso8601String(),
+  };
+
+  final DateTime until;
+  final DateTime? grantedAt;
+}
+
+/// `OrgSaaSStateSupportSession` of the openlog API contract.
+class OrgSaaSStateSupportSession {
+  const OrgSaaSStateSupportSession({
+    required this.id,
+    required this.operatorEmail,
+    required this.expiresAt,
+    required this.orgName,
+  });
+
+  factory OrgSaaSStateSupportSession.fromJson(
+    Object? json, [
+    String path = 'OrgSaaSStateSupportSession',
+  ]) {
+    final m = _obj(json, path);
+    return OrgSaaSStateSupportSession(
+      id: _req(m, 'id', path, _str),
+      operatorEmail: _req(m, 'operator_email', path, _str),
+      expiresAt: _req(m, 'expires_at', path, _time),
+      orgName: _req(m, 'org_name', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'operator_email': operatorEmail,
+    'expires_at': expiresAt.toUtc().toIso8601String(),
+    'org_name': orgName,
+  };
+
+  final String id;
+  final String operatorEmail;
+  final DateTime expiresAt;
+  final String orgName;
+}
+
 /// `User` of the openlog API contract.
 class User {
   const User({
@@ -27871,6 +29074,362 @@ class OperatorOrg {
   final bool? reviewerAllowed;
 }
 
+/// `OperatorMember` of the openlog API contract.
+class OperatorMember {
+  const OperatorMember({
+    required this.userId,
+    required this.email,
+    required this.name,
+    required this.role,
+    required this.joinedAt,
+    this.lastLoginAt,
+    required this.emailVerified,
+    required this.disabled,
+  });
+
+  factory OperatorMember.fromJson(
+    Object? json, [
+    String path = 'OperatorMember',
+  ]) {
+    final m = _obj(json, path);
+    return OperatorMember(
+      userId: _req(m, 'user_id', path, _str),
+      email: _req(m, 'email', path, _str),
+      name: _req(m, 'name', path, _str),
+      role: _req(m, 'role', path, OperatorMemberRole.fromJson),
+      joinedAt: _req(m, 'joined_at', path, _time),
+      lastLoginAt: _opt(m, 'last_login_at', path, _time),
+      emailVerified: _req(m, 'email_verified', path, _bool),
+      disabled: _req(m, 'disabled', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'user_id': userId,
+    'email': email,
+    'name': name,
+    'role': role.wire,
+    'joined_at': joinedAt.toUtc().toIso8601String(),
+    if (lastLoginAt != null)
+      'last_login_at': lastLoginAt!.toUtc().toIso8601String(),
+    'email_verified': emailVerified,
+    'disabled': disabled,
+  };
+
+  final String userId;
+  final String email;
+  final String name;
+  final OperatorMemberRole role;
+  final DateTime joinedAt;
+  final DateTime? lastLoginAt;
+  final bool emailVerified;
+  final bool disabled;
+}
+
+/// `OperatorSSOConnection` of the openlog API contract.
+class OperatorSSOConnection {
+  const OperatorSSOConnection({
+    required this.id,
+    required this.protocol,
+    required this.name,
+    required this.enabled,
+    required this.enforce,
+    required this.jitEnabled,
+    required this.lastTestOk,
+  });
+
+  factory OperatorSSOConnection.fromJson(
+    Object? json, [
+    String path = 'OperatorSSOConnection',
+  ]) {
+    final m = _obj(json, path);
+    return OperatorSSOConnection(
+      id: _req(m, 'id', path, _str),
+      protocol: _req(
+        m,
+        'protocol',
+        path,
+        OperatorSSOConnectionProtocol.fromJson,
+      ),
+      name: _req(m, 'name', path, _str),
+      enabled: _req(m, 'enabled', path, _bool),
+      enforce: _req(m, 'enforce', path, _bool),
+      jitEnabled: _req(m, 'jit_enabled', path, _bool),
+      lastTestOk: _req(m, 'last_test_ok', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'protocol': protocol.wire,
+    'name': name,
+    'enabled': enabled,
+    'enforce': enforce,
+    'jit_enabled': jitEnabled,
+    'last_test_ok': lastTestOk,
+  };
+
+  final String id;
+  final OperatorSSOConnectionProtocol protocol;
+  final String name;
+  final bool enabled;
+  final bool enforce;
+  final bool jitEnabled;
+  final bool lastTestOk;
+}
+
+/// `OrgPlan` of the openlog API contract.
+class OrgPlan {
+  const OrgPlan({
+    required this.organization,
+    required this.planId,
+    required this.assigned,
+    required this.overrides,
+    required this.billing,
+    required this.note,
+    this.updatedAt,
+    required this.updatedBy,
+    required this.effective,
+  });
+
+  factory OrgPlan.fromJson(Object? json, [String path = 'OrgPlan']) {
+    final m = _obj(json, path);
+    return OrgPlan(
+      organization: _req(
+        m,
+        'organization',
+        path,
+        (v, p) => OrgPlanOrganization.fromJson(v, p),
+      ),
+      planId: _req(m, 'plan_id', path, _str),
+      assigned: _req(m, 'assigned', path, _bool),
+      overrides: _req(
+        m,
+        'overrides',
+        path,
+        (v, p) => PlanOverrides.fromJson(v, p),
+      ),
+      billing: _req(
+        m,
+        'billing',
+        path,
+        (v, p) => OrgPlanBilling.fromJson(v, p),
+      ),
+      note: _req(m, 'note', path, _str),
+      updatedAt: _opt(m, 'updated_at', path, _time),
+      updatedBy: _req(m, 'updated_by', path, _str),
+      effective: _req(m, 'effective', path, (v, p) => Plan.fromJson(v, p)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'organization': organization.toJson(),
+    'plan_id': planId,
+    'assigned': assigned,
+    'overrides': overrides.toJson(),
+    'billing': billing.toJson(),
+    'note': note,
+    if (updatedAt != null) 'updated_at': updatedAt!.toUtc().toIso8601String(),
+    'updated_by': updatedBy,
+    'effective': effective.toJson(),
+  };
+
+  final OrgPlanOrganization organization;
+  final String planId;
+  final bool assigned;
+  final PlanOverrides overrides;
+  final OrgPlanBilling billing;
+  final String note;
+  final DateTime? updatedAt;
+  final String updatedBy;
+  final Plan effective;
+}
+
+/// `OrgPlanOrganization` of the openlog API contract.
+class OrgPlanOrganization {
+  const OrgPlanOrganization({
+    required this.id,
+    required this.name,
+    required this.tenantId,
+  });
+
+  factory OrgPlanOrganization.fromJson(
+    Object? json, [
+    String path = 'OrgPlanOrganization',
+  ]) {
+    final m = _obj(json, path);
+    return OrgPlanOrganization(
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+      tenantId: _req(m, 'tenant_id', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'tenant_id': tenantId,
+  };
+
+  final String id;
+  final String name;
+  final String tenantId;
+}
+
+/// `OrgPlanBilling` of the openlog API contract.
+class OrgPlanBilling {
+  const OrgPlanBilling({
+    required this.provider,
+    required this.customerId,
+    required this.subscriptionId,
+  });
+
+  factory OrgPlanBilling.fromJson(
+    Object? json, [
+    String path = 'OrgPlanBilling',
+  ]) {
+    final m = _obj(json, path);
+    return OrgPlanBilling(
+      provider: _req(m, 'provider', path, _str),
+      customerId: _req(m, 'customer_id', path, _str),
+      subscriptionId: _req(m, 'subscription_id', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'provider': provider,
+    'customer_id': customerId,
+    'subscription_id': subscriptionId,
+  };
+
+  final String provider;
+  final String customerId;
+  final String subscriptionId;
+}
+
+/// `OrgLifecycle` of the openlog API contract.
+class OrgLifecycle {
+  const OrgLifecycle({
+    required this.orgId,
+    required this.tenantId,
+    required this.suspended,
+    this.suspendedAt,
+    required this.suspendReason,
+    required this.trialPlanId,
+    this.trialStartedAt,
+    this.trialEndsAt,
+    this.trialEndedAt,
+    this.supportAccessUntil,
+    this.supportAccessGrantedAt,
+    this.scannerAllowed,
+    this.reviewerAllowed,
+  });
+
+  factory OrgLifecycle.fromJson(Object? json, [String path = 'OrgLifecycle']) {
+    final m = _obj(json, path);
+    return OrgLifecycle(
+      orgId: _req(m, 'org_id', path, _str),
+      tenantId: _req(m, 'tenant_id', path, _str),
+      suspended: _req(m, 'suspended', path, _bool),
+      suspendedAt: _opt(m, 'suspended_at', path, _time),
+      suspendReason: _req(m, 'suspend_reason', path, _str),
+      trialPlanId: _req(m, 'trial_plan_id', path, _str),
+      trialStartedAt: _opt(m, 'trial_started_at', path, _time),
+      trialEndsAt: _opt(m, 'trial_ends_at', path, _time),
+      trialEndedAt: _opt(m, 'trial_ended_at', path, _time),
+      supportAccessUntil: _opt(m, 'support_access_until', path, _time),
+      supportAccessGrantedAt: _opt(m, 'support_access_granted_at', path, _time),
+      scannerAllowed: _opt(m, 'scanner_allowed', path, _bool),
+      reviewerAllowed: _opt(m, 'reviewer_allowed', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'org_id': orgId,
+    'tenant_id': tenantId,
+    'suspended': suspended,
+    if (suspendedAt != null)
+      'suspended_at': suspendedAt!.toUtc().toIso8601String(),
+    'suspend_reason': suspendReason,
+    'trial_plan_id': trialPlanId,
+    if (trialStartedAt != null)
+      'trial_started_at': trialStartedAt!.toUtc().toIso8601String(),
+    if (trialEndsAt != null)
+      'trial_ends_at': trialEndsAt!.toUtc().toIso8601String(),
+    if (trialEndedAt != null)
+      'trial_ended_at': trialEndedAt!.toUtc().toIso8601String(),
+    if (supportAccessUntil != null)
+      'support_access_until': supportAccessUntil!.toUtc().toIso8601String(),
+    if (supportAccessGrantedAt != null)
+      'support_access_granted_at': supportAccessGrantedAt!
+          .toUtc()
+          .toIso8601String(),
+    'scanner_allowed': ?scannerAllowed,
+    'reviewer_allowed': ?reviewerAllowed,
+  };
+
+  final String orgId;
+  final String tenantId;
+  final bool suspended;
+  final DateTime? suspendedAt;
+  final String suspendReason;
+  final String trialPlanId;
+  final DateTime? trialStartedAt;
+  final DateTime? trialEndsAt;
+  final DateTime? trialEndedAt;
+  final DateTime? supportAccessUntil;
+  final DateTime? supportAccessGrantedAt;
+  final bool? scannerAllowed;
+  final bool? reviewerAllowed;
+}
+
+/// `OperatorAuditEntry` of the openlog API contract.
+class OperatorAuditEntry {
+  const OperatorAuditEntry({
+    required this.id,
+    required this.actorEmail,
+    required this.action,
+    required this.targetType,
+    required this.targetId,
+    this.details,
+    required this.createdAt,
+  });
+
+  factory OperatorAuditEntry.fromJson(
+    Object? json, [
+    String path = 'OperatorAuditEntry',
+  ]) {
+    final m = _obj(json, path);
+    return OperatorAuditEntry(
+      id: _req(m, 'id', path, _int),
+      actorEmail: _req(m, 'actor_email', path, _str),
+      action: _req(m, 'action', path, _str),
+      targetType: _req(m, 'target_type', path, _str),
+      targetId: _req(m, 'target_id', path, _str),
+      details: _opt(m, 'details', path, (v, p) => _map<Object?>(v, p, _any)),
+      createdAt: _req(m, 'created_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'actor_email': actorEmail,
+    'action': action,
+    'target_type': targetType,
+    'target_id': targetId,
+    'details': ?details,
+    'created_at': createdAt.toUtc().toIso8601String(),
+  };
+
+  final int id;
+  final String actorEmail;
+  final String action;
+  final String targetType;
+  final String targetId;
+  final Map<String, Object?>? details;
+  final DateTime createdAt;
+}
+
 /// 0 or absent = unlimited (retention_days absent = table default)
 class PlanLimits {
   const PlanLimits({
@@ -29558,6 +31117,69 @@ class SecurityCheckWatchDecoyTablesItem {
   final List<String>? readers;
 }
 
+/// Organization-specific limits replacing the plan's; absent fields keep the plan's value
+class PlanOverrides {
+  const PlanOverrides({
+    this.ingestGbMonth,
+    this.hosts,
+    this.users,
+    this.retentionDays,
+    this.query,
+    this.ingestBytesPerSecond,
+    this.ingestBurstBytes,
+    this.hardIngestLimit,
+    this.gracePercent,
+  });
+
+  factory PlanOverrides.fromJson(
+    Object? json, [
+    String path = 'PlanOverrides',
+  ]) {
+    final m = _obj(json, path);
+    return PlanOverrides(
+      ingestGbMonth: _opt(m, 'ingest_gb_month', path, _num),
+      hosts: _opt(m, 'hosts', path, _int),
+      users: _opt(m, 'users', path, _int),
+      retentionDays: _opt(
+        m,
+        'retention_days',
+        path,
+        (v, p) => _map<int>(v, p, _int),
+      ),
+      query: _opt(m, 'query', path, (v, p) => PlanQueryLimits.fromJson(v, p)),
+      ingestBytesPerSecond: _opt(m, 'ingest_bytes_per_second', path, _int),
+      ingestBurstBytes: _opt(m, 'ingest_burst_bytes', path, _int),
+      hardIngestLimit: _opt(m, 'hard_ingest_limit', path, _bool),
+      gracePercent: _opt(m, 'grace_percent', path, _num),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'ingest_gb_month': ?ingestGbMonth,
+    'hosts': ?hosts,
+    'users': ?users,
+    if (retentionDays != null)
+      'retention_days': {
+        for (final e in retentionDays!.entries) e.key: e.value,
+      },
+    if (query != null) 'query': query!.toJson(),
+    'ingest_bytes_per_second': ?ingestBytesPerSecond,
+    'ingest_burst_bytes': ?ingestBurstBytes,
+    'hard_ingest_limit': ?hardIngestLimit,
+    'grace_percent': ?gracePercent,
+  };
+
+  final double? ingestGbMonth;
+  final int? hosts;
+  final int? users;
+  final Map<String, int>? retentionDays;
+  final PlanQueryLimits? query;
+  final int? ingestBytesPerSecond;
+  final int? ingestBurstBytes;
+  final bool? hardIngestLimit;
+  final double? gracePercent;
+}
+
 /// `PlanQueryLimits` of the openlog API contract.
 class PlanQueryLimits {
   const PlanQueryLimits({
@@ -30757,6 +32379,53 @@ class ScimTokenPage {
   final List<SCIMToken> tokens;
   final String baseUrl;
   final bool enabled;
+}
+
+/// `ScimTokenCreated` of the openlog API contract.
+class ScimTokenCreated {
+  const ScimTokenCreated({required this.token, required this.secret});
+
+  factory ScimTokenCreated.fromJson(
+    Object? json, [
+    String path = 'ScimTokenCreated',
+  ]) {
+    final m = _obj(json, path);
+    return ScimTokenCreated(
+      token: _req(m, 'token', path, (v, p) => SCIMToken.fromJson(v, p)),
+      secret: _req(m, 'secret', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'token': token.toJson(), 'secret': secret};
+
+  final SCIMToken token;
+  final String secret;
+}
+
+/// `AbuseFlagPage` of the openlog API contract.
+class AbuseFlagPage {
+  const AbuseFlagPage({required this.flags});
+
+  factory AbuseFlagPage.fromJson(
+    Object? json, [
+    String path = 'AbuseFlagPage',
+  ]) {
+    final m = _obj(json, path);
+    return AbuseFlagPage(
+      flags: _req(
+        m,
+        'flags',
+        path,
+        (v, p) => _list<AbuseFlag>(v, p, (v, p) => AbuseFlag.fromJson(v, p)),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'flags': [for (final e in flags) e.toJson()],
+  };
+
+  final List<AbuseFlag> flags;
 }
 
 /// `SavedViewPage` of the openlog API contract.

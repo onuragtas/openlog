@@ -40,6 +40,13 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        // What lib/src/auth_browser.dart asks of the platform.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "openlog/auth_browser").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "open" -> AuthBrowserActivity.open(this, call.arguments as? String ?: "", result)
+                else -> result.notImplemented()
+            }
+        }
     }
 
     private fun copy(text: String) {

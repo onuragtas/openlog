@@ -25,6 +25,7 @@ import 'failure_text.dart';
 import 'list_scaffold.dart';
 import 'audit_tab.dart';
 import 'keys_tabs.dart';
+import 'mail_link_screen.dart';
 import 'members_tab.dart';
 import 'org_tab.dart';
 import 'privacy_card.dart';
@@ -464,6 +465,17 @@ class _SettingsBodyState extends State<SettingsBody>
           const SizedBox(height: 12),
           _Language(session: session, account: widget.account),
           const SizedBox(height: 12),
+          if (session.support == null) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                key: const Key('mail-link'),
+                onPressed: () => openMailLink(context, session),
+                child: Text(l.mailLinkOpen),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           // The web's personal data section, at the bottom of the same tab.
           PrivacyCard(session: session, controller: widget.privacy),
           FailureBanner(

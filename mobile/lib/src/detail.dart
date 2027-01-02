@@ -66,6 +66,10 @@ abstract class DetailController<T> extends ChangeNotifier {
       failure =
           kindForStatus(e.status) ??
           switch (e.status) {
+            403 when e.code == 'step_up_cancelled' => const SessionFailure(
+              'stepUpCancelled',
+              '',
+            ),
             403 => SessionFailure(forbiddenKind, ''),
             404 => const SessionFailure('detailGone', ''),
             _ => SessionFailure('unexpected', e.message),

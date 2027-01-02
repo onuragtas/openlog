@@ -1,10 +1,6 @@
-// Single sign-on, as the web's tab has it: the connections, the domains
-// that route to them, whether SSO is enforced, which group becomes which
-// role, and the SCIM tokens.
-//
-// Making a connection stays on the web. It means pasting a metadata URL, a
-// client secret or a certificate, which is a laptop's job; the screen says
-// so rather than offering half a form.
+// Single sign-on, as the web's tab has it: the domains, the connections, and
+// behind them the role mappings, the enforcement and the SCIM tokens. Each
+// change asks for the password (step_up_sheet.dart); looking does not.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -12,482 +8,377 @@ import '../api/schema.g.dart';
 import '../session.dart';
 import '../sso.dart';
 import 'failure_text.dart';
-import 'list_scaffold.dart';
+import 'form_parts.dart';
+import 'list_scaffold.dart' show relativeTimeOf;
+import 'security_labels.dart' show confirmSecurity, securityMoment;
 import 'severity.dart';
+import 'sso_connection_screen.dart';
+import 'sso_pages.dart';
+import 'step_up_sheet.dart';
 
-class SsoTab extends StatefulWidget {
+class SsoTab extends StatelessWidget {
   const SsoTab({super.key, required this.session, required this.controller});
 
   final SessionController session;
   final SsoController controller;
 
   @override
-  State<SsoTab> createState() => _SsoTabState();
-}
-
-class _SsoTabState extends State<SsoTab> {
-  final _domain = TextEditingController();
-  final _group = TextEditingController();
-  Role _role = Role.member;
-
-  @override
-  void dispose() {
-    _domain.dispose();
-    _group.dispose();
-    super.dispose();
-  }
-
-  String _roleName(L l, Object role) => switch (role) {
-    Role.admin || SSORoleMappingRole.admin => l.roleAdmin,
-    Role.viewer || SSORoleMappingRole.viewer => l.roleViewer,
-    _ => l.roleMember,
-  };
-
-  @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final theme = Theme.of(context);
-    final c = widget.controller;
-
+    final c = controller;
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
-        if (c.loading) {
+        final state = c.state;
+        if (c.loading && state == null) {
           return const Center(child: CircularProgressIndicator());
         }
-        final state = c.state;
         return RefreshIndicator(
           onRefresh: c.load,
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              FailureBanner(
-                failure: c.failure,
-                baseUrl: widget.session.baseUrl ?? '',
-              ),
-              if (state == null)
-                const SizedBox.shrink()
-              else ...[
-                if (!state.available)
-                  Text(
-                    // Without a public URL the identity provider has
-                    // nowhere to send anybody back to.
-                    l.ssoUnavailable,
-                    key: const Key('sso-unavailable'),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: severityTextColor(context, SeverityLevel.warning),
-                    ),
-                  ),
-                if (!state.secretsEncrypted)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      l.ssoSecretsPlain,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: severityTextColor(
-                          context,
-                          SeverityLevel.warning,
-                        ),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 8),
-                Text(l.ssoConnections, style: theme.textTheme.titleSmall),
-                if (state.connections.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(
-                      l.ssoNoConnections,
-                      key: const Key('sso-no-connections'),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  )
-                else
-                  for (final conn in state.connections)
-                    _Connection(
-                      connection: conn,
-                      busy: c.busy == conn.id,
-                      test: c.tests[conn.id],
-                      onToggle: () =>
-                          c.setEnabled(conn.id, enabled: !conn.enabled),
-                      onTest: () => c.test(conn.id),
-                    ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    l.ssoEditOnWeb,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _Enforcement(controller: c, state: state),
-                const SizedBox(height: 16),
-                Text(l.ssoDomains, style: theme.textTheme.titleSmall),
-                Text(
-                  l.ssoDomainsHint,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                for (final d in c.domains)
-                  _Domain(
-                    domain: d,
-                    busy: c.busy == d.id,
-                    emailAvailable: state.emailVerificationAvailable,
-                    onVerifyDns: () => c.verifyDomain(d.id, method: 'dns_txt'),
-                    onVerifyEmail: () => c.verifyDomain(
-                      d.id,
-                      method: 'email',
-                      emailLocalPart: state.domainEmailLocalParts.isEmpty
-                          ? 'admin'
-                          : state.domainEmailLocalParts.first,
-                    ),
-                    onRemove: () => c.removeDomain(d.id),
-                  ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const Key('sso-domain'),
-                        controller: _domain,
-                        autocorrect: false,
-                        onChanged: (_) => setState(() {}),
-                        decoration: InputDecoration(
-                          labelText: l.ssoDomainAdd,
-                          border: const OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      key: const Key('sso-domain-add'),
-                      onPressed: c.busy != null || !_domain.text.contains('.')
-                          ? null
-                          : () async {
-                              await c.addDomain(_domain.text.trim());
-                              if (c.failure == null) _domain.clear();
-                            },
-                      child: Text(l.keysCreate),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(l.ssoRoleMappings, style: theme.textTheme.titleSmall),
-                Text(
-                  l.ssoRoleMappingsHint,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                for (final m in c.mappings)
-                  Padding(
-                    key: Key('sso-mapping-${m.group}'),
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            m.group,
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                        ),
-                        Text(
-                          _roleName(l, m.role),
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        IconButton(
-                          key: Key('sso-mapping-remove-${m.group}'),
-                          tooltip: l.calendarsDelete,
-                          onPressed: c.busy != null
-                              ? null
-                              : () => c.removeMapping(m.group),
-                          icon: const Icon(Icons.close, size: 18),
-                        ),
-                      ],
-                    ),
-                  ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const Key('sso-group'),
-                        controller: _group,
-                        onChanged: (_) => setState(() {}),
-                        decoration: InputDecoration(
-                          labelText: l.ssoGroup,
-                          border: const OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    DropdownButton<Role>(
-                      key: const Key('sso-group-role'),
-                      value: _role,
-                      underline: const SizedBox.shrink(),
-                      items: [
-                        for (final r in [Role.admin, Role.member, Role.viewer])
-                          DropdownMenuItem(
-                            value: r,
-                            child: Text(_roleName(l, r)),
-                          ),
-                      ],
-                      onChanged: (r) => setState(() => _role = r ?? _role),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      key: const Key('sso-mapping-add'),
-                      onPressed: c.busy != null || _group.text.trim().isEmpty
-                          ? null
-                          : () async {
-                              await c.setMapping(_group.text.trim(), _role);
-                              if (c.failure == null) _group.clear();
-                            },
-                      child: Text(l.keysCreate),
-                    ),
-                  ],
-                ),
-                if (state.scimEnabled) ...[
-                  const SizedBox(height: 16),
-                  Text(l.ssoScimTokens, style: theme.textTheme.titleSmall),
-                  if (c.scimTokens.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Text(
-                        l.ssoNoScimTokens,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    )
-                  else
-                    for (final t in c.scimTokens)
-                      Padding(
-                        key: Key('scim-${t.id}'),
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    t.name,
-                                    style: theme.textTheme.bodyMedium,
-                                  ),
-                                  Text(
-                                    '${t.prefix}… · '
-                                    '${t.lastUsedAt == null ? l.keysNeverUsed : l.keysLastUsed(relativeTimeOf(l, t.lastUsedAt!))}',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (t.revokedAt != null)
-                              Tag(
-                                label: l.keysRevoked,
-                                level: SeverityLevel.unknown,
-                              )
-                            else
-                              TextButton(
-                                key: Key('scim-revoke-${t.id}'),
-                                onPressed: c.busy != null
-                                    ? null
-                                    : () => c.revokeScimToken(t.id),
-                                child: Text(l.keysRevoke),
-                              ),
-                          ],
-                        ),
-                      ),
-                ],
-              ],
+              FailureBanner(failure: c.failure, baseUrl: session.baseUrl ?? ''),
+              if (state != null) ..._content(context, l, state),
             ],
           ),
         );
       },
     );
   }
+
+  List<Widget> _content(BuildContext context, L l, SSOState state) {
+    void open(Widget page) => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => page));
+    final theme = Theme.of(context);
+    Widget entry(String key, IconData icon, String title, Widget page) => Card(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        key: Key('sso-open-$key'),
+        leading: Icon(icon),
+        title: Text(title),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => open(page),
+      ),
+    );
+    return [
+      StepUpNote(session: session),
+      if (!state.available) ...[
+        // Without a public URL the identity provider has nowhere to send
+        // anybody back to.
+        NoteBox(
+          key: const Key('sso-unavailable'),
+          warning: true,
+          text: l.ssoUnavailable,
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (!state.secretsEncrypted) ...[
+        NoteBox(warning: true, text: l.ssoSecretsUnencrypted),
+        const SizedBox(height: 12),
+      ],
+      Text(l.ssoDomainsTitle, style: theme.textTheme.titleSmall),
+      Text(l.ssoDomainsDescription, style: mutedText(context)),
+      const SizedBox(height: 8),
+      if (controller.domains.isEmpty)
+        Text(l.ssoDomainsEmpty, style: mutedText(context)),
+      for (final d in controller.domains)
+        SsoDomainCard(
+          key: Key('sso-domain-${d.id}'),
+          session: session,
+          controller: controller,
+          domain: d,
+          state: state,
+        ),
+      SsoAddDomain(session: session, controller: controller),
+      const SizedBox(height: 20),
+      Text(l.ssoConnectionsTitle, style: theme.textTheme.titleSmall),
+      Text(l.ssoConnectionsDescription, style: mutedText(context)),
+      const SizedBox(height: 8),
+      if (state.connections.isEmpty)
+        Text(
+          l.ssoNoConnections,
+          key: const Key('sso-no-connections'),
+          style: mutedText(context),
+        ),
+      for (final conn in state.connections)
+        SsoConnectionCard(
+          key: Key('sso-connection-${conn.id}'),
+          session: session,
+          controller: controller,
+          connection: conn,
+          onEdit: () => open(
+            SsoConnectionScreen(
+              session: session,
+              controller: controller,
+              connectionId: conn.id,
+            ),
+          ),
+        ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: const Key('sso-add'),
+          onPressed: !state.available
+              ? null
+              : () => open(
+                  SsoConnectionScreen(session: session, controller: controller),
+                ),
+          icon: const Icon(Icons.add, size: 18),
+          label: Text(l.ssoConnectionsAdd),
+        ),
+      ),
+      const SizedBox(height: 12),
+      if (state.connections.isNotEmpty) ...[
+        entry(
+          'mappings',
+          Icons.groups_outlined,
+          l.ssoMappingsTitle,
+          SsoMappingsScreen(session: session, controller: controller),
+        ),
+        entry(
+          'enforcement',
+          Icons.verified_user_outlined,
+          l.ssoEnforcementTitle,
+          SsoEnforcementScreen(session: session, controller: controller),
+        ),
+      ],
+      entry(
+        'scim',
+        Icons.sync_alt_outlined,
+        l.ssoScimTitle,
+        SsoScimScreen(session: session, controller: controller),
+      ),
+    ];
+  }
 }
 
-class _Connection extends StatelessWidget {
-  const _Connection({
-    required this.connection,
-    required this.busy,
-    required this.test,
-    required this.onToggle,
-    required this.onTest,
+class SsoAddDomain extends StatefulWidget {
+  const SsoAddDomain({
+    super.key,
+    required this.session,
+    required this.controller,
   });
 
-  final SSOConnection connection;
-  final bool busy;
-  final SSOTestResult? test;
-  final VoidCallback onToggle;
-  final VoidCallback onTest;
+  final SessionController session;
+  final SsoController controller;
+
+  @override
+  State<SsoAddDomain> createState() => _SsoAddDomainState();
+}
+
+class _SsoAddDomainState extends State<SsoAddDomain> with Changes {
+  final _domain = TextEditingController();
+
+  @override
+  void dispose() {
+    _domain.dispose();
+    super.dispose();
+  }
+
+  Future<void> _add() async {
+    final c = widget.controller;
+    final r = await run<void>(
+      () => c.change(() => c.client.addSsoDomain(_domain.text.trim())),
+    );
+    if (r != null) setState(_domain.clear);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final theme = Theme.of(context);
-    final health = connection.health;
-    final level = switch (health.status) {
-      SSOHealthStatus.ok => SeverityLevel.good,
-      SSOHealthStatus.warning => SeverityLevel.warning,
-      SSOHealthStatus.error => SeverityLevel.critical,
-      _ => SeverityLevel.unknown,
-    };
-
-    return Card(
-      key: Key('sso-connection-${connection.id}'),
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          connection.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        connection.protocol.wire.toUpperCase(),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      if (connection.defaultValue) ...[
-                        const SizedBox(width: 6),
-                        Tag(label: l.routesDefault, level: SeverityLevel.info),
-                      ],
-                    ],
-                  ),
-                ),
-                if (busy)
-                  const Padding(
-                    padding: EdgeInsets.all(10),
-                    child: SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  )
-                else
-                  Switch(
-                    key: Key('sso-enabled-${connection.id}'),
-                    value: connection.enabled,
-                    onChanged: (_) => onToggle(),
-                  ),
-              ],
-            ),
-            // What the background refresh found: an expired certificate is
-            // an outage that has not happened yet. The status in words,
-            // because `ok` alone on a screen is not a sentence.
-            Text(
-              health.message.isEmpty
-                  ? _healthText(l, health.status)
-                  : '${_healthText(l, health.status)}: ${health.message}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: severityTextColor(context, level),
-              ),
-            ),
-            if (test != null)
-              Text(
-                test!.ok
-                    ? l.ssoTestOk
-                    : l.ssoTestFailed(
-                        test!.checks
-                            .where((x) => !x.ok)
-                            .map((x) => x.name)
-                            .join(', '),
-                      ),
-                key: Key('sso-test-${connection.id}'),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: severityTextColor(
-                    context,
-                    test!.ok ? SeverityLevel.good : SeverityLevel.critical,
-                  ),
-                ),
-              ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                key: Key('sso-test-run-${connection.id}'),
-                onPressed: busy ? null : onTest,
-                child: Text(l.ssoTest),
-              ),
-            ),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 8),
+        LabelledField(
+          key: const Key('sso-domain'),
+          controller: _domain,
+          label: l.ssoDomainsLabel,
+          hint: l.ssoDomainsPlaceholder,
+          plain: true,
+          keyboard: TextInputType.url,
+          onChanged: (_) => setState(() {}),
         ),
-      ),
+        ChangeFailure(failure: failure, session: widget.session),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FormButtons(
+            actionKey: const Key('sso-domain-add'),
+            action: l.ssoDomainsAdd,
+            busy: busy,
+            onAction: _domain.text.trim().isEmpty ? null : _add,
+          ),
+        ),
+      ],
     );
   }
 }
 
-String _healthText(L l, SSOHealthStatus status) => switch (status) {
-  SSOHealthStatus.ok => l.ssoHealthOk,
-  SSOHealthStatus.warning => l.ssoHealthWarning,
-  SSOHealthStatus.error => l.ssoHealthError,
-  _ => l.ssoHealthUnknown,
-};
+class SsoDomainCard extends StatefulWidget {
+  const SsoDomainCard({
+    super.key,
+    required this.session,
+    required this.controller,
+    required this.domain,
+    required this.state,
+  });
 
-class _Enforcement extends StatelessWidget {
-  const _Enforcement({required this.controller, required this.state});
-
+  final SessionController session;
   final SsoController controller;
+  final SSODomain domain;
   final SSOState state;
 
   @override
+  State<SsoDomainCard> createState() => _SsoDomainCardState();
+}
+
+class _SsoDomainCardState extends State<SsoDomainCard> with Changes {
+  late String _mailbox = widget.state.domainEmailLocalParts.firstOrNull ?? '';
+  String? _sentTo;
+
+  Future<void> _verify(String method) async {
+    setState(() => _sentTo = null);
+    final c = widget.controller;
+    final r = await run(
+      () => c.change(
+        () => c.client.verifySsoDomain(
+          widget.domain.id,
+          method: method,
+          emailLocalPart: method == 'email' ? _mailbox : '',
+        ),
+      ),
+    );
+    if (r != null && method == 'email') {
+      setState(() => _sentTo = r.$1.emailAddress);
+    }
+  }
+
+  Future<void> _remove() async {
+    final l = L.of(context);
+    final c = widget.controller;
+    final sure = await confirmSecurity(
+      context,
+      title: widget.domain.domain,
+      body: l.ssoDomainsRemoveBody,
+      action: l.ssoDomainsRemove,
+    );
+    if (!sure || !mounted) return;
+    await run<void>(
+      () => c.change(() => c.client.deleteSsoDomain(widget.domain.id)),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final theme = Theme.of(context);
-    final conn = state.connection;
-    final enforced = conn?.enforce ?? false;
-    final breakGlass = conn?.breakGlassUserIds ?? const <String>[];
-
+    final d = widget.domain;
+    final c = widget.controller;
+    final connections = widget.state.connections;
     return Card(
+      margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SwitchListTile(
-              key: const Key('sso-enforce'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(l.ssoEnforce),
-              subtitle: Text(
-                l.ssoEnforceHint,
-                style: theme.textTheme.bodySmall,
-              ),
-              value: enforced,
-              onChanged: controller.busy != null || conn == null
-                  ? null
-                  : (v) => controller.setEnforce(enforce: v),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(d.domain, style: Theme.of(context).textTheme.titleSmall),
+                Tag(
+                  label: d.verified
+                      ? l.ssoDomainsVerified
+                      : l.ssoDomainsPending,
+                  level: d.verified
+                      ? SeverityLevel.good
+                      : SeverityLevel.warning,
+                ),
+              ],
             ),
-            // Who can still sign in with a password. The list is kept as it
-            // is when the switch moves: the endpoint replaces both, and
-            // emptying it would lock everybody into the IdP.
-            Text(
-              breakGlass.isEmpty
-                  ? l.ssoNoBreakGlass
-                  : l.ssoBreakGlass(breakGlass.length),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            if (d.verified && d.verificationMethod != null)
+              Text(
+                [
+                  d.verificationMethod == 'email'
+                      ? l.ssoDomainsViaEmail
+                      : l.ssoDomainsViaDns,
+                  if (d.verifiedAt case final at?) securityMoment(at),
+                ].join(' · '),
+                style: mutedText(context),
+              ),
+            if (d.verified && connections.length > 1) ...[
+              const SizedBox(height: 12),
+              ChoiceField<String>(
+                key: Key('sso-domain-connection-${d.id}'),
+                label: l.ssoDomainsConnection,
+                value: d.connectionId ?? '',
+                options: [
+                  ('', l.ssoDomainsDefaultConnection),
+                  for (final x in connections) (x.id, ssoConnectionLabel(x)),
+                ],
+                onChanged: busy
+                    ? null
+                    : (v) => run(
+                        () => c.change(
+                          () => c.client.assignSsoDomain(
+                            d.id,
+                            v.isEmpty ? null : v,
+                          ),
+                        ),
+                      ),
+              ),
+            ],
+            if (!d.verified) ...[
+              const SizedBox(height: 8),
+              Text(l.ssoDomainsDnsHint, style: mutedText(context)),
+              CopyRow(label: l.ssoDomainsRecordName, value: d.dnsRecord.name),
+              CopyRow(label: l.ssoDomainsRecordValue, value: d.dnsRecord.value),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton(
+                  key: Key('sso-verify-dns-${d.id}'),
+                  onPressed: busy ? null : () => _verify('dns_txt'),
+                  child: Text(l.ssoDomainsCheckDns),
+                ),
+              ),
+              if (widget.state.emailVerificationAvailable) ...[
+                const SizedBox(height: 12),
+                ChoiceField<String>(
+                  key: Key('sso-mailbox-${d.id}'),
+                  label: l.ssoDomainsEmailTo,
+                  value: _mailbox,
+                  options: [
+                    for (final p in widget.state.domainEmailLocalParts)
+                      (p, '$p@${d.domain}'),
+                  ],
+                  onChanged: (v) => setState(() => _mailbox = v),
+                ),
+                const SizedBox(height: 4),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton(
+                    key: Key('sso-verify-email-${d.id}'),
+                    onPressed: busy ? null : () => _verify('email'),
+                    child: Text(l.ssoDomainsSendEmail),
+                  ),
+                ),
+              ],
+              if (_sentTo case final address?)
+                Text(l.ssoDomainsEmailSent(address)),
+            ],
+            ChangeFailure(failure: failure, session: widget.session),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                key: Key('sso-domain-remove-${d.id}'),
+                onPressed: busy ? null : _remove,
+                child: Text(l.ssoDomainsRemove),
               ),
             ),
           ],
@@ -497,101 +388,165 @@ class _Enforcement extends StatelessWidget {
   }
 }
 
-class _Domain extends StatelessWidget {
-  const _Domain({
-    required this.domain,
-    required this.busy,
-    required this.emailAvailable,
-    required this.onVerifyDns,
-    required this.onVerifyEmail,
-    required this.onRemove,
+class SsoConnectionCard extends StatefulWidget {
+  const SsoConnectionCard({
+    super.key,
+    required this.session,
+    required this.controller,
+    required this.connection,
+    required this.onEdit,
   });
 
-  final SSODomain domain;
-  final bool busy;
-  final bool emailAvailable;
-  final VoidCallback onVerifyDns;
-  final VoidCallback onVerifyEmail;
-  final VoidCallback onRemove;
+  final SessionController session;
+  final SsoController controller;
+  final SSOConnection connection;
+  final VoidCallback onEdit;
+
+  @override
+  State<SsoConnectionCard> createState() => _SsoConnectionCardState();
+}
+
+class _SsoConnectionCardState extends State<SsoConnectionCard> with Changes {
+  Future<void> _delete() async {
+    final l = L.of(context);
+    final c = widget.controller;
+    final sure = await confirmSecurity(
+      context,
+      title: ssoConnectionLabel(widget.connection),
+      body: l.ssoConnectionDeleteBody,
+      action: l.ssoConnectionDelete,
+    );
+    if (!sure || !mounted) return;
+    await run<void>(
+      () => c.change(() => c.client.deleteSsoConnection(widget.connection.id)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final theme = Theme.of(context);
-
-    return Padding(
-      key: Key('sso-domain-${domain.id}'),
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        domain.domain,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Tag(
-                      label: domain.verified ? l.ssoVerified : l.ssoUnverified,
-                      level: domain.verified
-                          ? SeverityLevel.good
-                          : SeverityLevel.warning,
-                    ),
-                  ],
-                ),
-              ),
-              if (busy)
-                const Padding(
-                  padding: EdgeInsets.all(8),
-                  child: SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                )
-              else
-                IconButton(
-                  key: Key('sso-domain-remove-${domain.id}'),
-                  tooltip: l.calendarsDelete,
-                  onPressed: onRemove,
-                  icon: const Icon(Icons.close, size: 18),
-                ),
-            ],
-          ),
-          if (!domain.verified) ...[
-            // The record to add, which is the whole of what DNS
-            // verification asks of somebody.
-            SelectableText(
-              '${domain.dnsRecord.name} TXT ${domain.dnsRecord.value}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+    final x = widget.connection;
+    final c = widget.controller;
+    final health = x.health;
+    final (level, name) = switch (health.status) {
+      SSOHealthStatus.ok => (SeverityLevel.good, l.ssoConnectionsHealthOk),
+      SSOHealthStatus.warning => (
+        SeverityLevel.warning,
+        l.ssoConnectionsHealthWarning,
+      ),
+      SSOHealthStatus.error => (
+        SeverityLevel.critical,
+        l.ssoConnectionsHealthError,
+      ),
+      _ => (SeverityLevel.unknown, l.ssoConnectionsHealthUnknown),
+    };
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              ssoConnectionLabel(x),
+              style: Theme.of(context).textTheme.titleSmall,
             ),
-            Row(
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                Tag(
+                  label: x.protocol == SSOConnectionProtocol.oidc
+                      ? l.ssoConnectionOidc
+                      : l.ssoConnectionSaml,
+                ),
+                if (x.defaultValue)
+                  Tag(
+                    label: l.ssoConnectionsDefault,
+                    level: SeverityLevel.info,
+                  ),
+                Tag(
+                  label: x.enabled
+                      ? l.ssoConnectionsEnabled
+                      : l.ssoConnectionsDisabled,
+                  level: x.enabled ? SeverityLevel.good : SeverityLevel.unknown,
+                ),
+                if (x.enforce)
+                  Tag(
+                    label: l.ssoConnectionsEnforced,
+                    level: SeverityLevel.warning,
+                  ),
+                // What the background refresh found: an expired certificate
+                // is an outage that has not happened yet.
+                Tag(label: name, level: level),
+              ],
+            ),
+            if (health.message.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(health.message),
+            ],
+            const SizedBox(height: 4),
+            Text(
+              '${l.ssoConnectionsLastChecked}: '
+              '${health.checkedAt == null ? '–' : relativeTimeOf(l, health.checkedAt!)}',
+              style: mutedText(context),
+            ),
+            if (x.saml?.pendingMetadata != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: NoteBox(
+                  warning: true,
+                  text: l.ssoConnectionPendingTitle,
+                ),
+              ),
+            ChangeFailure(failure: failure, session: widget.session),
+            Wrap(
+              spacing: 4,
               children: [
                 TextButton(
-                  key: Key('sso-verify-dns-${domain.id}'),
-                  onPressed: busy ? null : onVerifyDns,
-                  child: Text(l.ssoVerifyDns),
+                  key: Key('sso-edit-${x.id}'),
+                  onPressed: widget.onEdit,
+                  child: Text(l.ssoConnectionsEdit),
                 ),
-                if (emailAvailable)
-                  TextButton(
-                    key: Key('sso-verify-email-${domain.id}'),
-                    onPressed: busy ? null : onVerifyEmail,
-                    child: Text(l.ssoVerifyEmail),
+                TextButton(
+                  key: Key('sso-enabled-${x.id}'),
+                  onPressed: busy
+                      ? null
+                      : () => run(
+                          () => c.change(
+                            () => c.client.updateSsoConnection(
+                              x.id,
+                              ssoConnectionInput(x, enabled: !x.enabled),
+                            ),
+                          ),
+                        ),
+                  child: Text(
+                    x.enabled
+                        ? l.ssoConnectionsDisable
+                        : l.ssoConnectionsEnable,
                   ),
+                ),
+                TextButton(
+                  key: Key('sso-refresh-${x.id}'),
+                  onPressed: busy
+                      ? null
+                      : () => run(
+                          () => c.change(
+                            () => c.client.refreshSsoConnection(x.id),
+                          ),
+                        ),
+                  child: Text(l.ssoConnectionsRefresh),
+                ),
+                TextButton(
+                  key: Key('sso-delete-${x.id}'),
+                  onPressed: busy ? null : _delete,
+                  child: Text(l.ssoConnectionDelete),
+                ),
               ],
             ),
           ],
-        ],
+        ),
       ),
     );
   }

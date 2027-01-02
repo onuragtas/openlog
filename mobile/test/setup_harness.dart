@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:openlog_mobile/l10n/app_localizations.dart';
 import 'package:openlog_mobile/src/api/client.dart';
 import 'package:openlog_mobile/src/api/schema.g.dart';
+import 'package:openlog_mobile/src/auth_browser.dart';
 import 'package:openlog_mobile/src/session.dart';
 import 'package:openlog_mobile/src/storage/token_store.dart';
 import 'package:openlog_mobile/src/ui/step_up_sheet.dart';
@@ -51,6 +52,7 @@ class SetupServer {
     bool? stepUp = true,
     this.elevated = false,
     this.twoFactor = false,
+    AuthBrowser browser = openAuthBrowser,
   }) {
     client = OpenlogClient(
       baseUrl: 'https://apm.example.com',
@@ -59,6 +61,7 @@ class SetupServer {
     session = SessionController(
       store: MemoryTokenStore(),
       openClient: (_) => client,
+      browser: browser,
     );
     session.me = Me.fromJson(
       meJson(

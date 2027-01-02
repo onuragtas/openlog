@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../api/client.dart';
 import '../session.dart';
 import 'failure_text.dart';
+import 'mail_link_screen.dart';
 
 class ServerScreen extends StatefulWidget {
   const ServerScreen({super.key, required this.session});
@@ -71,6 +72,14 @@ class _ServerScreenState extends State<ServerScreen> {
                   FailureBanner(
                     failure: session.failure,
                     baseUrl: _address.text.trim(),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    key: const Key('mail-link'),
+                    onPressed: session.busy
+                        ? null
+                        : () => openMailLink(context, session),
+                    child: Text(l.mailLinkOpen),
                   ),
                 ],
               ),

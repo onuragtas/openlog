@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../api/client.dart';
+import '../api/schema.g.dart';
 import '../auto_refresh.dart';
 import '../sections.dart';
 import '../session.dart';
@@ -28,6 +30,7 @@ import 'inventory_screen.dart';
 import 'list_paging.dart';
 import 'metrics_screen.dart';
 import 'monitor_screens.dart';
+import 'operator_screen.dart';
 import 'rum_screen.dart';
 import 'security_section.dart';
 import 'step_up_sheet.dart';
@@ -35,6 +38,7 @@ import 'traces_screen.dart';
 import 'vuln_work.dart';
 import 'sections_screen.dart';
 import 'services_screen.dart';
+import 'support_banner.dart';
 import 'synthetic_screen.dart';
 import 'settings_screen.dart';
 
@@ -82,9 +86,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   /// 5s interval is shorter than a slow answer often enough to matter.
   bool _refreshing = false;
 
+  OperatorMe? _operator;
+  bool _idpLogout = false;
+
   @override
   void initState() {
     super.initState();
+    _whatElse();
     _auto = widget.autoRefresh ?? AutoRefreshController(prefs: SharedPrefs());
     _timer = AutoRefreshTimer(
       refresh: _refreshVisible,
@@ -118,6 +126,43 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     widget.sections.range.removeListener(_retime);
     if (widget.autoRefresh == null) _auto.dispose();
     super.dispose();
+  }
+
+  /// What the drawer offers only to some: the operator console, and signing out
+  /// at the identity provider. Without an answer neither is offered.
+  Future<void> _whatElse() async {
+    final client = widget.sections.client;
+    if (widget.session.support != null) return;
+    Future<T?> ask<T>(Future<T> Function() question) async {
+      try {
+        return await question();
+      } on ApiException {
+        return null; // an older server, or not for this person
+      } on ApiUnreachable {
+        return null;
+      } on ApiShapeError {
+        return null;
+      }
+    }
+
+    final me = await ask(client.operatorMe);
+    final sso = await ask(client.ssoSession);
+    if (!mounted) return;
+    setState(() {
+      _operator = me;
+      _idpLogout = (sso?.sso ?? false) && (sso?.idpLogout ?? false);
+    });
+  }
+
+  Future<void> _signOutEverywhere() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l = L.of(context);
+    final ended = await widget.session.signOutEverywhere();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(ended ? l.ssoLoginLogoutOk : l.ssoLoginLogoutPartial),
+      ),
+    );
   }
 
   @override
@@ -288,6 +333,18 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
             _tab = i;
             if (navItems[i].id == NavId.alerts) _askAlertsTab.value = 0;
           }),
+          onOperator: !(_operator?.operator ?? false)
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => OperatorScreen(
+                      session: session,
+                      client: s.client,
+                      saasMode: _operator!.saasMode,
+                    ),
+                  ),
+                ),
+          onSignOutEverywhere: _idpLogout ? _signOutEverywhere : null,
           onSignOut: session.signOut,
           signOutEnabled: !session.busy,
           role: session.me?.role,
@@ -300,7 +357,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       // Every child is built, but each section loads the first time it is
       // looked at rather than when the app opens: building thirteen screens is
       // cheap, asking the server thirteen questions nobody has yet is not.
-      body: IndexedStack(index: _tab, children: _bodies(session, s)),
+      body: Column(
+        children: [
+          SupportBanner(session: session, page: navItems[_tab].id),
+          Expanded(
+            child: IndexedStack(index: _tab, children: _bodies(session, s)),
+          ),
+        ],
+      ),
     );
   }
 

@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Flutter
 import UIKit
 
@@ -13,6 +14,7 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     SecretScreen.shared.listen(engineBridge.applicationRegistrar.messenger())
+    AuthBrowser.shared.listen(engineBridge.applicationRegistrar.messenger())
   }
 }
 
@@ -76,5 +78,53 @@ final class SecretScreen {
     sheet.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
     top.present(sheet, animated: true)
     return true
+  }
+}
+
+/// What lib/src/auth_browser.dart asks of the platform: the system's browser for signing in. The app sees nothing of what happens in it, and
+/// the system hands the address that ends it to this app alone, so the scheme is not registered in Info.plist.
+final class AuthBrowser: NSObject, ASWebAuthenticationPresentationContextProviding {
+  static let shared = AuthBrowser()
+
+  private var session: ASWebAuthenticationSession?
+
+  func listen(_ messenger: FlutterBinaryMessenger) {
+    FlutterMethodChannel(name: "openlog/auth_browser", binaryMessenger: messenger).setMethodCallHandler { [weak self] call, result in
+      switch call.method {
+      case "open":
+        self?.open(call.arguments as? String ?? "", result)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private func open(_ address: String, _ result: @escaping FlutterResult) {
+    guard session == nil, let url = URL(string: address), ["https", "http"].contains(url.scheme?.lowercased() ?? "") else {
+      result(FlutterError(code: "unavailable", message: nil, details: nil))
+      return
+    }
+    let session = ASWebAuthenticationSession(url: url, callbackURLScheme: "openlog") { [weak self] back, error in
+      self?.session = nil
+      if let back {
+        result(back.absoluteString)
+      } else if (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin {
+        result(nil)
+      } else {
+        result(FlutterError(code: "unavailable", message: error?.localizedDescription, details: nil))
+      }
+    }
+    session.presentationContextProvider = self
+    self.session = session
+    if !session.start() {
+      // The handler above is not called for a session that did not start.
+      self.session = nil
+      result(FlutterError(code: "unavailable", message: nil, details: nil))
+    }
+  }
+
+  func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+    let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+    return windows.first(where: { $0.isKeyWindow }) ?? windows.first ?? ASPresentationAnchor()
   }
 }

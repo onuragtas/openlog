@@ -1130,6 +1130,12 @@ class LTr extends L {
   String get navApm => 'APM';
 
   @override
+  String get navOperator => 'Operatör';
+
+  @override
+  String get navSignOutEverywhere => 'Her yerden çıkış yap (IdP)';
+
+  @override
   String get navSettings => 'Ayarlar';
 
   @override
@@ -3365,6 +3371,84 @@ class LTr extends L {
   String get invitationsDone => 'Tamam';
 
   @override
+  String get inviteAlreadyMember => 'Bu organizasyonun zaten üyesisiniz.';
+
+  @override
+  String get inviteConfirmLabel => 'Parolayı tekrarlayın';
+
+  @override
+  String inviteDescription(String email, String role) {
+    return '$email adresi $role rolüyle davet edildi.';
+  }
+
+  @override
+  String get inviteExistingUser =>
+      'Zaten bir hesabınız var. Daveti kabul etmek için parolanızı girin.';
+
+  @override
+  String get inviteInvalid =>
+      'Bu davet bağlantısı geçersiz, kullanılmış ya da süresi dolmuş.';
+
+  @override
+  String get inviteMismatch => 'Parolalar eşleşmiyor.';
+
+  @override
+  String get inviteNameLabel => 'Adınız';
+
+  @override
+  String get inviteNewUser => 'Hesabınızı oluşturmak için bir parola seçin.';
+
+  @override
+  String get invitePasswordLabel => 'Parola';
+
+  @override
+  String get inviteSubmit => 'Daveti kabul et';
+
+  @override
+  String inviteTitle(String org) {
+    return '$org organizasyonuna katıl';
+  }
+
+  @override
+  String get inviteWrongPassword => 'Parola hatalı.';
+
+  @override
+  String get mailLinkContinue => 'Devam et';
+
+  @override
+  String get mailLinkHint =>
+      'Davet ya da doğrulama e-postasındaki bağlantıyı yapıştırın. E-posta uygulamasında bağlantıya basılı tutarak kopyalayabilirsiniz.';
+
+  @override
+  String get mailLinkLabel => 'Bağlantı ya da kod';
+
+  @override
+  String get mailLinkNeedsServer =>
+      'Kod tek başına hangi sunucudan geldiğini söylemez. Bağlantının tamamını yapıştırın.';
+
+  @override
+  String get mailLinkOpen => 'E-postayla gelen bir bağlantım var';
+
+  @override
+  String mailLinkOtherServer(String server) {
+    return 'Bu bağlantı $server sunucusundan. Önce buradan çıkış yapın.';
+  }
+
+  @override
+  String get mailLinkTitle => 'E-postadaki bağlantı';
+
+  @override
+  String get mailLinkUnknown =>
+      'Bu, bir openlog daveti ya da doğrulama bağlantısı değil.';
+
+  @override
+  String get verifyEmailInvalid =>
+      'Bu doğrulama bağlantısı geçersiz, kullanılmış ya da süresi dolmuş. Giriş yapıp yenisini isteyin.';
+
+  @override
+  String get verifyEmailSuccess => 'E-posta adresiniz doğrulandı.';
+
+  @override
   String invitationsExpiredAt(String when) {
     return 'bitti $when';
   }
@@ -3738,97 +3822,754 @@ class LTr extends L {
       'SSO kullanılamıyor: sunucunun genel adresi (OPENLOG_PUBLIC_URL) ayarlı değil.';
 
   @override
-  String get ssoSecretsPlain =>
-      'Sırlar şifrelenmeden saklanıyor; sunucuda bir anahtar tanımlayın.';
-
-  @override
   String get ssoConnections => 'Bağlantılar';
 
   @override
   String get ssoNoConnections => 'Tanımlı SSO bağlantısı yok.';
 
   @override
-  String get ssoEditOnWeb =>
-      'Bağlantı oluşturmak ve düzenlemek webde: metadata adresi, istemci sırrı ve sertifika yapıştırmak gerekiyor.';
-
-  @override
-  String get ssoTestOk => 'Sunucu tarafı denetimler geçti.';
-
-  @override
-  String ssoTestFailed(String checks) {
-    return 'Başarısız denetimler: $checks';
-  }
-
-  @override
-  String get ssoEnforce => 'SSO zorunlu';
-
-  @override
-  String get ssoEnforceHint =>
-      'Açıkken herkes kimlik sağlayıcısından giriş yapar.';
-
-  @override
-  String ssoBreakGlass(int count) {
-    return '$count kişi parolayla girebilir.';
-  }
-
-  @override
-  String get ssoNoBreakGlass => 'Parolayla girebilecek kimse tanımlı değil.';
-
-  @override
   String get ssoDomains => 'Alan adları';
-
-  @override
-  String get ssoDomainsHint =>
-      'Bu alan adlarındaki e-postalar SSO ile giriş yapar.';
-
-  @override
-  String get ssoDomainAdd => 'Alan adı ekle';
-
-  @override
-  String get ssoVerified => 'doğrulandı';
-
-  @override
-  String get ssoUnverified => 'doğrulanmadı';
-
-  @override
-  String get ssoVerifyDns => 'DNS ile doğrula';
-
-  @override
-  String get ssoVerifyEmail => 'E-posta ile doğrula';
 
   @override
   String get ssoRoleMappings => 'Grup eşlemeleri';
 
   @override
-  String get ssoRoleMappingsHint =>
-      'Kimlik sağlayıcısındaki grup, buradaki rol olur. Sahip rolü eşlemeyle verilmez.';
-
-  @override
-  String get ssoGroup => 'Grup';
-
-  @override
-  String get ssoScimTokens => 'SCIM anahtarları';
-
-  @override
-  String get ssoNoScimTokens => 'SCIM anahtarı yok.';
-
-  @override
   String get ssoForbidden => 'Rolünüz SSO ayarlarını görmeye yetmiyor.';
 
   @override
-  String get ssoTest => 'Bağlantıyı dene';
+  String get ssoConnectionAcsUrl => 'Assertion consumer service (ACS) URL\'si';
 
   @override
-  String get ssoHealthOk => 'Sağlıklı';
+  String get ssoConnectionAllowExternalInvitations =>
+      'Başka organizasyonların davetlerinin parolayla kabul edilmesine izin ver';
 
   @override
-  String get ssoHealthWarning => 'Uyarı';
+  String get ssoConnectionAllowExternalInvitationsHint =>
+      'Alan adı bu bağlantı üzerinden giriş yapan üyeler, başka organizasyonların davetlerini parolayla kabul edebilir.';
 
   @override
-  String get ssoHealthError => 'Hata';
+  String get ssoConnectionAllowIdpInitiated =>
+      'IdP tarafından başlatılan girişe izin ver';
 
   @override
-  String get ssoHealthUnknown => 'Henüz denetlenmedi';
+  String get ssoConnectionAllowIdpInitiatedHint =>
+      'Kimlik sağlayıcının uygulama başlatıcısından başlayan girişler tarayıcıya bağlanamaz; gerekmedikçe kapalı tutun.';
+
+  @override
+  String get ssoConnectionAllowUnsignedMetadata =>
+      'İmzasız metadata\'ya izin ver';
+
+  @override
+  String get ssoConnectionAllowUnsignedMetadataHint =>
+      'Yalnızca metadata\'sını imzalamayan kimlik sağlayıcılar için. Yeni imzalama sertifikaları veya uç noktalar bu durumda onayınızı bekler.';
+
+  @override
+  String ssoConnectionAttributeDefault(String value) {
+    return 'Varsayılan: $value';
+  }
+
+  @override
+  String get ssoConnectionBack => 'Geri';
+
+  @override
+  String get ssoConnectionBackchannelLogoutUri =>
+      'Arka kanal (back-channel) çıkış URI\'si';
+
+  @override
+  String get ssoConnectionCertificate => 'Hizmet sağlayıcı sertifikası';
+
+  @override
+  String get ssoConnectionCheckFailed => 'Başarısız';
+
+  @override
+  String get ssoConnectionCheckOk => 'Tamam';
+
+  @override
+  String get ssoConnectionClientId => 'İstemci ID';
+
+  @override
+  String get ssoConnectionClientSecret => 'İstemci gizli anahtarı';
+
+  @override
+  String get ssoConnectionClientSecretKeep =>
+      'Kayıtlı bir gizli anahtar var. Korumak için boş bırakın.';
+
+  @override
+  String get ssoConnectionClientSecretRemove =>
+      'Kayıtlı gizli anahtarı sil (PKCE\'li açık istemci)';
+
+  @override
+  String get ssoConnectionDefaultRole => 'Varsayılan rol';
+
+  @override
+  String get ssoConnectionDefaultRoleHint =>
+      'Hiçbir grup eşlemesi uymadığında yeni üyelerin rolü.';
+
+  @override
+  String get ssoConnectionDelete => 'Bağlantıyı sil';
+
+  @override
+  String get ssoConnectionDeleteBody =>
+      'Bu bağlantıdan açılan oturumlar hemen sonlanır. Ayarları geri getirilemez.';
+
+  @override
+  String get ssoConnectionDescription =>
+      'Bir OIDC veya SAML 2.0 kimlik sağlayıcısı bağlayın (Okta, Microsoft Entra ID, Google Workspace, Keycloak …).';
+
+  @override
+  String ssoConnectionEditTitle(String name) {
+    return 'Bağlantıyı düzenle: $name';
+  }
+
+  @override
+  String get ssoConnectionEmailAttribute => 'E-posta niteliği';
+
+  @override
+  String get ssoConnectionEnabled => 'Bu bağlantıyla girişi etkinleştir';
+
+  @override
+  String get ssoConnectionEntityId => 'Entity ID (hedef kitle)';
+
+  @override
+  String get ssoConnectionFrontchannelLogoutUri =>
+      'Ön kanal (front-channel) çıkış URI\'si';
+
+  @override
+  String get ssoConnectionGroupsAttribute => 'Grup niteliği';
+
+  @override
+  String get ssoConnectionIdpCert => 'IdP imzalama sertifikası (SHA-256)';
+
+  @override
+  String ssoConnectionIdpCertExpires(String date) {
+    return 'Sertifika $date tarihine kadar geçerli';
+  }
+
+  @override
+  String get ssoConnectionIdpEntityId => 'IdP entity ID';
+
+  @override
+  String get ssoConnectionIdpNoSlo =>
+      'IdP metadata\'sında tekli çıkış hizmeti yok: her yerden çıkış yalnızca openlog oturumlarını sonlandırır.';
+
+  @override
+  String get ssoConnectionIdpSloUrl => 'IdP tekli çıkış URL\'si';
+
+  @override
+  String get ssoConnectionIdpSsoUrl => 'IdP giriş URL\'si';
+
+  @override
+  String get ssoConnectionIssuer => 'Issuer URL\'si';
+
+  @override
+  String get ssoConnectionIssuerHint =>
+      'ör. https://acme.okta.com veya https://login.microsoftonline.com/<tenant>/v2.0';
+
+  @override
+  String get ssoConnectionJit =>
+      'İlk girişte üye oluştur (just-in-time provisioning)';
+
+  @override
+  String get ssoConnectionLastTest => 'Son deneme girişi';
+
+  @override
+  String get ssoConnectionLastTestFailed => 'Başarısız';
+
+  @override
+  String get ssoConnectionLastTestOk => 'Başarılı';
+
+  @override
+  String get ssoConnectionLastTestOutdated =>
+      'Bu denemeden sonra ayarlar değişti.';
+
+  @override
+  String get ssoConnectionLogoutRedirects => 'Çıkış yönlendirme yolları';
+
+  @override
+  String get ssoConnectionLogoutRedirectsHint =>
+      'Her satıra bir göreli yol, ör. /gorusuruz. Her yerden çıkıştan sonra kimlik sağlayıcı bu sayfalara dönebilir; /login her zaman izinlidir.';
+
+  @override
+  String get ssoConnectionLogoutUrisHint =>
+      'Kimlik sağlayıcıda çıkış yapıldığında openlog oturumlarının da sonlanması için bunlardan birini (oturum gerekli seçeneğiyle) kaydedin.';
+
+  @override
+  String get ssoConnectionLogoutUrisSaveFirst =>
+      'Arka kanal ve ön kanal çıkış URI\'leri bağlantı kaydedildikten sonra gösterilir.';
+
+  @override
+  String get ssoConnectionMaxAge1h => '1 saat';
+
+  @override
+  String get ssoConnectionMaxAge24h => '24 saat';
+
+  @override
+  String get ssoConnectionMaxAge7d => '7 gün';
+
+  @override
+  String get ssoConnectionMaxAge8h => '8 saat';
+
+  @override
+  String get ssoConnectionMaxAgeNone => 'Sunucu varsayılanı';
+
+  @override
+  String get ssoConnectionMetadataHint =>
+      'Metadata URL\'sini girin veya metadata XML\'ini yapıştırın.';
+
+  @override
+  String get ssoConnectionMetadataSigningCert =>
+      'Metadata imzalama sertifikası (PEM)';
+
+  @override
+  String get ssoConnectionMetadataSigningCertHint =>
+      'URL\'den alınan metadata\'nın imzalanması gereken sertifika. Sabitlenmiş sertifikayı korumak için boş bırakın; imzalı metadata ilk kayıtta imzalayanını sabitler.';
+
+  @override
+  String get ssoConnectionMetadataSigningPinned =>
+      'Sabitlenmiş metadata imzalama sertifikası (SHA-256)';
+
+  @override
+  String get ssoConnectionMetadataStored =>
+      'IdP metadata kayıtlı; korumak için ikisini de boş bırakın.';
+
+  @override
+  String get ssoConnectionMetadataUrl => 'Hizmet sağlayıcı metadata URL\'si';
+
+  @override
+  String get ssoConnectionMetadataUrlLabel => 'IdP metadata URL\'si';
+
+  @override
+  String get ssoConnectionMetadataXml => 'IdP metadata XML\'i';
+
+  @override
+  String get ssoConnectionName => 'Görünen ad';
+
+  @override
+  String get ssoConnectionNameAttribute => 'Ad niteliği';
+
+  @override
+  String get ssoConnectionNewTitle => 'Yeni bağlantı';
+
+  @override
+  String get ssoConnectionNext => 'İleri';
+
+  @override
+  String get ssoConnectionOidc => 'OpenID Connect';
+
+  @override
+  String get ssoConnectionOidcHelp =>
+      'PKCE ile yetkilendirme kodu akışı. Sağlayıcınız destekliyorsa önerilir.';
+
+  @override
+  String get ssoConnectionPendingChanged =>
+      'İmzasız metadata artık başka imzalama sertifikaları veya uç noktalar içeriyor. Onaylamadan önce kimlik sağlayıcınızla doğrulayın.';
+
+  @override
+  String get ssoConnectionPendingConfirm => 'Değişikliği onayla';
+
+  @override
+  String get ssoConnectionPendingConfirmed => 'Metadata değişikliği uygulandı.';
+
+  @override
+  String get ssoConnectionPendingSigner => 'Yeni metadata imzalama sertifikası';
+
+  @override
+  String get ssoConnectionPendingSignerChanged =>
+      'Metadata sabitlenmemiş bir sertifikayla imzalanmış. Onaylamadan önce parmak izini kimlik sağlayıcınızla doğrulayın.';
+
+  @override
+  String get ssoConnectionPendingTitle =>
+      'Bir IdP metadata değişikliği onay bekliyor';
+
+  @override
+  String get ssoConnectionPostLogoutRedirectUri =>
+      'Çıkış sonrası yönlendirme URI\'si';
+
+  @override
+  String get ssoConnectionRedirectUri => 'Yönlendirme URI\'si';
+
+  @override
+  String get ssoConnectionRelayStates =>
+      'İzin verilen başlangıç sayfaları (RelayState)';
+
+  @override
+  String get ssoConnectionRelayStatesHint =>
+      'Her satıra bir göreli yol, ör. /hosts';
+
+  @override
+  String get ssoConnectionRequireEmailVerified =>
+      'Sağlayıcıdan email_verified=true iste';
+
+  @override
+  String get ssoConnectionSaml => 'SAML 2.0';
+
+  @override
+  String get ssoConnectionSamlHelp =>
+      'İmzalı onaylar: HTTP-Redirect istek, HTTP-POST yanıt.';
+
+  @override
+  String get ssoConnectionSamlSaveFirst =>
+      'SAML hizmet sağlayıcı değerleri bağlantı ilk kez kaydedildiğinde oluşturulur.';
+
+  @override
+  String get ssoConnectionSave => 'Bağlantıyı kaydet';
+
+  @override
+  String get ssoConnectionSaved => 'Bağlantı kaydedildi.';
+
+  @override
+  String get ssoConnectionScopes => 'Ek kapsamlar';
+
+  @override
+  String get ssoConnectionScopesHint => 'Boşlukla ayrılmış, ör. groups';
+
+  @override
+  String get ssoConnectionSessionMaxAge => 'En uzun oturum süresi';
+
+  @override
+  String get ssoConnectionSessionMaxAgeHint =>
+      'Bu süreden sonra kullanıcılar kimlik sağlayıcıda yeniden giriş yapar.';
+
+  @override
+  String get ssoConnectionSignRequests => 'Kimlik doğrulama isteklerini imzala';
+
+  @override
+  String get ssoConnectionSloSoapUrl => 'SOAP tekli çıkış URL\'si (arka kanal)';
+
+  @override
+  String get ssoConnectionSloUrl => 'Tekli çıkış (single logout) URL\'si';
+
+  @override
+  String get ssoConnectionSpIntro =>
+      'openlog\'u kimlik sağlayıcınıza bu değerlerle kaydedin.';
+
+  @override
+  String get ssoConnectionStepIdentityProvider => 'Kimlik sağlayıcı';
+
+  @override
+  String get ssoConnectionStepProtocol => 'Protokol';
+
+  @override
+  String get ssoConnectionStepServiceProvider => 'Hizmet sağlayıcı';
+
+  @override
+  String get ssoConnectionStepUsers => 'Kullanıcılar ve roller';
+
+  @override
+  String get ssoConnectionStepsLabel => 'Kurulum adımları';
+
+  @override
+  String get ssoConnectionTestChecks => 'Yapılandırmayı kontrol et';
+
+  @override
+  String get ssoConnectionTestSignIn => 'Deneme girişi';
+
+  @override
+  String get ssoConnectionTestSignInHint =>
+      'Oturum veya üye oluşturmadan kimlik sağlayıcıda giriş yaptırır. Zorunlu kılmak için mevcut ayarların başarılı bir denemesi gerekir.';
+
+  @override
+  String get ssoConnectionTestTitle => 'Bağlantıyı dene';
+
+  @override
+  String ssoConnectionTestedAs(String email, String role) {
+    return '$email olarak $role rolüyle giriş yapıldı.';
+  }
+
+  @override
+  String ssoConnectionTestedGroups(String groups) {
+    return 'Gruplar: $groups';
+  }
+
+  @override
+  String get ssoConnectionTestedNoGroups => 'Sağlayıcı grup göndermedi.';
+
+  @override
+  String get ssoConnectionsAdd => 'Bağlantı ekle';
+
+  @override
+  String get ssoConnectionsDefault => 'Varsayılan';
+
+  @override
+  String get ssoConnectionsDescription =>
+      'Doğrulanmış her alan adı tek bir bağlantı üzerinden giriş yapar. Atanmamış alan adları varsayılan bağlantıyı kullanır.';
+
+  @override
+  String get ssoConnectionsDisable => 'Devre dışı bırak';
+
+  @override
+  String get ssoConnectionsDisabled => 'Devre dışı';
+
+  @override
+  String get ssoConnectionsEdit => 'Düzenle';
+
+  @override
+  String get ssoConnectionsEnable => 'Etkinleştir';
+
+  @override
+  String get ssoConnectionsEnabled => 'Etkin';
+
+  @override
+  String get ssoConnectionsEnforced => 'Zorunlu';
+
+  @override
+  String get ssoConnectionsHealthError => 'Hata';
+
+  @override
+  String get ssoConnectionsHealthOk => 'Sağlıklı';
+
+  @override
+  String get ssoConnectionsHealthUnknown => 'Henüz kontrol edilmedi';
+
+  @override
+  String get ssoConnectionsHealthWarning => 'Uyarı';
+
+  @override
+  String get ssoConnectionsLastChecked => 'Son kontrol';
+
+  @override
+  String get ssoConnectionsRefresh => 'Şimdi yenile';
+
+  @override
+  String get ssoConnectionsTitle => 'Bağlantılar';
+
+  @override
+  String get ssoDomainsAdd => 'Alan adı ekle';
+
+  @override
+  String get ssoDomainsCheckDns => 'DNS\'i kontrol et';
+
+  @override
+  String get ssoDomainsConnection => 'Bağlantı';
+
+  @override
+  String get ssoDomainsDefaultConnection => 'Varsayılan bağlantı';
+
+  @override
+  String get ssoDomainsDescription =>
+      'Organizasyonunuzun e-posta alan adlarını sahiplenin. SSO ile yalnızca doğrulanmış alan adındaki adresler giriş yapabilir ve SCIM ile yalnızca bunlar eklenebilir.';
+
+  @override
+  String get ssoDomainsDnsHint =>
+      'Bu DNS TXT kaydını oluşturun, ardından DNS\'i kontrol edin.';
+
+  @override
+  String ssoDomainsEmailSent(String address) {
+    return 'Doğrulama e-postası $address adresine gönderildi.';
+  }
+
+  @override
+  String get ssoDomainsEmailTo => 'Veya bağlantıyı şu adrese gönderin';
+
+  @override
+  String get ssoDomainsEmpty => 'Henüz sahiplenilmiş alan adı yok.';
+
+  @override
+  String get ssoDomainsLabel => 'Alan adı';
+
+  @override
+  String get ssoDomainsPending => 'Doğrulanmadı';
+
+  @override
+  String get ssoDomainsPlaceholder => 'ornek.com';
+
+  @override
+  String get ssoDomainsRecordName => 'Kayıt adı';
+
+  @override
+  String get ssoDomainsRecordValue => 'Kayıt değeri';
+
+  @override
+  String get ssoDomainsRemove => 'Kaldır';
+
+  @override
+  String get ssoDomainsRemoveBody =>
+      'Bu alan adındaki kişiler artık tek oturum açma ile giremez.';
+
+  @override
+  String get ssoDomainsSendEmail => 'E-posta gönder';
+
+  @override
+  String get ssoDomainsTitle => 'Doğrulanmış alan adları';
+
+  @override
+  String get ssoDomainsVerified => 'Doğrulandı';
+
+  @override
+  String get ssoDomainsViaDns => 'DNS TXT kaydıyla';
+
+  @override
+  String get ssoDomainsViaEmail => 'e-postayla';
+
+  @override
+  String get ssoEmailRequired => 'İş e-posta adresinizi girin.';
+
+  @override
+  String get ssoEnforcementActive => 'Tek oturum açma zorunlu.';
+
+  @override
+  String get ssoEnforcementBreakGlass => 'Acil durum sahipleri';
+
+  @override
+  String get ssoEnforcementBreakGlassHint =>
+      'Kimlik sağlayıcı erişilemezse bu sahipler parolayla giriş yapabilir.';
+
+  @override
+  String get ssoEnforcementConfirm =>
+      'Etkilenen üyelerin parolayla açılmış oturumları erişimi hemen kaybeder.';
+
+  @override
+  String get ssoEnforcementConfirmButton => 'Şimdi zorunlu kıl';
+
+  @override
+  String get ssoEnforcementConnection => 'Bağlantı';
+
+  @override
+  String get ssoEnforcementDescription =>
+      'Zorunluluk, doğrulanmış e-posta alan adı bu bağlantı üzerinden giriş yapan üyelere uygulanır: bu üyeler SSO ile giriş yapmak zorundadır. Seçtiğiniz acil durum sahipleri parolayla girmeye devam edebilir.';
+
+  @override
+  String get ssoEnforcementDisable => 'Zorunluluğu kaldır';
+
+  @override
+  String get ssoEnforcementEnforce => 'SSO\'yu zorunlu kıl';
+
+  @override
+  String get ssoEnforcementInactive => 'Tek oturum açma isteğe bağlı.';
+
+  @override
+  String get ssoEnforcementOwnerOnly =>
+      'Zorunluluğu yalnızca sahipler değiştirebilir.';
+
+  @override
+  String get ssoEnforcementPrerequisites => 'Zorunlu kılmadan önce';
+
+  @override
+  String get ssoEnforcementReqBreakGlass =>
+      'En az bir acil durum sahibi seçili';
+
+  @override
+  String get ssoEnforcementReqDomain =>
+      'Doğrulanmış en az bir alan adı bu bağlantı üzerinden giriş yapıyor';
+
+  @override
+  String get ssoEnforcementReqEnabled => 'Bağlantı etkin';
+
+  @override
+  String get ssoEnforcementReqTested =>
+      'Mevcut ayarların deneme girişi başarılı';
+
+  @override
+  String get ssoEnforcementSaveBreakGlass => 'Acil durum sahiplerini kaydet';
+
+  @override
+  String get ssoEnforcementTitle => 'Tek oturum açmayı zorunlu kıl';
+
+  @override
+  String get ssoEnforcementYou => '(siz)';
+
+  @override
+  String get ssoLoginBack => 'Parolayla giriş yap';
+
+  @override
+  String get ssoLoginButton => 'SSO ile devam et';
+
+  @override
+  String get ssoLoginContinue => 'Devam';
+
+  @override
+  String get ssoLoginDescription =>
+      'İş e-posta adresinizi girin. Organizasyonunuzun kimlik sağlayıcısında devam edeceksiniz.';
+
+  @override
+  String get ssoLoginEmailLabel => 'İş e-postası';
+
+  @override
+  String get ssoLoginErrorsAccountDisabled => 'Bu hesap devre dışı.';
+
+  @override
+  String get ssoLoginErrorsDeprovisioned =>
+      'Erişiminiz organizasyonunuzun kullanıcı yönetimi tarafından kaldırıldı.';
+
+  @override
+  String get ssoLoginErrorsDisabled =>
+      'Organizasyonunuz için tek oturum açma etkin değil.';
+
+  @override
+  String get ssoLoginErrorsDomainNotVerified =>
+      'E-posta alan adınız bu organizasyon için doğrulanmamış.';
+
+  @override
+  String get ssoLoginErrorsEmailMissing =>
+      'Kimlik sağlayıcınız e-posta adresi göndermedi. Yöneticinize başvurun.';
+
+  @override
+  String get ssoLoginErrorsEmailNotVerified =>
+      'Kimlik sağlayıcınız e-posta adresinizi doğrulamamış.';
+
+  @override
+  String get ssoLoginErrorsExpired =>
+      'Giriş süresi doldu veya başka bir tarayıcıda başlatıldı. Lütfen tekrar deneyin.';
+
+  @override
+  String get ssoLoginErrorsIdpError =>
+      'Kimlik sağlayıcınız girişi tamamlamadı.';
+
+  @override
+  String get ssoLoginErrorsInvalidRequest =>
+      'Giriş isteği geçersizdi. Lütfen tekrar deneyin.';
+
+  @override
+  String get ssoLoginErrorsInvalidResponse =>
+      'Kimlik sağlayıcınızın yanıtı doğrulanamadı. Yöneticinize başvurun.';
+
+  @override
+  String get ssoLoginErrorsNotMember =>
+      'Bu organizasyona erişiminiz yok. Bir yöneticiden sizi eklemesini isteyin.';
+
+  @override
+  String get ssoLoginErrorsReplay =>
+      'Bu giriş yanıtı zaten kullanıldı. Lütfen yeniden giriş yapın.';
+
+  @override
+  String get ssoLoginErrorsUnavailable =>
+      'Tek oturum açma geçici olarak kullanılamıyor. Daha sonra tekrar deneyin.';
+
+  @override
+  String get ssoLoginErrorsUserLimit =>
+      'Organizasyonunuz planının kullanıcı sınırına ulaştı. Bir sahipten planı yükseltmesini isteyin veya destekle iletişime geçin.';
+
+  @override
+  String get ssoLoginInBrowser =>
+      'Açılan tarayıcıda devam edin, sonra buraya dönün.';
+
+  @override
+  String ssoLoginInviteClaimed(String org, String email) {
+    return '$org, $email için tek oturum açma kullanıyor.';
+  }
+
+  @override
+  String get ssoLoginInviteOtherOrg =>
+      'Organizasyonunuz tek oturum açmayı zorunlu kılıyor; davet eden organizasyondan başka bir adresi davet etmesini isteyin.';
+
+  @override
+  String get ssoLoginInviteSameOrg =>
+      'Daveti kabul etmek için tek oturum açma ile giriş yapın.';
+
+  @override
+  String get ssoLoginLogoutOk =>
+      'openlog\'dan ve kimlik sağlayıcınızdan çıkış yaptınız.';
+
+  @override
+  String get ssoLoginLogoutPartial =>
+      'openlog\'dan çıkış yaptınız, ancak kimlik sağlayıcı çıkışı onaylamadı. IdP oturumunu sonlandırmak için tarayıcıyı kapatın.';
+
+  @override
+  String get ssoLoginNoBrowser =>
+      'Telefon, oturum açmak için bir tarayıcı açamadı.';
+
+  @override
+  String get ssoLoginNotConfigured =>
+      'Bu e-posta alan adı için tek oturum açma ayarlı değil. Parolanızla giriş yapın.';
+
+  @override
+  String get ssoLoginOlderServer =>
+      'Bu sunucu uygulamada tek oturum açmayı henüz desteklemiyor. Sunucuyu güncelleyin ya da web konsolunu kullanın.';
+
+  @override
+  String get ssoLoginRedirecting => 'Yönlendiriliyor…';
+
+  @override
+  String get ssoLoginRequired =>
+      'Organizasyonunuz tek oturum açmayı zorunlu kılıyor.';
+
+  @override
+  String get ssoLoginTitle => 'Tek oturum açma ile giriş';
+
+  @override
+  String get ssoMappingsAdd => 'Eşleme ekle';
+
+  @override
+  String get ssoMappingsDescription =>
+      'Kimlik sağlayıcı gruplarını (OIDC claim, SAML niteliği veya SCIM grup adı) rollere eşleyin. Uyan en yüksek rol geçerlidir; sahiplerin rolü asla değiştirilmez.';
+
+  @override
+  String get ssoMappingsEmpty =>
+      'Eşleme yok: üyeler katıldıklarında aldıkları rolü korur.';
+
+  @override
+  String get ssoMappingsFallbackHint =>
+      'Kendi eşlemeleri olmayan bir bağlantı, organizasyon genelindeki eşlemeleri kullanır.';
+
+  @override
+  String get ssoMappingsGroup => 'Grup';
+
+  @override
+  String get ssoMappingsOrgWide => 'Tüm organizasyon';
+
+  @override
+  String get ssoMappingsRemove => 'Eşlemeyi kaldır';
+
+  @override
+  String get ssoMappingsRole => 'Rol';
+
+  @override
+  String get ssoMappingsSave => 'Eşlemeleri kaydet';
+
+  @override
+  String get ssoMappingsSaved => 'Eşlemeler kaydedildi.';
+
+  @override
+  String get ssoMappingsScope => 'Geçerli olduğu yer';
+
+  @override
+  String get ssoMappingsTitle => 'Rol eşlemeleri';
+
+  @override
+  String get ssoScimBaseUrl => 'SCIM temel URL\'si';
+
+  @override
+  String get ssoScimCreate => 'SCIM token oluştur';
+
+  @override
+  String get ssoScimDescription =>
+      'Kimlik sağlayıcınız üyeleri oluşturabilir, güncelleyebilir ve devre dışı bırakabilir. Devre dışı bırakılan üyeler erişimi hemen kaybeder.';
+
+  @override
+  String get ssoScimDisabled =>
+      'Bu sunucuda SCIM kapalı (OPENLOG_SCIM_ENABLED).';
+
+  @override
+  String get ssoScimEmpty => 'SCIM token yok.';
+
+  @override
+  String get ssoScimRevokeBody =>
+      'Kimlik sağlayıcı artık bununla üye oluşturamaz, değiştiremez ya da devre dışı bırakamaz.';
+
+  @override
+  String get ssoScimTitle => 'SCIM ile kullanıcı yönetimi';
+
+  @override
+  String get ssoScimTokenCreated => 'SCIM token';
+
+  @override
+  String get ssoScimTokenName => 'Token adı';
+
+  @override
+  String get ssoScimTokenPlaceholder => 'ör. Okta provisioning';
+
+  @override
+  String get ssoSecretsUnencrypted =>
+      'OPENLOG_SSO_SECRET_KEY veya OPENLOG_KEY_HASH_SECRET ayarlı değil: istemci gizli anahtarları ve SAML anahtarları şifrelenmeden saklanıyor.';
+
+  @override
+  String get ssoVerifyDomainInvalid =>
+      'Doğrulama bağlantısı geçersiz veya süresi dolmuş.';
+
+  @override
+  String ssoVerifyDomainSuccess(String domain) {
+    return '$domain alan adı doğrulandı.';
+  }
 
   @override
   String get privacySsoReauth =>
@@ -9637,6 +10378,12 @@ class LTr extends L {
   String get securityTabLog => 'Güvenlik logu';
 
   @override
+  String get unsavedLeave => 'Kaydetmeden çık';
+
+  @override
+  String get unsavedStay => 'Düzenlemeye devam et';
+
+  @override
   String get settingsUnsaved => 'Kaydedilmemiş değişiklikler var.';
 
   @override
@@ -12620,6 +13367,286 @@ class LTr extends L {
 
   @override
   String get scannerPermissionReviewerAllowed => 'İnceleyici izni var';
+
+  @override
+  String get operatorActionsDone => 'Tamamlandı.';
+
+  @override
+  String get operatorActionsExtendTrial => 'Denemeyi uzat';
+
+  @override
+  String get operatorActionsForceLogout => 'Üyelerin oturumlarını kapat';
+
+  @override
+  String get operatorActionsNoTrialPlans =>
+      'Katalogda trial_days tanımlayan plan yok.';
+
+  @override
+  String get operatorActionsResendVerification =>
+      'Sahiplere doğrulama e-postası gönder';
+
+  @override
+  String get operatorActionsResetNotifications => 'Kota bildirimlerini sıfırla';
+
+  @override
+  String get operatorActionsSupport => 'Destek görünümünü aç';
+
+  @override
+  String get operatorActionsSupportUnavailable =>
+      'Organizasyon destek erişimine izin vermedi.';
+
+  @override
+  String get operatorActionsSuspend => 'Askıya al';
+
+  @override
+  String get operatorActionsTitle => 'Eylemler';
+
+  @override
+  String get operatorActionsTrial => 'Deneme başlat';
+
+  @override
+  String get operatorActionsTrialDays => 'Gün';
+
+  @override
+  String get operatorActionsTrialDaysDefault => 'plan varsayılanı';
+
+  @override
+  String get operatorActionsTrialPlan => 'Deneme planı';
+
+  @override
+  String operatorActionsTrialPlanOption(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name ($count gün)',
+      one: '$name ($count gün)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get operatorActionsUnsuspend => 'Askıyı kaldır';
+
+  @override
+  String get operatorColumnsHosts => 'Sunucular';
+
+  @override
+  String get operatorColumnsIngest => 'Veri alımı (dönem)';
+
+  @override
+  String get operatorColumnsLastIngest => 'Son veri alımı';
+
+  @override
+  String get operatorColumnsMembers => 'Üyeler';
+
+  @override
+  String get operatorDetailAudit => 'Son denetim kayıtları';
+
+  @override
+  String get operatorDetailCreated => 'Oluşturulma';
+
+  @override
+  String get operatorDetailDisabled => 'devre dışı';
+
+  @override
+  String get operatorDetailDomains => 'Doğrulanmış alan adları';
+
+  @override
+  String get operatorDetailFlags => 'İşaretler';
+
+  @override
+  String get operatorDetailInvitations => 'Bekleyen davetler';
+
+  @override
+  String get operatorDetailKeys => 'Kimlik bilgileri';
+
+  @override
+  String operatorDetailKeysValue(int license, int revoked, int api, int scim) {
+    return '$license lisans anahtarı ($revoked iptal) · $api API anahtarı · $scim SCIM token\'ı';
+  }
+
+  @override
+  String get operatorDetailLastIngest => 'Son veri alımı';
+
+  @override
+  String get operatorDetailMembers => 'Üyeler';
+
+  @override
+  String get operatorDetailNoQuota => 'Henüz değerlendirilmedi.';
+
+  @override
+  String get operatorDetailNoSso => 'SSO bağlantısı yok.';
+
+  @override
+  String get operatorDetailNoSupportSessions => 'Destek oturumu yok.';
+
+  @override
+  String get operatorDetailOverview => 'Genel bakış';
+
+  @override
+  String get operatorDetailPlan => 'Plan';
+
+  @override
+  String get operatorDetailQuota => 'Kota durumu';
+
+  @override
+  String get operatorDetailSso => 'Tek oturum açma';
+
+  @override
+  String get operatorDetailSsoEnabled => 'etkin';
+
+  @override
+  String get operatorDetailSsoEnforced => 'zorunlu';
+
+  @override
+  String get operatorDetailSsoJit => 'JIT';
+
+  @override
+  String get operatorDetailSupportAccess => 'Destek erişimi bitişi';
+
+  @override
+  String get operatorDetailSupportSessions => 'Destek oturumları';
+
+  @override
+  String get operatorDetailTenant => 'Tenant';
+
+  @override
+  String get operatorDetailTrialEnds => 'Deneme bitişi';
+
+  @override
+  String get operatorDetailUnverified => 'doğrulanmamış';
+
+  @override
+  String get operatorDetailUsage => 'Bu dönemki veri alımı';
+
+  @override
+  String get operatorDetailUsageUnavailable =>
+      'Kullanım verisi şu anda alınamıyor.';
+
+  @override
+  String get operatorEmpty => 'Eşleşen organizasyon yok.';
+
+  @override
+  String get operatorFiltersAny => 'Tümü';
+
+  @override
+  String get operatorFiltersPlan => 'Plan';
+
+  @override
+  String get operatorFiltersSearchPlaceholder =>
+      'Ad, tenant, id veya üye e-postası';
+
+  @override
+  String get operatorFiltersState => 'Durum';
+
+  @override
+  String get operatorFlagsActioned => 'İşlem yapıldı';
+
+  @override
+  String get operatorFlagsAutoSuspended => 'Otomatik askıya alındı';
+
+  @override
+  String get operatorFlagsDismiss => 'Yok say';
+
+  @override
+  String get operatorFlagsEmpty => 'Açık işaret yok.';
+
+  @override
+  String get operatorFlagsKindsIngestSourceIps => 'Çok sayıda kaynak adres';
+
+  @override
+  String get operatorFlagsKindsIngestSpike => 'Veri alımı sıçraması';
+
+  @override
+  String get operatorFlagsKindsNewOrgHosts => 'Yeni organizasyonda çok sunucu';
+
+  @override
+  String get operatorFlagsLastSeen => 'Son görülme';
+
+  @override
+  String get operatorFlagsNote => 'Not';
+
+  @override
+  String operatorFlagsOccurrences(int count) {
+    return '$count kez görüldü';
+  }
+
+  @override
+  String get operatorFlagsStatusActioned => 'işlem yapıldı';
+
+  @override
+  String get operatorFlagsStatusDismissed => 'reddedildi';
+
+  @override
+  String get operatorFlagsStatusOpen => 'açık';
+
+  @override
+  String get operatorForceLogoutHint =>
+      'Tüm üyelerin tarayıcı ve telefon oturumları kapanır.';
+
+  @override
+  String get operatorSaasModeOff =>
+      'OPENLOG_SAAS_MODE kapalı: askıya alma, sınırlar, deneme süreleri ve kötüye kullanım tespiti uygulanmıyor.';
+
+  @override
+  String get operatorSortCreated => 'En yeni';
+
+  @override
+  String get operatorSortIngest => 'Dönem veri alımı';
+
+  @override
+  String get operatorSortLastIngest => 'Son veri alımı';
+
+  @override
+  String get operatorSortMembers => 'Üyeler';
+
+  @override
+  String get operatorSortName => 'Ad';
+
+  @override
+  String get operatorStatesActive => 'Etkin';
+
+  @override
+  String get operatorStatesFlagged => 'İşaretli';
+
+  @override
+  String get operatorStatesSuspended => 'Askıda';
+
+  @override
+  String get operatorStatesTrial => 'Deneme';
+
+  @override
+  String get operatorSupportHint =>
+      'Organizasyonu salt okunur görürsünüz. Açtığınız her sayfa onun denetim kaydına yazılır.';
+
+  @override
+  String get operatorSuspendHint =>
+      'Organizasyon salt okunur olur ve yeni verisi reddedilir.';
+
+  @override
+  String get operatorTabsFlagged => 'İşaretlenenler';
+
+  @override
+  String get operatorTabsOrganizations => 'Organizasyonlar';
+
+  @override
+  String get operatorTitle => 'Operatör konsolu';
+
+  @override
+  String operatorTotal(int count) {
+    return '$count organizasyon';
+  }
+
+  @override
+  String saasSupportBanner(String org, String date) {
+    return '$org için destek görünümü (salt okunur). Açtığınız her sayfa organizasyonun denetim kaydına yazılır. Bitiş: $date.';
+  }
+
+  @override
+  String get saasSupportEnded => 'Destek görünümü sona erdi.';
+
+  @override
+  String get saasSupportExit => 'Destek görünümünden çık';
 
   @override
   String get scannerPermissionReasonHint =>

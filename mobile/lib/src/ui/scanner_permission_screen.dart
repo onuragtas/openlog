@@ -1,7 +1,8 @@
 // For whoever operates an installation that is open to others: which
 // organizations may use openlog-scanner (docs/contracts/scanner.md, D-171) and
 // the reviewer of the installation (docs/contracts/security-review.md, D-184).
-// The rest of the operator console stays in the browser.
+// The operator console (operator_screen.dart) has both too; this page is also
+// there for servers that do not open the console to a phone.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';

@@ -169,6 +169,8 @@ class NavDrawer extends StatefulWidget {
     this.openIncidents = 0,
     this.alertRules = false,
     this.onAlertRules,
+    this.onOperator,
+    this.onSignOutEverywhere,
     Set<int>? opened,
   }) : opened = opened ?? {};
 
@@ -183,6 +185,14 @@ class NavDrawer extends StatefulWidget {
   /// once, which the drawer lists on their own as the web does.
   final bool alertRules;
   final VoidCallback? onAlertRules;
+
+  /// The operator console, for whoever runs the installation. Null for
+  /// everybody else, and inside the view of another organization.
+  final VoidCallback? onOperator;
+
+  /// Signing out at the identity provider too. Null when this session did not
+  /// come from one, or when that one cannot be told.
+  final VoidCallback? onSignOutEverywhere;
 
   final int selected;
   final ValueChanged<int> onSelect;
@@ -225,28 +235,34 @@ class _NavDrawerState extends State<NavDrawer> {
                 children: [
                   for (var n = 0; n < navTree.length; n++)
                     ..._node(context, l, n),
+                  if (widget.onOperator case final open?)
+                    _Item(
+                      icon: Icons.admin_panel_settings_outlined,
+                      label: l.navOperator,
+                      active: false,
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        open();
+                      },
+                    ),
                 ],
               ),
             ),
             Divider(color: c.border, height: 1),
             Padding(
               padding: const EdgeInsets.all(10),
-              child: TextButton.icon(
-                key: const Key('sign-out'),
-                onPressed: widget.signOutEnabled ? widget.onSignOut : null,
-                icon: const Icon(Icons.logout, size: 18),
-                label: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(l.homeSignOut),
-                ),
-                style: TextButton.styleFrom(
-                  foregroundColor: c.foreground,
-                  alignment: Alignment.centerLeft,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
-                  ),
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.onSignOutEverywhere case final out?)
+                    _signOut(
+                      c,
+                      'sign-out-everywhere',
+                      l.navSignOutEverywhere,
+                      out,
+                    ),
+                  _signOut(c, 'sign-out', l.homeSignOut, widget.onSignOut),
+                ],
               ),
             ),
           ],
@@ -254,6 +270,23 @@ class _NavDrawerState extends State<NavDrawer> {
       ),
     );
   }
+
+  Widget _signOut(
+    AppColors c,
+    String key,
+    String label,
+    VoidCallback onPressed,
+  ) => TextButton.icon(
+    key: Key(key),
+    onPressed: widget.signOutEnabled ? onPressed : null,
+    icon: const Icon(Icons.logout, size: 18),
+    label: Align(alignment: Alignment.centerLeft, child: Text(label)),
+    style: TextButton.styleFrom(
+      foregroundColor: c.foreground,
+      alignment: Alignment.centerLeft,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+    ),
+  );
 
   Widget _screen(L l, NavId id, {bool nested = false}) {
     final index = navIndex(id);

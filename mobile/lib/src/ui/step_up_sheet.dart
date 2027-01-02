@@ -81,6 +81,23 @@ class _StepUpSheetState extends State<_StepUpSheet> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final text = Theme.of(context).textTheme;
+    // Signed in with single sign-on: there is no password to ask for.
+    if (stepUpOffer(widget.session.me) == StepUpOffer.noPassword) {
+      return SheetBody(
+        children: [
+          Text(l.stepUpNoPassword, key: const Key('step-up-no-password')),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton(
+              key: const Key('step-up-close'),
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l.close),
+            ),
+          ),
+        ],
+      );
+    }
     return SheetBody(
       children: [
         Text(l.stepUpTitle, style: text.titleMedium),

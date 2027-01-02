@@ -15,9 +15,13 @@ and no crash reporter. The app has one networking file,
 `lib/` finds nothing outside it.
 
 The runtime dependencies are `http`, `flutter_secure_storage`,
-`shared_preferences`, `url_launcher`, `file_selector`, `intl` and
+`shared_preferences`, `url_launcher`, `file_selector`, `crypto`, `intl` and
 `cupertino_icons` (see [`pubspec.yaml`](pubspec.yaml)). None of them report
 anywhere.
+
+Single sign-on opens the identity provider of the person's organization in the
+phone's own browser ([`lib/src/auth_browser.dart`](lib/src/auth_browser.dart)).
+The app cannot see what happens there and gets back only a one-time code.
 
 ## What is stored on the device
 

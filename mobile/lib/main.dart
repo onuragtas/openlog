@@ -46,11 +46,23 @@ class _OpenlogAppState extends State<OpenlogApp> {
   Sections? _sections;
   OpenlogClient? _sectionsClient;
 
+  final _navigator = GlobalKey<NavigatorState>();
+  String? _support;
+
+  /// Pages that are open belong to the organization they were opened in.
+  void _closePagesOfAnother() {
+    final now = _session.support?.id;
+    if (now == _support) return;
+    _support = now;
+    _navigator.currentState?.popUntil((r) => r.isFirst);
+  }
+
   @override
   void initState() {
     super.initState();
     _ownsSession = widget.session == null;
     _session = widget.session ?? SessionController(store: widget.store);
+    _session.addListener(_closePagesOfAnother);
     // Before the first frame decides anything: a stored token has to be
     // checked against the server, because it can have been revoked from the
     // web.
@@ -81,6 +93,7 @@ class _OpenlogAppState extends State<OpenlogApp> {
   @override
   void dispose() {
     _sections?.dispose();
+    _session.removeListener(_closePagesOfAnother);
     if (_ownsSession) _session.dispose();
     super.dispose();
   }
@@ -93,6 +106,7 @@ class _OpenlogAppState extends State<OpenlogApp> {
 
   Widget _app(String? language) {
     return MaterialApp(
+      navigatorKey: _navigator,
       onGenerateTitle: (context) => L.of(context).appTitle,
       localizationsDelegates: L.localizationsDelegates,
       supportedLocales: L.supportedLocales,
@@ -128,7 +142,13 @@ class _OpenlogAppState extends State<OpenlogApp> {
                   body: Center(child: CircularProgressIndicator()),
                 );
               }
-              return AppShell(session: _session, sections: sections);
+              // A new one for the support view of an operator, which starts where
+              // the app starts.
+              return AppShell(
+                key: ObjectKey(_session.client),
+                session: _session,
+                sections: sections,
+              );
           }
         },
       ),

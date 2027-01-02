@@ -1132,6 +1132,12 @@ class LEn extends L {
   String get navApm => 'APM';
 
   @override
+  String get navOperator => 'Operator';
+
+  @override
+  String get navSignOutEverywhere => 'Sign out everywhere (IdP)';
+
+  @override
   String get navSettings => 'Settings';
 
   @override
@@ -3370,6 +3376,85 @@ class LEn extends L {
   String get invitationsDone => 'Done';
 
   @override
+  String get inviteAlreadyMember =>
+      'You are already a member of this organization.';
+
+  @override
+  String get inviteConfirmLabel => 'Repeat password';
+
+  @override
+  String inviteDescription(String email, String role) {
+    return '$email was invited with the role $role.';
+  }
+
+  @override
+  String get inviteExistingUser =>
+      'You already have an account. Enter your password to accept the invitation.';
+
+  @override
+  String get inviteInvalid =>
+      'This invitation link is invalid, already used or expired.';
+
+  @override
+  String get inviteMismatch => 'The passwords do not match.';
+
+  @override
+  String get inviteNameLabel => 'Your name';
+
+  @override
+  String get inviteNewUser => 'Choose a password to create your account.';
+
+  @override
+  String get invitePasswordLabel => 'Password';
+
+  @override
+  String get inviteSubmit => 'Accept invitation';
+
+  @override
+  String inviteTitle(String org) {
+    return 'Join $org';
+  }
+
+  @override
+  String get inviteWrongPassword => 'Incorrect password.';
+
+  @override
+  String get mailLinkContinue => 'Continue';
+
+  @override
+  String get mailLinkHint =>
+      'Paste the link of an invitation or of a confirmation e-mail. Copy it in your mail app by holding it down.';
+
+  @override
+  String get mailLinkLabel => 'Link or code';
+
+  @override
+  String get mailLinkNeedsServer =>
+      'A code alone does not say which server it is from. Paste the whole link.';
+
+  @override
+  String get mailLinkOpen => 'I have a link from an e-mail';
+
+  @override
+  String mailLinkOtherServer(String server) {
+    return 'This link is from $server. Sign out here first.';
+  }
+
+  @override
+  String get mailLinkTitle => 'Link from an e-mail';
+
+  @override
+  String get mailLinkUnknown =>
+      'This is not a link of an openlog invitation or confirmation.';
+
+  @override
+  String get verifyEmailInvalid =>
+      'This confirmation link is invalid, already used or expired. Sign in and request a new one.';
+
+  @override
+  String get verifyEmailSuccess => 'Your e-mail address is confirmed.';
+
+  @override
   String invitationsExpiredAt(String when) {
     return 'ended $when';
   }
@@ -3744,98 +3829,747 @@ class LEn extends L {
       'SSO cannot be used: the server\'s public URL (OPENLOG_PUBLIC_URL) is not set.';
 
   @override
-  String get ssoSecretsPlain =>
-      'Secrets are stored unencrypted; set a key on the server.';
-
-  @override
   String get ssoConnections => 'Connections';
 
   @override
   String get ssoNoConnections => 'No SSO connections.';
 
   @override
-  String get ssoEditOnWeb =>
-      'Creating and editing a connection is on the web: it means pasting a metadata URL, a client secret and a certificate.';
-
-  @override
-  String get ssoTestOk => 'The server-side checks passed.';
-
-  @override
-  String ssoTestFailed(String checks) {
-    return 'Checks that failed: $checks';
-  }
-
-  @override
-  String get ssoEnforce => 'SSO required';
-
-  @override
-  String get ssoEnforceHint =>
-      'On, everybody signs in through the identity provider.';
-
-  @override
-  String ssoBreakGlass(int count) {
-    return '$count people can still sign in with a password.';
-  }
-
-  @override
-  String get ssoNoBreakGlass => 'Nobody is allowed to sign in with a password.';
-
-  @override
   String get ssoDomains => 'Domains';
 
   @override
-  String get ssoDomainsHint =>
-      'E-mail addresses in these domains sign in through SSO.';
-
-  @override
-  String get ssoDomainAdd => 'Add a domain';
-
-  @override
-  String get ssoVerified => 'verified';
-
-  @override
-  String get ssoUnverified => 'unverified';
-
-  @override
-  String get ssoVerifyDns => 'Verify by DNS';
-
-  @override
-  String get ssoVerifyEmail => 'Verify by e-mail';
-
-  @override
   String get ssoRoleMappings => 'Group mappings';
-
-  @override
-  String get ssoRoleMappingsHint =>
-      'A group at the identity provider becomes a role here. Owner is not given by a mapping.';
-
-  @override
-  String get ssoGroup => 'Group';
-
-  @override
-  String get ssoScimTokens => 'SCIM tokens';
-
-  @override
-  String get ssoNoScimTokens => 'No SCIM tokens.';
 
   @override
   String get ssoForbidden =>
       'Your role does not allow seeing the SSO settings.';
 
   @override
-  String get ssoTest => 'Test the connection';
+  String get ssoConnectionAcsUrl => 'Assertion consumer service (ACS) URL';
 
   @override
-  String get ssoHealthOk => 'Healthy';
+  String get ssoConnectionAllowExternalInvitations =>
+      'Allow invitations to other organizations with a password';
 
   @override
-  String get ssoHealthWarning => 'Warning';
+  String get ssoConnectionAllowExternalInvitationsHint =>
+      'Members whose domain signs in through this connection may accept invitations of other organizations with a password.';
 
   @override
-  String get ssoHealthError => 'Error';
+  String get ssoConnectionAllowIdpInitiated => 'Allow IdP-initiated sign-in';
 
   @override
-  String get ssoHealthUnknown => 'Not checked yet';
+  String get ssoConnectionAllowIdpInitiatedHint =>
+      'Sign-ins started from the identity provider\'s app launcher cannot be bound to the browser; leave this off unless you need it.';
+
+  @override
+  String get ssoConnectionAllowUnsignedMetadata => 'Allow unsigned metadata';
+
+  @override
+  String get ssoConnectionAllowUnsignedMetadataHint =>
+      'Only for identity providers that do not sign their metadata. New signing certificates or endpoints then wait for your confirmation.';
+
+  @override
+  String ssoConnectionAttributeDefault(String value) {
+    return 'Default: $value';
+  }
+
+  @override
+  String get ssoConnectionBack => 'Back';
+
+  @override
+  String get ssoConnectionBackchannelLogoutUri => 'Back-channel logout URI';
+
+  @override
+  String get ssoConnectionCertificate => 'Service provider certificate';
+
+  @override
+  String get ssoConnectionCheckFailed => 'Failed';
+
+  @override
+  String get ssoConnectionCheckOk => 'OK';
+
+  @override
+  String get ssoConnectionClientId => 'Client ID';
+
+  @override
+  String get ssoConnectionClientSecret => 'Client secret';
+
+  @override
+  String get ssoConnectionClientSecretKeep =>
+      'A secret is stored. Leave empty to keep it.';
+
+  @override
+  String get ssoConnectionClientSecretRemove =>
+      'Remove the stored secret (public client with PKCE)';
+
+  @override
+  String get ssoConnectionDefaultRole => 'Default role';
+
+  @override
+  String get ssoConnectionDefaultRoleHint =>
+      'Role of new members when no group mapping matches.';
+
+  @override
+  String get ssoConnectionDelete => 'Delete connection';
+
+  @override
+  String get ssoConnectionDeleteBody =>
+      'Sessions that came from this connection end at once. Its settings cannot be brought back.';
+
+  @override
+  String get ssoConnectionDescription =>
+      'Connect an OIDC or SAML 2.0 identity provider (Okta, Microsoft Entra ID, Google Workspace, Keycloak …).';
+
+  @override
+  String ssoConnectionEditTitle(String name) {
+    return 'Edit connection: $name';
+  }
+
+  @override
+  String get ssoConnectionEmailAttribute => 'E-mail attribute';
+
+  @override
+  String get ssoConnectionEnabled => 'Enable sign-in with this connection';
+
+  @override
+  String get ssoConnectionEntityId => 'Entity ID (audience)';
+
+  @override
+  String get ssoConnectionFrontchannelLogoutUri => 'Front-channel logout URI';
+
+  @override
+  String get ssoConnectionGroupsAttribute => 'Groups attribute';
+
+  @override
+  String get ssoConnectionIdpCert => 'IdP signing certificate (SHA-256)';
+
+  @override
+  String ssoConnectionIdpCertExpires(String date) {
+    return 'Certificate valid until $date';
+  }
+
+  @override
+  String get ssoConnectionIdpEntityId => 'IdP entity ID';
+
+  @override
+  String get ssoConnectionIdpNoSlo =>
+      'The IdP metadata has no single logout service: signing out everywhere ends only the openlog sessions.';
+
+  @override
+  String get ssoConnectionIdpSloUrl => 'IdP single logout URL';
+
+  @override
+  String get ssoConnectionIdpSsoUrl => 'IdP sign-in URL';
+
+  @override
+  String get ssoConnectionIssuer => 'Issuer URL';
+
+  @override
+  String get ssoConnectionIssuerHint =>
+      'e.g. https://acme.okta.com or https://login.microsoftonline.com/<tenant>/v2.0';
+
+  @override
+  String get ssoConnectionJit =>
+      'Create members on first sign-in (just-in-time provisioning)';
+
+  @override
+  String get ssoConnectionLastTest => 'Last test sign-in';
+
+  @override
+  String get ssoConnectionLastTestFailed => 'Failed';
+
+  @override
+  String get ssoConnectionLastTestOk => 'Succeeded';
+
+  @override
+  String get ssoConnectionLastTestOutdated =>
+      'The settings changed since this test.';
+
+  @override
+  String get ssoConnectionLogoutRedirects => 'Logout redirect paths';
+
+  @override
+  String get ssoConnectionLogoutRedirectsHint =>
+      'One relative path per line, e.g. /goodbye. After signing out everywhere the identity provider may return to these pages; /login is always allowed.';
+
+  @override
+  String get ssoConnectionLogoutUrisHint =>
+      'Register one of these at the identity provider (with session required) so that signing out there also ends the openlog sessions.';
+
+  @override
+  String get ssoConnectionLogoutUrisSaveFirst =>
+      'The back-channel and front-channel logout URIs are shown after the connection is saved.';
+
+  @override
+  String get ssoConnectionMaxAge1h => '1 hour';
+
+  @override
+  String get ssoConnectionMaxAge24h => '24 hours';
+
+  @override
+  String get ssoConnectionMaxAge7d => '7 days';
+
+  @override
+  String get ssoConnectionMaxAge8h => '8 hours';
+
+  @override
+  String get ssoConnectionMaxAgeNone => 'Server default';
+
+  @override
+  String get ssoConnectionMetadataHint =>
+      'Enter the metadata URL or paste the metadata XML.';
+
+  @override
+  String get ssoConnectionMetadataSigningCert =>
+      'Metadata signing certificate (PEM)';
+
+  @override
+  String get ssoConnectionMetadataSigningCertHint =>
+      'The certificate the metadata from the URL must be signed with. Leave empty to keep the pinned certificate; signed metadata pins its signer when first saved.';
+
+  @override
+  String get ssoConnectionMetadataSigningPinned =>
+      'Pinned metadata signing certificate (SHA-256)';
+
+  @override
+  String get ssoConnectionMetadataStored =>
+      'IdP metadata is stored; leave both empty to keep it.';
+
+  @override
+  String get ssoConnectionMetadataUrl => 'Service provider metadata URL';
+
+  @override
+  String get ssoConnectionMetadataUrlLabel => 'IdP metadata URL';
+
+  @override
+  String get ssoConnectionMetadataXml => 'IdP metadata XML';
+
+  @override
+  String get ssoConnectionName => 'Display name';
+
+  @override
+  String get ssoConnectionNameAttribute => 'Name attribute';
+
+  @override
+  String get ssoConnectionNewTitle => 'New connection';
+
+  @override
+  String get ssoConnectionNext => 'Next';
+
+  @override
+  String get ssoConnectionOidc => 'OpenID Connect';
+
+  @override
+  String get ssoConnectionOidcHelp =>
+      'Authorization code flow with PKCE. Recommended when your provider supports it.';
+
+  @override
+  String get ssoConnectionPendingChanged =>
+      'The unsigned metadata now lists other signing certificates or endpoints. Verify them with your identity provider before confirming.';
+
+  @override
+  String get ssoConnectionPendingConfirm => 'Confirm change';
+
+  @override
+  String get ssoConnectionPendingConfirmed =>
+      'The metadata change was applied.';
+
+  @override
+  String get ssoConnectionPendingSigner => 'New metadata signing certificate';
+
+  @override
+  String get ssoConnectionPendingSignerChanged =>
+      'The metadata is signed by a certificate that is not pinned. Verify its fingerprint with your identity provider before confirming.';
+
+  @override
+  String get ssoConnectionPendingTitle =>
+      'An IdP metadata change awaits confirmation';
+
+  @override
+  String get ssoConnectionPostLogoutRedirectUri => 'Post-logout redirect URI';
+
+  @override
+  String get ssoConnectionRedirectUri => 'Redirect URI';
+
+  @override
+  String get ssoConnectionRelayStates => 'Allowed start pages (RelayState)';
+
+  @override
+  String get ssoConnectionRelayStatesHint =>
+      'One relative path per line, e.g. /hosts';
+
+  @override
+  String get ssoConnectionRequireEmailVerified =>
+      'Require email_verified=true from the provider';
+
+  @override
+  String get ssoConnectionSaml => 'SAML 2.0';
+
+  @override
+  String get ssoConnectionSamlHelp =>
+      'Signed assertions: HTTP-Redirect request, HTTP-POST response.';
+
+  @override
+  String get ssoConnectionSamlSaveFirst =>
+      'The SAML service provider values are generated when the connection is saved for the first time.';
+
+  @override
+  String get ssoConnectionSave => 'Save connection';
+
+  @override
+  String get ssoConnectionSaved => 'Connection saved.';
+
+  @override
+  String get ssoConnectionScopes => 'Additional scopes';
+
+  @override
+  String get ssoConnectionScopesHint => 'Space-separated, e.g. groups';
+
+  @override
+  String get ssoConnectionSessionMaxAge => 'Maximum session length';
+
+  @override
+  String get ssoConnectionSessionMaxAgeHint =>
+      'After this time users sign in at the identity provider again.';
+
+  @override
+  String get ssoConnectionSignRequests => 'Sign authentication requests';
+
+  @override
+  String get ssoConnectionSloSoapUrl => 'SOAP single logout URL (back-channel)';
+
+  @override
+  String get ssoConnectionSloUrl => 'Single logout URL';
+
+  @override
+  String get ssoConnectionSpIntro =>
+      'Register openlog at your identity provider with these values.';
+
+  @override
+  String get ssoConnectionStepIdentityProvider => 'Identity provider';
+
+  @override
+  String get ssoConnectionStepProtocol => 'Protocol';
+
+  @override
+  String get ssoConnectionStepServiceProvider => 'Service provider';
+
+  @override
+  String get ssoConnectionStepUsers => 'Users and roles';
+
+  @override
+  String get ssoConnectionStepsLabel => 'Setup steps';
+
+  @override
+  String get ssoConnectionTestChecks => 'Check configuration';
+
+  @override
+  String get ssoConnectionTestSignIn => 'Test sign-in';
+
+  @override
+  String get ssoConnectionTestSignInHint =>
+      'Signs you in at the identity provider without creating a session or member. Enforcement needs a successful test of the current settings.';
+
+  @override
+  String get ssoConnectionTestTitle => 'Test the connection';
+
+  @override
+  String ssoConnectionTestedAs(String email, String role) {
+    return 'Signed in as $email with the role $role.';
+  }
+
+  @override
+  String ssoConnectionTestedGroups(String groups) {
+    return 'Groups: $groups';
+  }
+
+  @override
+  String get ssoConnectionTestedNoGroups => 'The provider sent no groups.';
+
+  @override
+  String get ssoConnectionsAdd => 'Add connection';
+
+  @override
+  String get ssoConnectionsDefault => 'Default';
+
+  @override
+  String get ssoConnectionsDescription =>
+      'Each verified domain signs in through one connection. Domains without an assignment use the default connection.';
+
+  @override
+  String get ssoConnectionsDisable => 'Disable';
+
+  @override
+  String get ssoConnectionsDisabled => 'Disabled';
+
+  @override
+  String get ssoConnectionsEdit => 'Edit';
+
+  @override
+  String get ssoConnectionsEnable => 'Enable';
+
+  @override
+  String get ssoConnectionsEnabled => 'Enabled';
+
+  @override
+  String get ssoConnectionsEnforced => 'Enforced';
+
+  @override
+  String get ssoConnectionsHealthError => 'Error';
+
+  @override
+  String get ssoConnectionsHealthOk => 'Healthy';
+
+  @override
+  String get ssoConnectionsHealthUnknown => 'Not checked yet';
+
+  @override
+  String get ssoConnectionsHealthWarning => 'Warning';
+
+  @override
+  String get ssoConnectionsLastChecked => 'Last checked';
+
+  @override
+  String get ssoConnectionsRefresh => 'Refresh now';
+
+  @override
+  String get ssoConnectionsTitle => 'Connections';
+
+  @override
+  String get ssoDomainsAdd => 'Add domain';
+
+  @override
+  String get ssoDomainsCheckDns => 'Check DNS';
+
+  @override
+  String get ssoDomainsConnection => 'Connection';
+
+  @override
+  String get ssoDomainsDefaultConnection => 'Default connection';
+
+  @override
+  String get ssoDomainsDescription =>
+      'Claim your organization\'s e-mail domains. Only addresses in a verified domain can sign in with SSO or be provisioned by SCIM.';
+
+  @override
+  String get ssoDomainsDnsHint => 'Create this DNS TXT record, then check DNS.';
+
+  @override
+  String ssoDomainsEmailSent(String address) {
+    return 'Verification e-mail sent to $address.';
+  }
+
+  @override
+  String get ssoDomainsEmailTo => 'Or send a link to';
+
+  @override
+  String get ssoDomainsEmpty => 'No domains claimed yet.';
+
+  @override
+  String get ssoDomainsLabel => 'Domain';
+
+  @override
+  String get ssoDomainsPending => 'Not verified';
+
+  @override
+  String get ssoDomainsPlaceholder => 'example.com';
+
+  @override
+  String get ssoDomainsRecordName => 'Record name';
+
+  @override
+  String get ssoDomainsRecordValue => 'Record value';
+
+  @override
+  String get ssoDomainsRemove => 'Remove';
+
+  @override
+  String get ssoDomainsRemoveBody =>
+      'People of this domain can then no longer sign in with single sign-on.';
+
+  @override
+  String get ssoDomainsSendEmail => 'Send e-mail';
+
+  @override
+  String get ssoDomainsTitle => 'Verified domains';
+
+  @override
+  String get ssoDomainsVerified => 'Verified';
+
+  @override
+  String get ssoDomainsViaDns => 'via DNS TXT record';
+
+  @override
+  String get ssoDomainsViaEmail => 'via e-mail';
+
+  @override
+  String get ssoEmailRequired => 'Enter your work e-mail address.';
+
+  @override
+  String get ssoEnforcementActive => 'Single sign-on is enforced.';
+
+  @override
+  String get ssoEnforcementBreakGlass => 'Break-glass owners';
+
+  @override
+  String get ssoEnforcementBreakGlassHint =>
+      'These owners can still sign in with a password when the identity provider is unavailable.';
+
+  @override
+  String get ssoEnforcementConfirm =>
+      'Password sessions of affected members lose access immediately.';
+
+  @override
+  String get ssoEnforcementConfirmButton => 'Enforce now';
+
+  @override
+  String get ssoEnforcementConnection => 'Connection';
+
+  @override
+  String get ssoEnforcementDescription =>
+      'Enforcement applies to members whose verified e-mail domain signs in through this connection: they must sign in with SSO. The break-glass owners you select can still use their password.';
+
+  @override
+  String get ssoEnforcementDisable => 'Stop enforcing';
+
+  @override
+  String get ssoEnforcementEnforce => 'Enforce SSO';
+
+  @override
+  String get ssoEnforcementInactive => 'Single sign-on is optional.';
+
+  @override
+  String get ssoEnforcementOwnerOnly => 'Only owners can change enforcement.';
+
+  @override
+  String get ssoEnforcementPrerequisites => 'Before enforcing';
+
+  @override
+  String get ssoEnforcementReqBreakGlass =>
+      'At least one break-glass owner is selected';
+
+  @override
+  String get ssoEnforcementReqDomain =>
+      'At least one verified domain signs in through this connection';
+
+  @override
+  String get ssoEnforcementReqEnabled => 'The connection is enabled';
+
+  @override
+  String get ssoEnforcementReqTested =>
+      'A test sign-in of the current settings succeeded';
+
+  @override
+  String get ssoEnforcementSaveBreakGlass => 'Save break-glass owners';
+
+  @override
+  String get ssoEnforcementTitle => 'Enforce single sign-on';
+
+  @override
+  String get ssoEnforcementYou => '(you)';
+
+  @override
+  String get ssoLoginBack => 'Sign in with password';
+
+  @override
+  String get ssoLoginButton => 'Continue with SSO';
+
+  @override
+  String get ssoLoginContinue => 'Continue';
+
+  @override
+  String get ssoLoginDescription =>
+      'Enter your work e-mail address. You continue at your organization\'s identity provider.';
+
+  @override
+  String get ssoLoginEmailLabel => 'Work e-mail';
+
+  @override
+  String get ssoLoginErrorsAccountDisabled => 'This account is disabled.';
+
+  @override
+  String get ssoLoginErrorsDeprovisioned =>
+      'Your access was removed by your organization\'s provisioning.';
+
+  @override
+  String get ssoLoginErrorsDisabled =>
+      'Single sign-on is not enabled for your organization.';
+
+  @override
+  String get ssoLoginErrorsDomainNotVerified =>
+      'Your e-mail domain is not verified for this organization.';
+
+  @override
+  String get ssoLoginErrorsEmailMissing =>
+      'Your identity provider did not send an e-mail address. Contact your administrator.';
+
+  @override
+  String get ssoLoginErrorsEmailNotVerified =>
+      'Your identity provider has not verified your e-mail address.';
+
+  @override
+  String get ssoLoginErrorsExpired =>
+      'The sign-in expired or was started in another browser. Please try again.';
+
+  @override
+  String get ssoLoginErrorsIdpError =>
+      'Your identity provider did not complete the sign-in.';
+
+  @override
+  String get ssoLoginErrorsInvalidRequest =>
+      'The sign-in request was invalid. Please try again.';
+
+  @override
+  String get ssoLoginErrorsInvalidResponse =>
+      'The response of your identity provider could not be verified. Contact your administrator.';
+
+  @override
+  String get ssoLoginErrorsNotMember =>
+      'You do not have access to this organization. Ask an administrator to add you.';
+
+  @override
+  String get ssoLoginErrorsReplay =>
+      'This sign-in response was already used. Please sign in again.';
+
+  @override
+  String get ssoLoginErrorsUnavailable =>
+      'Single sign-on is temporarily unavailable. Try again later.';
+
+  @override
+  String get ssoLoginErrorsUserLimit =>
+      'Your organization has reached the user limit of its plan. Ask an owner to upgrade the plan or contact support.';
+
+  @override
+  String get ssoLoginInBrowser =>
+      'Continue in the browser that has opened, then come back here.';
+
+  @override
+  String ssoLoginInviteClaimed(String org, String email) {
+    return '$org uses single sign-on for $email.';
+  }
+
+  @override
+  String get ssoLoginInviteOtherOrg =>
+      'Your organization requires single sign-on; ask the inviting organization to invite another address.';
+
+  @override
+  String get ssoLoginInviteSameOrg =>
+      'Sign in with single sign-on to accept the invitation.';
+
+  @override
+  String get ssoLoginLogoutOk =>
+      'You are signed out of openlog and your identity provider.';
+
+  @override
+  String get ssoLoginLogoutPartial =>
+      'You are signed out of openlog, but the identity provider did not confirm the sign-out. Close the browser to end the IdP session.';
+
+  @override
+  String get ssoLoginNoBrowser =>
+      'The phone could not open a browser for the sign-in.';
+
+  @override
+  String get ssoLoginNotConfigured =>
+      'Single sign-on is not set up for this e-mail domain. Sign in with your password.';
+
+  @override
+  String get ssoLoginOlderServer =>
+      'This server cannot sign the app in with single sign-on yet. Update the server, or use the web console.';
+
+  @override
+  String get ssoLoginRedirecting => 'Redirecting…';
+
+  @override
+  String get ssoLoginRequired => 'Your organization requires single sign-on.';
+
+  @override
+  String get ssoLoginTitle => 'Sign in with single sign-on';
+
+  @override
+  String get ssoMappingsAdd => 'Add mapping';
+
+  @override
+  String get ssoMappingsDescription =>
+      'Map identity provider groups (OIDC claim, SAML attribute or SCIM group name) to roles. The highest matching role wins; owners are never changed.';
+
+  @override
+  String get ssoMappingsEmpty =>
+      'No mappings: members keep the role they got when they joined.';
+
+  @override
+  String get ssoMappingsFallbackHint =>
+      'A connection without its own mappings uses the organization-wide mappings.';
+
+  @override
+  String get ssoMappingsGroup => 'Group';
+
+  @override
+  String get ssoMappingsOrgWide => 'Organization-wide';
+
+  @override
+  String get ssoMappingsRemove => 'Remove mapping';
+
+  @override
+  String get ssoMappingsRole => 'Role';
+
+  @override
+  String get ssoMappingsSave => 'Save mappings';
+
+  @override
+  String get ssoMappingsSaved => 'Mappings saved.';
+
+  @override
+  String get ssoMappingsScope => 'Applies to';
+
+  @override
+  String get ssoMappingsTitle => 'Role mappings';
+
+  @override
+  String get ssoScimBaseUrl => 'SCIM base URL';
+
+  @override
+  String get ssoScimCreate => 'Create SCIM token';
+
+  @override
+  String get ssoScimDescription =>
+      'Let your identity provider create, update and deactivate members. Deactivated members lose access immediately.';
+
+  @override
+  String get ssoScimDisabled =>
+      'SCIM is disabled on this server (OPENLOG_SCIM_ENABLED).';
+
+  @override
+  String get ssoScimEmpty => 'No SCIM tokens.';
+
+  @override
+  String get ssoScimRevokeBody =>
+      'The identity provider can no longer create, change or deactivate members with it.';
+
+  @override
+  String get ssoScimTitle => 'SCIM provisioning';
+
+  @override
+  String get ssoScimTokenCreated => 'SCIM token';
+
+  @override
+  String get ssoScimTokenName => 'Token name';
+
+  @override
+  String get ssoScimTokenPlaceholder => 'e.g. Okta provisioning';
+
+  @override
+  String get ssoSecretsUnencrypted =>
+      'Neither OPENLOG_SSO_SECRET_KEY nor OPENLOG_KEY_HASH_SECRET is set: client secrets and SAML keys are stored unencrypted.';
+
+  @override
+  String get ssoVerifyDomainInvalid =>
+      'The verification link is invalid or expired.';
+
+  @override
+  String ssoVerifyDomainSuccess(String domain) {
+    return 'The domain $domain is verified.';
+  }
 
   @override
   String get privacySsoReauth =>
@@ -9664,6 +10398,12 @@ class LEn extends L {
   String get securityTabLog => 'Security log';
 
   @override
+  String get unsavedLeave => 'Discard';
+
+  @override
+  String get unsavedStay => 'Keep editing';
+
+  @override
   String get settingsUnsaved => 'You have changes that are not saved.';
 
   @override
@@ -12690,6 +13430,287 @@ class LEn extends L {
 
   @override
   String get scannerPermissionReviewerAllowed => 'May use the reviewer';
+
+  @override
+  String get operatorActionsDone => 'Done.';
+
+  @override
+  String get operatorActionsExtendTrial => 'Extend trial';
+
+  @override
+  String get operatorActionsForceLogout => 'Force logout members';
+
+  @override
+  String get operatorActionsNoTrialPlans =>
+      'No plan of the catalog defines trial_days.';
+
+  @override
+  String get operatorActionsResendVerification =>
+      'Resend verification to owners';
+
+  @override
+  String get operatorActionsResetNotifications => 'Reset quota notifications';
+
+  @override
+  String get operatorActionsSupport => 'Open support view';
+
+  @override
+  String get operatorActionsSupportUnavailable =>
+      'The organization has not granted support access.';
+
+  @override
+  String get operatorActionsSuspend => 'Suspend';
+
+  @override
+  String get operatorActionsTitle => 'Actions';
+
+  @override
+  String get operatorActionsTrial => 'Start trial';
+
+  @override
+  String get operatorActionsTrialDays => 'Days';
+
+  @override
+  String get operatorActionsTrialDaysDefault => 'plan default';
+
+  @override
+  String get operatorActionsTrialPlan => 'Trial plan';
+
+  @override
+  String operatorActionsTrialPlanOption(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$name ($count days)',
+      one: '$name ($count day)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get operatorActionsUnsuspend => 'Unsuspend';
+
+  @override
+  String get operatorColumnsHosts => 'Hosts';
+
+  @override
+  String get operatorColumnsIngest => 'Ingest (period)';
+
+  @override
+  String get operatorColumnsLastIngest => 'Last ingest';
+
+  @override
+  String get operatorColumnsMembers => 'Members';
+
+  @override
+  String get operatorDetailAudit => 'Recent audit log';
+
+  @override
+  String get operatorDetailCreated => 'Created';
+
+  @override
+  String get operatorDetailDisabled => 'disabled';
+
+  @override
+  String get operatorDetailDomains => 'Verified domains';
+
+  @override
+  String get operatorDetailFlags => 'Flags';
+
+  @override
+  String get operatorDetailInvitations => 'Pending invitations';
+
+  @override
+  String get operatorDetailKeys => 'Credentials';
+
+  @override
+  String operatorDetailKeysValue(int license, int revoked, int api, int scim) {
+    return '$license license keys ($revoked revoked) · $api API keys · $scim SCIM tokens';
+  }
+
+  @override
+  String get operatorDetailLastIngest => 'Last ingest';
+
+  @override
+  String get operatorDetailMembers => 'Members';
+
+  @override
+  String get operatorDetailNoQuota => 'Not evaluated yet.';
+
+  @override
+  String get operatorDetailNoSso => 'No SSO connections.';
+
+  @override
+  String get operatorDetailNoSupportSessions => 'No support sessions.';
+
+  @override
+  String get operatorDetailOverview => 'Overview';
+
+  @override
+  String get operatorDetailPlan => 'Plan';
+
+  @override
+  String get operatorDetailQuota => 'Quota status';
+
+  @override
+  String get operatorDetailSso => 'Single sign-on';
+
+  @override
+  String get operatorDetailSsoEnabled => 'enabled';
+
+  @override
+  String get operatorDetailSsoEnforced => 'enforced';
+
+  @override
+  String get operatorDetailSsoJit => 'JIT';
+
+  @override
+  String get operatorDetailSupportAccess => 'Support access until';
+
+  @override
+  String get operatorDetailSupportSessions => 'Support sessions';
+
+  @override
+  String get operatorDetailTenant => 'Tenant';
+
+  @override
+  String get operatorDetailTrialEnds => 'Trial ends';
+
+  @override
+  String get operatorDetailUnverified => 'unverified';
+
+  @override
+  String get operatorDetailUsage => 'Ingest this period';
+
+  @override
+  String get operatorDetailUsageUnavailable =>
+      'Usage data is unavailable right now.';
+
+  @override
+  String get operatorEmpty => 'No organizations match.';
+
+  @override
+  String get operatorFiltersAny => 'Any';
+
+  @override
+  String get operatorFiltersPlan => 'Plan';
+
+  @override
+  String get operatorFiltersSearchPlaceholder =>
+      'Name, tenant, id or member e-mail';
+
+  @override
+  String get operatorFiltersState => 'State';
+
+  @override
+  String get operatorFlagsActioned => 'Mark actioned';
+
+  @override
+  String get operatorFlagsAutoSuspended => 'Suspended automatically';
+
+  @override
+  String get operatorFlagsDismiss => 'Dismiss';
+
+  @override
+  String get operatorFlagsEmpty => 'No open flags.';
+
+  @override
+  String get operatorFlagsKindsIngestSourceIps => 'Many source addresses';
+
+  @override
+  String get operatorFlagsKindsIngestSpike => 'Ingest spike';
+
+  @override
+  String get operatorFlagsKindsNewOrgHosts =>
+      'Many hosts in a new organization';
+
+  @override
+  String get operatorFlagsLastSeen => 'Last seen';
+
+  @override
+  String get operatorFlagsNote => 'Note';
+
+  @override
+  String operatorFlagsOccurrences(int count) {
+    return 'Seen $count times';
+  }
+
+  @override
+  String get operatorFlagsStatusActioned => 'actioned';
+
+  @override
+  String get operatorFlagsStatusDismissed => 'dismissed';
+
+  @override
+  String get operatorFlagsStatusOpen => 'open';
+
+  @override
+  String get operatorForceLogoutHint =>
+      'Every member is signed out, in browsers and on phones.';
+
+  @override
+  String get operatorSaasModeOff =>
+      'OPENLOG_SAAS_MODE is off: suspension, limits, trials and abuse detection are not enforced.';
+
+  @override
+  String get operatorSortCreated => 'Newest';
+
+  @override
+  String get operatorSortIngest => 'Ingest this period';
+
+  @override
+  String get operatorSortLastIngest => 'Last ingest';
+
+  @override
+  String get operatorSortMembers => 'Members';
+
+  @override
+  String get operatorSortName => 'Name';
+
+  @override
+  String get operatorStatesActive => 'Active';
+
+  @override
+  String get operatorStatesFlagged => 'Flagged';
+
+  @override
+  String get operatorStatesSuspended => 'Suspended';
+
+  @override
+  String get operatorStatesTrial => 'Trial';
+
+  @override
+  String get operatorSupportHint =>
+      'You see the organization read-only. Every page you open is recorded in its audit log.';
+
+  @override
+  String get operatorSuspendHint =>
+      'The organization becomes read-only and its new data is rejected.';
+
+  @override
+  String get operatorTabsFlagged => 'Flagged';
+
+  @override
+  String get operatorTabsOrganizations => 'Organizations';
+
+  @override
+  String get operatorTitle => 'Operator console';
+
+  @override
+  String operatorTotal(int count) {
+    return '$count organizations';
+  }
+
+  @override
+  String saasSupportBanner(String org, String date) {
+    return 'Support view of $org (read-only). Every page you open is recorded in the organization\'s audit log. Ends $date.';
+  }
+
+  @override
+  String get saasSupportEnded => 'The support view has ended.';
+
+  @override
+  String get saasSupportExit => 'Exit support view';
 
   @override
   String get scannerPermissionReasonHint =>

@@ -44,6 +44,9 @@ dependencies:
   # Opens the reference links of a security finding in the browser. Nothing
   # else in the app is a link.
   url_launcher: ^6.3.0
+  # SHA-256, for the secret that binds a single sign-on to this app. From the
+  # Dart team, BSD-3-Clause; other packages here already bring it in.
+  crypto: ^3.0.6
   # Required by the generated localizations.
   intl: any
 

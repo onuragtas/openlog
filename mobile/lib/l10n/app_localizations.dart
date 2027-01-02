@@ -2143,6 +2143,18 @@ abstract class L {
   /// **'APM'**
   String get navApm;
 
+  /// No description provided for @navOperator.
+  ///
+  /// In en, this message translates to:
+  /// **'Operator'**
+  String get navOperator;
+
+  /// No description provided for @navSignOutEverywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out everywhere (IdP)'**
+  String get navSignOutEverywhere;
+
   /// No description provided for @navSettings.
   ///
   /// In en, this message translates to:
@@ -6043,6 +6055,138 @@ abstract class L {
   /// **'Done'**
   String get invitationsDone;
 
+  /// No description provided for @inviteAlreadyMember.
+  ///
+  /// In en, this message translates to:
+  /// **'You are already a member of this organization.'**
+  String get inviteAlreadyMember;
+
+  /// No description provided for @inviteConfirmLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat password'**
+  String get inviteConfirmLabel;
+
+  /// No description provided for @inviteDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'{email} was invited with the role {role}.'**
+  String inviteDescription(String email, String role);
+
+  /// No description provided for @inviteExistingUser.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have an account. Enter your password to accept the invitation.'**
+  String get inviteExistingUser;
+
+  /// No description provided for @inviteInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation link is invalid, already used or expired.'**
+  String get inviteInvalid;
+
+  /// No description provided for @inviteMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The passwords do not match.'**
+  String get inviteMismatch;
+
+  /// No description provided for @inviteNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get inviteNameLabel;
+
+  /// No description provided for @inviteNewUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a password to create your account.'**
+  String get inviteNewUser;
+
+  /// No description provided for @invitePasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get invitePasswordLabel;
+
+  /// No description provided for @inviteSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept invitation'**
+  String get inviteSubmit;
+
+  /// No description provided for @inviteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join {org}'**
+  String inviteTitle(String org);
+
+  /// No description provided for @inviteWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect password.'**
+  String get inviteWrongPassword;
+
+  /// No description provided for @mailLinkContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get mailLinkContinue;
+
+  /// No description provided for @mailLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the link of an invitation or of a confirmation e-mail. Copy it in your mail app by holding it down.'**
+  String get mailLinkHint;
+
+  /// No description provided for @mailLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Link or code'**
+  String get mailLinkLabel;
+
+  /// No description provided for @mailLinkNeedsServer.
+  ///
+  /// In en, this message translates to:
+  /// **'A code alone does not say which server it is from. Paste the whole link.'**
+  String get mailLinkNeedsServer;
+
+  /// No description provided for @mailLinkOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'I have a link from an e-mail'**
+  String get mailLinkOpen;
+
+  /// No description provided for @mailLinkOtherServer.
+  ///
+  /// In en, this message translates to:
+  /// **'This link is from {server}. Sign out here first.'**
+  String mailLinkOtherServer(String server);
+
+  /// No description provided for @mailLinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link from an e-mail'**
+  String get mailLinkTitle;
+
+  /// No description provided for @mailLinkUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a link of an openlog invitation or confirmation.'**
+  String get mailLinkUnknown;
+
+  /// No description provided for @verifyEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This confirmation link is invalid, already used or expired. Sign in and request a new one.'**
+  String get verifyEmailInvalid;
+
+  /// No description provided for @verifyEmailSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Your e-mail address is confirmed.'**
+  String get verifyEmailSuccess;
+
   /// No description provided for @invitationsExpiredAt.
   ///
   /// In en, this message translates to:
@@ -6685,12 +6829,6 @@ abstract class L {
   /// **'SSO cannot be used: the server\'s public URL (OPENLOG_PUBLIC_URL) is not set.'**
   String get ssoUnavailable;
 
-  /// No description provided for @ssoSecretsPlain.
-  ///
-  /// In en, this message translates to:
-  /// **'Secrets are stored unencrypted; set a key on the server.'**
-  String get ssoSecretsPlain;
-
   /// No description provided for @ssoConnections.
   ///
   /// In en, this message translates to:
@@ -6703,89 +6841,11 @@ abstract class L {
   /// **'No SSO connections.'**
   String get ssoNoConnections;
 
-  /// No description provided for @ssoEditOnWeb.
-  ///
-  /// In en, this message translates to:
-  /// **'Creating and editing a connection is on the web: it means pasting a metadata URL, a client secret and a certificate.'**
-  String get ssoEditOnWeb;
-
-  /// No description provided for @ssoTestOk.
-  ///
-  /// In en, this message translates to:
-  /// **'The server-side checks passed.'**
-  String get ssoTestOk;
-
-  /// No description provided for @ssoTestFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Checks that failed: {checks}'**
-  String ssoTestFailed(String checks);
-
-  /// No description provided for @ssoEnforce.
-  ///
-  /// In en, this message translates to:
-  /// **'SSO required'**
-  String get ssoEnforce;
-
-  /// No description provided for @ssoEnforceHint.
-  ///
-  /// In en, this message translates to:
-  /// **'On, everybody signs in through the identity provider.'**
-  String get ssoEnforceHint;
-
-  /// No description provided for @ssoBreakGlass.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} people can still sign in with a password.'**
-  String ssoBreakGlass(int count);
-
-  /// No description provided for @ssoNoBreakGlass.
-  ///
-  /// In en, this message translates to:
-  /// **'Nobody is allowed to sign in with a password.'**
-  String get ssoNoBreakGlass;
-
   /// No description provided for @ssoDomains.
   ///
   /// In en, this message translates to:
   /// **'Domains'**
   String get ssoDomains;
-
-  /// No description provided for @ssoDomainsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'E-mail addresses in these domains sign in through SSO.'**
-  String get ssoDomainsHint;
-
-  /// No description provided for @ssoDomainAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a domain'**
-  String get ssoDomainAdd;
-
-  /// No description provided for @ssoVerified.
-  ///
-  /// In en, this message translates to:
-  /// **'verified'**
-  String get ssoVerified;
-
-  /// No description provided for @ssoUnverified.
-  ///
-  /// In en, this message translates to:
-  /// **'unverified'**
-  String get ssoUnverified;
-
-  /// No description provided for @ssoVerifyDns.
-  ///
-  /// In en, this message translates to:
-  /// **'Verify by DNS'**
-  String get ssoVerifyDns;
-
-  /// No description provided for @ssoVerifyEmail.
-  ///
-  /// In en, this message translates to:
-  /// **'Verify by e-mail'**
-  String get ssoVerifyEmail;
 
   /// No description provided for @ssoRoleMappings.
   ///
@@ -6793,65 +6853,1289 @@ abstract class L {
   /// **'Group mappings'**
   String get ssoRoleMappings;
 
-  /// No description provided for @ssoRoleMappingsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'A group at the identity provider becomes a role here. Owner is not given by a mapping.'**
-  String get ssoRoleMappingsHint;
-
-  /// No description provided for @ssoGroup.
-  ///
-  /// In en, this message translates to:
-  /// **'Group'**
-  String get ssoGroup;
-
-  /// No description provided for @ssoScimTokens.
-  ///
-  /// In en, this message translates to:
-  /// **'SCIM tokens'**
-  String get ssoScimTokens;
-
-  /// No description provided for @ssoNoScimTokens.
-  ///
-  /// In en, this message translates to:
-  /// **'No SCIM tokens.'**
-  String get ssoNoScimTokens;
-
   /// No description provided for @ssoForbidden.
   ///
   /// In en, this message translates to:
   /// **'Your role does not allow seeing the SSO settings.'**
   String get ssoForbidden;
 
-  /// No description provided for @ssoTest.
+  /// No description provided for @ssoConnectionAcsUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Assertion consumer service (ACS) URL'**
+  String get ssoConnectionAcsUrl;
+
+  /// No description provided for @ssoConnectionAllowExternalInvitations.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow invitations to other organizations with a password'**
+  String get ssoConnectionAllowExternalInvitations;
+
+  /// No description provided for @ssoConnectionAllowExternalInvitationsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Members whose domain signs in through this connection may accept invitations of other organizations with a password.'**
+  String get ssoConnectionAllowExternalInvitationsHint;
+
+  /// No description provided for @ssoConnectionAllowIdpInitiated.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow IdP-initiated sign-in'**
+  String get ssoConnectionAllowIdpInitiated;
+
+  /// No description provided for @ssoConnectionAllowIdpInitiatedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-ins started from the identity provider\'s app launcher cannot be bound to the browser; leave this off unless you need it.'**
+  String get ssoConnectionAllowIdpInitiatedHint;
+
+  /// No description provided for @ssoConnectionAllowUnsignedMetadata.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow unsigned metadata'**
+  String get ssoConnectionAllowUnsignedMetadata;
+
+  /// No description provided for @ssoConnectionAllowUnsignedMetadataHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for identity providers that do not sign their metadata. New signing certificates or endpoints then wait for your confirmation.'**
+  String get ssoConnectionAllowUnsignedMetadataHint;
+
+  /// No description provided for @ssoConnectionAttributeDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default: {value}'**
+  String ssoConnectionAttributeDefault(String value);
+
+  /// No description provided for @ssoConnectionBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get ssoConnectionBack;
+
+  /// No description provided for @ssoConnectionBackchannelLogoutUri.
+  ///
+  /// In en, this message translates to:
+  /// **'Back-channel logout URI'**
+  String get ssoConnectionBackchannelLogoutUri;
+
+  /// No description provided for @ssoConnectionCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Service provider certificate'**
+  String get ssoConnectionCertificate;
+
+  /// No description provided for @ssoConnectionCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get ssoConnectionCheckFailed;
+
+  /// No description provided for @ssoConnectionCheckOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get ssoConnectionCheckOk;
+
+  /// No description provided for @ssoConnectionClientId.
+  ///
+  /// In en, this message translates to:
+  /// **'Client ID'**
+  String get ssoConnectionClientId;
+
+  /// No description provided for @ssoConnectionClientSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Client secret'**
+  String get ssoConnectionClientSecret;
+
+  /// No description provided for @ssoConnectionClientSecretKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'A secret is stored. Leave empty to keep it.'**
+  String get ssoConnectionClientSecretKeep;
+
+  /// No description provided for @ssoConnectionClientSecretRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the stored secret (public client with PKCE)'**
+  String get ssoConnectionClientSecretRemove;
+
+  /// No description provided for @ssoConnectionDefaultRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Default role'**
+  String get ssoConnectionDefaultRole;
+
+  /// No description provided for @ssoConnectionDefaultRoleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Role of new members when no group mapping matches.'**
+  String get ssoConnectionDefaultRoleHint;
+
+  /// No description provided for @ssoConnectionDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete connection'**
+  String get ssoConnectionDelete;
+
+  /// No description provided for @ssoConnectionDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions that came from this connection end at once. Its settings cannot be brought back.'**
+  String get ssoConnectionDeleteBody;
+
+  /// No description provided for @ssoConnectionDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect an OIDC or SAML 2.0 identity provider (Okta, Microsoft Entra ID, Google Workspace, Keycloak …).'**
+  String get ssoConnectionDescription;
+
+  /// No description provided for @ssoConnectionEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit connection: {name}'**
+  String ssoConnectionEditTitle(String name);
+
+  /// No description provided for @ssoConnectionEmailAttribute.
+  ///
+  /// In en, this message translates to:
+  /// **'E-mail attribute'**
+  String get ssoConnectionEmailAttribute;
+
+  /// No description provided for @ssoConnectionEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable sign-in with this connection'**
+  String get ssoConnectionEnabled;
+
+  /// No description provided for @ssoConnectionEntityId.
+  ///
+  /// In en, this message translates to:
+  /// **'Entity ID (audience)'**
+  String get ssoConnectionEntityId;
+
+  /// No description provided for @ssoConnectionFrontchannelLogoutUri.
+  ///
+  /// In en, this message translates to:
+  /// **'Front-channel logout URI'**
+  String get ssoConnectionFrontchannelLogoutUri;
+
+  /// No description provided for @ssoConnectionGroupsAttribute.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups attribute'**
+  String get ssoConnectionGroupsAttribute;
+
+  /// No description provided for @ssoConnectionIdpCert.
+  ///
+  /// In en, this message translates to:
+  /// **'IdP signing certificate (SHA-256)'**
+  String get ssoConnectionIdpCert;
+
+  /// No description provided for @ssoConnectionIdpCertExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate valid until {date}'**
+  String ssoConnectionIdpCertExpires(String date);
+
+  /// No description provided for @ssoConnectionIdpEntityId.
+  ///
+  /// In en, this message translates to:
+  /// **'IdP entity ID'**
+  String get ssoConnectionIdpEntityId;
+
+  /// No description provided for @ssoConnectionIdpNoSlo.
+  ///
+  /// In en, this message translates to:
+  /// **'The IdP metadata has no single logout service: signing out everywhere ends only the openlog sessions.'**
+  String get ssoConnectionIdpNoSlo;
+
+  /// No description provided for @ssoConnectionIdpSloUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'IdP single logout URL'**
+  String get ssoConnectionIdpSloUrl;
+
+  /// No description provided for @ssoConnectionIdpSsoUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'IdP sign-in URL'**
+  String get ssoConnectionIdpSsoUrl;
+
+  /// No description provided for @ssoConnectionIssuer.
+  ///
+  /// In en, this message translates to:
+  /// **'Issuer URL'**
+  String get ssoConnectionIssuer;
+
+  /// No description provided for @ssoConnectionIssuerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. https://acme.okta.com or https://login.microsoftonline.com/<tenant>/v2.0'**
+  String get ssoConnectionIssuerHint;
+
+  /// No description provided for @ssoConnectionJit.
+  ///
+  /// In en, this message translates to:
+  /// **'Create members on first sign-in (just-in-time provisioning)'**
+  String get ssoConnectionJit;
+
+  /// No description provided for @ssoConnectionLastTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Last test sign-in'**
+  String get ssoConnectionLastTest;
+
+  /// No description provided for @ssoConnectionLastTestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get ssoConnectionLastTestFailed;
+
+  /// No description provided for @ssoConnectionLastTestOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Succeeded'**
+  String get ssoConnectionLastTestOk;
+
+  /// No description provided for @ssoConnectionLastTestOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings changed since this test.'**
+  String get ssoConnectionLastTestOutdated;
+
+  /// No description provided for @ssoConnectionLogoutRedirects.
+  ///
+  /// In en, this message translates to:
+  /// **'Logout redirect paths'**
+  String get ssoConnectionLogoutRedirects;
+
+  /// No description provided for @ssoConnectionLogoutRedirectsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One relative path per line, e.g. /goodbye. After signing out everywhere the identity provider may return to these pages; /login is always allowed.'**
+  String get ssoConnectionLogoutRedirectsHint;
+
+  /// No description provided for @ssoConnectionLogoutUrisHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Register one of these at the identity provider (with session required) so that signing out there also ends the openlog sessions.'**
+  String get ssoConnectionLogoutUrisHint;
+
+  /// No description provided for @ssoConnectionLogoutUrisSaveFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'The back-channel and front-channel logout URIs are shown after the connection is saved.'**
+  String get ssoConnectionLogoutUrisSaveFirst;
+
+  /// No description provided for @ssoConnectionMaxAge1h.
+  ///
+  /// In en, this message translates to:
+  /// **'1 hour'**
+  String get ssoConnectionMaxAge1h;
+
+  /// No description provided for @ssoConnectionMaxAge24h.
+  ///
+  /// In en, this message translates to:
+  /// **'24 hours'**
+  String get ssoConnectionMaxAge24h;
+
+  /// No description provided for @ssoConnectionMaxAge7d.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get ssoConnectionMaxAge7d;
+
+  /// No description provided for @ssoConnectionMaxAge8h.
+  ///
+  /// In en, this message translates to:
+  /// **'8 hours'**
+  String get ssoConnectionMaxAge8h;
+
+  /// No description provided for @ssoConnectionMaxAgeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Server default'**
+  String get ssoConnectionMaxAgeNone;
+
+  /// No description provided for @ssoConnectionMetadataHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the metadata URL or paste the metadata XML.'**
+  String get ssoConnectionMetadataHint;
+
+  /// No description provided for @ssoConnectionMetadataSigningCert.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata signing certificate (PEM)'**
+  String get ssoConnectionMetadataSigningCert;
+
+  /// No description provided for @ssoConnectionMetadataSigningCertHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The certificate the metadata from the URL must be signed with. Leave empty to keep the pinned certificate; signed metadata pins its signer when first saved.'**
+  String get ssoConnectionMetadataSigningCertHint;
+
+  /// No description provided for @ssoConnectionMetadataSigningPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned metadata signing certificate (SHA-256)'**
+  String get ssoConnectionMetadataSigningPinned;
+
+  /// No description provided for @ssoConnectionMetadataStored.
+  ///
+  /// In en, this message translates to:
+  /// **'IdP metadata is stored; leave both empty to keep it.'**
+  String get ssoConnectionMetadataStored;
+
+  /// No description provided for @ssoConnectionMetadataUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Service provider metadata URL'**
+  String get ssoConnectionMetadataUrl;
+
+  /// No description provided for @ssoConnectionMetadataUrlLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'IdP metadata URL'**
+  String get ssoConnectionMetadataUrlLabel;
+
+  /// No description provided for @ssoConnectionMetadataXml.
+  ///
+  /// In en, this message translates to:
+  /// **'IdP metadata XML'**
+  String get ssoConnectionMetadataXml;
+
+  /// No description provided for @ssoConnectionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get ssoConnectionName;
+
+  /// No description provided for @ssoConnectionNameAttribute.
+  ///
+  /// In en, this message translates to:
+  /// **'Name attribute'**
+  String get ssoConnectionNameAttribute;
+
+  /// No description provided for @ssoConnectionNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New connection'**
+  String get ssoConnectionNewTitle;
+
+  /// No description provided for @ssoConnectionNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get ssoConnectionNext;
+
+  /// No description provided for @ssoConnectionOidc.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenID Connect'**
+  String get ssoConnectionOidc;
+
+  /// No description provided for @ssoConnectionOidcHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorization code flow with PKCE. Recommended when your provider supports it.'**
+  String get ssoConnectionOidcHelp;
+
+  /// No description provided for @ssoConnectionPendingChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The unsigned metadata now lists other signing certificates or endpoints. Verify them with your identity provider before confirming.'**
+  String get ssoConnectionPendingChanged;
+
+  /// No description provided for @ssoConnectionPendingConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm change'**
+  String get ssoConnectionPendingConfirm;
+
+  /// No description provided for @ssoConnectionPendingConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'The metadata change was applied.'**
+  String get ssoConnectionPendingConfirmed;
+
+  /// No description provided for @ssoConnectionPendingSigner.
+  ///
+  /// In en, this message translates to:
+  /// **'New metadata signing certificate'**
+  String get ssoConnectionPendingSigner;
+
+  /// No description provided for @ssoConnectionPendingSignerChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The metadata is signed by a certificate that is not pinned. Verify its fingerprint with your identity provider before confirming.'**
+  String get ssoConnectionPendingSignerChanged;
+
+  /// No description provided for @ssoConnectionPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'An IdP metadata change awaits confirmation'**
+  String get ssoConnectionPendingTitle;
+
+  /// No description provided for @ssoConnectionPostLogoutRedirectUri.
+  ///
+  /// In en, this message translates to:
+  /// **'Post-logout redirect URI'**
+  String get ssoConnectionPostLogoutRedirectUri;
+
+  /// No description provided for @ssoConnectionRedirectUri.
+  ///
+  /// In en, this message translates to:
+  /// **'Redirect URI'**
+  String get ssoConnectionRedirectUri;
+
+  /// No description provided for @ssoConnectionRelayStates.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed start pages (RelayState)'**
+  String get ssoConnectionRelayStates;
+
+  /// No description provided for @ssoConnectionRelayStatesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One relative path per line, e.g. /hosts'**
+  String get ssoConnectionRelayStatesHint;
+
+  /// No description provided for @ssoConnectionRequireEmailVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Require email_verified=true from the provider'**
+  String get ssoConnectionRequireEmailVerified;
+
+  /// No description provided for @ssoConnectionSaml.
+  ///
+  /// In en, this message translates to:
+  /// **'SAML 2.0'**
+  String get ssoConnectionSaml;
+
+  /// No description provided for @ssoConnectionSamlHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed assertions: HTTP-Redirect request, HTTP-POST response.'**
+  String get ssoConnectionSamlHelp;
+
+  /// No description provided for @ssoConnectionSamlSaveFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'The SAML service provider values are generated when the connection is saved for the first time.'**
+  String get ssoConnectionSamlSaveFirst;
+
+  /// No description provided for @ssoConnectionSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save connection'**
+  String get ssoConnectionSave;
+
+  /// No description provided for @ssoConnectionSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection saved.'**
+  String get ssoConnectionSaved;
+
+  /// No description provided for @ssoConnectionScopes.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional scopes'**
+  String get ssoConnectionScopes;
+
+  /// No description provided for @ssoConnectionScopesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Space-separated, e.g. groups'**
+  String get ssoConnectionScopesHint;
+
+  /// No description provided for @ssoConnectionSessionMaxAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum session length'**
+  String get ssoConnectionSessionMaxAge;
+
+  /// No description provided for @ssoConnectionSessionMaxAgeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'After this time users sign in at the identity provider again.'**
+  String get ssoConnectionSessionMaxAgeHint;
+
+  /// No description provided for @ssoConnectionSignRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign authentication requests'**
+  String get ssoConnectionSignRequests;
+
+  /// No description provided for @ssoConnectionSloSoapUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'SOAP single logout URL (back-channel)'**
+  String get ssoConnectionSloSoapUrl;
+
+  /// No description provided for @ssoConnectionSloUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Single logout URL'**
+  String get ssoConnectionSloUrl;
+
+  /// No description provided for @ssoConnectionSpIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Register openlog at your identity provider with these values.'**
+  String get ssoConnectionSpIntro;
+
+  /// No description provided for @ssoConnectionStepIdentityProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Identity provider'**
+  String get ssoConnectionStepIdentityProvider;
+
+  /// No description provided for @ssoConnectionStepProtocol.
+  ///
+  /// In en, this message translates to:
+  /// **'Protocol'**
+  String get ssoConnectionStepProtocol;
+
+  /// No description provided for @ssoConnectionStepServiceProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Service provider'**
+  String get ssoConnectionStepServiceProvider;
+
+  /// No description provided for @ssoConnectionStepUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Users and roles'**
+  String get ssoConnectionStepUsers;
+
+  /// No description provided for @ssoConnectionStepsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup steps'**
+  String get ssoConnectionStepsLabel;
+
+  /// No description provided for @ssoConnectionTestChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'Check configuration'**
+  String get ssoConnectionTestChecks;
+
+  /// No description provided for @ssoConnectionTestSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Test sign-in'**
+  String get ssoConnectionTestSignIn;
+
+  /// No description provided for @ssoConnectionTestSignInHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Signs you in at the identity provider without creating a session or member. Enforcement needs a successful test of the current settings.'**
+  String get ssoConnectionTestSignInHint;
+
+  /// No description provided for @ssoConnectionTestTitle.
   ///
   /// In en, this message translates to:
   /// **'Test the connection'**
-  String get ssoTest;
+  String get ssoConnectionTestTitle;
 
-  /// No description provided for @ssoHealthOk.
+  /// No description provided for @ssoConnectionTestedAs.
   ///
   /// In en, this message translates to:
-  /// **'Healthy'**
-  String get ssoHealthOk;
+  /// **'Signed in as {email} with the role {role}.'**
+  String ssoConnectionTestedAs(String email, String role);
 
-  /// No description provided for @ssoHealthWarning.
+  /// No description provided for @ssoConnectionTestedGroups.
   ///
   /// In en, this message translates to:
-  /// **'Warning'**
-  String get ssoHealthWarning;
+  /// **'Groups: {groups}'**
+  String ssoConnectionTestedGroups(String groups);
 
-  /// No description provided for @ssoHealthError.
+  /// No description provided for @ssoConnectionTestedNoGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider sent no groups.'**
+  String get ssoConnectionTestedNoGroups;
+
+  /// No description provided for @ssoConnectionsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add connection'**
+  String get ssoConnectionsAdd;
+
+  /// No description provided for @ssoConnectionsDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get ssoConnectionsDefault;
+
+  /// No description provided for @ssoConnectionsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Each verified domain signs in through one connection. Domains without an assignment use the default connection.'**
+  String get ssoConnectionsDescription;
+
+  /// No description provided for @ssoConnectionsDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable'**
+  String get ssoConnectionsDisable;
+
+  /// No description provided for @ssoConnectionsDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get ssoConnectionsDisabled;
+
+  /// No description provided for @ssoConnectionsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get ssoConnectionsEdit;
+
+  /// No description provided for @ssoConnectionsEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable'**
+  String get ssoConnectionsEnable;
+
+  /// No description provided for @ssoConnectionsEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get ssoConnectionsEnabled;
+
+  /// No description provided for @ssoConnectionsEnforced.
+  ///
+  /// In en, this message translates to:
+  /// **'Enforced'**
+  String get ssoConnectionsEnforced;
+
+  /// No description provided for @ssoConnectionsHealthError.
   ///
   /// In en, this message translates to:
   /// **'Error'**
-  String get ssoHealthError;
+  String get ssoConnectionsHealthError;
 
-  /// No description provided for @ssoHealthUnknown.
+  /// No description provided for @ssoConnectionsHealthOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Healthy'**
+  String get ssoConnectionsHealthOk;
+
+  /// No description provided for @ssoConnectionsHealthUnknown.
   ///
   /// In en, this message translates to:
   /// **'Not checked yet'**
-  String get ssoHealthUnknown;
+  String get ssoConnectionsHealthUnknown;
+
+  /// No description provided for @ssoConnectionsHealthWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get ssoConnectionsHealthWarning;
+
+  /// No description provided for @ssoConnectionsLastChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Last checked'**
+  String get ssoConnectionsLastChecked;
+
+  /// No description provided for @ssoConnectionsRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh now'**
+  String get ssoConnectionsRefresh;
+
+  /// No description provided for @ssoConnectionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections'**
+  String get ssoConnectionsTitle;
+
+  /// No description provided for @ssoDomainsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add domain'**
+  String get ssoDomainsAdd;
+
+  /// No description provided for @ssoDomainsCheckDns.
+  ///
+  /// In en, this message translates to:
+  /// **'Check DNS'**
+  String get ssoDomainsCheckDns;
+
+  /// No description provided for @ssoDomainsConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get ssoDomainsConnection;
+
+  /// No description provided for @ssoDomainsDefaultConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Default connection'**
+  String get ssoDomainsDefaultConnection;
+
+  /// No description provided for @ssoDomainsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim your organization\'s e-mail domains. Only addresses in a verified domain can sign in with SSO or be provisioned by SCIM.'**
+  String get ssoDomainsDescription;
+
+  /// No description provided for @ssoDomainsDnsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Create this DNS TXT record, then check DNS.'**
+  String get ssoDomainsDnsHint;
+
+  /// No description provided for @ssoDomainsEmailSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification e-mail sent to {address}.'**
+  String ssoDomainsEmailSent(String address);
+
+  /// No description provided for @ssoDomainsEmailTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Or send a link to'**
+  String get ssoDomainsEmailTo;
+
+  /// No description provided for @ssoDomainsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No domains claimed yet.'**
+  String get ssoDomainsEmpty;
+
+  /// No description provided for @ssoDomainsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain'**
+  String get ssoDomainsLabel;
+
+  /// No description provided for @ssoDomainsPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Not verified'**
+  String get ssoDomainsPending;
+
+  /// No description provided for @ssoDomainsPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'example.com'**
+  String get ssoDomainsPlaceholder;
+
+  /// No description provided for @ssoDomainsRecordName.
+  ///
+  /// In en, this message translates to:
+  /// **'Record name'**
+  String get ssoDomainsRecordName;
+
+  /// No description provided for @ssoDomainsRecordValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Record value'**
+  String get ssoDomainsRecordValue;
+
+  /// No description provided for @ssoDomainsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get ssoDomainsRemove;
+
+  /// No description provided for @ssoDomainsRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'People of this domain can then no longer sign in with single sign-on.'**
+  String get ssoDomainsRemoveBody;
+
+  /// No description provided for @ssoDomainsSendEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Send e-mail'**
+  String get ssoDomainsSendEmail;
+
+  /// No description provided for @ssoDomainsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified domains'**
+  String get ssoDomainsTitle;
+
+  /// No description provided for @ssoDomainsVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get ssoDomainsVerified;
+
+  /// No description provided for @ssoDomainsViaDns.
+  ///
+  /// In en, this message translates to:
+  /// **'via DNS TXT record'**
+  String get ssoDomainsViaDns;
+
+  /// No description provided for @ssoDomainsViaEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'via e-mail'**
+  String get ssoDomainsViaEmail;
+
+  /// No description provided for @ssoEmailRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your work e-mail address.'**
+  String get ssoEmailRequired;
+
+  /// No description provided for @ssoEnforcementActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Single sign-on is enforced.'**
+  String get ssoEnforcementActive;
+
+  /// No description provided for @ssoEnforcementBreakGlass.
+  ///
+  /// In en, this message translates to:
+  /// **'Break-glass owners'**
+  String get ssoEnforcementBreakGlass;
+
+  /// No description provided for @ssoEnforcementBreakGlassHint.
+  ///
+  /// In en, this message translates to:
+  /// **'These owners can still sign in with a password when the identity provider is unavailable.'**
+  String get ssoEnforcementBreakGlassHint;
+
+  /// No description provided for @ssoEnforcementConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Password sessions of affected members lose access immediately.'**
+  String get ssoEnforcementConfirm;
+
+  /// No description provided for @ssoEnforcementConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Enforce now'**
+  String get ssoEnforcementConfirmButton;
+
+  /// No description provided for @ssoEnforcementConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get ssoEnforcementConnection;
+
+  /// No description provided for @ssoEnforcementDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enforcement applies to members whose verified e-mail domain signs in through this connection: they must sign in with SSO. The break-glass owners you select can still use their password.'**
+  String get ssoEnforcementDescription;
+
+  /// No description provided for @ssoEnforcementDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop enforcing'**
+  String get ssoEnforcementDisable;
+
+  /// No description provided for @ssoEnforcementEnforce.
+  ///
+  /// In en, this message translates to:
+  /// **'Enforce SSO'**
+  String get ssoEnforcementEnforce;
+
+  /// No description provided for @ssoEnforcementInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Single sign-on is optional.'**
+  String get ssoEnforcementInactive;
+
+  /// No description provided for @ssoEnforcementOwnerOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only owners can change enforcement.'**
+  String get ssoEnforcementOwnerOnly;
+
+  /// No description provided for @ssoEnforcementPrerequisites.
+  ///
+  /// In en, this message translates to:
+  /// **'Before enforcing'**
+  String get ssoEnforcementPrerequisites;
+
+  /// No description provided for @ssoEnforcementReqBreakGlass.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one break-glass owner is selected'**
+  String get ssoEnforcementReqBreakGlass;
+
+  /// No description provided for @ssoEnforcementReqDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one verified domain signs in through this connection'**
+  String get ssoEnforcementReqDomain;
+
+  /// No description provided for @ssoEnforcementReqEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection is enabled'**
+  String get ssoEnforcementReqEnabled;
+
+  /// No description provided for @ssoEnforcementReqTested.
+  ///
+  /// In en, this message translates to:
+  /// **'A test sign-in of the current settings succeeded'**
+  String get ssoEnforcementReqTested;
+
+  /// No description provided for @ssoEnforcementSaveBreakGlass.
+  ///
+  /// In en, this message translates to:
+  /// **'Save break-glass owners'**
+  String get ssoEnforcementSaveBreakGlass;
+
+  /// No description provided for @ssoEnforcementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enforce single sign-on'**
+  String get ssoEnforcementTitle;
+
+  /// No description provided for @ssoEnforcementYou.
+  ///
+  /// In en, this message translates to:
+  /// **'(you)'**
+  String get ssoEnforcementYou;
+
+  /// No description provided for @ssoLoginBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with password'**
+  String get ssoLoginBack;
+
+  /// No description provided for @ssoLoginButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with SSO'**
+  String get ssoLoginButton;
+
+  /// No description provided for @ssoLoginContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get ssoLoginContinue;
+
+  /// No description provided for @ssoLoginDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your work e-mail address. You continue at your organization\'s identity provider.'**
+  String get ssoLoginDescription;
+
+  /// No description provided for @ssoLoginEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Work e-mail'**
+  String get ssoLoginEmailLabel;
+
+  /// No description provided for @ssoLoginErrorsAccountDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is disabled.'**
+  String get ssoLoginErrorsAccountDisabled;
+
+  /// No description provided for @ssoLoginErrorsDeprovisioned.
+  ///
+  /// In en, this message translates to:
+  /// **'Your access was removed by your organization\'s provisioning.'**
+  String get ssoLoginErrorsDeprovisioned;
+
+  /// No description provided for @ssoLoginErrorsDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Single sign-on is not enabled for your organization.'**
+  String get ssoLoginErrorsDisabled;
+
+  /// No description provided for @ssoLoginErrorsDomainNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Your e-mail domain is not verified for this organization.'**
+  String get ssoLoginErrorsDomainNotVerified;
+
+  /// No description provided for @ssoLoginErrorsEmailMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your identity provider did not send an e-mail address. Contact your administrator.'**
+  String get ssoLoginErrorsEmailMissing;
+
+  /// No description provided for @ssoLoginErrorsEmailNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Your identity provider has not verified your e-mail address.'**
+  String get ssoLoginErrorsEmailNotVerified;
+
+  /// No description provided for @ssoLoginErrorsExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in expired or was started in another browser. Please try again.'**
+  String get ssoLoginErrorsExpired;
+
+  /// No description provided for @ssoLoginErrorsIdpError.
+  ///
+  /// In en, this message translates to:
+  /// **'Your identity provider did not complete the sign-in.'**
+  String get ssoLoginErrorsIdpError;
+
+  /// No description provided for @ssoLoginErrorsInvalidRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in request was invalid. Please try again.'**
+  String get ssoLoginErrorsInvalidRequest;
+
+  /// No description provided for @ssoLoginErrorsInvalidResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'The response of your identity provider could not be verified. Contact your administrator.'**
+  String get ssoLoginErrorsInvalidResponse;
+
+  /// No description provided for @ssoLoginErrorsNotMember.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have access to this organization. Ask an administrator to add you.'**
+  String get ssoLoginErrorsNotMember;
+
+  /// No description provided for @ssoLoginErrorsReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in response was already used. Please sign in again.'**
+  String get ssoLoginErrorsReplay;
+
+  /// No description provided for @ssoLoginErrorsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Single sign-on is temporarily unavailable. Try again later.'**
+  String get ssoLoginErrorsUnavailable;
+
+  /// No description provided for @ssoLoginErrorsUserLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Your organization has reached the user limit of its plan. Ask an owner to upgrade the plan or contact support.'**
+  String get ssoLoginErrorsUserLimit;
+
+  /// No description provided for @ssoLoginInBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue in the browser that has opened, then come back here.'**
+  String get ssoLoginInBrowser;
+
+  /// No description provided for @ssoLoginInviteClaimed.
+  ///
+  /// In en, this message translates to:
+  /// **'{org} uses single sign-on for {email}.'**
+  String ssoLoginInviteClaimed(String org, String email);
+
+  /// No description provided for @ssoLoginInviteOtherOrg.
+  ///
+  /// In en, this message translates to:
+  /// **'Your organization requires single sign-on; ask the inviting organization to invite another address.'**
+  String get ssoLoginInviteOtherOrg;
+
+  /// No description provided for @ssoLoginInviteSameOrg.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with single sign-on to accept the invitation.'**
+  String get ssoLoginInviteSameOrg;
+
+  /// No description provided for @ssoLoginLogoutOk.
+  ///
+  /// In en, this message translates to:
+  /// **'You are signed out of openlog and your identity provider.'**
+  String get ssoLoginLogoutOk;
+
+  /// No description provided for @ssoLoginLogoutPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'You are signed out of openlog, but the identity provider did not confirm the sign-out. Close the browser to end the IdP session.'**
+  String get ssoLoginLogoutPartial;
+
+  /// No description provided for @ssoLoginNoBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone could not open a browser for the sign-in.'**
+  String get ssoLoginNoBrowser;
+
+  /// No description provided for @ssoLoginNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Single sign-on is not set up for this e-mail domain. Sign in with your password.'**
+  String get ssoLoginNotConfigured;
+
+  /// No description provided for @ssoLoginOlderServer.
+  ///
+  /// In en, this message translates to:
+  /// **'This server cannot sign the app in with single sign-on yet. Update the server, or use the web console.'**
+  String get ssoLoginOlderServer;
+
+  /// No description provided for @ssoLoginRedirecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Redirecting…'**
+  String get ssoLoginRedirecting;
+
+  /// No description provided for @ssoLoginRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your organization requires single sign-on.'**
+  String get ssoLoginRequired;
+
+  /// No description provided for @ssoLoginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with single sign-on'**
+  String get ssoLoginTitle;
+
+  /// No description provided for @ssoMappingsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add mapping'**
+  String get ssoMappingsAdd;
+
+  /// No description provided for @ssoMappingsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Map identity provider groups (OIDC claim, SAML attribute or SCIM group name) to roles. The highest matching role wins; owners are never changed.'**
+  String get ssoMappingsDescription;
+
+  /// No description provided for @ssoMappingsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No mappings: members keep the role they got when they joined.'**
+  String get ssoMappingsEmpty;
+
+  /// No description provided for @ssoMappingsFallbackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A connection without its own mappings uses the organization-wide mappings.'**
+  String get ssoMappingsFallbackHint;
+
+  /// No description provided for @ssoMappingsGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get ssoMappingsGroup;
+
+  /// No description provided for @ssoMappingsOrgWide.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization-wide'**
+  String get ssoMappingsOrgWide;
+
+  /// No description provided for @ssoMappingsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove mapping'**
+  String get ssoMappingsRemove;
+
+  /// No description provided for @ssoMappingsRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get ssoMappingsRole;
+
+  /// No description provided for @ssoMappingsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save mappings'**
+  String get ssoMappingsSave;
+
+  /// No description provided for @ssoMappingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Mappings saved.'**
+  String get ssoMappingsSaved;
+
+  /// No description provided for @ssoMappingsScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to'**
+  String get ssoMappingsScope;
+
+  /// No description provided for @ssoMappingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Role mappings'**
+  String get ssoMappingsTitle;
+
+  /// No description provided for @ssoScimBaseUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'SCIM base URL'**
+  String get ssoScimBaseUrl;
+
+  /// No description provided for @ssoScimCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create SCIM token'**
+  String get ssoScimCreate;
+
+  /// No description provided for @ssoScimDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Let your identity provider create, update and deactivate members. Deactivated members lose access immediately.'**
+  String get ssoScimDescription;
+
+  /// No description provided for @ssoScimDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'SCIM is disabled on this server (OPENLOG_SCIM_ENABLED).'**
+  String get ssoScimDisabled;
+
+  /// No description provided for @ssoScimEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No SCIM tokens.'**
+  String get ssoScimEmpty;
+
+  /// No description provided for @ssoScimRevokeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The identity provider can no longer create, change or deactivate members with it.'**
+  String get ssoScimRevokeBody;
+
+  /// No description provided for @ssoScimTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SCIM provisioning'**
+  String get ssoScimTitle;
+
+  /// No description provided for @ssoScimTokenCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'SCIM token'**
+  String get ssoScimTokenCreated;
+
+  /// No description provided for @ssoScimTokenName.
+  ///
+  /// In en, this message translates to:
+  /// **'Token name'**
+  String get ssoScimTokenName;
+
+  /// No description provided for @ssoScimTokenPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Okta provisioning'**
+  String get ssoScimTokenPlaceholder;
+
+  /// No description provided for @ssoSecretsUnencrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'Neither OPENLOG_SSO_SECRET_KEY nor OPENLOG_KEY_HASH_SECRET is set: client secrets and SAML keys are stored unencrypted.'**
+  String get ssoSecretsUnencrypted;
+
+  /// No description provided for @ssoVerifyDomainInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The verification link is invalid or expired.'**
+  String get ssoVerifyDomainInvalid;
+
+  /// No description provided for @ssoVerifyDomainSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'The domain {domain} is verified.'**
+  String ssoVerifyDomainSuccess(String domain);
 
   /// No description provided for @privacySsoReauth.
   ///
@@ -16633,6 +17917,18 @@ abstract class L {
   /// **'Security log'**
   String get securityTabLog;
 
+  /// No description provided for @unsavedLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get unsavedLeave;
+
+  /// No description provided for @unsavedStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get unsavedStay;
+
   /// No description provided for @settingsUnsaved.
   ///
   /// In en, this message translates to:
@@ -21489,6 +22785,516 @@ abstract class L {
   /// In en, this message translates to:
   /// **'May use the reviewer'**
   String get scannerPermissionReviewerAllowed;
+
+  /// No description provided for @operatorActionsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done.'**
+  String get operatorActionsDone;
+
+  /// No description provided for @operatorActionsExtendTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Extend trial'**
+  String get operatorActionsExtendTrial;
+
+  /// No description provided for @operatorActionsForceLogout.
+  ///
+  /// In en, this message translates to:
+  /// **'Force logout members'**
+  String get operatorActionsForceLogout;
+
+  /// No description provided for @operatorActionsNoTrialPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'No plan of the catalog defines trial_days.'**
+  String get operatorActionsNoTrialPlans;
+
+  /// No description provided for @operatorActionsResendVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend verification to owners'**
+  String get operatorActionsResendVerification;
+
+  /// No description provided for @operatorActionsResetNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset quota notifications'**
+  String get operatorActionsResetNotifications;
+
+  /// No description provided for @operatorActionsSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Open support view'**
+  String get operatorActionsSupport;
+
+  /// No description provided for @operatorActionsSupportUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The organization has not granted support access.'**
+  String get operatorActionsSupportUnavailable;
+
+  /// No description provided for @operatorActionsSuspend.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspend'**
+  String get operatorActionsSuspend;
+
+  /// No description provided for @operatorActionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Actions'**
+  String get operatorActionsTitle;
+
+  /// No description provided for @operatorActionsTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Start trial'**
+  String get operatorActionsTrial;
+
+  /// No description provided for @operatorActionsTrialDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get operatorActionsTrialDays;
+
+  /// No description provided for @operatorActionsTrialDaysDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'plan default'**
+  String get operatorActionsTrialDaysDefault;
+
+  /// No description provided for @operatorActionsTrialPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Trial plan'**
+  String get operatorActionsTrialPlan;
+
+  /// No description provided for @operatorActionsTrialPlanOption.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one {{name} ({count} day)} other {{name} ({count} days)}}'**
+  String operatorActionsTrialPlanOption(int count, String name);
+
+  /// No description provided for @operatorActionsUnsuspend.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsuspend'**
+  String get operatorActionsUnsuspend;
+
+  /// No description provided for @operatorColumnsHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts'**
+  String get operatorColumnsHosts;
+
+  /// No description provided for @operatorColumnsIngest.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingest (period)'**
+  String get operatorColumnsIngest;
+
+  /// No description provided for @operatorColumnsLastIngest.
+  ///
+  /// In en, this message translates to:
+  /// **'Last ingest'**
+  String get operatorColumnsLastIngest;
+
+  /// No description provided for @operatorColumnsMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get operatorColumnsMembers;
+
+  /// No description provided for @operatorDetailAudit.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent audit log'**
+  String get operatorDetailAudit;
+
+  /// No description provided for @operatorDetailCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get operatorDetailCreated;
+
+  /// No description provided for @operatorDetailDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'disabled'**
+  String get operatorDetailDisabled;
+
+  /// No description provided for @operatorDetailDomains.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified domains'**
+  String get operatorDetailDomains;
+
+  /// No description provided for @operatorDetailFlags.
+  ///
+  /// In en, this message translates to:
+  /// **'Flags'**
+  String get operatorDetailFlags;
+
+  /// No description provided for @operatorDetailInvitations.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending invitations'**
+  String get operatorDetailInvitations;
+
+  /// No description provided for @operatorDetailKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Credentials'**
+  String get operatorDetailKeys;
+
+  /// No description provided for @operatorDetailKeysValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{license} license keys ({revoked} revoked) · {api} API keys · {scim} SCIM tokens'**
+  String operatorDetailKeysValue(int license, int revoked, int api, int scim);
+
+  /// No description provided for @operatorDetailLastIngest.
+  ///
+  /// In en, this message translates to:
+  /// **'Last ingest'**
+  String get operatorDetailLastIngest;
+
+  /// No description provided for @operatorDetailMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get operatorDetailMembers;
+
+  /// No description provided for @operatorDetailNoQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Not evaluated yet.'**
+  String get operatorDetailNoQuota;
+
+  /// No description provided for @operatorDetailNoSso.
+  ///
+  /// In en, this message translates to:
+  /// **'No SSO connections.'**
+  String get operatorDetailNoSso;
+
+  /// No description provided for @operatorDetailNoSupportSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'No support sessions.'**
+  String get operatorDetailNoSupportSessions;
+
+  /// No description provided for @operatorDetailOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get operatorDetailOverview;
+
+  /// No description provided for @operatorDetailPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get operatorDetailPlan;
+
+  /// No description provided for @operatorDetailQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Quota status'**
+  String get operatorDetailQuota;
+
+  /// No description provided for @operatorDetailSso.
+  ///
+  /// In en, this message translates to:
+  /// **'Single sign-on'**
+  String get operatorDetailSso;
+
+  /// No description provided for @operatorDetailSsoEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'enabled'**
+  String get operatorDetailSsoEnabled;
+
+  /// No description provided for @operatorDetailSsoEnforced.
+  ///
+  /// In en, this message translates to:
+  /// **'enforced'**
+  String get operatorDetailSsoEnforced;
+
+  /// No description provided for @operatorDetailSsoJit.
+  ///
+  /// In en, this message translates to:
+  /// **'JIT'**
+  String get operatorDetailSsoJit;
+
+  /// No description provided for @operatorDetailSupportAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Support access until'**
+  String get operatorDetailSupportAccess;
+
+  /// No description provided for @operatorDetailSupportSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Support sessions'**
+  String get operatorDetailSupportSessions;
+
+  /// No description provided for @operatorDetailTenant.
+  ///
+  /// In en, this message translates to:
+  /// **'Tenant'**
+  String get operatorDetailTenant;
+
+  /// No description provided for @operatorDetailTrialEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Trial ends'**
+  String get operatorDetailTrialEnds;
+
+  /// No description provided for @operatorDetailUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'unverified'**
+  String get operatorDetailUnverified;
+
+  /// No description provided for @operatorDetailUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingest this period'**
+  String get operatorDetailUsage;
+
+  /// No description provided for @operatorDetailUsageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage data is unavailable right now.'**
+  String get operatorDetailUsageUnavailable;
+
+  /// No description provided for @operatorEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No organizations match.'**
+  String get operatorEmpty;
+
+  /// No description provided for @operatorFiltersAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get operatorFiltersAny;
+
+  /// No description provided for @operatorFiltersPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get operatorFiltersPlan;
+
+  /// No description provided for @operatorFiltersSearchPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, tenant, id or member e-mail'**
+  String get operatorFiltersSearchPlaceholder;
+
+  /// No description provided for @operatorFiltersState.
+  ///
+  /// In en, this message translates to:
+  /// **'State'**
+  String get operatorFiltersState;
+
+  /// No description provided for @operatorFlagsActioned.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark actioned'**
+  String get operatorFlagsActioned;
+
+  /// No description provided for @operatorFlagsAutoSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended automatically'**
+  String get operatorFlagsAutoSuspended;
+
+  /// No description provided for @operatorFlagsDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get operatorFlagsDismiss;
+
+  /// No description provided for @operatorFlagsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No open flags.'**
+  String get operatorFlagsEmpty;
+
+  /// No description provided for @operatorFlagsKindsIngestSourceIps.
+  ///
+  /// In en, this message translates to:
+  /// **'Many source addresses'**
+  String get operatorFlagsKindsIngestSourceIps;
+
+  /// No description provided for @operatorFlagsKindsIngestSpike.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingest spike'**
+  String get operatorFlagsKindsIngestSpike;
+
+  /// No description provided for @operatorFlagsKindsNewOrgHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Many hosts in a new organization'**
+  String get operatorFlagsKindsNewOrgHosts;
+
+  /// No description provided for @operatorFlagsLastSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen'**
+  String get operatorFlagsLastSeen;
+
+  /// No description provided for @operatorFlagsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get operatorFlagsNote;
+
+  /// No description provided for @operatorFlagsOccurrences.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen {count} times'**
+  String operatorFlagsOccurrences(int count);
+
+  /// No description provided for @operatorFlagsStatusActioned.
+  ///
+  /// In en, this message translates to:
+  /// **'actioned'**
+  String get operatorFlagsStatusActioned;
+
+  /// No description provided for @operatorFlagsStatusDismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'dismissed'**
+  String get operatorFlagsStatusDismissed;
+
+  /// No description provided for @operatorFlagsStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'open'**
+  String get operatorFlagsStatusOpen;
+
+  /// No description provided for @operatorForceLogoutHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every member is signed out, in browsers and on phones.'**
+  String get operatorForceLogoutHint;
+
+  /// No description provided for @operatorSaasModeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'OPENLOG_SAAS_MODE is off: suspension, limits, trials and abuse detection are not enforced.'**
+  String get operatorSaasModeOff;
+
+  /// No description provided for @operatorSortCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get operatorSortCreated;
+
+  /// No description provided for @operatorSortIngest.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingest this period'**
+  String get operatorSortIngest;
+
+  /// No description provided for @operatorSortLastIngest.
+  ///
+  /// In en, this message translates to:
+  /// **'Last ingest'**
+  String get operatorSortLastIngest;
+
+  /// No description provided for @operatorSortMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get operatorSortMembers;
+
+  /// No description provided for @operatorSortName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get operatorSortName;
+
+  /// No description provided for @operatorStatesActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get operatorStatesActive;
+
+  /// No description provided for @operatorStatesFlagged.
+  ///
+  /// In en, this message translates to:
+  /// **'Flagged'**
+  String get operatorStatesFlagged;
+
+  /// No description provided for @operatorStatesSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get operatorStatesSuspended;
+
+  /// No description provided for @operatorStatesTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Trial'**
+  String get operatorStatesTrial;
+
+  /// No description provided for @operatorSupportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You see the organization read-only. Every page you open is recorded in its audit log.'**
+  String get operatorSupportHint;
+
+  /// No description provided for @operatorSuspendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The organization becomes read-only and its new data is rejected.'**
+  String get operatorSuspendHint;
+
+  /// No description provided for @operatorTabsFlagged.
+  ///
+  /// In en, this message translates to:
+  /// **'Flagged'**
+  String get operatorTabsFlagged;
+
+  /// No description provided for @operatorTabsOrganizations.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizations'**
+  String get operatorTabsOrganizations;
+
+  /// No description provided for @operatorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Operator console'**
+  String get operatorTitle;
+
+  /// No description provided for @operatorTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} organizations'**
+  String operatorTotal(int count);
+
+  /// No description provided for @saasSupportBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Support view of {org} (read-only). Every page you open is recorded in the organization\'s audit log. Ends {date}.'**
+  String saasSupportBanner(String org, String date);
+
+  /// No description provided for @saasSupportEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'The support view has ended.'**
+  String get saasSupportEnded;
+
+  /// No description provided for @saasSupportExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit support view'**
+  String get saasSupportExit;
 
   /// No description provided for @scannerPermissionReasonHint.
   ///
