@@ -2821,8 +2821,39 @@
   "browserKeysUsage": "Give this value to the SDK in the page or app. A lost key is replaced, not looked up.",
   "settingsSourceMaps": "Source maps",
   "settingsAuditLog": "Audit log",
+  "sourceMapsDescription": "A source map turns a minified browser stack back into your own files, so an error reads at greet (src/app.ts:5:3) instead of at n (main.3f2a1b9c.js:1:842). Maps are matched by file name, so each deploy uploads the maps of its new bundles.",
+  "sourceMapsApplication": "Application",
+  "sourceMapsUpload": "Upload",
+  "sourceMapsHint": "Pick the .map file your build produced; it is stored under the script it belongs to.",
+  "sourceMapsWillStoreAs": "Stored for {script}",
+  "@sourceMapsWillStoreAs": {
+    "placeholders": {
+      "script": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceMapsTooLarge": "The file is larger than {size}.",
+  "@sourceMapsTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sourceMapsEmptyHint": "Browser stacks stay minified until the maps of their bundles are uploaded here.",
+  "sourceMapsNote": "Uploading a script again replaces the map held for it. Maps are never served back; they are read only to un-minify a stack.",
+  "sourceMapsNoFile": "No file picked",
+  "sourceMapsPick": "Pick a file",
+  "sourceMapsBy": "by {who}",
+  "@sourceMapsBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
   "sourceMapsEmpty": "No source maps stored.",
-  "sourceMapsUploadElsewhere": "Uploading happens where the file is: the build machine or CI.",
   "sourceMapsSize": "{kb} KB",
   "@sourceMapsSize": {
     "placeholders": {
@@ -2853,6 +2884,7 @@
   "orgForbidden": "Your role does not allow changing the organization.",
   "settingsSampling": "APM sampling",
   "settingsUsage": "Usage and plan",
+  "usagePeriod": "Period",
   "usageCurrent": "This period",
   "usagePrevious": "Previous period",
   "usageSaas": "SaaS",
@@ -2921,68 +2953,166 @@
       }
     }
   },
-  "installationTitle": "Server",
-  "installationHeartbeatOn": "Heartbeat to {host}, last answer: {when}",
-  "@installationHeartbeatOn": {
-    "placeholders": {
-      "host": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
   "installationHeartbeatOff": "No heartbeat is set up: nobody is told when openlog itself stops.",
-  "installationBackupLast": "Last good backup: {when}",
-  "@installationBackupLast": {
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "installationBackupCopy": "Last copy to S3: {when}",
-  "@installationBackupCopy": {
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "installationBackupEncrypted": "The backups are encrypted.",
-  "installationBackupPlain": "The backups are not encrypted, and .env is not in them.",
-  "installationRestoreTest": "Last restore test: {when}",
-  "@installationRestoreTest": {
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "installationSecurityLogs": "Last copy of the security logs: {when}",
-  "@installationSecurityLogs": {
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
   "installationBackupOff": "Daily backups are off.",
-  "installationBackupNone": "No openlog-updater that makes backups is running.",
-  "installationNotices": "Told about problems of openlog: {name}",
-  "@installationNotices": {
+  "installationOnWeb": "These settings are changed on the web.",
+  "srvFixed": "Set by {name} on the server, which wins over the app. Remove it there to change the value here.",
+  "@srvFixed": {
     "placeholders": {
       "name": {
         "type": "String"
       }
     }
   },
-  "installationNoticesNobody": "Nobody is told about problems of openlog.",
-  "installationNever": "never",
-  "installationSignupOpen": "Sign-up is open to everybody.",
-  "installationSignupClosed": "Sign-up is closed.",
-  "installationOnWeb": "These settings are changed on the web.",
+  "srvSaved": "Saved. It applies within a minute, without a restart.",
+  "srvSave": "Save",
+  "srvRemove": "Remove",
+  "srvNoSecretsKey": "OPENLOG_SECRETS_KEY is not set on the server, so secrets cannot be stored.",
+  "srvHeartbeatTitle": "Heartbeat",
+  "srvHeartbeatDescription": "While openlog works and stores data, it requests an address of an outside service every minute. When the requests stop, that service tells you. openlog cannot tell you itself that it is down.",
+  "srvHeartbeatOn": "Sent",
+  "srvHeartbeatOff": "Not set up",
+  "srvHeartbeatFailing": "Not sent",
+  "srvHeartbeatLast": "Last answer:",
+  "srvHeartbeatProblem": "No request is made, because openlog does not work: {reason}",
+  "@srvHeartbeatProblem": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "srvHeartbeatUrl": "Address",
+  "srvHeartbeatUrlHelp": "Create a check with a period of 1 minute at healthchecks.io or a similar service and paste its ping address. It is stored encrypted and not shown again.",
+  "srvHeartbeatUrlReplace": "An address is set and is not shown again. Enter another one to replace it.",
+  "srvHeartbeatTest": "Test now",
+  "srvHeartbeatTestOk": "The service answered.",
+  "srvHeartbeatTestHeldBack": "The regular requests are held back at the moment, because openlog does not work.",
+  "srvSignupTitle": "Sign-up",
+  "srvSignupDescription": "Whether anybody who reaches this server can create an account and an organization.",
+  "srvSignupOpen": "Open to everybody",
+  "srvSignupClosed": "Closed",
+  "srvSignupClose": "Close sign-up",
+  "srvSignupReopen": "Open sign-up again",
+  "srvSignupConfirmTitle": "Open sign-up to everybody?",
+  "srvSignupConfirmBody": "Anybody who can reach this server will be able to create an account and an organization of their own.",
+  "srvSignupConfirm": "Open sign-up",
+  "srvSignupNote": "Closing does not touch existing accounts and organizations. Invitations and single sign-on into an existing organization keep working, and who has signed up already can still confirm the e-mail address.",
+  "srvSignupNotAllowed": "This server does not run with OPENLOG_SIGNUP_ENABLED=true. Sign-up can be opened there only, because that setting also decides who may manage the server and which networks checks may reach.",
+  "srvNoticesTitle": "Who is told about problems of openlog",
+  "srvNoticesDescription": "A disk that fills, data that cannot be stored, a backup that is too old: openlog sends one message when it begins and one when it is over. In an installation with several organizations, only one of them is told.",
+  "srvNoticesHere": "This organization is told.",
+  "srvNoticesElsewhere": "The organization {name} is told.",
+  "@srvNoticesElsewhere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "srvNoticesNobody": "Nobody is told. Save this form to tell this organization.",
+  "srvNoticesChannels": "Channels",
+  "srvNoticesNone": "With no channel selected, the routing rules decide, and without a matching rule every channel gets the message. PagerDuty and Opsgenie then get only critical ones.",
+  "srvNoticesNoChannels": "This organization has no notification channel yet. Add one under Alerts, Channels.",
+  "srvNoticesDisabled": "Disabled",
+  "srvNoticesTakeOver": "Tell this organization instead",
+  "srvNoticesLevels": "From which percentage a disk is reported is set under Storage.",
+  "srvBackupTitle": "Backups",
+  "srvBackupDescription": "A daily copy of the PostgreSQL database: users, organizations, keys, rules and dashboards.",
+  "srvBackupLast": "Last good backup",
+  "srvBackupLastCopy": "Last copy to S3",
+  "srvBackupOld": "The last good backup is too old.",
+  "srvBackupUnavailable": "openlog-updater makes the backups, and none is running here. On Kubernetes, back PostgreSQL up with its operator or your provider.",
+  "srvBackupEnabled": "Back up every day",
+  "srvBackupAt": "Time (UTC)",
+  "srvBackupKeep": "Keep for (days)",
+  "srvBackupCopy": "Copy each backup to S3-compatible storage",
+  "srvBackupCopyTo": "Each backup is copied to {url}.",
+  "@srvBackupCopyTo": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "srvBackupS3Url": "Bucket address",
+  "srvBackupS3UrlHelp": "With a prefix, ending with /. openlog does not delete there: set an expiry rule on the bucket.",
+  "srvBackupS3Region": "Region",
+  "srvBackupS3Key": "Access key",
+  "srvBackupS3KeyHelp": "Empty: the server's own AWS role.",
+  "srvBackupS3Secret": "Secret key",
+  "srvBackupS3SecretNeeded": "Stored encrypted and not shown again. It is needed again when the address or the access key changes.",
+  "srvBackupS3SecretKept": "A secret key is stored. Leave empty to keep it.",
+  "srvBackupLastTest": "Last restore test",
+  "srvBackupTestResult": "{tables} tables, {rows} rows, {seconds} s",
+  "@srvBackupTestResult": {
+    "placeholders": {
+      "tables": {
+        "type": "String"
+      },
+      "rows": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "srvBackupLastLogs": "Last copy of the security logs",
+  "srvBackupTest": "Restore the newest backup once a week as a test",
+  "srvBackupTestHelp": "Into a database that is thrown away afterwards, away from the running one. It needs some free disk space for a few minutes, and half a processor.",
+  "srvBackupTestNow": "Test a restore now",
+  "srvBackupLogs": "Also copy the security logs, every 15 minutes",
+  "srvBackupLogsHelp": "Sign-ins, sudo, accounts, cron, the events of the sensor, findings and the audit log. If the server is destroyed, these show what happened before.",
+  "srvBackupNotIn": "What is not in a backup",
+  "srvBackupNotInTelemetry": "Logs, metrics, traces and the events of the sensor. If the server is lost, they are lost, except what the copy of the security logs holds.",
+  "srvBackupEnvNotIn": "The file .env, because the backups are not encrypted. Without OPENLOG_SECRETS_KEY from .env stored passwords cannot be read: keep a copy in a password manager.",
+  "srvBackupNotInFiles": "Files you put on the server yourself, such as certificates.",
+  "srvBackupEncryptionTitle": "Encryption",
+  "srvBackupEncryptionOn": "Encrypted",
+  "srvBackupEncryptionOff": "Not encrypted",
+  "srvBackupEncryptionDescription": "Backups are encrypted with a public key. Only the private key opens them, and you keep it outside the server. Without it nobody can restore a backup, you included.",
+  "srvBackupEncryptionFromNext": "The next backup will be encrypted. Earlier ones stay as they are until their time is over.",
+  "srvBackupEncryptionMake": "Make a key",
+  "srvBackupEncryptionMakeAnother": "Add another key",
+  "srvBackupEncryptionOwn": "Use my own public key",
+  "srvBackupEncryptionOwnLabel": "Public key (age)",
+  "srvBackupEncryptionOwnHelp": "Begins with age1. Made with age-keygen, for example. Never enter the private key here.",
+  "srvBackupEncryptionKeep": "Put this into a password manager now. It is shown once and not stored on the server.",
+  "srvBackupEncryptionPaste": "Enter the private key from where you put it",
+  "srvBackupEncryptionPasteHelp": "This shows that you have it. It is compared on this phone and not sent.",
+  "srvBackupEncryptionDifferent": "This is not the private key above.",
+  "srvBackupEncryptionUse": "Encrypt the backups with this key",
+  "srvBackupEncryptionRemoveOne": "Backups from now on cannot be opened with this key. Remove it?",
+  "srvBackupEncryptionRemoveLast": "This is the last key: backups will not be encrypted any more, and .env will not be in them. Remove it?",
+  "srvBackupEncryptionRemoveConfirm": "Remove the key",
+  "srvBackupRun": "Back up now",
+  "srvBackupRunning": "Backing up…",
+  "srvBackupRequestDone": "Backup written:",
+  "srvBackupRequestFailed": "The backup failed:",
+  "srvUpdaterTitle": "Update schedule",
+  "srvUpdaterDescription": "When openlog-updater looks for new versions, and when it may install them.",
+  "srvUpdaterNone": "No openlog-updater runs that reads these settings.",
+  "srvUpdaterInterval": "Check every",
+  "srvUpdaterIntervalHelp": "From 5m to 168h. Empty: every hour. On Kubernetes the schedule of the CronJob decides.",
+  "srvUpdaterWindow": "Maintenance window (UTC)",
+  "srvUpdaterWindowHelp": "For example sat,sun 02:00-05:00; mon-fri 03:00-04:00. Empty: any time.",
+  "srvTab": "Server",
+  "srvChange": "Change",
+  "srvForbidden": "Only who may update the server sees its settings.",
+  "srvKeyPickFile": "Pick the saved file",
+  "srvKeySaveFile": "Save as a file",
+  "srvKeyFromFile": "The file holds the key.",
+  "srvKeyLeave": "The new key is not in use yet. If you leave, it is gone.",
+  "srvNever": "never",
+  "srvKeepInvalid": "A whole number from 1 to 365.",
+  "fieldRequired": "Required.",
+  "editLeaveTitle": "Leave without saving?",
+  "editLeaveBody": "What you changed here is lost.",
+  "editLeaveStay": "Keep editing",
+  "editLeaveDiscard": "Discard",
+  "fileSaved": "Saved.",
+  "fileNotSaved": "The file could not be saved on this phone.",
   "storageBroken": "The disk cannot be read.",
   "storageForbidden": "Your role does not allow seeing disk status.",
   "settingsSso": "SSO",
@@ -3041,8 +3171,47 @@
   },
   "privacyResend": "Send the verification e-mail again",
   "privacyVerificationSent": "The verification e-mail went out.",
+  "exportsExportTitle": "Data export",
+  "exportsExportDescription": "Download the organization's data: members, invitations, key metadata, dashboards, alerts, single sign-on settings and the audit log as JSON, and optionally the telemetry of a time range. Secrets are never included. The archive is e-mailed to you as an expiring link.",
+  "exportsSignals": "Telemetry",
+  "exportsSignalLogs": "Logs",
+  "exportsSignalTraces": "Traces",
+  "exportsSignalMetrics": "Metrics",
+  "exportsFrom": "From",
+  "exportsTo": "To",
+  "exportsNoTelemetry": "Without telemetry only the organization's settings and records are exported.",
+  "exportsRequest": "Request export",
+  "exportsRequested": "Export queued. You get an e-mail with a download link when it is ready.",
+  "exportsEmpty": "No exports yet.",
+  "exportsStatusPending": "Queued",
+  "exportsStatusRunning": "Running",
+  "exportsStatusCompleted": "Ready",
+  "exportsStatusFailed": "Failed",
+  "exportsStatusExpired": "Expired",
+  "exportsCreated": "Requested",
+  "exportsExpires": "Available until",
+  "exportsTruncated": "Incomplete: a size or row limit was reached (see manifest.json)",
+  "exportsDownload": "Download",
+  "exportsRangeInvalid": "The end has to be after the start.",
+  "exportsDisabled": "Data exports are switched off on this server.",
+  "supportTitle": "openlog support access",
+  "supportDescription": "Allow openlog support to open a read-only view of this organization for a limited time. Every page support opens is recorded in the audit log.",
+  "supportActive": "Support access is allowed until {date}.",
+  "@supportActive": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "supportInactive": "Support access is not allowed.",
+  "supportGrant24h": "Allow for 24 hours",
+  "supportGrant7d": "Allow for 7 days",
+  "supportRevoke": "Revoke access",
+  "supportOwnersOnly": "Only owners can change support access.",
+  "supportRevokeBody": "openlog support can no longer open this organization.",
   "privacyExport": "A copy of my data",
-  "privacyExportHint": "Downloaded from the web once it is ready; a phone is not where anybody opens an archive.",
+  "privacyExportHint": "Profile, memberships, sessions, keys and the audit entries about you, as an archive.",
   "privacyExportRequest": "Request a copy",
   "privacyExportQueued": "Requested; an e-mail arrives when it is ready.",
   "privacyOrgDeletion": "{org} is scheduled for deletion: it goes permanently {when}.",
@@ -4065,6 +4234,66 @@
     }
   },
   "storageLevelsOnWeb": "The levels are changed on the web.",
+  "diskRemoteNote": "Only local disks are measured. Object storage and the cache in front of it report a placeholder size, so a percentage there would mean nothing.",
+  "diskSettingsWarnPercent": "Warning level",
+  "diskSettingsHighPercent": "Critical level",
+  "diskSettingsHysteresis": "Recovery margin",
+  "diskSourcesDefault": "Built-in",
+  "diskSourcesConfigured": "Set here",
+  "diskBuiltIn": "Built-in: {value}",
+  "@diskBuiltIn": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "diskUseDefault": "Built-in",
+  "diskSave": "Save",
+  "diskReset": "Use the built-in levels",
+  "diskSaved": "Saved. It applies within {seconds} s, at the next check.",
+  "@diskSaved": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "diskInvalid": "Enter whole numbers.",
+  "diskOrder": "The warning level has to stay below the critical level.",
+  "diskAlertsTitle": "Reporting levels",
+  "diskAlertsDescription": "When a disk is called filling or critical. These delete nothing.",
+  "diskShedTitle": "Automatic deletion",
+  "diskShedDescription": "What openlog gives up when a disk fills anyway.",
+  "diskShedWarning": "This deletes telemetry permanently and cannot be undone. Retention keeps data for a fixed number of days, which cannot keep a disk from filling when traffic grows; with this on, openlog gives up the oldest day instead of running out of space.",
+  "diskShedEnable": "Delete the oldest day when a disk passes the level below",
+  "diskShedCurrentlyOff": "currently off",
+  "diskShedSettingsShedStartPercent": "Start deleting at",
+  "diskShedSettingsShedStopPercent": "Stop deleting at",
+  "diskShedSettingsShedMinPartitions": "Days always kept, per table",
+  "diskShedSettingsShedMaxDropsPerRun": "Days deleted per check, at most",
+  "diskShedStopOrder": "The level deletion stops at has to be below the level it starts at.",
+  "diskShedBelowHigh": "Deletion cannot start below the critical level ({high}%): data must not disappear while the disk is still reported as healthy.",
+  "@diskShedBelowHigh": {
+    "placeholders": {
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "diskShedOrderTitle": "What is given up, in order:",
+  "diskShedOrderProfiles": "Profiles",
+  "diskShedOrderExemplars": "Metric exemplars",
+  "diskShedOrderTraces": "Traces: spans and the trace index together",
+  "diskShedOrderSessionSamples": "Database session samples",
+  "diskShedOrderLogs": "Logs",
+  "diskShedOrderQueryStats": "Database query statistics and plans",
+  "diskShedOrderRawMetrics": "Raw metrics",
+  "diskShedNever": "Never deleted: the minute-resolution metric rollup, usage and billing, the APM rollups, and every inventory, alert and vulnerability table.",
+  "diskHint": "A disk is reported once when it reaches a level, and not again until it has fallen the recovery margin below it. Retention is set per signal and bounds how old the data gets, not how much of it there is.",
+  "diskChange": "Change the levels",
+  "diskResetBody": "Every level goes back to its built-in value, and automatic deletion is off.",
+  "diskShedConfirmTitle": "Let openlog delete telemetry?",
   "savedViewNothingToApply": "This view carries nothing this screen can apply.",
   "rangeTitle": "Time range",
   "range15m": "Last 15 minutes",
@@ -4456,6 +4685,82 @@
   "versionRequestPending": "Queued",
   "versionRequestExpired": "Expired",
   "rumSessionsNote": "A session is a visit, not a person: the id is random, per tab, and expires with it.",
+  "limitsTitle": "Query limits",
+  "limitsDescription": "ClickHouse limits applied to every query and alert evaluation of this organization. Queries over a limit fail with a clear error instead of slowing down everyone.",
+  "limitsSettingsMaxMemoryUsage": "Memory per query",
+  "limitsSettingsMaxRowsToRead": "Rows read per query",
+  "limitsSettingsMaxBytesToRead": "Bytes read per query",
+  "limitsSourcesDefault": "Server default",
+  "limitsSourcesPlan": "Plan",
+  "limitsSourcesOrganization": "Organization",
+  "limitsSourcesEnvironment": "Server override",
+  "limitsLayers": "Server default {defaults} · plan {plan}",
+  "@limitsLayers": {
+    "placeholders": {
+      "defaults": {
+        "type": "String"
+      },
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "limitsUnlimited": "Not limited",
+  "limitsInherit": "Inherit (empty)",
+  "limitsSave": "Save limits",
+  "limitsReset": "Use plan and server defaults",
+  "limitsSaved": "Saved. All servers apply it within {seconds} s.",
+  "@limitsSaved": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "limitsInvalid": "Enter whole numbers of 0 or more (bytes or rows), or leave a field empty to inherit.",
+  "limitsReadOnly": "Only organization owners (or openlog operators in SaaS mode) can change these limits.",
+  "limitsEnvironmentNote": "The server configuration (OPENLOG_QUERY_TENANT_LIMITS) overrides the limits of this organization, so changes here have no effect until it is removed.",
+  "limitsHint": "Order: server default < plan < organization < server override. 0 means openlog does not set the limit.",
+  "limitsChange": "Change the limits",
+  "limitsResetBody": "The limits of this organization are removed.",
+  "planTitle": "Plan assignment (operator)",
+  "planDescription": "Visible to openlog operators (OPENLOG_SUPERADMIN_EMAILS). Assigns a plan and organization-specific limits; the change is written to the audit log.",
+  "planPlan": "Plan",
+  "planNote": "Note",
+  "planOverrides": "Overrides (JSON)",
+  "planSave": "Save plan",
+  "planSaved": "Plan saved.",
+  "planInvalidJson": "Overrides must be a JSON object.",
+  "planOverridesHint": "A value that is not in it stays as the plan has it. Names as in the plan: hosts, users, ingest_gb_month, retention_days.",
+  "planAssign": "Plan assignment",
+  "planDefault": "default",
+  "planUpdatedBy": "Last changed by {who}, {when}",
+  "@planUpdatedBy": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "usageExportCsv": "Export CSV",
+  "usageExportJson": "Export JSON",
+  "usageQueryCpu": "Query CPU",
+  "usageExportTitle": "Export",
+  "saasSuspended": "This organization is suspended: it is read-only and new data is rejected. You can still sign in and export your data. Contact openlog support.",
+  "saasTrial": "Your {plan} trial ends {date}.",
+  "@saasTrial": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "usageDailyTitle": "Day by day",
   "usageDailyEmpty": "No usage recorded in this period yet.",
   "usageDailyPeak": "busiest day",
@@ -4519,6 +4824,100 @@
     }
   },
   "settingsTabStatus": "Status",
+  "incidentsIncidentStatusInvestigating": "Investigating",
+  "incidentsIncidentStatusIdentified": "Identified",
+  "incidentsIncidentStatusMonitoring": "Monitoring",
+  "incidentsIncidentStatusResolved": "Resolved",
+  "incidentsIncidentStatusScheduled": "Scheduled",
+  "incidentsIncidentStatusInProgress": "In progress",
+  "incidentsIncidentStatusCompleted": "Completed",
+  "incidentsImpactNone": "No impact",
+  "incidentsImpactMinor": "Minor impact",
+  "incidentsImpactMajor": "Major impact",
+  "incidentsImpactCritical": "Critical impact",
+  "incidentsKindIncident": "Incident",
+  "incidentsKindMaintenance": "Maintenance",
+  "incidentsAdminTitle": "Status page incidents",
+  "incidentsAdminDescription": "Publish incidents and maintenance windows on the public status page. Component health and uptime come from automatic checks.",
+  "incidentsFieldKind": "Type",
+  "incidentsFieldTitle": "Title",
+  "incidentsFieldStatus": "Status",
+  "incidentsFieldImpact": "Impact",
+  "incidentsFieldComponents": "Affected components",
+  "incidentsFieldMessage": "Message",
+  "incidentsCreate": "Publish",
+  "incidentsPostUpdate": "Post update",
+  "incidentsDelete": "Delete",
+  "incidentsEmpty": "No incidents or maintenance windows yet.",
+  "incidentsFieldStart": "Starts",
+  "incidentsFieldEnd": "Ends (maintenance)",
+  "incidentsNow": "Now",
+  "incidentsNoEnd": "Not set",
+  "incidentsNew": "New incident or maintenance",
+  "incidentsManage": "Manage incidents",
+  "incidentsDeleteBody": "It disappears from the public status page, with all its updates.",
+  "incidentsClear": "Clear",
+  "orgDelTitle": "Organization deletion",
+  "orgDelDescription": "Soft-deletes the organization: members lose access and license keys stop working at once; all data is deleted permanently when the grace period ends. Written to the installation audit log.",
+  "orgDelSchedule": "Schedule deletion",
+  "orgDelWarning": "{name} will be deleted permanently after the grace period. The owners are notified by e-mail.",
+  "@orgDelWarning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orgDelImmediate": "Delete immediately (skip the grace period)",
+  "orgDelImmediateWarning": "The deletion job starts at its next run; the deletion can no longer be cancelled once it has started.",
+  "orgDelConfirmTenant": "Type the tenant id ({tenant}) to confirm",
+  "@orgDelConfirmTenant": {
+    "placeholders": {
+      "tenant": {
+        "type": "String"
+      }
+    }
+  },
+  "orgDelConfirmSchedule": "Schedule deletion",
+  "orgDelConfirmImmediate": "Delete immediately",
+  "orgDelScheduled": "Scheduled for deletion; permanent deletion after",
+  "orgDelDeleting": "Deletion in progress since the grace period ended",
+  "orgDelInitiator": "Requested by",
+  "orgDelInitiatorsOwner": "Owner",
+  "orgDelInitiatorsOperator": "Operator",
+  "orgDelInitiatorsSelf": "Account holder",
+  "orgDelRequested": "Requested",
+  "orgDelReasonLabel": "Reason",
+  "orgDelLastError": "Last error",
+  "orgDelCancel": "Cancel deletion",
+  "orgDelConfirmCancel": "Confirm cancellation",
+  "orgDelNotCancellable": "The deletion has started and can no longer be cancelled.",
+  "orgDelHistory": "Earlier deletion requests",
+  "orgDelStatusScheduled": "Scheduled",
+  "orgDelStatusCancelled": "Cancelled",
+  "orgDelStatusDeleting": "Deleting",
+  "orgDelStatusCompleted": "Completed",
+  "orgDelCertificates": "Deletion certificates",
+  "orgDelNoCertificates": "No deletion certificates for this tenant.",
+  "orgDelVerified": "verified",
+  "orgDelUnverified": "not verified",
+  "orgDelRows": "{postgres} PostgreSQL rows · {clickhouse} ClickHouse rows",
+  "@orgDelRows": {
+    "placeholders": {
+      "postgres": {
+        "type": "String"
+      },
+      "clickhouse": {
+        "type": "String"
+      }
+    }
+  },
+  "orgDelReason": "Reason (written to the organization's audit log)",
+  "orgDelReasonShort": "At least 3 characters.",
+  "orgAdminTitle": "Organizations",
+  "orgAdminHint": "Plan, deletion and deletion certificates of every organization. For openlog operators.",
+  "orgAdminSearch": "Name or tenant id",
+  "orgAdminEmpty": "No organization matches.",
   "statusOverall": "Overall",
   "statusComponents": "Components",
   "statusIncidents": "Incidents",

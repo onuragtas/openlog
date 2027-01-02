@@ -106,8 +106,8 @@ func (s *Server) usageRoutes(mux *http.ServeMux) {
 			if p == nil {
 				return
 			}
-			if !s.isSuperadmin(p) {
-				writeError(rec, &apiError{http.StatusForbidden, "permission_denied", "only openlog operators (OPENLOG_SUPERADMIN_EMAILS) can change plans"})
+			if ae := s.operatorAccess(p, "only openlog operators (OPENLOG_SUPERADMIN_EMAILS) can change plans"); ae != nil {
+				writeError(rec, ae)
 				return
 			}
 			if err := h(rec, r, p); err != nil {
@@ -154,6 +154,27 @@ func (s *Server) writeUsageError(w http.ResponseWriter, route string, err error)
 // isSuperadmin: a signed-in user with a verified e-mail address in OPENLOG_SUPERADMIN_EMAILS.
 func (s *Server) isSuperadmin(p *auth.Principal) bool {
 	return isUser(p) && s.operatorAddress(p)
+}
+
+// operatorAccess refuses the request unless p may act as an operator: in a browser, or on a device after a step-up. refusal is for everybody
+// whose address is not an operator's.
+func (s *Server) operatorAccess(p *auth.Principal, refusal string) *apiError {
+	if !s.operatorAddress(p) {
+		return &apiError{http.StatusForbidden, "permission_denied", refusal}
+	}
+	if err := auth.Allow(p, auth.Permission{UserOnly: true, StepUp: true}); err != nil {
+		return denyError(err)
+	}
+	return nil
+}
+
+// confirmEach asks a device session for a proof for this one request, for a change that outlives the ten minutes of a step-up (D-198). Who
+// may do it at all is decided before.
+func confirmEach(p *auth.Principal) *apiError {
+	if err := auth.Allow(p, auth.Permission{UserOnly: true, StepUp: true, Fresh: true}); err != nil {
+		return denyError(err)
+	}
+	return nil
 }
 
 // operatorAddress reports whether the address of p is an operator's, whatever kind of session p has. Alone it permits nothing.
@@ -287,7 +308,7 @@ func (s *Server) getUsage(w http.ResponseWriter, r *http.Request, p *auth.Princi
 		"level":           st.Level,
 		"ingest_blocked":  st.IngestBlocked,
 		"projection":      projection,
-		"can_manage_plan": s.isSuperadmin(p),
+		"can_manage_plan": s.operatorAddress(p),
 		"billing_enabled": u.Billing != nil,
 	}
 	writeJSON(w, http.StatusOK, resp)
@@ -481,6 +502,10 @@ func (s *Server) getOrgPlan(w http.ResponseWriter, r *http.Request, _ *auth.Prin
 	return nil
 }
 
+func quotaActor(r *http.Request, p *auth.Principal) quota.Actor {
+	return quota.Actor{UserID: p.UserID, Email: p.Email, IP: auth.ClientIP(r, nil), Device: p.DeviceName, Elevated: p.Elevated()}
+}
+
 type putOrgPlanRequest struct {
 	PlanID    string           `json:"plan_id"`
 	Overrides *quota.Overrides `json:"overrides"`
@@ -529,7 +554,7 @@ func (s *Server) putOrgPlan(w http.ResponseWriter, r *http.Request, p *auth.Prin
 		}
 		op.Note = *req.Note
 	}
-	actor := quota.Actor{UserID: p.UserID, Email: p.Email, IP: auth.ClientIP(r, nil)}
+	actor := quotaActor(r, p)
 	if err := s.usage.Store.PutOrgPlan(r.Context(), op, actor); err != nil {
 		return err
 	}

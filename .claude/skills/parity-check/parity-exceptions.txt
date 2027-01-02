@@ -8,41 +8,23 @@ POST /api/v1/auth/logout  # Ends the browser's cookie session. A phone revokes i
 GET /api/v1/logs  # Mobile reads logs through POST /logs/query, which is the explorer's endpoint and the only one that applies filters. Scoped logs (a trace, a pod, a container) go the same way.
 
 # The user's decision on 2026-11-02 (option A): what a person sets up once at a desk stays on the web. Seeing and day-to-day acting does not.
-DELETE /api/v1/admin/status/incidents/{}  # Installation administration.
 DELETE /api/v1/operator/support-sessions/{}  # The operator console, for whoever runs a hosted installation.
-DELETE /api/v1/orgs/current/support-access  # Plan and support settings of the organization.
 DELETE /api/v1/sso/connection  # Setting up single sign-on.
 DELETE /api/v1/sso/connections/{}  # Setting up single sign-on.
-DELETE /api/v1/storage/disk/settings  # Exporting and storage settings.
-DELETE /api/v1/usage/query-limits  # Exporting and storage settings.
-GET /api/v1/admin/deletion-certificates  # Installation administration.
-GET /api/v1/admin/org-deletions  # Installation administration.
-GET /api/v1/admin/orgs/{}/plan  # Installation administration.
-GET /api/v1/admin/status/incidents  # Installation administration.
 GET /api/v1/auth/sso/session  # Setting up single sign-on.
-GET /api/v1/data-exports  # Exporting and storage settings.
-GET /api/v1/data-exports/{}/download  # Exporting and storage settings.
 GET /api/v1/operator/flags  # The operator console, for whoever runs a hosted installation.
 GET /api/v1/operator/me  # The operator console, for whoever runs a hosted installation.
 GET /api/v1/operator/orgs  # The operator console, for whoever runs a hosted installation.
 GET /api/v1/operator/orgs/{}  # The operator console, for whoever runs a hosted installation.
-GET /api/v1/orgs/current/saas  # Plan and support settings of the organization.
-GET /api/v1/plans  # Plan and support settings of the organization.
 GET /api/v1/public/dashboards/{}  # A shared public page, which needs no app.
 GET /api/v1/public/dashboards/{}/widgets/{}/result  # A shared public page, which needs no app.
 GET /api/v1/sso/connection  # Setting up single sign-on.
 GET /api/v1/sso/connections/{}  # Setting up single sign-on.
 GET /api/v1/sso/connections/{}/role-mappings  # Setting up single sign-on.
-GET /api/v1/usage/export  # Exporting and storage settings.
-POST /api/v1/admin/org-deletions/{}/cancel  # Installation administration.
-POST /api/v1/admin/orgs/{}/deletion  # Installation administration.
-POST /api/v1/admin/status/incidents  # Installation administration.
-POST /api/v1/admin/status/incidents/{}/updates  # Installation administration.
 POST /api/v1/auth/sso/discover  # Setting up single sign-on.
 POST /api/v1/auth/sso/logout  # Setting up single sign-on.
 POST /api/v1/auth/sso/start  # Setting up single sign-on.
 POST /api/v1/auth/verify-email  # A link opened in a browser, or a sign-in flow the app does not offer.
-POST /api/v1/data-exports  # Exporting and storage settings.
 POST /api/v1/invitations/accept  # A link opened in a browser, or a sign-in flow the app does not offer.
 POST /api/v1/invitations/lookup  # A link opened in a browser, or a sign-in flow the app does not offer.
 POST /api/v1/operator/flags/{}/resolve  # The operator console, for whoever runs a hosted installation.
@@ -55,7 +37,6 @@ POST /api/v1/operator/orgs/{}/trial  # The operator console, for whoever runs a 
 POST /api/v1/operator/orgs/{}/unsuspend  # The operator console, for whoever runs a hosted installation.
 POST /api/v1/operator/support-sessions/{}/views  # The operator console, for whoever runs a hosted installation.
 POST /api/v1/scim/tokens  # Setting up single sign-on.
-POST /api/v1/source-maps  # A build machine's or an administrator's setup.
 POST /api/v1/sso/connection/test  # Setting up single sign-on.
 POST /api/v1/sso/connection/test/start  # Setting up single sign-on.
 POST /api/v1/sso/connections  # Setting up single sign-on.
@@ -63,26 +44,16 @@ POST /api/v1/sso/connections/{}/metadata/accept  # Setting up single sign-on.
 POST /api/v1/sso/connections/{}/refresh  # Setting up single sign-on.
 POST /api/v1/sso/connections/{}/test/start  # Setting up single sign-on.
 POST /api/v1/sso/domains/verify-email  # Setting up single sign-on.
-PUT /api/v1/admin/orgs/{}/plan  # Installation administration.
-PUT /api/v1/orgs/current/support-access  # Plan and support settings of the organization.
 PUT /api/v1/sso/connection  # Setting up single sign-on.
 PUT /api/v1/sso/connections/{}  # Setting up single sign-on.
 PUT /api/v1/sso/connections/{}/enforcement  # Setting up single sign-on.
 PUT /api/v1/sso/connections/{}/role-mappings  # Setting up single sign-on.
 PUT /api/v1/sso/domains/{}  # Setting up single sign-on.
-PUT /api/v1/storage/disk/settings  # Exporting and storage settings.
-PUT /api/v1/usage/query-limits  # Exporting and storage settings.
 GET /api/v1/apm/errors/groups/{}/comments  # The web reads comments from the group's detail, and the phone asks for them when they are opened: the same data.
 PATCH /api/v1/sso/connections/{}  # Mobile's enforcement switch; the web sets it through PUT .../enforcement. To be checked if single sign-on ever comes to the phone.
 params GET /api/v1/security/exceptions  # Both page by limit and offset; the web passes them as one object, which the script does not see.
 params GET /api/v1/security/scanner/jobs  # Both page by limit and offset; the web passes them as one object, which the script does not see.
 POST /api/v1/auth/login/code  # The browser's cookie session. A phone signs in through /auth/device/code.
 POST /api/v1/auth/device/code  # A phone keeps a device token, and a browser has a session cookie instead.
-
-# The settings of the installation itself (D-168): the owner decided that the phone shows their state read-only. They hold secrets and need
-# a browser session, which the server enforces.
-PATCH /api/v1/installation/settings  # read-only on the phone
-POST /api/v1/installation/backup/run  # read-only on the phone
-POST /api/v1/installation/heartbeat/test  # read-only on the phone
 POST /api/v1/auth/device/elevation  # Only a device session has to prove again who holds it. A browser gives the password with the requests that need one.
 DELETE /api/v1/auth/device/elevation  # As above.

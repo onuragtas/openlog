@@ -13,7 +13,7 @@ import '../api/client.dart';
 import '../api/schema.g.dart';
 import '../dashboard_document.dart';
 import '../dashboards.dart';
-import '../device.dart';
+import '../files.dart';
 import '../roles.dart';
 import '../sections.dart';
 import '../session.dart';
@@ -51,11 +51,15 @@ Future<void> openDashboard(
 Future<SessionFailure?> exportDashboard(OpenlogClient client, String id) async {
   final (file, failed) = await attempt(() => client.exportDashboard(id));
   if (file == null) return failed;
-  final saved = await saveTextFile(
+  final saved = await saveFile(
     exportFileName('${file['name']}'),
-    const JsonEncoder.withIndent('  ').convert(file),
+    'application/json',
+    (out) async =>
+        out.add(utf8.encode(const JsonEncoder.withIndent('  ').convert(file))),
   );
-  return saved ? null : const SessionFailure('fileNotSaved', '');
+  return saved == SaveResult.failed
+      ? const SessionFailure('fileNotSaved', '')
+      : null;
 }
 
 class DashboardsBody extends StatefulWidget {

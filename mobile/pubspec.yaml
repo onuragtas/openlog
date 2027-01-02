@@ -58,6 +58,9 @@ dependencies:
   # and goes to no service to be turned into a picture. Pure Dart,
   # BSD-3-Clause.
   qr: ^4.0.0
+  # SHA-256, by which the server finds the deletion certificates of an
+  # organization. From the Dart team, BSD-3-Clause; flutter itself brings it.
+  crypto: ^3.0.6
 
 dev_dependencies:
   # tool/gen_api.dart reads docs/contracts/openapi.yaml.

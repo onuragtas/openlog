@@ -241,7 +241,9 @@ kullanmak süresini uzatmaz. On dakika sonra kendiliğinden, çıkış yapınca,
 | `license_keys.create`, `api_keys.create`, `api_keys.create_writing`, `scim_tokens.create` | her seferinde | Kimlik bilgisi üretirler |
 | `sso.change`, `sso.enforce` | her seferinde | Bir kimlik sağlayıcının kimi hangi rolle içeri alacağı |
 | `account.protect`, `account.delete` | her seferinde | Parola, ikinci adım, kurtarma kodları: hesap böyle ele geçirilir. Cihazda değişen parola diğer bütün oturumları kapatır |
-| `organization.delete` | her seferinde | Her şeyi siler |
+| `organization.delete`, operatörünki de | her seferinde | Her şeyi siler |
+| Yedeklerin nereye gittiği ve hangi anahtarlarla şifrelendiği (`backup.s3` ya da `backup.recipients` içeren `PATCH /installation/settings`) | her seferinde | Kopyalar sunucudaki her hesabı taşır ve on dakikadan çok sonra da gitmeye devam eder |
+| Planlar, zamanlanmış silmeler, sertifikalar ve durum sayfası (`/api/v1/admin/*`) | on dakikalık | Yalnız operatörler. Her değişiklik denetim kaydındadır |
 | `invitations.list`, `sso.read`, `account.use` | yok | Kişinin zaten görebildiklerini, kendi oturumlarını ve dilini okumak. Ayrı durmaları API anahtarlarına kapalı olmalarındandır |
 | `account.two_factor_confirm` | yok | Doğrulanmış bir kurulumu bitirir. Yalnız o yanıtın gösterdiği yeni gizli anahtarın kodunu ister |
 
@@ -715,8 +717,9 @@ CronJob'u sonraki çalışmasında.
 
 ## Kurulum {#installation}
 
-Sunucunun kendisinin ayarları (D-168, [server-health.md](/tr/operations/server-health)). "Şimdi güncelle"yi kullanabilenlere (yukarıda), tarayıcı oturumunda
-açıktır; aynı kişinin cihaz oturumu yalnızca okuyabilir. Eski sunucular `404` döner.
+Sunucunun kendisinin ayarları (D-168, [server-health.md](/tr/operations/server-health)). "Şimdi güncelle"yi kullanabilenlere (yukarıda) açıktır. Cihazda
+aynı kişiler doğrulamadan okur, [yeniden doğruladıktan](#step-up-on-a-device) sonra değiştirir; her hesabın kopyasını kimin alacağına karar veren `backup.s3` ya da `backup.recipients` içeren `PATCH` her
+seferinde sorar. Eski sunucular `404` döner, D-201'den eski olanlar değişikliği her cihaza reddeder.
 
 ### `GET /api/v1/installation/settings` · `PATCH /api/v1/installation/settings` {#get-api-v1-installation-settings-·-patch-api-v1-installation-settings}
 `{"can_manage", "secrets_available", "signup": {"open", "allowed"}, "heartbeat", "notices", "backup", "updater": {…} | null}` (openapi `InstallationSettings`). Her değerin bir kaynağı vardır:
@@ -3027,7 +3030,7 @@ yazar. `{org}`, organizasyon id'si veya tenant id'sidir. `OPENLOG_AUTH_MODE=post
 zorunlu kılma (askıya alma, limitler, denemeler, işaretler) ayrıca `OPENLOG_SAAS_MODE=true` ister.
 
 ### `GET /api/v1/operator/me` {#get-api-v1-operator-me}
-Her oturum. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (arayüz konsolu yalnızca operatörlere gösterir). Cihaz oturumunun operatör konsolu yoktur (`operator: false`). `scanner_permission`: [yeniden doğrulamadan](#step-up-on-a-device)
+Her oturum. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (arayüz konsolu yalnızca operatörlere gösterir). Cihazda `operator` aynıdır ve operatör işleri [yeniden doğrulama](#step-up-on-a-device) ister; eski sunucular orada `false` der. `scanner_permission`: [yeniden doğrulamadan](#step-up-on-a-device)
 sonra organizasyonları listeleyebilir, onlara tarama ve inceleyici izni verebilir.
 
 ### `GET /api/v1/operator/orgs?q=&plan=&state=&sort=&dir=&limit=&offset=` {#get-api-v1-operator-orgs-q-plan-state-sort-dir-limit-offset}

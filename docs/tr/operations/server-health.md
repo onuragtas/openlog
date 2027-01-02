@@ -5,8 +5,8 @@ bir sunucu, dolan bir disk, yazılamayan veri, eskiyen bir yedek.
 
 Ayarlar konsolda, **Ayarlar → Sunucu** altındadır. Bir organizasyona değil kuruluma aittirler; bu yüzden "Şimdi güncelle"yi kullanabilen kişiler
 görür: owner ve admin'ler, herkesin kayıt olabildiği kurulumda (`OPENLOG_SIGNUP_ENABLED=true`) yalnızca superadmin'ler
-(`OPENLOG_SUPERADMIN_EMAILS`). Her değişiklik denetim kaydına yazılır ve bir dakika içinde, yeniden başlatma olmadan uygulanır. Mobil uygulama durumu
-gösterir, hiçbir şeyi değiştirmez.
+(`OPENLOG_SUPERADMIN_EMAILS`). Her değişiklik denetim kaydına yazılır ve bir dakika içinde, yeniden başlatma olmadan uygulanır. Mobil uygulamada
+aynı ayarlar vardır; değişiklikten önce parolayı sorar.
 
 Her ayarın `.env` için bir değişkeni de vardır. Ayarlanmış bir değişken önceliklidir; konsol o değeri sabit olarak gösterir. Tek istisna
 [kayıt olmadır](#closing-sign-up). Veritabanı parolaları,
@@ -116,7 +116,7 @@ Yedekte parola özetleri, e-posta adresleri ve veritabanındaki her şey vardır
 
 1. **Anahtar oluştur**'a basın. Konsol bir özel, bir açık anahtar gösterir. Özel anahtarı parola yöneticisine koyun ya da yazdırın. openlog onu saklamaz ve
    bir daha gösteremez.
-2. Özel anahtarı bir kez daha yapıştırarak onaylayın ve kaydedin. Sunucuya yalnızca açık anahtar gider. O şifreler, çözemez.
+2. Özel anahtarı bir kez daha yapıştırarak onaylayın ve kaydedin. Mobil uygulamada anahtarı dosya olarak kaydedip o dosyayı yeniden seçin ya da anahtarı girin. Sunucuya yalnızca açık anahtar gider. O şifreler, çözemez.
 
 `install-server.sh --encrypt-backups` aynısını kurulum sırasında ya da sonradan var olan kurulumda yapar ve anahtarı sonda yazar. Elinizdeki bir anahtar
 `--backup-key age1…` ile kullanılır.

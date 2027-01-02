@@ -23,6 +23,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/onuragtas/openlog/internal/alert/secrets"
+	"github.com/onuragtas/openlog/internal/auth"
 	"github.com/onuragtas/openlog/internal/config"
 )
 
@@ -244,6 +245,9 @@ type Actor struct {
 	IP     string
 	// Superadmin: the permission came from OPENLOG_SUPERADMIN_EMAILS.
 	Superadmin bool
+	// Device and Elevated are those of auth.Actor.
+	Device   string
+	Elevated bool
 }
 
 // PGStore reads and writes installation_settings.
@@ -306,7 +310,7 @@ func (p PGStore) Update(ctx context.Context, a Actor, fn func(s *Stored) (change
 		if a.Superadmin {
 			changed["superadmin"] = true
 		}
-		details, err := json.Marshal(changed)
+		details, err := json.Marshal(auth.WithDevice(changed, a.Device, a.Elevated))
 		if err != nil {
 			return err
 		}

@@ -55,7 +55,7 @@ func (s *Server) diskSpaceRoutes(mux *http.ServeMux) {
 			if p == nil {
 				return
 			}
-			if !s.isSuperadmin(p) && !allowed(p, auth.ActReadDiskSpace) {
+			if !s.operatorAddress(p) && !allowed(p, auth.ActReadDiskSpace) {
 				writeError(rec, &apiError{http.StatusForbidden, "permission_denied",
 					"your role does not allow reading the storage status"})
 				return
@@ -82,11 +82,11 @@ func (s *Server) writeDiskSpaceError(w http.ResponseWriter, route string, err er
 
 // canManageDiskSpace: superadmins always; owners (session users) unless OPENLOG_SAAS_MODE=true, where the disks
 // belong to the operator and not to the tenant looking at the page.
-func (s *Server) canManageDiskSpace(p *auth.Principal) bool {
-	if s.isSuperadmin(p) {
-		return true
+func (s *Server) canManageDiskSpace(p *auth.Principal) *apiError {
+	if s.diskSpace.SaaS || s.operatorAddress(p) {
+		return s.operatorAccess(p, "the storage levels are managed by the openlog operators (OPENLOG_SUPERADMIN_EMAILS)")
 	}
-	return !s.diskSpace.SaaS && allowed(p, auth.ActManageDiskSpace)
+	return authorizeOr(p, auth.ActManageDiskSpace, "only organization owners can change the storage levels")
 }
 
 type diskJSON struct {
@@ -132,7 +132,7 @@ func (s *Server) diskSpaceResponse(ctx context.Context, p *auth.Principal) (disk
 		Disks:           []diskJSON{},
 		Defaults:        diskspace.Defaults(),
 		Effective:       diskspace.Defaults(),
-		CanManage:       s.canManageDiskSpace(p),
+		CanManage:       offered(s.canManageDiskSpace(p)),
 		IntervalSeconds: int(d.Interval.Seconds()),
 	}
 	if d.Settings != nil {
@@ -186,19 +186,15 @@ func (s *Server) deleteDiskSpaceSettings(w http.ResponseWriter, r *http.Request,
 }
 
 func (s *Server) storeDiskSpaceSettings(w http.ResponseWriter, r *http.Request, p *auth.Principal, set diskspace.Settings) error {
-	if !s.canManageDiskSpace(p) {
-		msg := "only organization owners can change the storage levels"
-		if s.diskSpace.SaaS {
-			msg = "the storage levels are managed by the openlog operators (OPENLOG_SUPERADMIN_EMAILS)"
-		}
-		return &apiError{http.StatusForbidden, "permission_denied", msg}
+	if ae := s.canManageDiskSpace(p); ae != nil {
+		return ae
 	}
 	// Validated here as well as in the store, so an impossible pair of levels comes back as a message rather
 	// than as a constraint violation.
 	if err := set.Validate(); err != nil {
 		return badRequest("%v", err)
 	}
-	actor := diskspace.Actor{UserID: p.UserID, Email: p.Email, IP: auth.ClientIP(r, nil)}
+	actor := diskspace.Actor{UserID: p.UserID, Email: p.Email, IP: auth.ClientIP(r, nil), Device: p.DeviceName, Elevated: p.Elevated()}
 	if err := s.diskSpace.Settings.Put(r.Context(), set, actor); err != nil {
 		return err
 	}

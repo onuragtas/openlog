@@ -14,6 +14,7 @@ import UIKit
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     SecretScreen.shared.listen(engineBridge.applicationRegistrar.messenger())
     listenDevice(engineBridge.applicationRegistrar.messenger())
+    FileSaver.shared.listen(engineBridge.applicationRegistrar.messenger())
   }
 }
 
@@ -68,11 +69,9 @@ final class SecretScreen {
     covers = []
   }
 
-  /// The share sheet with one thing in it.
-  func share(_ item: Any) -> Bool {
-    guard var top = windows.first(where: { $0.isKeyWindow })?.rootViewController else { return false }
-    while let next = top.presentedViewController { top = next }
-    let sheet = UIActivityViewController(activityItems: [item], applicationActivities: nil)
+  private func share(_ text: String) -> Bool {
+    guard let top = frontController() else { return false }
+    let sheet = UIActivityViewController(activityItems: [text], applicationActivities: nil)
     // An iPad shows it as a popover, which has to come from somewhere.
     sheet.popoverPresentationController?.sourceView = top.view
     sheet.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 0, height: 0)
@@ -81,25 +80,46 @@ final class SecretScreen {
   }
 }
 
-/// What lib/src/device.dart asks of the platform: a file for the person, and the name of the time zone.
+/// What lib/src/device.dart asks of the platform: the name of the time zone.
 private func listenDevice(_ messenger: FlutterBinaryMessenger) {
   FlutterMethodChannel(name: "openlog/device", binaryMessenger: messenger).setMethodCallHandler { call, result in
-    switch call.method {
-    case "timeZone":
-      result(TimeZone.current.identifier)
-    case "saveFile":
-      let arguments = call.arguments as? [String: String] ?? [:]
-      let name = (arguments["name"] ?? "openlog.json") as NSString
-      // Only the last part: a name must not choose the directory.
-      let file = FileManager.default.temporaryDirectory.appendingPathComponent(name.lastPathComponent)
-      do {
-        try (arguments["text"] ?? "").write(to: file, atomically: true, encoding: .utf8)
-        result(SecretScreen.shared.share(file))
-      } catch {
-        result(FlutterError(code: "save_failed", message: error.localizedDescription, details: nil))
+    result(call.method == "timeZone" ? TimeZone.current.identifier : FlutterMethodNotImplemented)
+  }
+}
+
+/// What lib/src/files.dart asks of the platform: the system's own dialog for where a file goes. The app keeps no copy.
+final class FileSaver: NSObject, UIDocumentPickerDelegate {
+  static let shared = FileSaver()
+
+  private var waiting: FlutterResult?
+
+  func listen(_ messenger: FlutterBinaryMessenger) {
+    FlutterMethodChannel(name: "openlog/files", binaryMessenger: messenger).setMethodCallHandler { [weak self] call, result in
+      guard call.method == "save" else { return result(FlutterMethodNotImplemented) }
+      let path = (call.arguments as? [String: Any])?["path"] as? String ?? ""
+      guard let self, self.waiting == nil, let top = frontController() else {
+        return result(FlutterError(code: "unavailable", message: "no window to ask in, or a file is being saved", details: nil))
       }
-    default:
-      result(FlutterMethodNotImplemented)
+      self.waiting = result
+      let picker = UIDocumentPickerViewController(forExporting: [URL(fileURLWithPath: path)], asCopy: true)
+      picker.delegate = self
+      top.present(picker, animated: true)
     }
   }
+
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { answer(!urls.isEmpty) }
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { answer(false) }
+
+  private func answer(_ saved: Bool) {
+    waiting?(saved)
+    waiting = nil
+  }
+}
+
+/// Whatever is shown on top of everything else.
+private func frontController() -> UIViewController? {
+  let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap { $0.windows }
+  var top = windows.first(where: { $0.isKeyWindow })?.rootViewController
+  while let next = top?.presentedViewController { top = next }
+  return top
 }

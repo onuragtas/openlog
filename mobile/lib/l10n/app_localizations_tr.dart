@@ -5734,11 +5734,50 @@ class LTr extends L {
   String get settingsAuditLog => 'Denetim kaydı';
 
   @override
-  String get sourceMapsEmpty => 'Kayıtlı source map yok.';
+  String get sourceMapsDescription =>
+      'Source map, küçültülmüş tarayıcı stack\'ini kendi dosyalarınıza geri çevirir: hata at n (main.3f2a1b9c.js:1:842) yerine at greet (src/app.ts:5:3) diye okunur. Eşleştirme dosya adıyla yapılır, dolayısıyla her dağıtım kendi yeni paketlerinin map\'lerini yükler.';
 
   @override
-  String get sourceMapsUploadElsewhere =>
-      'Yükleme, dosyanın bulunduğu yerden yapılır: derleme makinesi ya da CI.';
+  String get sourceMapsApplication => 'Uygulama';
+
+  @override
+  String get sourceMapsUpload => 'Yükle';
+
+  @override
+  String get sourceMapsHint =>
+      'Derlemenizin ürettiği .map dosyasını seçin; ait olduğu script adı altında saklanır.';
+
+  @override
+  String sourceMapsWillStoreAs(String script) {
+    return '$script için saklanacak';
+  }
+
+  @override
+  String sourceMapsTooLarge(String size) {
+    return 'Dosya $size sınırından büyük.';
+  }
+
+  @override
+  String get sourceMapsEmptyHint =>
+      'Paketlerin map\'leri buraya yüklenene kadar tarayıcı stack\'leri küçültülmüş kalır.';
+
+  @override
+  String get sourceMapsNote =>
+      'Aynı script\'i yeniden yüklemek mevcut map\'in yerine geçer. Map\'ler geri sunulmaz; yalnızca stack\'i çözmek için okunur.';
+
+  @override
+  String get sourceMapsNoFile => 'Dosya seçilmedi';
+
+  @override
+  String get sourceMapsPick => 'Dosya seç';
+
+  @override
+  String sourceMapsBy(String who) {
+    return 'yükleyen: $who';
+  }
+
+  @override
+  String get sourceMapsEmpty => 'Kayıtlı source map yok.';
 
   @override
   String sourceMapsSize(String kb) {
@@ -5812,6 +5851,9 @@ class LTr extends L {
 
   @override
   String get settingsUsage => 'Kullanım ve plan';
+
+  @override
+  String get usagePeriod => 'Dönem';
 
   @override
   String get usageCurrent => 'Bu dönem';
@@ -5896,71 +5938,414 @@ class LTr extends L {
   }
 
   @override
-  String get installationTitle => 'Sunucu';
-
-  @override
-  String installationHeartbeatOn(String host, String when) {
-    return 'Heartbeat adresi $host, son cevap: $when';
-  }
-
-  @override
   String get installationHeartbeatOff =>
       'Heartbeat ayarlı değil: openlog durursa kimseye haber gitmez.';
-
-  @override
-  String installationBackupLast(String when) {
-    return 'Son iyi yedek: $when';
-  }
-
-  @override
-  String installationBackupCopy(String when) {
-    return 'S3\'e son kopya: $when';
-  }
-
-  @override
-  String get installationBackupEncrypted => 'Yedekler şifreli.';
-
-  @override
-  String get installationBackupPlain =>
-      'Yedekler şifreli değil ve .env içlerinde yok.';
-
-  @override
-  String installationRestoreTest(String when) {
-    return 'Son geri yükleme denemesi: $when';
-  }
-
-  @override
-  String installationSecurityLogs(String when) {
-    return 'Güvenlik loglarının son kopyası: $when';
-  }
 
   @override
   String get installationBackupOff => 'Günlük yedekler kapalı.';
 
   @override
-  String get installationBackupNone =>
-      'Yedek alan bir openlog-updater çalışmıyor.';
+  String get installationOnWeb => 'Bu ayarlar web\'de değiştirilir.';
 
   @override
-  String installationNotices(String name) {
-    return 'openlog\'un sorunları kime haber verilir: $name';
+  String srvFixed(String name) {
+    return 'Sunucuda $name ile ayarlı ve uygulamadan önceliklidir. Değeri burada değiştirmek için oradan kaldırın.';
   }
 
   @override
-  String get installationNoticesNobody =>
-      'openlog\'un sorunları kimseye haber verilmiyor.';
+  String get srvSaved =>
+      'Kaydedildi. Bir dakika içinde, yeniden başlatma olmadan uygulanır.';
 
   @override
-  String get installationNever => 'hiç';
+  String get srvSave => 'Kaydet';
 
   @override
-  String get installationSignupOpen => 'Kayıt olma herkese açık.';
+  String get srvRemove => 'Kaldır';
 
   @override
-  String get installationSignupClosed => 'Kayıt olma kapalı.';
+  String get srvNoSecretsKey =>
+      'Sunucuda OPENLOG_SECRETS_KEY ayarlı değil, bu yüzden gizli değerler saklanamaz.';
 
   @override
-  String get installationOnWeb => 'Bu ayarlar web\'de değiştirilir.';
+  String get srvHeartbeatTitle => 'Heartbeat';
+
+  @override
+  String get srvHeartbeatDescription =>
+      'openlog çalıştığı ve veri yazdığı sürece dışarıdaki bir servisin adresine her dakika istek atar. İstekler kesilince o servis size haber verir. openlog durduğunu kendisi söyleyemez.';
+
+  @override
+  String get srvHeartbeatOn => 'Gönderiliyor';
+
+  @override
+  String get srvHeartbeatOff => 'Ayarlanmadı';
+
+  @override
+  String get srvHeartbeatFailing => 'Gönderilmiyor';
+
+  @override
+  String get srvHeartbeatLast => 'Son cevap:';
+
+  @override
+  String srvHeartbeatProblem(String reason) {
+    return 'İstek atılmıyor, çünkü openlog çalışmıyor: $reason';
+  }
+
+  @override
+  String get srvHeartbeatUrl => 'Adres';
+
+  @override
+  String get srvHeartbeatUrlHelp =>
+      'healthchecks.io ya da benzeri bir serviste periyodu 1 dakika olan bir kontrol oluşturup ping adresini yapıştırın. Şifreli saklanır ve bir daha gösterilmez.';
+
+  @override
+  String get srvHeartbeatUrlReplace =>
+      'Bir adres ayarlı ve bir daha gösterilmez. Değiştirmek için yenisini girin.';
+
+  @override
+  String get srvHeartbeatTest => 'Şimdi dene';
+
+  @override
+  String get srvHeartbeatTestOk => 'Servis cevap verdi.';
+
+  @override
+  String get srvHeartbeatTestHeldBack =>
+      'openlog çalışmadığı için düzenli istekler şu anda atılmıyor.';
+
+  @override
+  String get srvSignupTitle => 'Kayıt olma';
+
+  @override
+  String get srvSignupDescription =>
+      'Bu sunucuya ulaşan herkes hesap ve organizasyon oluşturabilir mi.';
+
+  @override
+  String get srvSignupOpen => 'Herkese açık';
+
+  @override
+  String get srvSignupClosed => 'Kapalı';
+
+  @override
+  String get srvSignupClose => 'Kaydı kapat';
+
+  @override
+  String get srvSignupReopen => 'Kaydı yeniden aç';
+
+  @override
+  String get srvSignupConfirmTitle => 'Kayıt herkese açılsın mı?';
+
+  @override
+  String get srvSignupConfirmBody =>
+      'Bu sunucuya ulaşabilen herkes kendi hesabını ve organizasyonunu oluşturabilecek.';
+
+  @override
+  String get srvSignupConfirm => 'Kaydı aç';
+
+  @override
+  String get srvSignupNote =>
+      'Kapatmak var olan hesap ve organizasyonlara dokunmaz. Davetler ve var olan bir organizasyona tek oturum açma çalışmaya devam eder; daha önce kayıt olmuş biri e-posta adresini yine doğrulayabilir.';
+
+  @override
+  String get srvSignupNotAllowed =>
+      'Bu sunucu OPENLOG_SIGNUP_ENABLED=true ile çalışmıyor. Kayıt yalnızca orada açılabilir, çünkü o ayar sunucuyu kimin yönetebileceğini ve kontrollerin hangi ağlara ulaşabileceğini de belirler.';
+
+  @override
+  String get srvNoticesTitle =>
+      'openlog\'un kendi sorunları kime haber verilir';
+
+  @override
+  String get srvNoticesDescription =>
+      'Dolan disk, yazılamayan veri, eskiyen yedek: openlog sorun başlayınca bir, bitince bir mesaj gönderir. Birden fazla organizasyonu olan kurulumda yalnızca birine haber verilir.';
+
+  @override
+  String get srvNoticesHere => 'Bu organizasyona haber verilir.';
+
+  @override
+  String srvNoticesElsewhere(String name) {
+    return '$name organizasyonuna haber verilir.';
+  }
+
+  @override
+  String get srvNoticesNobody =>
+      'Kimseye haber verilmiyor. Bu organizasyona haber verilmesi için formu kaydedin.';
+
+  @override
+  String get srvNoticesChannels => 'Kanallar';
+
+  @override
+  String get srvNoticesNone =>
+      'Kanal seçilmezse yönlendirme kuralları karar verir; uyan kural yoksa mesaj bütün kanallara gider. PagerDuty ve Opsgenie o durumda yalnızca kritik olanları alır.';
+
+  @override
+  String get srvNoticesNoChannels =>
+      'Bu organizasyonun henüz bildirim kanalı yok. Uyarılar, Kanallar altından ekleyin.';
+
+  @override
+  String get srvNoticesDisabled => 'Kapalı';
+
+  @override
+  String get srvNoticesTakeOver => 'Bunun yerine bu organizasyona haber ver';
+
+  @override
+  String get srvNoticesLevels =>
+      'Diskin yüzde kaçtan itibaren bildirileceği Depolama sekmesinde ayarlanır.';
+
+  @override
+  String get srvBackupTitle => 'Yedekler';
+
+  @override
+  String get srvBackupDescription =>
+      'PostgreSQL veritabanının günlük kopyası: kullanıcılar, organizasyonlar, anahtarlar, kurallar ve dashboard\'lar.';
+
+  @override
+  String get srvBackupLast => 'Son iyi yedek';
+
+  @override
+  String get srvBackupLastCopy => 'S3\'e son kopya';
+
+  @override
+  String get srvBackupOld => 'Son iyi yedek çok eski.';
+
+  @override
+  String get srvBackupUnavailable =>
+      'Yedekleri openlog-updater alır ve burada çalışan yok. Kubernetes\'te PostgreSQL\'i operatörüyle ya da sağlayıcınızla yedekleyin.';
+
+  @override
+  String get srvBackupEnabled => 'Her gün yedek al';
+
+  @override
+  String get srvBackupAt => 'Saat (UTC)';
+
+  @override
+  String get srvBackupKeep => 'Saklama süresi (gün)';
+
+  @override
+  String get srvBackupCopy => 'Her yedeği S3 uyumlu depolamaya kopyala';
+
+  @override
+  String srvBackupCopyTo(String url) {
+    return 'Her yedek $url adresine kopyalanır.';
+  }
+
+  @override
+  String get srvBackupS3Url => 'Bucket adresi';
+
+  @override
+  String get srvBackupS3UrlHelp =>
+      'Ön ekiyle birlikte, / ile bitmeli. openlog orada silme yapmaz: bucket\'a süre dolumu kuralı koyun.';
+
+  @override
+  String get srvBackupS3Region => 'Bölge';
+
+  @override
+  String get srvBackupS3Key => 'Erişim anahtarı';
+
+  @override
+  String get srvBackupS3KeyHelp => 'Boş: sunucunun kendi AWS rolü.';
+
+  @override
+  String get srvBackupS3Secret => 'Gizli anahtar';
+
+  @override
+  String get srvBackupS3SecretNeeded =>
+      'Şifreli saklanır ve bir daha gösterilmez. Adres ya da erişim anahtarı değişince yeniden istenir.';
+
+  @override
+  String get srvBackupS3SecretKept =>
+      'Bir gizli anahtar saklı. Değişmemesi için boş bırakın.';
+
+  @override
+  String get srvBackupLastTest => 'Son geri yükleme denemesi';
+
+  @override
+  String srvBackupTestResult(String tables, String rows, String seconds) {
+    return '$tables tablo, $rows satır, $seconds sn';
+  }
+
+  @override
+  String get srvBackupLastLogs => 'Güvenlik loglarının son kopyası';
+
+  @override
+  String get srvBackupTest =>
+      'En yeni yedeği haftada bir deneme olarak geri yükle';
+
+  @override
+  String get srvBackupTestHelp =>
+      'Çalışandan ayrı, sonra silinen bir veritabanına. Birkaç dakika için biraz boş disk alanı ve yarım işlemci ister.';
+
+  @override
+  String get srvBackupTestNow => 'Geri yüklemeyi şimdi dene';
+
+  @override
+  String get srvBackupLogs => 'Güvenlik loglarını da 15 dakikada bir kopyala';
+
+  @override
+  String get srvBackupLogsHelp =>
+      'Girişler, sudo, hesaplar, cron, sensörün olayları, bulgular ve denetim kaydı. Sunucu yok edilirse öncesinde ne olduğunu bunlar gösterir.';
+
+  @override
+  String get srvBackupNotIn => 'Yedekte olmayanlar';
+
+  @override
+  String get srvBackupNotInTelemetry =>
+      'Loglar, metrikler, trace\'ler ve sensörün olayları. Sunucu giderse onlar da gider; güvenlik loglarının kopyasındakiler dışında.';
+
+  @override
+  String get srvBackupEnvNotIn =>
+      '.env dosyası, çünkü yedekler şifreli değil. .env içindeki OPENLOG_SECRETS_KEY olmadan kayıtlı parolalar okunamaz: bir kopyasını parola yöneticisinde tutun.';
+
+  @override
+  String get srvBackupNotInFiles =>
+      'Sunucuya kendinizin koyduğu dosyalar, örneğin sertifikalar.';
+
+  @override
+  String get srvBackupEncryptionTitle => 'Şifreleme';
+
+  @override
+  String get srvBackupEncryptionOn => 'Şifreli';
+
+  @override
+  String get srvBackupEncryptionOff => 'Şifreli değil';
+
+  @override
+  String get srvBackupEncryptionDescription =>
+      'Yedekler bir açık anahtarla şifrelenir. Onları yalnızca özel anahtar açar; onu sunucunun dışında siz saklarsınız. O olmadan yedeği kimse geri yükleyemez, siz de.';
+
+  @override
+  String get srvBackupEncryptionFromNext =>
+      'Sonraki yedek şifrelenecek. Öncekiler süreleri dolana kadar olduğu gibi kalır.';
+
+  @override
+  String get srvBackupEncryptionMake => 'Anahtar oluştur';
+
+  @override
+  String get srvBackupEncryptionMakeAnother => 'Bir anahtar daha ekle';
+
+  @override
+  String get srvBackupEncryptionOwn => 'Kendi açık anahtarımı kullan';
+
+  @override
+  String get srvBackupEncryptionOwnLabel => 'Açık anahtar (age)';
+
+  @override
+  String get srvBackupEncryptionOwnHelp =>
+      'age1 ile başlar. Örneğin age-keygen ile oluşturulur. Özel anahtarı buraya asla girmeyin.';
+
+  @override
+  String get srvBackupEncryptionKeep =>
+      'Bunu şimdi parola yöneticisine koyun. Bir kez gösterilir ve sunucuda saklanmaz.';
+
+  @override
+  String get srvBackupEncryptionPaste =>
+      'Özel anahtarı koyduğunuz yerden alıp girin';
+
+  @override
+  String get srvBackupEncryptionPasteHelp =>
+      'Anahtarın sizde olduğunu gösterir. Bu telefonda karşılaştırılır, gönderilmez.';
+
+  @override
+  String get srvBackupEncryptionDifferent =>
+      'Bu, yukarıdaki özel anahtar değil.';
+
+  @override
+  String get srvBackupEncryptionUse => 'Yedekleri bu anahtarla şifrele';
+
+  @override
+  String get srvBackupEncryptionRemoveOne =>
+      'Bundan sonraki yedekler bu anahtarla açılamaz. Kaldırılsın mı?';
+
+  @override
+  String get srvBackupEncryptionRemoveLast =>
+      'Bu son anahtar: yedekler artık şifrelenmez ve .env içlerinde olmaz. Kaldırılsın mı?';
+
+  @override
+  String get srvBackupEncryptionRemoveConfirm => 'Anahtarı kaldır';
+
+  @override
+  String get srvBackupRun => 'Şimdi yedek al';
+
+  @override
+  String get srvBackupRunning => 'Yedek alınıyor…';
+
+  @override
+  String get srvBackupRequestDone => 'Yedek yazıldı:';
+
+  @override
+  String get srvBackupRequestFailed => 'Yedek alınamadı:';
+
+  @override
+  String get srvUpdaterTitle => 'Güncelleme zamanı';
+
+  @override
+  String get srvUpdaterDescription =>
+      'openlog-updater yeni sürümlere ne zaman bakar ve ne zaman kurabilir.';
+
+  @override
+  String get srvUpdaterNone =>
+      'Bu ayarları okuyan bir openlog-updater çalışmıyor.';
+
+  @override
+  String get srvUpdaterInterval => 'Kontrol aralığı';
+
+  @override
+  String get srvUpdaterIntervalHelp =>
+      '5m ile 168h arası. Boş: her saat. Kubernetes\'te CronJob\'un zamanlaması geçerlidir.';
+
+  @override
+  String get srvUpdaterWindow => 'Bakım penceresi (UTC)';
+
+  @override
+  String get srvUpdaterWindowHelp =>
+      'Örneğin sat,sun 02:00-05:00; mon-fri 03:00-04:00. Boş: her zaman.';
+
+  @override
+  String get srvTab => 'Sunucu';
+
+  @override
+  String get srvChange => 'Değiştir';
+
+  @override
+  String get srvForbidden =>
+      'Sunucunun ayarlarını yalnızca onu güncelleyebilenler görür.';
+
+  @override
+  String get srvKeyPickFile => 'Kaydedilen dosyayı seç';
+
+  @override
+  String get srvKeySaveFile => 'Dosya olarak kaydet';
+
+  @override
+  String get srvKeyFromFile => 'Dosyada anahtar var.';
+
+  @override
+  String get srvKeyLeave =>
+      'Yeni anahtar henüz kullanılmıyor. Çıkarsanız kaybolur.';
+
+  @override
+  String get srvNever => 'hiç';
+
+  @override
+  String get srvKeepInvalid => '1 ile 365 arasında bir tam sayı.';
+
+  @override
+  String get fieldRequired => 'Zorunlu.';
+
+  @override
+  String get editLeaveTitle => 'Kaydetmeden çıkılsın mı?';
+
+  @override
+  String get editLeaveBody => 'Burada yaptığınız değişiklikler kaybolur.';
+
+  @override
+  String get editLeaveStay => 'Düzenlemeye devam et';
+
+  @override
+  String get editLeaveDiscard => 'Vazgeç';
+
+  @override
+  String get fileSaved => 'Kaydedildi.';
+
+  @override
+  String get fileNotSaved => 'Dosya bu telefona kaydedilemedi.';
 
   @override
   String get storageBroken => 'Disk okunamıyor.';
@@ -6087,11 +6472,116 @@ class LTr extends L {
   String get privacyVerificationSent => 'Doğrulama e-postası gönderildi.';
 
   @override
+  String get exportsExportTitle => 'Veri dışa aktarma';
+
+  @override
+  String get exportsExportDescription =>
+      'Organizasyonun verisini indirin: üyeler, davetler, anahtar metaverisi, dashboard\'lar, alarmlar, tek oturum açma ayarları ve denetim kaydı JSON olarak, isteğe bağlı olarak bir zaman aralığının telemetrisi. Sırlar hiçbir zaman dahil edilmez. Arşiv size süreli bir bağlantıyla e-postayla gönderilir.';
+
+  @override
+  String get exportsSignals => 'Telemetri';
+
+  @override
+  String get exportsSignalLogs => 'Loglar';
+
+  @override
+  String get exportsSignalTraces => 'Trace\'ler';
+
+  @override
+  String get exportsSignalMetrics => 'Metrikler';
+
+  @override
+  String get exportsFrom => 'Başlangıç';
+
+  @override
+  String get exportsTo => 'Bitiş';
+
+  @override
+  String get exportsNoTelemetry =>
+      'Telemetri seçilmezse yalnızca organizasyonun ayarları ve kayıtları dışa aktarılır.';
+
+  @override
+  String get exportsRequest => 'Dışa aktarma iste';
+
+  @override
+  String get exportsRequested =>
+      'Dışa aktarma sıraya alındı. Hazır olduğunda indirme bağlantısını içeren bir e-posta alırsınız.';
+
+  @override
+  String get exportsEmpty => 'Henüz dışa aktarma yok.';
+
+  @override
+  String get exportsStatusPending => 'Sırada';
+
+  @override
+  String get exportsStatusRunning => 'Hazırlanıyor';
+
+  @override
+  String get exportsStatusCompleted => 'Hazır';
+
+  @override
+  String get exportsStatusFailed => 'Başarısız';
+
+  @override
+  String get exportsStatusExpired => 'Süresi doldu';
+
+  @override
+  String get exportsCreated => 'İstendi';
+
+  @override
+  String get exportsExpires => 'Şu tarihe kadar';
+
+  @override
+  String get exportsTruncated =>
+      'Eksik: boyut veya satır sınırına ulaşıldı (manifest.json\'a bakın)';
+
+  @override
+  String get exportsDownload => 'İndir';
+
+  @override
+  String get exportsRangeInvalid => 'Bitiş, başlangıçtan sonra olmalı.';
+
+  @override
+  String get exportsDisabled => 'Bu sunucuda veri dışa aktarma kapalı.';
+
+  @override
+  String get supportTitle => 'openlog destek erişimi';
+
+  @override
+  String get supportDescription =>
+      'openlog desteğinin bu organizasyonun salt okunur görünümünü sınırlı bir süre açmasına izin verin. Desteğin açtığı her sayfa denetim kaydına yazılır.';
+
+  @override
+  String supportActive(String date) {
+    return 'Destek erişimine $date tarihine kadar izin verildi.';
+  }
+
+  @override
+  String get supportInactive => 'Destek erişimine izin verilmiyor.';
+
+  @override
+  String get supportGrant24h => '24 saat izin ver';
+
+  @override
+  String get supportGrant7d => '7 gün izin ver';
+
+  @override
+  String get supportRevoke => 'Erişimi kaldır';
+
+  @override
+  String get supportOwnersOnly =>
+      'Destek erişimini yalnız sahipler değiştirebilir.';
+
+  @override
+  String get supportRevokeBody =>
+      'openlog desteği bu organizasyonu artık açamaz.';
+
+  @override
   String get privacyExport => 'Verilerimin kopyası';
 
   @override
   String get privacyExportHint =>
-      'Hazırlanınca webden indirilir; arşiv açmak telefonun işi değil.';
+      'Profil, üyelikler, oturumlar, anahtarlar ve sizinle ilgili denetim kayıtları, arşiv olarak.';
 
   @override
   String get privacyExportRequest => 'Kopya iste';
@@ -7965,6 +8455,142 @@ class LTr extends L {
   String get storageLevelsOnWeb => 'Seviyeler webde değiştirilir.';
 
   @override
+  String get diskRemoteNote =>
+      'Yalnızca yerel diskler ölçülür. Nesne depolama ve önündeki önbellek yer tutucu bir boyut bildirir; oradaki yüzde hiçbir şey ifade etmez.';
+
+  @override
+  String get diskSettingsWarnPercent => 'Uyarı seviyesi';
+
+  @override
+  String get diskSettingsHighPercent => 'Kritik seviye';
+
+  @override
+  String get diskSettingsHysteresis => 'Geri dönüş payı';
+
+  @override
+  String get diskSourcesDefault => 'Yerleşik';
+
+  @override
+  String get diskSourcesConfigured => 'Burada ayarlandı';
+
+  @override
+  String diskBuiltIn(String value) {
+    return 'Yerleşik: $value';
+  }
+
+  @override
+  String get diskUseDefault => 'Yerleşik';
+
+  @override
+  String get diskSave => 'Kaydet';
+
+  @override
+  String get diskReset => 'Yerleşik seviyelere dön';
+
+  @override
+  String diskSaved(String seconds) {
+    return 'Kaydedildi. $seconds sn içinde, bir sonraki kontrolde uygulanır.';
+  }
+
+  @override
+  String get diskInvalid => 'Tam sayı girin.';
+
+  @override
+  String get diskOrder => 'Uyarı seviyesi kritik seviyenin altında kalmalı.';
+
+  @override
+  String get diskAlertsTitle => 'Bildirim seviyeleri';
+
+  @override
+  String get diskAlertsDescription =>
+      'Bir diskin ne zaman dolmakta ya da kritik sayılacağı. Bunlar hiçbir şey silmez.';
+
+  @override
+  String get diskShedTitle => 'Otomatik silme';
+
+  @override
+  String get diskShedDescription =>
+      'Disk buna rağmen dolarsa openlog\'un neyden vazgeçeceği.';
+
+  @override
+  String get diskShedWarning =>
+      'Bu, telemetriyi kalıcı olarak siler ve geri alınamaz. Saklama süresi veriyi sabit bir gün sayısı kadar tutar; trafik büyüdüğünde diskin dolmasını engelleyemez. Bu açıkken openlog, yerin tükenmesi yerine en eski günden vazgeçer.';
+
+  @override
+  String get diskShedEnable =>
+      'Disk aşağıdaki seviyeyi geçtiğinde en eski günü sil';
+
+  @override
+  String get diskShedCurrentlyOff => 'şu an kapalı';
+
+  @override
+  String get diskShedSettingsShedStartPercent => 'Silmeye başlama';
+
+  @override
+  String get diskShedSettingsShedStopPercent => 'Silmeyi bırakma';
+
+  @override
+  String get diskShedSettingsShedMinPartitions =>
+      'Tablo başına her zaman korunan gün';
+
+  @override
+  String get diskShedSettingsShedMaxDropsPerRun =>
+      'Kontrol başına en çok silinen gün';
+
+  @override
+  String get diskShedStopOrder =>
+      'Silmenin bırakıldığı seviye, başladığı seviyenin altında olmalı.';
+
+  @override
+  String diskShedBelowHigh(String high) {
+    return 'Silme, kritik seviyenin (%$high) altında başlayamaz: disk hâlâ sağlıklı olarak bildirilirken veri kaybolmamalı.';
+  }
+
+  @override
+  String get diskShedOrderTitle => 'Sırayla nelerden vazgeçilir:';
+
+  @override
+  String get diskShedOrderProfiles => 'Profiller';
+
+  @override
+  String get diskShedOrderExemplars => 'Metrik exemplar\'ları';
+
+  @override
+  String get diskShedOrderTraces =>
+      'Trace\'ler: span\'ler ve trace indeksi birlikte';
+
+  @override
+  String get diskShedOrderSessionSamples => 'Veritabanı oturum örnekleri';
+
+  @override
+  String get diskShedOrderLogs => 'Loglar';
+
+  @override
+  String get diskShedOrderQueryStats =>
+      'Veritabanı sorgu istatistikleri ve planları';
+
+  @override
+  String get diskShedOrderRawMetrics => 'Ham metrikler';
+
+  @override
+  String get diskShedNever =>
+      'Asla silinmeyenler: dakikalık metrik özeti, kullanım ve faturalama, APM özetleri, ve tüm envanter, uyarı ve güvenlik tabloları.';
+
+  @override
+  String get diskHint =>
+      'Bir disk seviyeye ulaştığında bir kez bildirilir; geri dönüş payı kadar altına düşmeden tekrar bildirilmez. Saklama süresi sinyal bazında ayarlanır ve verinin ne kadar eskiyeceğini sınırlar, ne kadar yer kaplayacağını değil.';
+
+  @override
+  String get diskChange => 'Seviyeleri değiştir';
+
+  @override
+  String get diskResetBody =>
+      'Bütün seviyeler yerleşik değerine döner ve otomatik silme kapanır.';
+
+  @override
+  String get diskShedConfirmTitle => 'openlog telemetri silebilsin mi?';
+
+  @override
   String get savedViewNothingToApply =>
       'Bu görünümde bu ekranın uygulayabileceği bir koşul yok.';
 
@@ -8851,6 +9477,139 @@ class LTr extends L {
       'Bir oturum bir ziyaret, bir kişi değil: kimliği rastgele, sekmeye özel ve sekmeyle birlikte sona eriyor.';
 
   @override
+  String get limitsTitle => 'Sorgu limitleri';
+
+  @override
+  String get limitsDescription =>
+      'Bu organizasyonun her sorgusuna ve alarm değerlendirmesine uygulanan ClickHouse limitleri. Limiti aşan sorgular herkesi yavaşlatmak yerine anlaşılır bir hatayla sonlanır.';
+
+  @override
+  String get limitsSettingsMaxMemoryUsage => 'Sorgu başına bellek';
+
+  @override
+  String get limitsSettingsMaxRowsToRead => 'Sorgu başına okunan satır';
+
+  @override
+  String get limitsSettingsMaxBytesToRead => 'Sorgu başına okunan bayt';
+
+  @override
+  String get limitsSourcesDefault => 'Sunucu varsayılanı';
+
+  @override
+  String get limitsSourcesPlan => 'Plan';
+
+  @override
+  String get limitsSourcesOrganization => 'Organizasyon';
+
+  @override
+  String get limitsSourcesEnvironment => 'Sunucu geçersiz kılması';
+
+  @override
+  String limitsLayers(String defaults, String plan) {
+    return 'Sunucu varsayılanı $defaults · plan $plan';
+  }
+
+  @override
+  String get limitsUnlimited => 'Sınırsız';
+
+  @override
+  String get limitsInherit => 'Devral (boş)';
+
+  @override
+  String get limitsSave => 'Limitleri kaydet';
+
+  @override
+  String get limitsReset => 'Plan ve sunucu varsayılanlarını kullan';
+
+  @override
+  String limitsSaved(String seconds) {
+    return 'Kaydedildi. Tüm sunucular $seconds sn içinde uygular.';
+  }
+
+  @override
+  String get limitsInvalid =>
+      '0 veya daha büyük tam sayılar girin (bayt veya satır) ya da devralmak için alanı boş bırakın.';
+
+  @override
+  String get limitsReadOnly =>
+      'Bu limitleri yalnızca organizasyon sahipleri (SaaS modunda openlog operatörleri) değiştirebilir.';
+
+  @override
+  String get limitsEnvironmentNote =>
+      'Sunucu yapılandırması (OPENLOG_QUERY_TENANT_LIMITS) bu organizasyonun limitlerini geçersiz kılıyor; kaldırılana kadar buradaki değişikliklerin etkisi olmaz.';
+
+  @override
+  String get limitsHint =>
+      'Sıra: sunucu varsayılanı < plan < organizasyon < sunucu geçersiz kılması. 0, openlog\'un limiti ayarlamadığı anlamına gelir.';
+
+  @override
+  String get limitsChange => 'Limitleri değiştir';
+
+  @override
+  String get limitsResetBody => 'Bu organizasyonun limitleri kaldırılır.';
+
+  @override
+  String get planTitle => 'Plan ataması (operatör)';
+
+  @override
+  String get planDescription =>
+      'openlog operatörlerine (OPENLOG_SUPERADMIN_EMAILS) görünür. Organizasyona plan ve organizasyona özel limitler atar; değişiklik denetim kaydına yazılır.';
+
+  @override
+  String get planPlan => 'Plan';
+
+  @override
+  String get planNote => 'Not';
+
+  @override
+  String get planOverrides => 'Özel limitler (JSON)';
+
+  @override
+  String get planSave => 'Planı kaydet';
+
+  @override
+  String get planSaved => 'Plan kaydedildi.';
+
+  @override
+  String get planInvalidJson => 'Özel limitler bir JSON nesnesi olmalı.';
+
+  @override
+  String get planOverridesHint =>
+      'İçinde olmayan değer plandaki gibi kalır. Adlar plandakiyle aynıdır: hosts, users, ingest_gb_month, retention_days.';
+
+  @override
+  String get planAssign => 'Plan ataması';
+
+  @override
+  String get planDefault => 'varsayılan';
+
+  @override
+  String planUpdatedBy(String who, String when) {
+    return 'Son değiştiren: $who, $when';
+  }
+
+  @override
+  String get usageExportCsv => 'CSV dışa aktar';
+
+  @override
+  String get usageExportJson => 'JSON dışa aktar';
+
+  @override
+  String get usageQueryCpu => 'Sorgu CPU süresi';
+
+  @override
+  String get usageExportTitle => 'Dışa aktar';
+
+  @override
+  String get saasSuspended =>
+      'Bu organizasyon askıya alındı: salt okunur ve yeni veriler reddediliyor. Giriş yapıp verilerinizi dışa aktarabilirsiniz. openlog desteğiyle iletişime geçin.';
+
+  @override
+  String saasTrial(String plan, String date) {
+    return '$plan deneme süreniz $date bitiyor.';
+  }
+
+  @override
   String get usageDailyTitle => 'Gün gün';
 
   @override
@@ -8936,6 +9695,227 @@ class LTr extends L {
 
   @override
   String get settingsTabStatus => 'Durum';
+
+  @override
+  String get incidentsIncidentStatusInvestigating => 'İnceleniyor';
+
+  @override
+  String get incidentsIncidentStatusIdentified => 'Neden belirlendi';
+
+  @override
+  String get incidentsIncidentStatusMonitoring => 'İzleniyor';
+
+  @override
+  String get incidentsIncidentStatusResolved => 'Çözüldü';
+
+  @override
+  String get incidentsIncidentStatusScheduled => 'Planlandı';
+
+  @override
+  String get incidentsIncidentStatusInProgress => 'Sürüyor';
+
+  @override
+  String get incidentsIncidentStatusCompleted => 'Tamamlandı';
+
+  @override
+  String get incidentsImpactNone => 'Etki yok';
+
+  @override
+  String get incidentsImpactMinor => 'Düşük etki';
+
+  @override
+  String get incidentsImpactMajor => 'Yüksek etki';
+
+  @override
+  String get incidentsImpactCritical => 'Kritik etki';
+
+  @override
+  String get incidentsKindIncident => 'Olay';
+
+  @override
+  String get incidentsKindMaintenance => 'Bakım';
+
+  @override
+  String get incidentsAdminTitle => 'Durum sayfası olayları';
+
+  @override
+  String get incidentsAdminDescription =>
+      'Genel durum sayfasında olay ve bakım pencerelerini yayınlayın. Bileşen sağlığı ve erişilebilirlik otomatik denetimlerden gelir.';
+
+  @override
+  String get incidentsFieldKind => 'Tür';
+
+  @override
+  String get incidentsFieldTitle => 'Başlık';
+
+  @override
+  String get incidentsFieldStatus => 'Durum';
+
+  @override
+  String get incidentsFieldImpact => 'Etki';
+
+  @override
+  String get incidentsFieldComponents => 'Etkilenen bileşenler';
+
+  @override
+  String get incidentsFieldMessage => 'Mesaj';
+
+  @override
+  String get incidentsCreate => 'Yayınla';
+
+  @override
+  String get incidentsPostUpdate => 'Güncelleme ekle';
+
+  @override
+  String get incidentsDelete => 'Sil';
+
+  @override
+  String get incidentsEmpty => 'Henüz olay veya bakım penceresi yok.';
+
+  @override
+  String get incidentsFieldStart => 'Başlangıç';
+
+  @override
+  String get incidentsFieldEnd => 'Bitiş (bakım)';
+
+  @override
+  String get incidentsNow => 'Şimdi';
+
+  @override
+  String get incidentsNoEnd => 'Girilmedi';
+
+  @override
+  String get incidentsNew => 'Yeni olay ya da bakım';
+
+  @override
+  String get incidentsManage => 'Olayları yönet';
+
+  @override
+  String get incidentsDeleteBody =>
+      'Bütün güncellemeleriyle birlikte genel durum sayfasından kalkar.';
+
+  @override
+  String get incidentsClear => 'Temizle';
+
+  @override
+  String get orgDelTitle => 'Organizasyon silme';
+
+  @override
+  String get orgDelDescription =>
+      'Organizasyonu geçici olarak siler: üyeler erişimini, lisans anahtarları geçerliliğini hemen kaybeder; bekleme süresi bitince tüm veriler kalıcı olarak silinir. Kurulum denetim kaydına yazılır.';
+
+  @override
+  String get orgDelSchedule => 'Silme planla';
+
+  @override
+  String orgDelWarning(String name) {
+    return '$name bekleme süresinden sonra kalıcı olarak silinecek. Sahipler e-postayla bilgilendirilir.';
+  }
+
+  @override
+  String get orgDelImmediate => 'Hemen sil (bekleme süresini atla)';
+
+  @override
+  String get orgDelImmediateWarning =>
+      'Silme işi bir sonraki çalışmasında başlar; başladıktan sonra silme iptal edilemez.';
+
+  @override
+  String orgDelConfirmTenant(String tenant) {
+    return 'Onaylamak için kiracı kimliğini ($tenant) yazın';
+  }
+
+  @override
+  String get orgDelConfirmSchedule => 'Silmeyi planla';
+
+  @override
+  String get orgDelConfirmImmediate => 'Hemen sil';
+
+  @override
+  String get orgDelScheduled => 'Silinmek üzere planlandı; kalıcı silme zamanı';
+
+  @override
+  String get orgDelDeleting => 'Bekleme süresi bittiği için silme sürüyor';
+
+  @override
+  String get orgDelInitiator => 'İsteyen';
+
+  @override
+  String get orgDelInitiatorsOwner => 'Sahip';
+
+  @override
+  String get orgDelInitiatorsOperator => 'Operatör';
+
+  @override
+  String get orgDelInitiatorsSelf => 'Hesap sahibi';
+
+  @override
+  String get orgDelRequested => 'İstenme zamanı';
+
+  @override
+  String get orgDelReasonLabel => 'Gerekçe';
+
+  @override
+  String get orgDelLastError => 'Son hata';
+
+  @override
+  String get orgDelCancel => 'Silmeyi iptal et';
+
+  @override
+  String get orgDelConfirmCancel => 'İptali onayla';
+
+  @override
+  String get orgDelNotCancellable => 'Silme başladı ve artık iptal edilemez.';
+
+  @override
+  String get orgDelHistory => 'Önceki silme istekleri';
+
+  @override
+  String get orgDelStatusScheduled => 'Planlandı';
+
+  @override
+  String get orgDelStatusCancelled => 'İptal edildi';
+
+  @override
+  String get orgDelStatusDeleting => 'Siliniyor';
+
+  @override
+  String get orgDelStatusCompleted => 'Tamamlandı';
+
+  @override
+  String get orgDelCertificates => 'Silme sertifikaları';
+
+  @override
+  String get orgDelNoCertificates => 'Bu kiracı için silme sertifikası yok.';
+
+  @override
+  String get orgDelVerified => 'doğrulandı';
+
+  @override
+  String get orgDelUnverified => 'doğrulanmadı';
+
+  @override
+  String orgDelRows(String postgres, String clickhouse) {
+    return '$postgres PostgreSQL satırı · $clickhouse ClickHouse satırı';
+  }
+
+  @override
+  String get orgDelReason => 'Gerekçe (organizasyonun denetim kaydına yazılır)';
+
+  @override
+  String get orgDelReasonShort => 'En az 3 karakter.';
+
+  @override
+  String get orgAdminTitle => 'Organizasyonlar';
+
+  @override
+  String get orgAdminHint =>
+      'Her organizasyonun planı, silinmesi ve silme sertifikaları. openlog operatörleri için.';
+
+  @override
+  String get orgAdminSearch => 'Ad ya da kiracı kimliği';
+
+  @override
+  String get orgAdminEmpty => 'Eşleşen organizasyon yok.';
 
   @override
   String get statusOverall => 'Genel';

@@ -12,6 +12,7 @@ import '../account.dart';
 import '../api/schema.g.dart';
 import '../detail.dart';
 import '../audit.dart';
+import '../installation.dart';
 import '../keys.dart';
 import '../members.dart';
 import '../roles.dart';
@@ -31,6 +32,7 @@ import 'org_tab.dart';
 import 'privacy_card.dart';
 import 'sampling_screen.dart';
 import 'source_maps_tab.dart';
+import 'server_tab.dart';
 import 'sso_tab.dart';
 import 'storage_tab.dart';
 import 'usage_tab.dart';
@@ -132,6 +134,8 @@ class _Tab {
   final String? permission;
   final Widget Function(_SettingsBodyState) build;
 }
+
+const _serverTab = 'server';
 
 final _tabs = <_Tab>[
   _Tab('profile', (l) => l.settingsProfile, null, (s) => s._profileTab()),
@@ -236,6 +240,14 @@ final _tabs = <_Tab>[
     'disk_space.read',
     (s) => StorageTab(session: s.widget.session, controller: s.widget.storage),
   ),
+  // Shown once the server answered: it belongs to whoever may update the
+  // server, which no role says where anybody can sign up.
+  _Tab(
+    _serverTab,
+    (l) => l.srvTab,
+    null,
+    (s) => ServerTab(session: s.widget.session, controller: s._installation),
+  ),
 ];
 
 class _SettingsBodyState extends State<SettingsBody>
@@ -257,6 +269,15 @@ class _SettingsBodyState extends State<SettingsBody>
   @override
   void didUpdateWidget(SettingsBody old) {
     super.didUpdateWidget(old);
+    _retab();
+    _loadIfVisible();
+  }
+
+  void _serverAnswered() {
+    if (mounted) setState(_retab);
+  }
+
+  void _retab() {
     // The role arrives with `me`, which can come after the first build:
     // the tabs it unlocks appear then rather than on the next visit.
     final allowed = _allowed();
@@ -276,25 +297,31 @@ class _SettingsBodyState extends State<SettingsBody>
             if (!_tabsController.indexIsChanging) _loadIfVisible();
           });
     }
-    _loadIfVisible();
   }
 
   /// One per visit to the settings section, like the screen it used to be:
   /// it holds a draft somebody is editing.
   SamplingController? _sampling;
+
+  late final _installation = InstallationController(widget.storage.client)
+    ..addListener(_serverAnswered);
   SamplingController get samplingController => _sampling ??= widget.sampling();
 
   List<_Tab> _allowed() {
     final role = widget.session.me?.role;
     return [
       for (final t in _tabs)
-        if (t.permission == null || can(role, t.permission!)) t,
+        if (t.key == _serverTab
+            ? _installation.value != null
+            : t.permission == null || can(role, t.permission!))
+          t,
     ];
   }
 
   @override
   void dispose() {
     _sampling?.dispose();
+    _installation.dispose();
     _tabsController.dispose();
     super.dispose();
   }
@@ -303,6 +330,13 @@ class _SettingsBodyState extends State<SettingsBody>
   /// opened: the web does not read the member list of a tab nobody chose.
   void _loadIfVisible() {
     if (!widget.active || _visible.isEmpty) return;
+    if (!_installation.loaded &&
+        !_installation.loadingFirst &&
+        _installation.failure == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _installation.refresh();
+      });
+    }
     final key =
         _visible[_tabsController.index.clamp(0, _visible.length - 1)].key;
     void later(void Function() load) =>

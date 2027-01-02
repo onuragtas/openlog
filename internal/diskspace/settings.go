@@ -10,6 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/onuragtas/openlog/internal/auth"
 )
 
 // Built-in levels, used for every field the operator has not set.
@@ -159,6 +161,9 @@ type Actor struct {
 	UserID string
 	Email  string
 	IP     string
+	// Device and Elevated are those of auth.Actor.
+	Device   string
+	Elevated bool
 }
 
 var uuidRe = regexp.MustCompile(`^[0-9a-fA-F-]{36}$`)
@@ -216,7 +221,10 @@ func (st PGStore) Put(ctx context.Context, s Settings, actor Actor) error {
 		s.ShedMinPartitions, s.ShedMaxDropsPerRun, actorID(actor.UserID)); err != nil {
 		return err
 	}
-	details, _ := json.Marshal(s)
+	var changed map[string]any
+	b, _ := json.Marshal(s)
+	_ = json.Unmarshal(b, &changed)
+	details, _ := json.Marshal(auth.WithDevice(changed, actor.Device, actor.Elevated))
 	// org_id stays NULL: the disks belong to the installation, not to an organization.
 	if _, err := tx.Exec(ctx, `INSERT INTO audit_log (org_id, actor_user_id, actor_email, action, target_type, target_id, details, ip)
 	        VALUES (NULL, $1::uuid, $2, $3, 'installation', 'disk_space', $4::jsonb, $5)`,

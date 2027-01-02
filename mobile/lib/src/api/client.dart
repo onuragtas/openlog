@@ -3,6 +3,7 @@
 // and error mapping exist once.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show HandshakeException, SocketException;
 
 import 'package:http/http.dart' as http;
 
@@ -3362,6 +3363,185 @@ class OpenlogClient {
         await _send('GET', '/api/v1/installation/settings'),
       );
 
+  /// Changes what [patch] has in it: an InstallationSettingsPatch of the
+  /// contract.
+  Future<InstallationSettings> updateInstallation(
+    Map<String, Object?> patch,
+  ) async => InstallationSettings.fromJson(
+    await _send('PATCH', '/api/v1/installation/settings', body: patch),
+  );
+
+  /// Has the server request the heartbeat address now.
+  Future<InstallationHeartbeatTest> testHeartbeat() async =>
+      InstallationHeartbeatTest.fromJson(
+        await _send('POST', '/api/v1/installation/heartbeat/test'),
+      );
+
+  /// Queues a backup, which openlog-updater makes.
+  Future<void> runBackup() => _send('POST', '/api/v1/installation/backup/run');
+
+  /// A backup that is restored into a throw-away database.
+  Future<void> testBackup() =>
+      _send('POST', '/api/v1/installation/backup/test');
+
+  /// Makes a key pair. The server keeps neither of them; the private key is in
+  /// this answer only.
+  Future<InstallationBackupKey> createBackupKey() async =>
+      InstallationBackupKey.fromJson(
+        await _send('POST', '/api/v1/installation/backup/key'),
+      );
+
+  /// Sets the levels: a DiskSpaceSettingsInput, where null is the built-in one.
+  Future<DiskSpace> updateDiskSpace(Map<String, Object?> levels) async =>
+      DiskSpace.fromJson(
+        await _send('PUT', '/api/v1/storage/disk/settings', body: levels),
+      );
+
+  Future<DiskSpace> resetDiskSpace() async => DiskSpace.fromJson(
+    await _send('DELETE', '/api/v1/storage/disk/settings'),
+  );
+
+  /// The plans an operator can assign.
+  Future<PlanCatalog> plans() async =>
+      PlanCatalog.fromJson(await _send('GET', '/api/v1/plans'));
+
+  /// The plan of any organization, by its id or tenant id. Operators only.
+  Future<OrgPlan> orgPlan(String org) async => OrgPlan.fromJson(
+    await _send('GET', '/api/v1/admin/orgs/${Uri.encodeComponent(org)}/plan'),
+  );
+
+  Future<OrgPlan> updateOrgPlan(String org, Map<String, Object?> plan) async =>
+      OrgPlan.fromJson(
+        await _send(
+          'PUT',
+          '/api/v1/admin/orgs/${Uri.encodeComponent(org)}/plan',
+          body: plan,
+        ),
+      );
+
+  /// Scheduled and finished deletions of organizations. Operators only.
+  Future<List<OrgDeletion>> orgDeletions() async => _objects(
+    await _send('GET', '/api/v1/admin/org-deletions?limit=500'),
+    'deletions',
+    OrgDeletion.fromJson,
+  );
+
+  /// [immediate] leaves the grace period out.
+  Future<void> adminScheduleOrgDeletion(
+    String org, {
+    required String reason,
+    required bool immediate,
+  }) => _send(
+    'POST',
+    '/api/v1/admin/orgs/${Uri.encodeComponent(org)}/deletion',
+    body: {'reason': reason, 'immediate': immediate},
+  );
+
+  Future<void> adminCancelOrgDeletion(String id) => _send(
+    'POST',
+    '/api/v1/admin/org-deletions/${Uri.encodeComponent(id)}/cancel',
+  );
+
+  /// The certificates of one subject, found by the hash of its id.
+  Future<List<DeletionCertificate>> deletionCertificates(
+    String subjectHash,
+  ) async => _objects(
+    await _send(
+      'GET',
+      '/api/v1/admin/deletion-certificates?subject_hash=$subjectHash&limit=100',
+    ),
+    'certificates',
+    DeletionCertificate.fromJson,
+  );
+
+  /// What the public status page announces, for the operators who write it.
+  Future<List<StatusIncident>> statusIncidents() async => _objects(
+    await _send('GET', '/api/v1/admin/status/incidents'),
+    'incidents',
+    StatusIncident.fromJson,
+  );
+
+  /// Publishes a StatusIncidentInput of the contract.
+  Future<void> createStatusIncident(Map<String, Object?> incident) =>
+      _send('POST', '/api/v1/admin/status/incidents', body: incident);
+
+  Future<void> addStatusIncidentUpdate(
+    String id, {
+    required String status,
+    required String message,
+  }) => _send(
+    'POST',
+    '/api/v1/admin/status/incidents/${Uri.encodeComponent(id)}/updates',
+    body: {'status': status, 'message': message},
+  );
+
+  Future<void> deleteStatusIncident(String id) => _send(
+    'DELETE',
+    '/api/v1/admin/status/incidents/${Uri.encodeComponent(id)}',
+  );
+
+  /// Suspension, trial and support access of this organization. 404 where the
+  /// server has no accounts.
+  Future<OrgSaaSState> orgSaaSState() async =>
+      OrgSaaSState.fromJson(await _send('GET', '/api/v1/orgs/current/saas'));
+
+  /// Lets openlog support look at this organization for [duration], `24h` or
+  /// `7d`.
+  Future<OrgSaaSState> allowSupport(String duration) async =>
+      OrgSaaSState.fromJson(
+        await _send(
+          'PUT',
+          '/api/v1/orgs/current/support-access',
+          body: {'duration': duration},
+        ),
+      );
+
+  Future<OrgSaaSState> endSupport() async => OrgSaaSState.fromJson(
+    await _send('DELETE', '/api/v1/orgs/current/support-access'),
+  );
+
+  /// The exports of the organization, newest first. Owners only.
+  Future<DataExportList> orgExports() async =>
+      DataExportList.fromJson(await _send('GET', '/api/v1/data-exports'));
+
+  /// Queues one. [from] and [to] belong to [signals]; without any, only the
+  /// settings and records are exported.
+  Future<void> requestOrgExport({
+    List<String> signals = const [],
+    DateTime? from,
+    DateTime? to,
+  }) => _send(
+    'POST',
+    '/api/v1/data-exports',
+    body: {
+      'signals': signals,
+      if (signals.isNotEmpty) ...{
+        'from': from?.toUtc().toIso8601String(),
+        'to': to?.toUtc().toIso8601String(),
+      },
+    },
+  );
+
+  /// The archive of an export, of the organization or of this person.
+  Future<void> downloadExport(String id, Sink<List<int>> out) => _download(
+    '/api/v1/data-exports/${Uri.encodeComponent(id)}/download',
+    out,
+  );
+
+  /// The usage of a period as `csv` or `json`. Admins and owners.
+  Future<void> downloadUsage({
+    required String period,
+    required String format,
+    required Sink<List<int>> out,
+  }) => _download(
+    _listPath(
+      '/api/v1/usage/export',
+      '',
+      extra: {'period': period, 'format': format},
+    ),
+    out,
+  );
+
   /// What the organization used this billing period, against its plan.
   ///
   /// [period] is `current`, `previous` or a `YYYY-MM` month, as the server
@@ -3444,6 +3624,16 @@ class OpenlogClient {
   Future<OrgQueryLimits> queryLimits() async =>
       OrgQueryLimits.fromJson(await _send('GET', '/api/v1/usage/query-limits'));
 
+  /// Sets the organization's own limits; null inherits.
+  Future<OrgQueryLimits> updateQueryLimits(Map<String, Object?> limits) async =>
+      OrgQueryLimits.fromJson(
+        await _send('PUT', '/api/v1/usage/query-limits', body: limits),
+      );
+
+  Future<OrgQueryLimits> resetQueryLimits() async => OrgQueryLimits.fromJson(
+    await _send('DELETE', '/api/v1/usage/query-limits'),
+  );
+
   Future<UsageOverview> usage({String period = ''}) async =>
       UsageOverview.fromJson(
         await _send(
@@ -3479,6 +3669,19 @@ class OpenlogClient {
   /// never served back -- they are read only to un-minify a stack.
   Future<SourceMapPage> sourceMaps() async =>
       SourceMapPage.fromJson(await _send('GET', '/api/v1/source-maps'));
+
+  /// Stores the map of [script] for [app], in place of the one held for it.
+  Future<void> uploadSourceMap({
+    required String app,
+    required String script,
+    required List<int> file,
+  }) => _send(
+    'POST',
+    _listPath('/api/v1/source-maps', '', extra: {'app': app, 'script': script}),
+    bytes: file,
+    // The time is for the whole upload, which a phone network makes long.
+    within: const Duration(minutes: 5),
+  );
 
   Future<void> deleteSourceMap(String id) =>
       _send('DELETE', '/api/v1/source-maps/${Uri.encodeComponent(id)}');
@@ -5047,19 +5250,30 @@ class OpenlogClient {
     String path, {
     Map<String, Object?>? body,
     List<int>? bytes,
-  }) async {
-    final request = '$method ${path.split('?').first}';
+    Duration? within,
+  }) => _proving(
+    '$method ${path.split('?').first}',
+    (confirmation) => _sendOnce(
+      method,
+      path,
+      body: body,
+      bytes: bytes,
+      within: within,
+      confirmation: confirmation,
+    ),
+  );
+
+  /// Runs [send], and once more after the person has proved themselves when the
+  /// server asks for that. [request] is what they prove it for.
+  Future<T> _proving<T>(
+    String request,
+    Future<T> Function(String? confirmation) send,
+  ) async {
     String? confirmation;
     String? asked;
     while (true) {
       try {
-        return await _sendOnce(
-          method,
-          path,
-          body: body,
-          bytes: bytes,
-          confirmation: confirmation,
-        );
+        return await send(confirmation);
       } on ApiException catch (e) {
         if (onStepUp == null || !(e.needsStepUp || e.needsConfirmation)) {
           rethrow;
@@ -5110,12 +5324,82 @@ class OpenlogClient {
     return (given, mine);
   }
 
+  /// Writes the answer to [out] as it arrives: an archive can be larger than
+  /// what the phone has in memory.
+  Future<void> _download(String path, Sink<List<int>> out) => _proving(
+    'GET ${path.split('?').first}',
+    (confirmation) async {
+      final request = http.Request('GET', _uri(path))
+        ..headers.addAll(_headers())
+        ..headers['accept'] = '*/*';
+      if (confirmation != null) {
+        request.headers['x-openlog-confirmation'] = confirmation;
+      }
+      final http.StreamedResponse answer;
+      try {
+        // The server may have to fetch it first.
+        answer = await _http.send(request).timeout(const Duration(minutes: 1));
+        if (answer.statusCode == 200) {
+          await _copy(answer.stream, out);
+          return;
+        }
+      } on TimeoutException catch (e) {
+        throw ApiUnreachable(baseUrl, e);
+      } on http.ClientException catch (e) {
+        throw ApiUnreachable(baseUrl, e);
+      } on SocketException catch (e) {
+        throw ApiUnreachable(baseUrl, e);
+      } on HandshakeException catch (e) {
+        throw ApiUnreachable(baseUrl, e);
+      }
+      throw _error(await http.Response.fromStream(answer));
+    },
+  );
+
+  /// Passes [from] on to [out], and gives up after a minute without a byte.
+  Future<void> _copy(Stream<List<int>> from, Sink<List<int>> out) {
+    final done = Completer<void>();
+    late final StreamSubscription<List<int>> bytes;
+    Timer? quiet;
+    void end([Object? error, StackTrace? trace]) {
+      if (done.isCompleted) return;
+      quiet?.cancel();
+      unawaited(bytes.cancel());
+      error == null ? done.complete() : done.completeError(error, trace);
+    }
+
+    void wait() {
+      quiet?.cancel();
+      quiet = Timer(
+        const Duration(minutes: 1),
+        () => end(TimeoutException('nothing came for a minute')),
+      );
+    }
+
+    bytes = from.listen(
+      (b) {
+        if (done.isCompleted) return;
+        wait();
+        try {
+          out.add(b);
+        } catch (e, trace) {
+          end(e, trace); // the phone is full
+        }
+      },
+      onDone: end,
+      onError: end,
+    );
+    wait();
+    return done.future;
+  }
+
   Future<Object?> _sendOnce(
     String method,
     String path, {
     Map<String, Object?>? body,
     List<int>? bytes,
     String? confirmation,
+    Duration? within,
   }) async {
     final request = http.Request(method, _uri(path))
       ..headers.addAll(_headers(json: body != null));
@@ -5131,10 +5415,13 @@ class OpenlogClient {
     http.Response response;
     try {
       response = await http.Response.fromStream(
-        await _http.send(request).timeout(timeout),
+        await _http.send(request).timeout(within ?? timeout),
       );
     } on TimeoutException catch (e) {
-      throw ApiUnreachable(baseUrl, 'no answer in ${timeout.inSeconds}s ($e)');
+      throw ApiUnreachable(
+        baseUrl,
+        'no answer in ${(within ?? timeout).inSeconds}s ($e)',
+      );
     } catch (e) {
       // SocketException, HandshakeException, ClientException: all of them mean
       // the same thing to the person reading the screen.
