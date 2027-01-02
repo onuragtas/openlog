@@ -6454,7 +6454,7 @@ export const en = {
     severity: { critical: "Critical", warning: "Warning", info: "Info" },
     incidentState: { open: "Open", acknowledged: "Acknowledged", resolved: "Resolved" },
     ruleState: { ok: "OK", pending: "Pending", firing: "Firing", disabled: "Disabled", error: "Error", unknown: "Not evaluated yet" },
-    types: { metric_threshold: "Metric threshold", log_match: "Log match count", no_data: "No data", discovery: "Discovery event", apm: "APM", apm_no_data: "APM service silent", oql: "OQL query", apm_error: "APM error group", slo_burn: "SLO burn rate", anomaly: "Baseline (anomaly)", inventory_change: "Inventory change", security_finding: "Security finding", security_digest: "Security digest", system: "openlog itself" },
+    types: { metric_threshold: "Metric threshold", log_match: "Log match count", no_data: "No data", discovery: "Discovery event", apm: "APM", apm_no_data: "APM service silent", oql: "OQL query", apm_error: "APM error group", slo_burn: "SLO burn rate", anomaly: "Baseline (anomaly)", inventory_change: "Inventory change", sudden_change: "Sudden change (automatic)", security_finding: "Security finding", security_digest: "Security digest", system: "openlog itself" },
     typeHelp: {
       inventory_change: "Alert when a port, user, package, service or another inventory item is added, removed or changed on a host.",
       anomaly: "Alert when a signal leaves the band of its own recent history instead of a fixed threshold.",
@@ -6478,7 +6478,7 @@ export const en = {
     comingSoon: "coming soon",
     resolveReason: {
       recovered: "recovered", manual: "resolved manually", no_data: "no data", expired: "expired",
-      rule_disabled: "rule disabled", rule_deleted: "rule deleted", rule_changed: "rule changed",
+      rule_disabled: "rule disabled", rule_deleted: "rule deleted", rule_changed: "rule changed", expected: "marked as normal", new_level: "the new level is normal now",
     },
     incidents: {
       filter: "Incident state",

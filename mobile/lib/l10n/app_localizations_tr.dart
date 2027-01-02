@@ -11705,6 +11705,9 @@ class LTr extends L {
   String get ruleTypeInventoryChange => 'Envanter değişikliği';
 
   @override
+  String get ruleTypeSuddenChange => 'Ani değişim (otomatik)';
+
+  @override
   String get invContainer => 'Container\'lar';
 
   @override

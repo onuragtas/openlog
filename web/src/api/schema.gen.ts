@@ -6805,6 +6805,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Sudden changes that openlog found by itself (alerting.md §8), newest first. Any role, API keys too. */
+        get: operations["listAnomalies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/anomalies/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAnomalySettings"];
+        /** @description Admin or owner. Full replacement, `muted` included: what is not in the list any more is watched again. */
+        put: operations["updateAnomalySettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/anomalies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAnomaly"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/anomalies/{id}/expected": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description "This is normal". Member or higher. Ends the anomaly, and its incident when nothing else is left in it. `once` is about this time only,
+         *     `signal` stops watching this value of this subject and `subject` the whole subject; the last two appear in `muted` of the settings.
+         */
+        post: operations["markAnomalyExpected"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/query": {
         parameters: {
             query?: never;
@@ -16120,6 +16190,11 @@ export interface components {
         };
         /** @enum {string} */
         AlertRuleType: "metric_threshold" | "log_match" | "no_data" | "discovery" | "apm" | "apm_no_data" | "apm_error" | "oql" | "slo_burn" | "anomaly" | "inventory_change";
+        /**
+         * @description The type of the rule that opened the incident; sudden_change is the automatic detection (§8), which has no rule
+         * @enum {string}
+         */
+        AlertIncidentType: "metric_threshold" | "log_match" | "no_data" | "discovery" | "apm" | "apm_no_data" | "apm_error" | "oql" | "slo_burn" | "anomaly" | "inventory_change" | "sudden_change";
         /** @enum {string} */
         AlertSeverity: "critical" | "warning" | "info";
         /** @enum {string} */
@@ -16129,14 +16204,14 @@ export interface components {
         /** @enum {string} */
         AlertIncidentState: "open" | "acknowledged" | "resolved";
         /** @enum {string} */
-        AlertResolveReason: "recovered" | "manual" | "no_data" | "expired" | "rule_disabled" | "rule_deleted" | "rule_changed";
+        AlertResolveReason: "recovered" | "manual" | "no_data" | "expired" | "rule_disabled" | "rule_deleted" | "rule_changed" | "expected" | "new_level";
         /** @enum {string} */
         AlertChannelType: "slack" | "email" | "webhook" | "teams" | "pagerduty" | "opsgenie" | "telegram";
         /**
-         * @description What a routing rule can match on; security_finding and security_digest (security.md §6) and system (problems of openlog itself, operations/server-health.md) are not alert rules
+         * @description What a routing rule can match on; security_finding and security_digest (security.md §6), system (problems of openlog itself, operations/server-health.md) and sudden_change (§8) are not alert rules
          * @enum {string}
          */
-        AlertRouteRuleType: "metric_threshold" | "log_match" | "no_data" | "discovery" | "apm" | "apm_no_data" | "apm_error" | "oql" | "slo_burn" | "anomaly" | "inventory_change" | "security_finding" | "security_digest" | "system";
+        AlertRouteRuleType: "metric_threshold" | "log_match" | "no_data" | "discovery" | "apm" | "apm_no_data" | "apm_error" | "oql" | "slo_burn" | "anomaly" | "inventory_change" | "sudden_change" | "security_finding" | "security_digest" | "system";
         /** @enum {string} */
         AlertNotificationKind: "opened" | "acknowledged" | "resolved" | "renotify" | "test" | "finding" | "security_digest" | "system";
         /** @enum {string} */
@@ -16404,7 +16479,7 @@ export interface components {
             /** @description null when the rule was deleted */
             rule_id: string | null;
             rule_name: string;
-            rule_type: components["schemas"]["AlertRuleType"];
+            rule_type: components["schemas"]["AlertIncidentType"];
             severity: components["schemas"]["AlertSeverity"];
             state: components["schemas"]["AlertIncidentState"];
             series_key: string;
@@ -16427,6 +16502,21 @@ export interface components {
             subject?: string;
             /** @description The value that was compared with the limit; null for a rule without one. Missing from older servers. */
             measure?: components["schemas"]["AlertMeasure"] | null;
+            /** @description What changed, for an incident of the automatic detection (rule_type sudden_change); null otherwise. Missing from older servers. */
+            change?: components["schemas"]["AlertChange"] | null;
+        };
+        AlertChange: {
+            /** @description What began first */
+            anomaly_id: string;
+            area: components["schemas"]["AnomalyArea"];
+            signal: components["schemas"]["AnomalySignal"];
+            /** @enum {string} */
+            direction: "up" | "down";
+            unit: components["schemas"]["AnomalyUnit"];
+            normal_low: number;
+            normal_high: number;
+            /** @description How many other changes belong to the incident */
+            others: number;
         };
         AlertMeasure: {
             metric: string;
@@ -16791,6 +16881,146 @@ export interface components {
             next_attempt_at: components["schemas"]["NullableTimestamp"];
             last_error: string;
             attempt_log: components["schemas"]["AlertDeliveryAttempt"][];
+        };
+        /** @enum {string} */
+        AnomalyArea: "service" | "web" | "host" | "log";
+        /** @enum {string} */
+        AnomalySignal: "response_time" | "requests" | "error_rate" | "visitors" | "page_views" | "page_load" | "browser_errors" | "cpu" | "memory" | "disk" | "network_in" | "network_out" | "log_lines" | "log_errors";
+        /**
+         * @description percent is 0 to 100; count is per five minutes
+         * @enum {string}
+         */
+        AnomalyUnit: "ms" | "per_minute" | "percent" | "count" | "bytes_per_second";
+        /** @enum {string} */
+        AnomalyExpectedScope: "once" | "signal" | "subject";
+        AnomalySubject: {
+            /** @enum {string} */
+            type: "service" | "site" | "host" | "program";
+            /** @description The host id; for the others the name. A service of a namespace is namespace/name */
+            id: string;
+            name: string;
+            /** @description '' when there is none */
+            environment: string;
+        };
+        AnomalyDeployment: {
+            service: string;
+            version: string;
+            previous_version: string;
+            at: components["schemas"]["Timestamp"];
+        };
+        Anomaly: {
+            id: string;
+            area: components["schemas"]["AnomalyArea"];
+            subject: components["schemas"]["AnomalySubject"];
+            signal: components["schemas"]["AnomalySignal"];
+            /** @enum {string} */
+            direction: "up" | "down";
+            /** @enum {string} */
+            state: "active" | "ended";
+            /** @enum {string} */
+            severity: "critical" | "warning";
+            /** @description The latest value while it was active */
+            value: number;
+            normal_low: number;
+            normal_high: number;
+            /** @description value divided by the middle of the normal range; 0 when that is 0 */
+            ratio: number;
+            unit: components["schemas"]["AnomalyUnit"];
+            started_at: components["schemas"]["Timestamp"];
+            last_seen_at: components["schemas"]["Timestamp"];
+            ended_at: components["schemas"]["NullableTimestamp"];
+            /**
+             * @description recovered: back in the normal range; new_level: it stayed, and is the normal one now; expected: somebody said so; no_data: nothing arrives any more; off: the detection or the area was switched off
+             * @enum {string|null}
+             */
+            end_reason: "recovered" | "new_level" | "expected" | "no_data" | "off" | null;
+            incident_id: string | null;
+            /** @description Somebody said that this is normal */
+            expected: boolean;
+            /** @description A deployment shortly before the change */
+            deployment: components["schemas"]["AnomalyDeployment"] | null;
+            /** @description The ids of the anomalies that began together with this one and belong to it, what began first at the front */
+            related: string[];
+        };
+        AnomalyPoint: {
+            t: components["schemas"]["Timestamp"];
+            /** @description null where no data arrived */
+            value: number | null;
+            /** @description null where too little was known */
+            normal_low: number | null;
+            normal_high: number | null;
+        };
+        AnomalyDetail: components["schemas"]["Anomaly"] & {
+            /** @description From some hours before the change to its end, in steps of step_seconds */
+            series: components["schemas"]["AnomalyPoint"][];
+            step_seconds: number;
+            /**
+             * @description Why it was reported. What normal is based on: season_weekly (the same hour of the same weekday), season_daily (the same hour of the last
+             *     days) or season_recent (the last hours and days, little is known yet). Then: sudden, stopped (nothing at all arrives while other data
+             *     does), began_first, after_deployment, busy (critical because much depends on it).
+             */
+            why: string[];
+            /** @description The anomalies of related, in the same order */
+            related_anomalies: components["schemas"]["Anomaly"][];
+        };
+        AnomalyCoverage: {
+            /** @description Services */
+            watched: number;
+            /** @description Those of them that too little is known about yet */
+            learning: number;
+            /**
+             * Format: date-time
+             * @description When the last of them that is learning now will be watched
+             */
+            learning_until: string | null;
+            /** @description Left out because there are more than the limit */
+            skipped: number;
+            /**
+             * @description off: switched off; starting: the history is being read; ok; behind: the detection cannot keep up or fails
+             * @enum {string}
+             */
+            state: "off" | "starting" | "ok" | "behind";
+            checked_at: components["schemas"]["NullableTimestamp"];
+        };
+        AnomalyMutedInput: {
+            subject: {
+                /** @enum {string} */
+                type: "service" | "site" | "host" | "program";
+                id: string;
+                name?: string;
+                environment?: string;
+            };
+            /** @description null for every signal of the subject */
+            signal: components["schemas"]["AnomalySignal"] | null;
+        };
+        AnomalyMuted: {
+            subject: components["schemas"]["AnomalySubject"];
+            signal: components["schemas"]["AnomalySignal"] | null;
+            created_at: components["schemas"]["Timestamp"];
+            created_by_email: string;
+        };
+        AnomalySettingsInput: {
+            enabled: boolean;
+            areas: components["schemas"]["AnomalyArea"][];
+            /** @enum {string} */
+            sensitivity: "low" | "normal" | "high";
+            /**
+             * @description all: every anomaly opens an incident; big: critical ones and changes by a factor of three or more; none: they are only listed
+             * @enum {string}
+             */
+            notify: "all" | "big" | "none";
+            muted: components["schemas"]["AnomalyMutedInput"][];
+        };
+        AnomalySettings: {
+            enabled: boolean;
+            areas: components["schemas"]["AnomalyArea"][];
+            /** @enum {string} */
+            sensitivity: "low" | "normal" | "high";
+            /** @enum {string} */
+            notify: "all" | "big" | "none";
+            muted: components["schemas"]["AnomalyMuted"][];
+            updated_at: components["schemas"]["NullableTimestamp"];
+            updated_by_email: string;
         };
         /** @description Dashboard variable values: {"name": "value" | ["v1", "v2"]} */
         OqlVariables: {
@@ -31864,6 +32094,148 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listAnomalies: {
+        parameters: {
+            query?: {
+                /** @description Default active */
+                state?: "active" | "ended" | "all";
+                area?: components["schemas"]["AnomalyArea"];
+                /** @description Default 50, max 200 */
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Anomalies */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        anomalies: components["schemas"]["Anomaly"][];
+                        has_more: boolean;
+                        total: number;
+                        coverage: components["schemas"]["AnomalyCoverage"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getAnomalySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings of the automatic detection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnomalySettings"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateAnomalySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnomalySettingsInput"];
+            };
+        };
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnomalySettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getAnomaly: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One anomaly with its curve and the normal range around it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnomalyDetail"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            504: components["responses"]["Timeout"];
+        };
+    };
+    markAnomalyExpected: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    scope: components["schemas"]["AnomalyExpectedScope"];
+                };
+            };
+        };
+        responses: {
+            /** @description The anomaly as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Anomaly"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     runOqlQuery: {

@@ -20729,6 +20729,12 @@ abstract class L {
   /// **'Inventory change'**
   String get ruleTypeInventoryChange;
 
+  /// No description provided for @ruleTypeSuddenChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Sudden change (automatic)'**
+  String get ruleTypeSuddenChange;
+
   /// No description provided for @invContainer.
   ///
   /// In en, this message translates to:

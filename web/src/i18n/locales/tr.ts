@@ -6455,7 +6455,7 @@ export const tr: Messages = {
     severity: { critical: "Kritik", warning: "Uyarı", info: "Bilgi" },
     incidentState: { open: "Açık", acknowledged: "Üstlenildi", resolved: "Çözüldü" },
     ruleState: { ok: "Normal", pending: "Beklemede", firing: "Alarmda", disabled: "Kapalı", error: "Hata", unknown: "Henüz değerlendirilmedi" },
-    types: { metric_threshold: "Metrik eşiği", log_match: "Log eşleşme sayısı", no_data: "Veri yok", discovery: "Keşif olayı", apm: "APM", apm_no_data: "APM servisi sessiz", oql: "OQL sorgusu", apm_error: "APM hata grubu", slo_burn: "SLO yanma hızı", anomaly: "Temel çizgi (anomali)", inventory_change: "Envanter değişikliği", security_finding: "Güvenlik bulgusu", security_digest: "Güvenlik özeti", system: "openlog'un kendisi" },
+    types: { metric_threshold: "Metrik eşiği", log_match: "Log eşleşme sayısı", no_data: "Veri yok", discovery: "Keşif olayı", apm: "APM", apm_no_data: "APM servisi sessiz", oql: "OQL sorgusu", apm_error: "APM hata grubu", slo_burn: "SLO yanma hızı", anomaly: "Temel çizgi (anomali)", inventory_change: "Envanter değişikliği", sudden_change: "Ani değişim (otomatik)", security_finding: "Güvenlik bulgusu", security_digest: "Güvenlik özeti", system: "openlog'un kendisi" },
     typeHelp: {
       inventory_change: "Bir sunucuda port, kullanıcı, paket, servis ya da başka bir envanter öğesi eklenince, silinince veya değişince alarm verir.",
       anomaly: "Bir sinyal sabit eşik yerine kendi yakın geçmişinin bandından çıkarsa alarm verir.",
@@ -6479,7 +6479,7 @@ export const tr: Messages = {
     comingSoon: "yakında",
     resolveReason: {
       recovered: "iyileşti", manual: "elle çözüldü", no_data: "veri yok", expired: "süresi doldu",
-      rule_disabled: "kural kapatıldı", rule_deleted: "kural silindi", rule_changed: "kural değişti",
+      rule_disabled: "kural kapatıldı", rule_deleted: "kural silindi", rule_changed: "kural değişti", expected: "normal denildi", new_level: "yeni düzey artık normal",
     },
     incidents: {
       filter: "Olay durumu",

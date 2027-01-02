@@ -5276,6 +5276,7 @@
   "rumPageSortRoute": "Rota",
   "hostTabChanges": "Değişiklikler",
   "ruleTypeInventoryChange": "Envanter değişikliği",
+  "ruleTypeSuddenChange": "Ani değişim (otomatik)",
   "invContainer": "Container'lar",
   "infraSortPriority": "Öncelik",
   "infraSortEpss": "EPSS",

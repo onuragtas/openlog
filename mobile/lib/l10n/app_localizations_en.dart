@@ -11707,6 +11707,9 @@ class LEn extends L {
   String get ruleTypeInventoryChange => 'Inventory change';
 
   @override
+  String get ruleTypeSuddenChange => 'Sudden change (automatic)';
+
+  @override
   String get invContainer => 'Containers';
 
   @override

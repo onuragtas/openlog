@@ -86,7 +86,7 @@ AlertIncident firing(
 }) => AlertIncident(
   id: id,
   ruleName: 'API error rate',
-  ruleType: AlertRuleType.unknown,
+  ruleType: AlertIncidentType.unknown,
   severity: severity,
   state: state == 'open'
       ? AlertIncidentState.open
@@ -571,7 +571,7 @@ AlertIncidentDetail detailOf(
 }) => AlertIncidentDetail(
   id: id,
   ruleName: 'API error rate',
-  ruleType: AlertRuleType.unknown,
+  ruleType: AlertIncidentType.unknown,
   severity: AlertSeverity.critical,
   state: state,
   seriesKey: 'service.name=checkout',
