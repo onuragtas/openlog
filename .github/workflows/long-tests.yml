@@ -180,6 +180,19 @@ jobs:
       - run: docker build --build-arg VERSION=9.9.9 -t openlog:backuptest .
       - run: sh packaging/test/backup-restore.sh openlog:backuptest 9.9.9
 
+  compose-apply:
+    name: compose changes of a release (docker:dind)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - run: docker build --build-arg VERSION=9.9.0 -t openlog:composeapplytest .
+      - run: CGO_ENABLED=0 go build -o "$RUNNER_TEMP/openlog-release" ./cmd/openlog-release
+      - run: sh packaging/test/compose-apply.sh openlog:composeapplytest "$RUNNER_TEMP/openlog-release"
+
   tls-e2e:
     name: TLS/SASL end to end (make tlstest)
     runs-on: ubuntu-24.04
@@ -234,7 +247,7 @@ jobs:
 
   report:
     name: report
-    needs: [go-integration, web-playwright, component-update, infra-aptlists, reviewer-e2e, updater-acceptance, mixed-version, install-server-test, backup-restore, tls-e2e, tiered-e2e, sso-e2e]
+    needs: [go-integration, web-playwright, component-update, infra-aptlists, reviewer-e2e, updater-acceptance, mixed-version, install-server-test, backup-restore, compose-apply, tls-e2e, tiered-e2e, sso-e2e]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

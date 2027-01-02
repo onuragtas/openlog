@@ -135,6 +135,8 @@ docker compose logs -f openlog-updater
 | `OPENLOG_UPDATER_ENV_FILE` | `/compose/.env` | yeniden oluşturulan container'ların ayarları ([aşağıda](#settings-from-env)); doğrulanmış bir güncellemeden sonra `OPENLOG_IMAGE=` yeniden yazılır |
 | `OPENLOG_UPDATER_COMPOSE_DIR` | `OPENLOG_UPDATER_ENV_FILE` dosyasının dizini (`/compose`) | updater içine mount edilmiş haliyle compose proje dizini |
 | `OPENLOG_UPDATER_COMPOSE_SYNC` | `auto` | `auto`: install-server.sh kurulumları kurulan her sürümün doğrulanmış compose dosyalarını alır ([aşağıda](#compose-files)); `off`: compose dosyaları asla değişmez |
+| `OPENLOG_UPDATER_COMPOSE_APPLY` | `auto` | `auto`: bu dosyaların container'larda değiştirdikleri de (volume'lar, portlar, limitler, mount edilmiş dosyalar, yeni servisler) uygulanır ([aşağıda](#compose-changes)); `off`: yalnızca `compose_changes_pending` bildirimi |
+| `OPENLOG_UPDATER_COMPOSE_IMAGE` | digest ile resmi Docker CLI image'ı | bunları uygulayan, `docker` ve compose eklentisi bulunan image; mirror'ındaki aynı image'ı ya da internetsiz sunucuya yüklediğin bir tag'i yaz |
 | `OPENLOG_UPDATER_SELF_UPDATE` | `auto` | başarılı bir güncellemeden sonra updater kendi container'ını kurulan image ile değiştirir ([aşağıda](#updater-self-update)): `auto` install-server.sh kurulumları (`.bundle-version`), `on` her Compose kurulumu, `off` asla (`updater_outdated*` bildirimi kalır) |
 | `OPENLOG_UPDATER_IMAGE_CLEANUP` | `true` | güncellemeden sonra önceki sürümden eski openlog ve tarayıcı image'larını siler |
 | `OPENLOG_UPDATER_IMAGE_REPOSITORY` | – | manifest digest'ini bir mirror repository'den çeker; tarayıcınınkini aynı adın `-scanner` eklenmiş halinden |
@@ -151,13 +153,15 @@ olmamış, image'ı bulunan ve `min_upgrade_from` şartına uyan en yeni sürüm
 6. **health** — her health URL'i `OPENLOG_UPDATER_HEALTH_TIMEOUT` dolmadan hedef sürümle 200 dönmelidir; restart policy'si olmadan kapanan bir container anında başarısız sayılır.
 7. **success** (yapılacak bir şey varsa `followers` adımı) — `openlog-reviewer` yeni image ile, çalışan `openlog-scanner` da aynı sürümün tarayıcı image'ıyla, imzalı manifest'teki digest üzerinden yeniden oluşturulur (`.env` içindeki `OPENLOG_SCANNER_IMAGE` de değişir); başlamayanın eski container'ı geri gelir ve güncelleme geri alınmaz. Kendi image'ını kullanan container'a dokunulmaz. Sonra (`cleanup` adımı) `-pre-update` container'ları silinir, hazırlanan compose bundle kurulur, `.env` içindeki `OPENLOG_IMAGE` yeniden yazılır, aynı repository'nin önceki sürümden eski, kullanılmayan ve başka adı olmayan image'ları silinir (her biri yaklaşık 300 MB; silinemeyen biri yalnızca adımda bir satırdır), sonra (`contract-migrate` adımı) eski container'ları bekleyen contract migration'lar için `openlog-migrate` yeniden çalıştırılır.
 8. **4. adımdan sonra hata** — yeni container'lar silinir, öncekiler adlarına geri döndürülüp başlatılır, önceki sürümü bildirene kadar beklenir: durum `rolled_back` (veya `rollback_failed`). Hazırlanan compose bundle silinir; compose dosyalarına hiç dokunulmamıştır. Sürüm `failed_versions` içine yazılır ve tekrar denenmez; daha yeni bir sürüm denenir.
-9. **self-update** (yalnızca başarıdan sonra, sonuç ve arayüz isteği kaydedildikten sonra; hata veya rollback'ten sonra asla) — kurulan sürümden eski bir updater kendi container'ını o sürümün image'ı ile değiştirir ([Updater'ın kendini güncellemesi](#updater-self-update)). Burada bir hata, güncellemenin sonucunu değiştirmez.
+9. **compose-apply** (install-server.sh kurulumları, yalnızca başarıdan sonra ve uygulanacak bir şey varsa) container'ları yeni compose dosyalarının söylediği hale getirir: volume'lar, portlar, limitler, mount edilmiş dosyalar, yeni servisler ([Compose değişiklikleri](#compose-changes)). Burada bir hata geri alınır ve güncellemenin sonucunu değiştirmez.
+10. **self-update** (yalnızca başarıdan sonra, sonuç ve arayüz isteği kaydedildikten sonra; hata veya rollback'ten sonra asla) — kurulan sürümden eski bir updater kendi container'ını o sürümün image'ı ile değiştirir ([Updater'ın kendini güncellemesi](#updater-self-update)). Burada bir hata, güncellemenin sonucunu değiştirmez.
 
 openlog güncel ama tarayıcı daha eskiyse (sürümü kuran updater tarayıcıyı bilmiyordu ya da image'ı çekilemedi), `auto` modunda bakım penceresi içindeki bir sonraki kontrol yalnızca tarayıcıyı günceller (audit `updater.scanner_updated`).
 Başlamayan bir image, yeni bir sürüm çıkana ya da updater yeniden başlayana kadar tekrar denenmez.
 
 Durum `/backups/updater-status.json` dosyasında ve PostgreSQL'de tutulur (`GET /api/v1/version` içinde `updater` olarak
 görünür); olaylar audit log'a gider (`updater.update_started`, `…_succeeded`, `…_rolled_back`, `…_failed`, `…_available`,
+`updater.compose_applied`, `updater.compose_apply_failed`,
 `updater.self_update_started` / `…_succeeded` / `…_failed`, actor `openlog-updater`). Doküman ayrıca `updater_version`
 (updater'ın kendi sürümü) ve `self_update` (son self-update denemesi) alanlarını taşır. Updater güncellemenin ortasında
 ölürse, bir sonraki açılışında `-pre-update` container'ını bulur ve geri yükler (yarım kalmış bir compose dosyası
@@ -203,15 +207,8 @@ bilgilerini de `openlog`'a verirdi (ve veri export'larını tiered storage bucke
   updater açılışta günlüğü bulursa da onları geri yükler.
 - Compose dosyalarını elle geri almak: `cp -R /opt/openlog-server/.bundle-previous/. /opt/openlog-server/`
   (dosyaları ve `.bundle-version`'ı geri yükler; `.env`'e eklenen ayarlar kalır, onlar varsayılandır).
-- Container'lar Docker API üzerinden yeniden oluşturulur, yani yalnızca image ve ortam değişir. Updater'ın uygulamadığı
-  değişiklikler (yeni veya değişen volume'lar, portlar, ağlar, yeni servisler ya da `clickhouse/*.xml` gibi değişen bir
-  mount edilmiş dosya), servis compose tarafından yeniden oluşturulana (`com.docker.compose.config-hash` değişene) veya mount
-  edilmiş dosyalarda yeniden başlatılana kadar Settings → Organization → Version and updates ekranında ve updater log'unda
-  `compose_changes_pending` bildirimi olarak görünür; ekran, sunucuya yapıştırılacak komutu ve ne yaptığını da gösterir.
-  install-server.sh'ı yeniden çalıştırmak bunları uygular: yeni dosyalarla `docker compose up -d`, bir yapılandırma dosyası container'dan yeniyse
-  ClickHouse'u da yeniden başlatır. Updater compose CLI'ını
-  kendisi çalıştırmaz: bunun için image'da compose eklentisi ve projenin host'taki yolunda mount edilmesi gerekirdi (compose
-  göreli bind mount'ları host üzerinde çözer) ve updater'ın kendi container'ını da yeniden oluştururdu.
+- Bu güncellemede container'lar Docker API üzerinden yeniden oluşturulur, yani yalnızca image ve ortam değişir. Dosyaların
+  değiştirdiği diğer şeyler sonraki adımda uygulanır: [Compose değişiklikleri](#compose-changes).
 - Asset'i olmayan bir sürüm (0.1.22'den eski) veya `OPENLOG_UPDATER_COMPOSE_SYNC=off`: dosyalar kalır, adım nedenini söyler
   ve `compose_outdated_bundle` bildirimi install-server.sh'ı yeniden çalıştırmanı ister.
 
@@ -227,6 +224,52 @@ kendini günceller ne de eski olduğunu bildirir (api onun için `updater_outdat
 bir kez çalıştır (veya yeni dosyalarla `docker compose --profile updater up -d openlog-updater`), böylece sonraki
 güncellemeleri güncel updater yapar ve o da kendini güncel tutar ([aşağıda](#updater-self-update)).
 
+### Compose değişiklikleri {#compose-changes}
+
+Bir sürüm image ve ayarlardan fazlasını değiştirebilir: ClickHouse'a mount edilen bir dosya, bellek limiti, port, volume, log
+rotasyonu ya da tamamen yeni bir servis. install-server.sh kurulumlarında updater bunları başarılı bir güncellemeden sonra
+`compose-apply` adımında kendisi uygular. Daha eski bir updater'ın kurup yalnızca bildirdiği değişiklikler, bunu yapabilen
+updater'ın ilk kontrolünde uygulanır. Sunucuda bir şey çalıştırmak gerekmez.
+
+| Değişiklik | Nasıl uygulanır |
+|---|---|
+| mount edilmiş bir dosya (`clickhouse/*.xml`) | container durdurulup başlatılır; başlarken dosyayı yeniden okur |
+| bir servisin tanımı (volume'lar, portlar, limitler, loglama, ClickHouse, Kafka veya PostgreSQL'in yeni sürümü) ve yeni bir servis | tek seferlik bir yardımcı container'da `docker compose up -d --no-deps --no-build --pull never <service>` |
+
+- **Ne zaman:** `auto` modunda bakım penceresi içinde ya da "Update now" ile birlikte. `notify` modunda kendiliğinden hiçbir şey
+  değişmez. Güncelleme, yedek veya geri yükleme testi sürerken asla çalışmaz.
+- **Sıra:** PostgreSQL, Kafka, ClickHouse, diğer servisler, en son openlog. Sıradakine, servis sağlıklı ve `openlog` yeniden hazır
+  olduğunda geçilir; her biri için süre `OPENLOG_UPDATER_HEALTH_TIMEOUT`. Bir depolama servisi yeniden başladığı süre kadar
+  erişilemez olur; agent'lar bu arada topladıklarını tutar. openlog baştan hazır değilse hiçbir şey değiştirilmez.
+- **Image'lar:** openlog image'ları zaten çalışanlardır, imzalı manifest'teki digest ile; asla tag ile çekilmez. ClickHouse, Kafka
+  ve PostgreSQL ancak sürüm başka bir tag yazıyorsa yeni image alır.
+- **Veri** adlandırılmış volume'lardadır ve bunlar asla silinmez. Güncelleme dışında PostgreSQL değiştirilmeden önce yedek alınır.
+- **Dokunulmayanlar:** kullanmadığın bir profilin servisi başlatılmaz, durdurduğun container değişikliği alır ve durmuş kalır, artık
+  dosyalarda olmayan bir servis çalışmaya devam eder.
+- **Yardımcı container** digest ile sabitlenmiş resmi Docker CLI image'ıdır ve işi bitince silinir; image bunun için indirildiyse o da
+  silinir. Docker socket'ini ve compose dosyalarının dizinini alır (salt okunur ve host'taki yolunda, çünkü compose göreli mount'ları
+  orada çözer); ağı ve başka mount'u yoktur. İnternet yoksa image'ı sunucuya yükle ve `OPENLOG_UPDATER_COMPOSE_IMAGE` ile adını ver.
+  Image bulunamazsa ona ihtiyaç duyan servislere dokunulmaz ve `compose_changes_pending` bildirimi kalır; her kontrol yeniden dener.
+
+**Bir şey çalışmazsa** (compose hata verir, servis sağlıklı olmaz, openlog geri gelmez) `.bundle-previous/` içindeki compose
+dosyaları ve bu adımda değişen her servis geri alınır. Container'ı daha da eski olduğu için bu dosyalar da servisi geri getirmezse
+container eski haliyle yeniden oluşturulur. Güncellemenin kendisi kalır. `compose_apply_failed` bildirimi nedenini söyler ve biri
+**Check now** düğmesine basana kadar (`auto` modunda, pencere içinde) aynı sürüm yeniden denenmez; sonraki sürüm kendiliğinden
+yeniden dener.
+
+**Yarıda kalırsa** (çökme, yeniden başlatma): compose dosyalarının dizinindeki `.bundle-apply.json` ne yapılmakta olduğunu tutar. Updater
+bir sonraki açılışında işi tamamlar, henüz yapmadıysa kendini de günceller; ikinci kez yarıda kalırsa geri döner.
+
+**Uygulamadıkları:**
+
+- `openlog-updater`'ın kendi tanımı. Compose, sonucu bekleyen container'ı silerdi; yenisi başlamazsa da kurulumda bunu düzeltecek bir
+  updater kalmazdı. Image'ını ve ayarlarını [self-update](#updater-self-update) güncel tutar; başka bir şey değiştiyse bildirim kalır ve
+  install-server.sh'ı yeniden çalıştırmak onu uygular.
+- Container'ların bağlı olduğu bir ağın değişen tanımı: Docker onu değiştirmeyi reddeder, değişiklik geri alınır ve bildirilir.
+
+`OPENLOG_UPDATER_COMPOSE_APPLY=off` bunların hepsini kapatır. O zaman bildirim komutu gösterir: install-server.sh'ı yeniden çalıştırmak
+yeni dosyalarla `docker compose up -d` çalıştırır ve bir dosyası container'dan yeniyse ClickHouse'u yeniden başlatır.
+
 ### Bildirimler {#notices}
 
 Settings → Organization → Version and updates ekranında (çevrilmiş olarak), `GET /api/v1/version` içinde
@@ -236,7 +279,8 @@ Settings → Organization → Version and updates ekranında (çevrilmiş olarak
 |---|---|---|
 | `compose_outdated` | git clone / kendi dizinin compose dosyaları çalışan sürümden eski | `git checkout v<running>` + `docker compose up -d` veya install-server.sh'a geç |
 | `compose_outdated_bundle` | install-server.sh compose dosyaları çalışan sürümden eski (sürümde bundle yok, `OPENLOG_UPDATER_COMPOSE_SYNC=off`, başarısız kurulum) | install-server.sh'ı yeniden çalıştır |
-| `compose_changes_pending` | updater'ın uygulayamadığı compose değişiklikleri (volume'lar, portlar, yeni servisler, mount edilmiş dosyalar) | install-server.sh'ı yeniden çalıştır veya `docker compose up -d` |
+| `compose_changes_pending` | container'larda henüz olmayan compose değişiklikleri: `notify` modu, bakım penceresinin dışı, `OPENLOG_UPDATER_COMPOSE_APPLY=off`, yardımcı image'ın bulunmaması ya da openlog-updater'ın kendisindeki bir değişiklik ([Compose değişiklikleri](#compose-changes)) | pencereyi bekle veya install-server.sh'ı yeniden çalıştır |
+| `compose_apply_failed` | updater bunları uygulamayı denedi, olmadı ve önceki compose dosyaları geri geldi | `reason` alanını oku, nedeni gider ve **Check now** düğmesine bas ya da install-server.sh'ı yeniden çalıştır; sonraki sürüm yeniden dener |
 | `updater_outdated_bundle` | openlog-updater container'ı (install-server.sh kurulumu) çalışan sürümden eski: self-update kapalı, başarısız veya henüz mümkün değil | install-server.sh'ı yeniden çalıştır |
 | `updater_outdated` | diğer Compose kurulumları için aynısı; ayrıca api, bunu bildiremeyen 0.1.26'dan eski updater'ların durum dokümanlarına da ekler (`updater_version: "< <running>"`) | compose dizininde `docker compose --profile updater up -d openlog-updater` (git clone) veya install-server.sh'ı yeniden çalıştır |
 | `updater_outdated_kubernetes` | updater CronJob'u, güncellediği Deployment'lardan eski bir image çalıştırıyor | `helm upgrade … --set image.tag=<running version>` (§4) |
@@ -334,14 +378,15 @@ oluşturabilir). Eski image'dan gelen ayarlar (`ENV`, `LABEL`, entrypoint) atıl
 olur.
 
 **Güvenlik.** Docker socket'i root'a eşdeğerdir; updater kendi container'ında root olarak çalışır. Yalnızca digest'i güvenilir
-bir anahtarla imzalanmış bir manifest'te bulunan image'lar çalıştırılır. Registry kimlik bilgileri desteklenmez (public
+bir anahtarla imzalanmış bir manifest'te bulunan openlog image'ları çalıştırılır; ClickHouse, Kafka, PostgreSQL ve Docker CLI image'ı, imzalı
+compose dosyalarının ve updater'ın yazdığı yerden gelir. Registry kimlik bilgileri desteklenmez (public
 image'lar veya kimlik doğrulamasız erişilebilen bir mirror).
 
 **Otomatik güncellenenler:** `OPENLOG_UPDATER_SERVICES` içindeki servisler (`openlog`), `.env` içindeki `OPENLOG_IMAGE`,
-install-server.sh kurulumlarının compose dosyaları ve, 0.1.26'dan beri `OPENLOG_UPDATER_SELF_UPDATE` ile, `openlog-updater`
+install-server.sh kurulumlarının compose dosyaları ve bunların diğer servislerde değiştirdikleri ([Compose değişiklikleri](#compose-changes)) ve, 0.1.26'dan beri `OPENLOG_UPDATER_SELF_UPDATE` ile, `openlog-updater`
 container'ının kendisi ([Updater'ın kendini güncellemesi](#updater-self-update)).
 
-**Otomatik güncellenmeyenler:** `bootstrap`, `loadgen`, `openlog-renderer`, başka bir makinedeki `openlog-scanner`, üçüncü parti image'lar (Kafka, ClickHouse,
+**Otomatik güncellenmeyenler:** `bootstrap`, `loadgen`, `openlog-renderer`, başka bir makinedeki `openlog-scanner`, bir sürümün compose dosyasının yazdığı tag'ler dışında üçüncü parti image'lar (Kafka, ClickHouse,
 PostgreSQL), `OPENLOG_UPDATER_SELF_UPDATE=off` iken updater container'ı (veya install-server.sh kurulumları dışında `auto`:
 `updater_outdated` bildirimi) ve 0.1.26'dan eski updater container'ları (install-server.sh'ı veya
 `docker compose --profile updater up -d openlog-updater` komutunu bir kez çalıştır).
@@ -483,7 +528,8 @@ migration'ları sonraki güncellemede yeniden çalışır.
 | `rolled_back` | `steps[]` başarısız adımı gösterir; `docker compose logs openlog-updater` başarısız container'ın log'unun sonunu içerir. Önceki sürüm çalışmaya devam eder. |
 | `rollback_failed` | Elle işlem gerekir: `docker ps -a`; `<name>-pre-update` container'ını adını geri verdikten sonra başlat veya yedekten geri yükle. |
 | `.env`'deki bir ayarın etkisi yok | `docker inspect <container> --format '{{json .Config.Env}}'`; `compose_outdated` / `compose_outdated_bundle` bildirimi, compose dosyalarının ayardan eski olduğu anlamına gelir: onları güncelle (install-server.sh veya `git checkout v<running version>` + `docker compose up -d`). Updater'ın sonraki çalışması, başvurulmayan ayarları ekler ([.env ayarları](#settings-from-env)). |
-| `compose_changes_pending` | install-server.sh'ı yeniden çalıştır (veya `docker compose -p openlog -f … --env-file … up -d`); değişen bir mount edilmiş dosya için adı geçen servisi yeniden başlatmak yeterlidir. |
+| `compose_changes_pending` | Updater bunu `auto` modunda bakım penceresi içinde kendisi uygular ([Compose değişiklikleri](#compose-changes)); onu neyin engellediğini `docker compose logs openlog-updater` söyler. Elle: install-server.sh'ı yeniden çalıştır. |
+| `compose-apply` adımı başarısız / `compose_apply_failed` | `reason` ve başarısız container'ın log'unun sonunu içeren updater log'u. Önceki compose dosyaları geri geldi, openlog çalışmaya devam ediyor. |
 | `compose-bundle` adımı başarısız | `openlog-compose-<v>.tar.gz` indirmesi veya sha256 (ağ, asset'i olmayan mirror: `OPENLOG_UPDATER_COMPOSE_SYNC=off` ve her sürüm için install-server.sh'ı yeniden çalıştır). Hiçbir şey değişmedi. |
 | `cleanup` adımı: compose dosyaları geri yüklendi | Güncellemenin kendisi başarılı oldu; dosyalar önceki sürümde kaldı (`compose_outdated_bundle` bildirimi): install-server.sh'ı yeniden çalıştır. |
 | `OPENLOG_SIGNUP_ENABLED=true` iken "Check now" / "Update now" yok | Onları yalnızca superadmin'ler görür: e-posta, `openlog` servisinin `OPENLOG_SUPERADMIN_EMAILS` değerinde olmalı ve doğrulanmış olmalı. |
@@ -492,7 +538,7 @@ migration'ları sonraki güncellemede yeniden çalışır.
 | `…-self-update-new` / `…-self-update-old` container'ları kalıyor | Bir handover sürüyor (~3 dakikaya kadar) veya elle müdahaleden kalmış: [elle kurtarma](#updater-self-update). |
 | Contract migration hiç çalışmıyor | `openlog-migrate -plan` eski instance'ı söyler; onu durdur veya düzgün kapanmadan öldüyse 5 dakika bekle. |
 | Arayüz sürekli yeniden yüklemeyi istiyor | Bir load balancer bazı istekleri hâlâ eski bir pod'a gönderiyor; rollout'u bitir. |
-| Kabul testleri | `make mixed-version` (N ve N+1 yan yana, contract denetimi), `make updater-acceptance` (test expand + contract migration'larıyla Compose 0.9.0 → 0.9.1 → bozuk 0.9.2 geri alınır; aşağıya bak). |
+| Kabul testleri | `make mixed-version` (N ve N+1 yan yana, contract denetimi), `make updater-acceptance` (test expand + contract migration'larıyla Compose 0.9.0 → 0.9.1 → bozuk 0.9.2 geri alınır; aşağıya bak), `packaging/test/compose-apply.sh` (install-server.sh kurulumunda compose değişiklikleri uygulanır, yarıda kesilir ve geri alınır). |
 
 ### `make updater-acceptance` neyi kanıtlıyor {#what-make-updater-acceptance-proves}
 

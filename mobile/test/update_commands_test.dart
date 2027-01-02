@@ -9,6 +9,10 @@ void main() {
       noticeCommand(code, params)?.command;
 
   test('re-runs the installer where it was used', () {
+    expect(
+      noticeCommand('compose_apply_failed', {'directory': '/srv/apm'})!.command,
+      endsWith(' -s -- --dir /srv/apm'),
+    );
     final c = noticeCommand('compose_changes_pending', {
       'directory': '/opt/openlog-server',
       'project': 'openlog',

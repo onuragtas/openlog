@@ -38,6 +38,7 @@ NoticeCommand? noticeCommand(String? code, Map<String, String>? params) {
   switch (code) {
     case 'compose_outdated_bundle':
     case 'compose_changes_pending':
+    case 'compose_apply_failed':
     case 'updater_outdated_bundle':
       final args = [
         if (dir.isNotEmpty && dir != _defaultDir) '--dir $dir',

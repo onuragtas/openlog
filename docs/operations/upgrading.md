@@ -136,6 +136,8 @@ docker compose logs -f openlog-updater
 | `OPENLOG_UPDATER_ENV_FILE` | `/compose/.env` | settings of recreated containers ([below](#settings-from-env)); `OPENLOG_IMAGE=` is rewritten after a verified update |
 | `OPENLOG_UPDATER_COMPOSE_DIR` | directory of `OPENLOG_UPDATER_ENV_FILE` (`/compose`) | the compose project directory as mounted in the updater |
 | `OPENLOG_UPDATER_COMPOSE_SYNC` | `auto` | `auto`: install-server.sh installations get the verified compose files of each installed version ([below](#compose-files)); `off`: compose files are never changed |
+| `OPENLOG_UPDATER_COMPOSE_APPLY` | `auto` | `auto`: what those files change for the containers (volumes, ports, limits, mounted files, new services) is applied too ([below](#compose-changes)); `off`: only the notice `compose_changes_pending` |
+| `OPENLOG_UPDATER_COMPOSE_IMAGE` | the official Docker CLI image, by digest | image with `docker` and the compose plugin that applies them; set it to the same image in your mirror, or to a tag you loaded on a server without internet |
 | `OPENLOG_UPDATER_SELF_UPDATE` | `auto` | after a successful update the updater replaces its own container with the installed image ([below](#updater-self-update)): `auto` install-server.sh installations (`.bundle-version`), `on` every Compose installation, `off` never (the notice `updater_outdated*` remains) |
 | `OPENLOG_UPDATER_IMAGE_CLEANUP` | `true` | after an update, remove openlog and scanner images older than the previous version |
 | `OPENLOG_UPDATER_IMAGE_REPOSITORY` | – | pull the manifest digest from a mirror repository; the scanner's from the same name with `-scanner` |
@@ -153,14 +155,15 @@ mode, inside the maintenance window:
 6. **health** — every health URL must answer 200 with the target version before `OPENLOG_UPDATER_HEALTH_TIMEOUT`; a container that exits without a restart policy fails immediately.
 7. **success** (step `followers`, when there is something to do) — recreate `openlog-reviewer` with the new image, and a running `openlog-scanner` with the scanner image of the same release, by the digest in the signed manifest (`OPENLOG_SCANNER_IMAGE` in `.env` follows); one that does not start gets its old container back and does not undo the update. A container with an image of your own is left alone. Then (step `cleanup`) remove the `-pre-update` containers, install the staged compose bundle, rewrite `OPENLOG_IMAGE` in `.env`, remove the images of the same repository that are older than the previous version, unused and have no other name (about 300 MB each; one that cannot be removed is a line in the step), then (step `contract-migrate`) run `openlog-migrate` again for contract migrations that were waiting for the old containers.
 8. **failure after step 4** — remove the new containers, rename and start the previous ones, wait until they report the previous version: state `rolled_back` (or `rollback_failed`). The staged compose bundle is deleted; the compose files were never touched. The version is recorded in `failed_versions` and not retried; a newer release is.
-9. **self-update** (only after success, once the result and a UI request are recorded; never after a failure or rollback) — an updater older than the installed release replaces its own container with that release's image ([Updater self-update](#updater-self-update)). A failure here does not change the result of the update.
+9. **compose-apply** (install-server.sh installations, only after success and when there is something to apply) changes the containers to what the new compose files say: volumes, ports, limits, mounted files, new services ([Compose changes](#compose-changes)). A failure here is undone and does not change the result of the update.
+10. **self-update** (only after success, once the result and a UI request are recorded; never after a failure or rollback) — an updater older than the installed release replaces its own container with that release's image ([Updater self-update](#updater-self-update)). A failure here does not change the result of the update.
 
 When openlog is already up to date but the scanner is older (the updater that installed the release did not know it, or its image could not be pulled), the next check in `auto` mode, inside the maintenance window, updates the scanner alone (audit `updater.scanner_updated`).
 An image that did not start is not tried again before the next release or a restart of the updater.
 
 The status is kept in `/backups/updater-status.json` and in PostgreSQL (shown as `updater` in
 `GET /api/v1/version`); events go to the audit log (`updater.update_started`, `…_succeeded`,
-`…_rolled_back`, `…_failed`, `…_available`, `updater.self_update_started` / `…_succeeded` / `…_failed`, actor
+`…_rolled_back`, `…_failed`, `…_available`, `updater.compose_applied`, `updater.compose_apply_failed`, `updater.self_update_started` / `…_succeeded` / `…_failed`, actor
 `openlog-updater`). The document also carries `updater_version` (the updater's own version) and `self_update` (its last
 self-update attempt). If the updater dies mid-update,
 it finds the `-pre-update` container on its next start and restores it (and an interrupted compose file replacement,
@@ -207,15 +210,8 @@ bootstrap and S3 credentials of other services to `openlog` (and switch data exp
   error is shown in the `cleanup` step; the updater restores them also when it finds the journal at start.
 - Manual rollback of the compose files: `cp -R /opt/openlog-server/.bundle-previous/. /opt/openlog-server/`
   (restores the files and `.bundle-version`; settings appended to `.env` stay, they are defaults).
-- The containers are recreated through the Docker API, so only the image and the environment change. Changes the
-  updater does not apply — new or changed volumes, ports, networks, new services, or a changed mounted file such as
-  `clickhouse/*.xml` — are reported as the notice `compose_changes_pending`, with the command to paste on
-  the server and what it does, in Settings → Organization → Version and updates, and in the updater log, until the service
-  was recreated by compose (its `com.docker.compose.config-hash` changed) or, for mounted files, restarted.
-  Re-running install-server.sh applies them: `docker compose up -d` with the new files, and a restart of ClickHouse when one of
-  its configuration files is newer than the container. The updater does not run
-  the compose CLI itself: that would need the compose plugin in the image and the project mounted at its host path
-  (compose resolves relative bind mounts on the host), and it would recreate the updater's own container.
+- In this update the containers are recreated through the Docker API, so only the image and the environment change. What
+  else the files change is applied in the next step, [Compose changes](#compose-changes).
 - A release without the asset (older than 0.1.22) or `OPENLOG_UPDATER_COMPOSE_SYNC=off`: the files stay, the step
   says why, and the notice `compose_outdated_bundle` asks to re-run install-server.sh.
 
@@ -231,6 +227,53 @@ The first update that brings this behaviour is still performed by the updater co
 `install-server.sh` once (or `docker compose --profile updater up -d openlog-updater` with the new files) so later updates
 use the current updater, which then keeps itself current ([below](#updater-self-update)).
 
+### Compose changes
+
+A release can change more than images and settings: a file mounted into ClickHouse, a memory limit, a port, a volume, log
+rotation, or a whole new service. On install-server.sh installations the updater applies that by itself, as the step
+`compose-apply` after a successful update. Changes that an older updater installed and only reported are applied at the first
+check of an updater that can. Nothing has to be run on the server.
+
+| Change | How it is applied |
+|---|---|
+| a mounted file (`clickhouse/*.xml`) | the container is stopped and started; a start reads the file again |
+| a service's definition (volumes, ports, limits, logging, a new version of ClickHouse, Kafka or PostgreSQL) and a new service | `docker compose up -d --no-deps --no-build --pull never <service>` in a one-off helper container |
+
+- **When:** in `auto` mode inside the maintenance window, or as part of "Update now". In `notify` mode nothing changes by
+  itself. Never while an update, a backup or a restore test runs.
+- **Order:** PostgreSQL, Kafka, ClickHouse, the other services, openlog last. The next one starts when the service is healthy and
+  `openlog` is ready again, each within `OPENLOG_UPDATER_HEALTH_TIMEOUT`. A storage service is away for as long as its restart
+  takes; agents keep what they collect meanwhile. If openlog is not ready to begin with, nothing is changed.
+- **Images:** openlog's images are the ones that run already, by the digest of the signed manifest, and are never pulled by tag.
+  ClickHouse, Kafka and PostgreSQL get a new image only when the release names another tag.
+- **Data** is in named volumes, which are never removed. Before PostgreSQL is changed outside an update, a backup is made.
+- **Left alone:** a service of a profile you do not use is not started, a container you stopped gets the change and stays
+  stopped, a service that is no longer in the files keeps running.
+- **The helper** is the official Docker CLI image, pinned by digest, and is removed afterwards, the image too if it was downloaded
+  for this. It gets the Docker socket and the directory of the compose files (read-only, at its path on the host, because compose
+  resolves relative mounts there), no network and no other mounts. Without internet: load the image and name it in
+  `OPENLOG_UPDATER_COMPOSE_IMAGE`. When it is not available, nothing is touched for the services that need it and the notice
+  `compose_changes_pending` stays; every check tries again.
+
+**When something does not work** (compose reports an error, a service does not become healthy, openlog does not come back), the
+compose files of `.bundle-previous/` are put back, and so is every service changed in this step. If they do not bring a service
+back either, because its container was older still, the container is recreated as it was. The update itself stays. The notice
+`compose_apply_failed` says why, and the same release is not tried again until somebody presses **Check now** (in `auto` mode,
+inside the window); the next release tries again by itself.
+
+**Interrupted** (a crash, a reboot): `.bundle-apply.json` in the directory of the compose files records what was being done. At its next
+start the updater completes it, and then replaces itself if it had not yet; if it is interrupted a second time, it goes back.
+
+**What it does not apply:**
+
+- The definition of `openlog-updater` itself. Compose would remove the container that waits for the result, and when the new one does not
+  start, the installation would have no updater to put that right. Its image and settings are kept current by the
+  [self-update](#updater-self-update); for anything else the notice stays, and re-running install-server.sh applies it.
+- A changed definition of a network that containers are attached to: Docker refuses to replace it, so the change is undone and reported.
+
+`OPENLOG_UPDATER_COMPOSE_APPLY=off` switches all of this off. The notice then shows the command: re-running install-server.sh runs
+`docker compose up -d` with the new files and restarts ClickHouse when one of its files is newer than the container.
+
 ### Notices
 
 Shown in Settings → Organization → Version and updates (translated), in `GET /api/v1/version` (`updater.notices[]`) and
@@ -240,7 +283,8 @@ as warnings in the updater log; refreshed on every run.
 |---|---|---|
 | `compose_outdated` | compose files of a git clone / own directory older than the running version | `git checkout v<running>` + `docker compose up -d`, or migrate to install-server.sh |
 | `compose_outdated_bundle` | install-server.sh compose files older than the running version (no bundle in the release, `OPENLOG_UPDATER_COMPOSE_SYNC=off`, failed install) | re-run install-server.sh |
-| `compose_changes_pending` | compose changes the updater cannot apply (volumes, ports, new services, mounted files) | re-run install-server.sh or `docker compose up -d` |
+| `compose_changes_pending` | compose changes that the containers do not have yet: `notify` mode, outside the maintenance window, `OPENLOG_UPDATER_COMPOSE_APPLY=off`, no helper image, or a change of openlog-updater itself ([Compose changes](#compose-changes)) | wait for the window, or re-run install-server.sh |
+| `compose_apply_failed` | the updater tried to apply them, it did not work, and the previous compose files are back | read `reason`, fix the cause and press **Check now**, or re-run install-server.sh; the next release tries again |
 | `updater_outdated_bundle` | the openlog-updater container (install-server.sh installation) is older than the running version: self-update off, failed or not yet possible | re-run install-server.sh |
 | `updater_outdated` | the same for other Compose installations — also added by the api for status documents of updaters older than 0.1.26 (`updater_version: "< <running>"`), which cannot report it | `docker compose --profile updater up -d openlog-updater` in the compose directory (git clone), or re-run install-server.sh |
 | `updater_outdated_kubernetes` | the updater CronJob runs an image older than the Deployments it updated | `helm upgrade … --set image.tag=<running version>` (§4) |
@@ -339,16 +383,17 @@ rewriting `OPENLOG_IMAGE` in `.env`: a later `docker compose up -d` keeps the ne
 recreate the container once because the stored config hash no longer matches). Settings that came from
 the old image (its `ENV`, `LABEL`, entrypoint) are dropped so the new image's defaults apply.
 
-**Security.** The Docker socket is root-equivalent; the updater runs as root in its container. Only
-images whose digest is in a manifest signed by a trusted key are ever run. Registry credentials are not
+**Security.** The Docker socket is root-equivalent; the updater runs as root in its container. Only openlog
+images whose digest is in a manifest signed by a trusted key are ever run; ClickHouse, Kafka, PostgreSQL and the Docker CLI image come from
+where the signed compose files and the updater name them. Registry credentials are not
 supported (public images or a mirror reachable without auth).
 
 **Updated automatically:** the services in `OPENLOG_UPDATER_SERVICES` (`openlog`), `OPENLOG_IMAGE` in `.env`, the compose
-files of install-server.sh installations, and — since 0.1.26, with `OPENLOG_UPDATER_SELF_UPDATE` — the `openlog-updater`
+files of install-server.sh installations with what they change in the other services ([Compose changes](#compose-changes)), and — since 0.1.26, with `OPENLOG_UPDATER_SELF_UPDATE` — the `openlog-updater`
 container itself ([Updater self-update](#updater-self-update)).
 
 **Not updated automatically:** `bootstrap`, `loadgen`, `openlog-renderer`, an `openlog-scanner` on another machine, third-party images (Kafka, ClickHouse,
-PostgreSQL), the updater container with `OPENLOG_UPDATER_SELF_UPDATE=off` (or `auto` outside install-server.sh
+PostgreSQL) beyond the tags that a release's compose file names, the updater container with `OPENLOG_UPDATER_SELF_UPDATE=off` (or `auto` outside install-server.sh
 installations: notice `updater_outdated`), and updater containers older than 0.1.26 (run install-server.sh or
 `docker compose --profile updater up -d openlog-updater` once).
 
@@ -491,7 +536,8 @@ of the newer release run again on the next upgrade.
 | `rolled_back` | `steps[]` shows the failing step; `docker compose logs openlog-updater` includes the tail of the failed container's log. The previous version keeps running. |
 | `rollback_failed` | Manual action: `docker ps -a` — start `<name>-pre-update` after renaming it back, or restore from backup. |
 | A setting in `.env` has no effect | `docker inspect <container> --format '{{json .Config.Env}}'`; the notice `compose_outdated` / `compose_outdated_bundle` means the compose files predate the setting: update them (install-server.sh, or `git checkout v<running version>` + `docker compose up -d`). The next updater run adds unreferenced settings ([Settings from .env](#settings-from-env)). |
-| `compose_changes_pending` | Re-run install-server.sh (or `docker compose -p openlog -f … --env-file … up -d`); for a changed mounted file a restart of the named service is enough. |
+| `compose_changes_pending` | The updater applies it by itself in `auto` mode inside the maintenance window ([Compose changes](#compose-changes)); `docker compose logs openlog-updater` says what keeps it from that. By hand: re-run install-server.sh. |
+| `compose-apply` step failed / `compose_apply_failed` | `reason` and the updater log, which has the tail of the failed container's log. The previous compose files are back and openlog runs on. |
 | `compose-bundle` step failed | Download or sha256 of `openlog-compose-<v>.tar.gz` (network, mirror without the asset: `OPENLOG_UPDATER_COMPOSE_SYNC=off` and re-run install-server.sh for each version). Nothing was changed. |
 | `cleanup` step: compose files restored | The update itself succeeded; the files stayed at the previous version (notice `compose_outdated_bundle`): re-run install-server.sh. |
 | No "Check now" / "Update now" with `OPENLOG_SIGNUP_ENABLED=true` | Only superadmins see them: the e-mail must be in `OPENLOG_SUPERADMIN_EMAILS` of `openlog` and verified. |
@@ -500,7 +546,7 @@ of the newer release run again on the next upgrade.
 | Containers `…-self-update-new` / `…-self-update-old` stay | A handover is in progress (up to ~3 min) or was left by a manual intervention: [manual recovery](#updater-self-update). |
 | Contract migration never runs | `openlog-migrate -plan` names the old instance; stop it, or wait 5 minutes after it died without a graceful shutdown. |
 | UI keeps asking to reload | A load balancer still sends some requests to an older pod; finish the rollout. |
-| Acceptance tests | `make mixed-version` (N and N+1 side by side, contract gating), `make updater-acceptance` (Compose 0.9.0 → 0.9.1 with test expand + contract migrations → broken 0.9.2 rolled back; see below). |
+| Acceptance tests | `make mixed-version` (N and N+1 side by side, contract gating), `make updater-acceptance` (Compose 0.9.0 → 0.9.1 with test expand + contract migrations → broken 0.9.2 rolled back; see below), `packaging/test/compose-apply.sh` (compose changes applied, interrupted and undone on an install-server.sh installation). |
 
 ### What `make updater-acceptance` proves
 

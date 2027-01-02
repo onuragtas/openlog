@@ -14775,7 +14775,7 @@ export interface components {
             finished_at?: string;
             backup_file?: string;
             steps?: {
-                /** @description backup, pull, compose-bundle, migrate, recreate / rollout, health, rollback, followers, cleanup, contract-migrate, self-update (Compose, D-120) */
+                /** @description backup, pull, compose-bundle, migrate, recreate / rollout, health, rollback, followers, cleanup, contract-migrate, compose-apply (Compose, D-196), self-update (Compose, D-120) */
                 name: string;
                 /** @enum {string} */
                 status: "running" | "ok" | "failed";
@@ -14794,7 +14794,7 @@ export interface components {
                 /** Format: date-time */
                 at: string;
             }[];
-            /** @description Installation hints refreshed on every updater run (Compose; D-111). Codes: compose_outdated {files_version, running_version} (compose files not managed by install-server.sh are older than the running version), compose_outdated_bundle {files_version, running_version} (re-run install-server.sh), compose_changes_pending {version, services} (compose changes the updater does not apply); updater_outdated, updater_outdated_bundle, updater_outdated_kubernetes {updater_version, running_version} (the updater is older than the running version; the api adds updater_outdated / _kubernetes with updater_version "< <running>" to documents without updater_version), updater_self_update_failed {version, reason} (D-120). */
+            /** @description Installation hints refreshed on every updater run (Compose; D-111). Codes: compose_outdated {files_version, running_version} (compose files not managed by install-server.sh are older than the running version), compose_outdated_bundle {files_version, running_version} (re-run install-server.sh), compose_changes_pending {version, services} (compose changes that the containers do not have yet), compose_apply_failed {version, services, reason} (the updater applied them and went back, D-196); updater_outdated, updater_outdated_bundle, updater_outdated_kubernetes {updater_version, running_version} (the updater is older than the running version; the api adds updater_outdated / _kubernetes with updater_version "< <running>" to documents without updater_version), updater_self_update_failed {version, reason} (D-120). */
             notices?: {
                 code: string;
                 /** @description English text */
@@ -14833,7 +14833,7 @@ export interface components {
                 /** Format: date-time */
                 finished_at?: string;
             };
-            /** @description Compose changes of an installed bundle that wait for `docker compose up -d` or a restart (Compose). */
+            /** @description Compose changes of an installed bundle that the containers do not have yet (Compose). */
             compose_changes?: {
                 version: string;
                 /** Format: date-time */
@@ -14844,6 +14844,8 @@ export interface components {
                     reason: "definition" | "files";
                     config_hash?: string;
                 }[];
+                /** @description Why applying them failed (D-196); the previous compose files are back. Missing otherwise, and from older updaters */
+                error?: string;
             };
         };
         OrgRef: {

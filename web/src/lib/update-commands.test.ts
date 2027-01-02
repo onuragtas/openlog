@@ -6,6 +6,7 @@ describe("noticeCommand", () => {
   const url = "https://github.com/onuragtas/openlog/releases/latest/download/install-server.sh";
   it("re-runs the installer where it was used", () => {
     expect(noticeCommand("compose_changes_pending", { directory: "/opt/openlog-server", project: "openlog" })).toEqual({ kind: "installer", command: `curl -fsSL ${url} | sudo sh`, directoryUnknown: false });
+    expect(noticeCommand("compose_apply_failed", { directory: "/srv/apm" })?.command).toBe(`curl -fsSL ${url} | sudo sh -s -- --dir /srv/apm`);
     expect(noticeCommand("compose_outdated_bundle", { directory: "/srv/apm", project: "apm" })?.command).toBe(`curl -fsSL ${url} | sudo sh -s -- --dir /srv/apm --project apm`);
     expect(noticeCommand("updater_outdated_bundle", {})?.directoryUnknown).toBe(true); // an older updater does not say
   });

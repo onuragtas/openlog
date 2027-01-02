@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"syscall"
@@ -52,7 +53,7 @@ type composeBundle struct {
 	Files []string
 	// EnvAdditions are lines of the new .env.example for variables .env does not set (install-server.sh rule).
 	EnvAdditions []string
-	// Pending are the services whose changes the updater cannot apply (volumes, ports, mounted files).
+	// Pending are the services whose changes installing the files does not apply (volumes, ports, limits, mounted files).
 	Pending []PendingService
 }
 
@@ -120,7 +121,7 @@ func (e *ComposeEngine) prepareBundle(ctx context.Context, t *Target, installed 
 		b.EnvAdditions = envAdditions(cur, example)
 	}
 	oldCompose, _ := os.ReadFile(filepath.Join(e.Cfg.ComposeDir, "docker-compose.yml"))
-	b.Pending, err = pendingChanges(oldCompose, newCompose, e.Cfg.ComposeDir, dir, files, present)
+	b.Pending, err = pendingChanges(oldCompose, newCompose, e.Cfg.ComposeDir, dir, files, present, e.refreshesEnv)
 	if err != nil {
 		return fail(err)
 	}
@@ -262,27 +263,33 @@ func envAdditions(env, example []byte) []string {
 	return out
 }
 
-// PendingService is a service whose new compose definition or mounted files are not applied by the updater.
+// PendingService is a service whose container does not have its new compose definition or mounted files yet.
 type PendingService struct {
 	Service string `json:"service"`
-	// Reason: "definition" (volumes, ports, … changed: `docker compose up -d` recreates it) or "files" (a mounted
-	// file changed: a restart applies it).
+	// Reason: "definition" (volumes, ports, … changed or a new service: `docker compose up -d` applies it) or "files" (a
+	// mounted file changed: a restart applies it).
 	Reason string `json:"reason"`
 	// ConfigHash is the com.docker.compose.config-hash of the service's containers when the bundle was installed.
 	ConfigHash string `json:"config_hash,omitempty"`
 }
 
-// ComposeChanges records compose changes of an installed bundle that still wait for `docker compose up -d`
-// (install-server.sh) or a restart.
+// ComposeChanges records compose changes of an installed bundle that the containers do not have yet (composeapply.go).
 type ComposeChanges struct {
 	Version     string           `json:"version"`
 	InstalledAt time.Time        `json:"installed_at"`
 	Services    []PendingService `json:"services"`
+	// Error: applying them failed and the previous files are back. They are not tried again before the next release or a person's check.
+	Error string `json:"error,omitempty"`
+}
+
+// refreshesEnv: an update gives the service its new environment (composeenv.go), so a changed one is not pending.
+func (e *ComposeEngine) refreshesEnv(service string) bool {
+	return slices.Contains(e.Cfg.Services, service) || slices.Contains(followerServices, service) || service == ScannerComponent || service == updaterService
 }
 
 // pendingChanges compares the current and the new compose file (services with containers, and new services without
-// profiles) beyond environment and env_file, and finds services mounting a file whose content changes.
-func pendingChanges(oldCompose, newCompose []byte, curDir, newDir string, files []string, present map[string]bool) ([]PendingService, error) {
+// profiles), beyond environment and env_file where refreshesEnv, and finds services mounting a file whose content changes.
+func pendingChanges(oldCompose, newCompose []byte, curDir, newDir string, files []string, present map[string]bool, refreshesEnv func(string) bool) ([]PendingService, error) {
 	var o, n map[string]any
 	if err := yaml.Unmarshal(newCompose, &n); err != nil {
 		return nil, err
@@ -296,9 +303,9 @@ func pendingChanges(oldCompose, newCompose []byte, curDir, newDir string, files 
 		s, _ := m["services"].(map[string]any)
 		return s
 	}
-	strip := func(v any) any {
+	strip := func(name string, v any) any {
 		m, ok := v.(map[string]any)
-		if !ok {
+		if !ok || !refreshesEnv(name) {
 			return v
 		}
 		c := map[string]any{}
@@ -330,7 +337,7 @@ func pendingChanges(oldCompose, newCompose []byte, curDir, newDir string, files 
 		nv, inNew := ns[name]
 		_, hasProfiles := asMap(nv)["profiles"]
 		switch {
-		case present[name] && !reflect.DeepEqual(strip(ov), strip(nv)):
+		case present[name] && !reflect.DeepEqual(strip(name, ov), strip(name, nv)):
 			add(name, "definition")
 		case !present[name] && inNew && !inOld && !hasProfiles:
 			add(name, "definition") // a new default service: `docker compose up -d` starts it

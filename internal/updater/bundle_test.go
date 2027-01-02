@@ -162,6 +162,8 @@ func TestRewriteEnvFileKeepsMode(t *testing.T) {
 	}
 }
 
+func isOpenlog(service string) bool { return service == "openlog" }
+
 func TestPendingChanges(t *testing.T) {
 	cur, next := t.TempDir(), t.TempDir()
 	oldCompose := "services:\n  openlog:\n    environment: {A: 1}\n    volumes: [\"./clickhouse/x.xml:/x\"]\n  clickhouse:\n    volumes: [\"./clickhouse/a.xml:/a:ro\"]\n  loadgen:\n    profiles: [loadgen]\n"
@@ -169,7 +171,7 @@ func TestPendingChanges(t *testing.T) {
 	writeFiles(t, cur, map[string]string{"clickhouse/a.xml": "old"})
 	writeFiles(t, next, map[string]string{"clickhouse/a.xml": "new"})
 	got, err := pendingChanges([]byte(oldCompose), []byte(newCompose), cur, next, []string{"clickhouse/a.xml", "docker-compose.yml"},
-		map[string]bool{"openlog": true, "clickhouse": true})
+		map[string]bool{"openlog": true, "clickhouse": true}, isOpenlog)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,8 +181,13 @@ func TestPendingChanges(t *testing.T) {
 	}
 	// Only environment changes: nothing pending.
 	envOnly := strings.Replace(oldCompose, "{A: 1}", "{A: 9}", 1)
-	if got, _ := pendingChanges([]byte(oldCompose), []byte(envOnly), cur, cur, nil, map[string]bool{"openlog": true}); len(got) != 0 {
+	if got, _ := pendingChanges([]byte(oldCompose), []byte(envOnly), cur, cur, nil, map[string]bool{"openlog": true}, isOpenlog); len(got) != 0 {
 		t.Errorf("environment-only change reported: %+v", got)
+	}
+	// Nothing but compose gives another service its new environment.
+	storage := "services:\n  clickhouse:\n    environment: {A: 1}\n"
+	if got, _ := pendingChanges([]byte(storage), []byte(strings.Replace(storage, "1", "2", 1)), cur, cur, nil, map[string]bool{"clickhouse": true}, isOpenlog); len(got) != 1 {
+		t.Errorf("new environment of clickhouse: %+v", got)
 	}
 }
 
@@ -245,6 +252,7 @@ volumes:
   data-exports:
 `
 	f, dir := bundleFixture(t, map[string]string{"docker-compose.yml": newCompose, ".env.example": "OPENLOG_LOG_LEVEL=info\nOPENLOG_NEW_DEFAULT=x\n"}, false)
+	f.engine.Cfg.ComposeApply = ComposeApplyOff
 	ctx := context.Background()
 	if err := f.runner.RunOnce(ctx); err != nil {
 		t.Fatal(err)
@@ -280,7 +288,7 @@ volumes:
 	if !strings.Contains(st.Steps[4].Detail, "OPENLOG_SAAS_MODE") {
 		t.Errorf("recreate detail %q", st.Steps[4].Detail)
 	}
-	// The new volume is not applied by the updater: pending until compose recreates the container.
+	// With OPENLOG_UPDATER_COMPOSE_APPLY=off the new volume is pending until somebody lets compose recreate the container.
 	if st.ComposeChanges == nil || len(st.Notices) != 1 || st.Notices[0].Code != updatemsg.ComposeChangesPending || st.Notices[0].Params["services"] != "openlog" {
 		t.Fatalf("pending %+v notices %+v", st.ComposeChanges, st.Notices)
 	}

@@ -52,6 +52,8 @@ const (
 	ComposeOutdatedBundle = "compose_outdated_bundle"
 	// ComposeChangesPending: {version, services}.
 	ComposeChangesPending = "compose_changes_pending"
+	// ComposeApplyFailed: {version, services, reason} (reason: English); the updater tried to apply them and went back.
+	ComposeApplyFailed = "compose_apply_failed"
 	// UpdaterOutdated: {updater_version, running_version}; the openlog-updater container of a Compose installation not
 	// managed by install-server.sh (or of an updater too old to report its version) is older than the running version.
 	UpdaterOutdated = "updater_outdated"
@@ -67,6 +69,9 @@ const (
 // names (backup, pull, compose-bundle, migrate, recreate, rollout, health, rollback, cleanup, contract-migrate) are
 // literals of the engines.
 const StepSelfUpdate = "self-update"
+
+// StepComposeApply is the step in which the Compose updater applies changed definitions and mounted files of the compose bundle (D-196).
+const StepComposeApply = "compose-apply"
 
 // ParamError is the parameter holding the English error appended to a failed request's message
 // ("<message>: <error>").
@@ -106,7 +111,8 @@ var defs = func() []*def {
 		{UpToDateNoEligible, "no eligible release newer than {version}: {details}"},
 		{ComposeOutdated, "the compose files ({files_version}) are older than the running version {running_version}: settings and volumes added since then do not reach the containers; update them (git checkout v{running_version}, then docker compose up -d) or migrate to install-server.sh"},
 		{ComposeOutdatedBundle, "the compose files ({files_version}) are older than the running version {running_version}: re-run install-server.sh"},
-		{ComposeChangesPending, "the compose files of {version} change {services} in ways the updater does not apply (volumes, ports, mounted files): re-run install-server.sh or docker compose up -d"},
+		{ComposeChangesPending, "the compose files of {version} change {services} (volumes, ports, limits, mounted files) and the containers do not have that yet: re-run install-server.sh or docker compose up -d"},
+		{ComposeApplyFailed, "the compose files of {version} change {services}, which could not be applied (re-run install-server.sh to apply it by hand): {reason}"},
 		{UpdaterOutdated, "openlog-updater {updater_version} is older than the running version {running_version}: improvements of the updater do not apply until its container is recreated: re-run install-server.sh, or run docker compose --profile updater up -d openlog-updater in the compose directory"},
 		{UpdaterOutdatedBundle, "openlog-updater {updater_version} is older than the running version {running_version}: re-run install-server.sh to recreate it"},
 		{UpdaterOutdatedKubernetes, "the openlog-updater CronJob {updater_version} is older than the running version {running_version}: upgrade the Helm release with image.tag={running_version}"},

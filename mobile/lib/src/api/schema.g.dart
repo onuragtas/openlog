@@ -23062,12 +23062,13 @@ class UpdaterStatusSelfUpdate {
   final DateTime? finishedAt;
 }
 
-/// Compose changes of an installed bundle that wait for `docker compose up -d` or a restart (Compose).
+/// Compose changes of an installed bundle that the containers do not have yet (Compose).
 class UpdaterStatusComposeChanges {
   const UpdaterStatusComposeChanges({
     required this.version,
     required this.installedAt,
     required this.services,
+    this.error,
   });
 
   factory UpdaterStatusComposeChanges.fromJson(
@@ -23088,6 +23089,7 @@ class UpdaterStatusComposeChanges {
           (v, p) => UpdaterStatusComposeChangesServicesItem.fromJson(v, p),
         ),
       ),
+      error: _opt(m, 'error', path, _str),
     );
   }
 
@@ -23095,11 +23097,13 @@ class UpdaterStatusComposeChanges {
     'version': version,
     'installed_at': installedAt.toUtc().toIso8601String(),
     'services': [for (final e in services) e.toJson()],
+    'error': ?error,
   };
 
   final String version;
   final DateTime installedAt;
   final List<UpdaterStatusComposeChangesServicesItem> services;
+  final String? error;
 }
 
 /// `UpdaterStatusComposeChangesServicesItem` of the openlog API contract.

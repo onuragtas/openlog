@@ -76,6 +76,7 @@ String updateStepLabel(L l, String name) => switch (name) {
   'followers' => l.updateStepFollowers,
   'cleanup' => l.updateStepCleanup,
   'contract-migrate' => l.updateStepContractMigrate,
+  'compose-apply' => l.updateStepComposeApply,
   _ => name,
 };
 
@@ -99,6 +100,7 @@ String? _template(L l, String code) => switch (code) {
   'compose_outdated' => l.updateMsgComposeOutdated,
   'compose_outdated_bundle' => l.updateMsgComposeOutdatedBundle,
   'compose_changes_pending' => l.updateMsgComposeChangesPending,
+  'compose_apply_failed' => l.updateMsgComposeApplyFailed,
   'updater_outdated' => l.updateMsgUpdaterOutdated,
   'updater_outdated_bundle' => l.updateMsgUpdaterOutdatedBundle,
   'updater_outdated_kubernetes' => l.updateMsgUpdaterOutdatedKubernetes,
