@@ -432,6 +432,10 @@ OQL'den yapılan dashboard'lar; satır başına görünürlük, içerik özeti v
 (diff ve geri yükleme), içe/dışa aktarma, süresi dolan herkese açık paylaşım bağlantıları ve e-postayla zamanlanmış PDF kalitesinde PNG raporlarla. Bir billboard
 önceki dönemle karşılaştırabilir ve bunu belirtir.
 
+Mobil uygulama da pano hazırlar ve paylaşır. Widget'ları tek sütunda, okuma sırasıyla gösterir. Oklar bu sırayı, **Boyut** web'deki ızgarada genişlik ve
+yüksekliği değiştirir; yalnız yer açması gereken widget kayar. Siz düzenlerken panoyu başkası kaydettiyse hiçbir şeyin üzerine yazılmaz: uygulama yeniden
+yüklemenizi ister.
+
 ---
 
 ## Inventory {#inventory-1}

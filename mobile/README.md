@@ -29,7 +29,10 @@ The two consoles are one product: same abilities, same answers, not the same lay
 | `lib/src/step_up.dart`, `lib/src/ui/step_up_sheet.dart` | Proving again who holds the phone, before a sensitive change (D-181). `OpenlogClient` asks when the server answers `step_up_required` and sends the request again, so a screen needs nothing of its own for it |
 | `lib/src/security_setup.dart`, `lib/src/ui/form_parts.dart`, `lib/src/secrets.dart` | Setting the security section up. Secrets go through `SecretField` and `OnceBox`, which cover the app in the app switcher; the native side is in `AppDelegate.swift` and `MainActivity.kt` |
 | `lib/src/security_operations.dart`, `security_coverage_body.dart`, `exception_patterns_screen.dart`, `known_ports_screen.dart`, `security_log_body.dart`, `security_import_screen.dart` | Watching the watcher (D-185): coverage and the changes that weakened it, exceptions by pattern, known ports, the kept lines about logins, and the import. What is computed here is computed in `web/src/lib/security-operations.ts` too, and the tests of both use the same examples. |
-| `lib/src/services.dart`, `logs.dart`, `dashboards.dart` | The other three lists |
+| `lib/src/services.dart`, `logs.dart` | The other two lists |
+| `lib/src/dashboards.dart`, `dashboard_document.dart`, `lib/src/ui/dashboard*.dart`, `widget_editor_screen.dart` | Dashboards (D-200): reading, building, sharing. Changes are made to the JSON document and saved whole, with the version that was read |
+| `lib/src/oql_result.dart`, `oql_complete.dart`, `explorer_oql.dart`, `markdown.dart` | Ports of the web's `oql-result.ts`, `oql.ts`, `explorer-oql.ts` and `markdown.ts`, tested with the same examples |
+| `lib/src/device.dart` | Handing over a file, and the name of the time zone; the native side is in `AppDelegate.swift` and `MainActivity.kt` |
 | `lib/src/ui/` | Server address, sign in and sign up, the alerts list, the account drawer |
 | `lib/l10n/` | `app_en.arb`, `app_tr.arb`, and what gen-l10n makes of them |
 | `tool/check_l10n.dart` | Fails when the two dictionaries disagree |
@@ -88,19 +91,18 @@ Add a type by putting it in `schemaTargets` (named schemas) or `responseTargets`
 (bodies declared inline on a path), then regenerating. Only what the app parses
 is generated, so the file stays the size of the app's needs.
 
-## A dashboard is drawn by what its query answered
+## A dashboard is the web's grid in one column
 
-The contract offers eight visualizations and four result kinds, and on a phone
-the kinds are the useful distinction: a `facets` result is a ranked list
-whether the dashboard called it a pie or a bar, and at this width a ranked list
-is both readable and precise where a five-slice pie is neither. So widgets
-render by kind — a number, a sparkline, a ranked list — and `histogram` and any
-kind this build does not know say "best read on the web" rather than leaving a
-card that looks broken.
+Widgets are drawn as the visualization they were given, all eight of them
+(`lib/src/ui/oql_view.dart`), because the person who builds one on the phone has
+to see what the web will show. The charts are `CustomPainter`s: lines, boxes and
+arcs, without a charting package to license and upgrade.
 
-The sparkline is a `CustomPainter`. It draws one polyline with no axes, legend,
-tooltip or interaction, and a charting package would be a dependency, a licence
-and an upgrade treadmill for forty lines.
+The layout stays the web's twelve columns. The phone shows it in reading order
+and changes it through three operations in `dashboard_document.dart`: trade
+places with the neighbour, another size, a new widget at the bottom. A widget
+that is not in the way never moves, which `test/dashboard_document_test.dart`
+checks on random layouts.
 
 ## Severity colours are not themeable
 

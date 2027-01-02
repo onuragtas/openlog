@@ -2036,13 +2036,159 @@ class OpenlogClient {
 
   /// One dashboard with its pages and widgets. The widgets carry queries, not
   /// data: each one is run separately with [runQuery].
-  Future<Dashboard> dashboard(String id) async => Dashboard.fromJson(
-    await _send('GET', '/api/v1/dashboards/${Uri.encodeComponent(id)}'),
+  ///
+  /// The JSON as it came, and so are the answers of every change: a dashboard
+  /// is saved as a whole, and what this build does not know has to go back.
+  Future<Map<String, Object?>> dashboard(String id) =>
+      _document('GET', '/api/v1/dashboards/${Uri.encodeComponent(id)}');
+
+  Future<Map<String, Object?>> createDashboard(Map<String, Object?> input) =>
+      _document('POST', '/api/v1/dashboards', input);
+
+  /// Replaces the document. 409 when `version` is not the stored one any more.
+  Future<Map<String, Object?>> updateDashboard(
+    String id,
+    Map<String, Object?> input,
+  ) => _document('PUT', '/api/v1/dashboards/${Uri.encodeComponent(id)}', input);
+
+  Future<void> deleteDashboard(String id) =>
+      _send('DELETE', '/api/v1/dashboards/${Uri.encodeComponent(id)}');
+
+  Future<Map<String, Object?>> duplicateDashboard(String id) => _document(
+    'POST',
+    '/api/v1/dashboards/${Uri.encodeComponent(id)}/duplicate',
+    const {},
   );
 
-  /// Runs one OQL query, which is what a dashboard widget holds.
-  Future<OqlResult> runQuery(String query) async => OqlResult.fromJson(
-    await _send('POST', '/api/v1/query', body: {'query': query}),
+  Future<Map<String, Object?>> exportDashboard(String id) =>
+      _document('GET', '/api/v1/dashboards/${Uri.encodeComponent(id)}/export');
+
+  Future<Map<String, Object?>> importDashboard(Map<String, Object?> file) =>
+      _document('POST', '/api/v1/dashboards/import', file);
+
+  /// Puts a widget under the others of a page, the first one without [pageId].
+  Future<Map<String, Object?>> addDashboardWidget(
+    String id,
+    Map<String, Object?> widget, {
+    String pageId = '',
+  }) => _document(
+    'POST',
+    '/api/v1/dashboards/${Uri.encodeComponent(id)}/widgets',
+    {if (pageId.isNotEmpty) 'page_id': pageId, 'widget': widget},
+  );
+
+  Future<DashboardVersionList> dashboardVersions(String id) async =>
+      DashboardVersionList.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/dashboards/${Uri.encodeComponent(id)}/versions',
+        ),
+      );
+
+  Future<DashboardVersionDetail> dashboardVersion(
+    String id,
+    int version,
+  ) async => DashboardVersionDetail.fromJson(
+    await _send(
+      'GET',
+      '/api/v1/dashboards/${Uri.encodeComponent(id)}/versions/$version',
+    ),
+  );
+
+  /// Saves an old version as the new one. 409 when [current] is not the stored
+  /// version any more.
+  Future<Map<String, Object?>> restoreDashboardVersion(
+    String id,
+    int version, {
+    required int current,
+  }) => _document(
+    'POST',
+    '/api/v1/dashboards/${Uri.encodeComponent(id)}/versions/$version/restore',
+    {'version': current},
+  );
+
+  Future<DashboardSharePage> dashboardShares(String id) async =>
+      DashboardSharePage.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/dashboards/${Uri.encodeComponent(id)}/shares',
+        ),
+      );
+
+  Future<DashboardShareCreated> createDashboardShare(
+    String id,
+    Map<String, Object?> input,
+  ) async => DashboardShareCreated.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/dashboards/${Uri.encodeComponent(id)}/shares',
+      body: input,
+    ),
+  );
+
+  Future<void> revokeDashboardShare(String id, String shareId) => _send(
+    'DELETE',
+    '/api/v1/dashboards/${Uri.encodeComponent(id)}/shares/${Uri.encodeComponent(shareId)}',
+  );
+
+  Future<DashboardReportPage> dashboardReports(String id) async =>
+      DashboardReportPage.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/dashboards/${Uri.encodeComponent(id)}/reports',
+        ),
+      );
+
+  Future<void> createDashboardReport(String id, Map<String, Object?> input) =>
+      _send(
+        'POST',
+        '/api/v1/dashboards/${Uri.encodeComponent(id)}/reports',
+        body: input,
+      );
+
+  Future<void> updateDashboardReport(
+    String id,
+    String reportId,
+    Map<String, Object?> input,
+  ) => _send(
+    'PUT',
+    '/api/v1/dashboards/${Uri.encodeComponent(id)}/reports/${Uri.encodeComponent(reportId)}',
+    body: input,
+  );
+
+  Future<void> deleteDashboardReport(String id, String reportId) => _send(
+    'DELETE',
+    '/api/v1/dashboards/${Uri.encodeComponent(id)}/reports/${Uri.encodeComponent(reportId)}',
+  );
+
+  Future<Map<String, Object?>> _document(
+    String method,
+    String path, [
+    Map<String, Object?>? body,
+  ]) async {
+    final answer = await _send(method, path, body: body);
+    if (answer is Map<String, Object?>) return answer;
+    throw ApiShapeError(path, 'not an object');
+  }
+
+  /// Runs one OQL query, which is what a dashboard widget holds. [range] is
+  /// `from` and `to`, [variables] and [filters] are those of a dashboard.
+  Future<OqlResult> runQuery(
+    String query, {
+    Map<String, String>? range,
+    Map<String, Object?> variables = const {},
+    List<Map<String, Object?>> filters = const [],
+  }) async => OqlResult.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/query',
+      body: {
+        'query': query,
+        ...?range,
+        if (variables.isNotEmpty) 'variables': variables,
+        if (filters.isNotEmpty) 'filters': filters,
+      },
+    ),
   );
 
   /// Parses and plans a query without reading any telemetry.
@@ -2050,10 +2196,16 @@ class OpenlogClient {
   /// A query the server will not run answers 200 here with the reasons in
   /// it: this is how the console can say what is wrong before somebody
   /// spends a minute of ClickHouse on it.
-  Future<OqlValidation> validateQuery(String query) async =>
-      OqlValidation.fromJson(
-        await _send('POST', '/api/v1/query/validate', body: {'query': query}),
-      );
+  Future<OqlValidation> validateQuery(
+    String query, {
+    Map<String, Object?> variables = const {},
+  }) async => OqlValidation.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/query/validate',
+      body: {'query': query, if (variables.isNotEmpty) 'variables': variables},
+    ),
+  );
 
   /// The language itself: event types with their attributes, the functions
   /// and the keywords. With [eventType] also that type's frequent map keys
@@ -2982,6 +3134,21 @@ class OpenlogClient {
       DashboardSettings.fromJson(
         await _send('GET', '/api/v1/dashboards/settings'),
       );
+
+  /// Both settings go in every time: one that is left out is taken away.
+  Future<DashboardSettings> updateDashboardSettings({
+    required bool shareLinks,
+    required List<String> reportDomains,
+  }) async => DashboardSettings.fromJson(
+    await _send(
+      'PUT',
+      '/api/v1/dashboards/settings',
+      body: {
+        'share_links_enabled': shareLinks,
+        'report_domains': reportDomains,
+      },
+    ),
+  );
 
   /// What the vulnerability catalog holds and when each feed last synced.
   ///

@@ -1120,12 +1120,6 @@ class LEn extends L {
   String get dashboardWidgetFailed => 'This widget\'s query did not answer.';
 
   @override
-  String get dashboardOnWeb => 'Best read on the web';
-
-  @override
-  String get dashboardNoData => 'No data';
-
-  @override
   String get dashboardLoading => 'Running the queries…';
 
   @override
@@ -6154,6 +6148,975 @@ class LEn extends L {
   String get statusComponentProcessing => 'Processing';
 
   @override
+  String get dashboardsAddWidget => 'Add widget';
+
+  @override
+  String get dashboardsColumnsActions => 'Actions';
+
+  @override
+  String get dashboardsColumnsName => 'Name';
+
+  @override
+  String get dashboardsColumnsOwner => 'Created by';
+
+  @override
+  String get dashboardsColumnsUpdated => 'Updated';
+
+  @override
+  String get dashboardsColumnsVisibility => 'Visibility';
+
+  @override
+  String get dashboardsColumnsWidgets => 'Content';
+
+  @override
+  String get dashboardsConflict =>
+      'This dashboard was changed meanwhile. Reload it to see the latest version (your last change is discarded).';
+
+  @override
+  String get dashboardsCopySuffix => '(copy)';
+
+  @override
+  String get dashboardsCreate => 'New dashboard';
+
+  @override
+  String get dashboardsCreateTitle => 'New dashboard';
+
+  @override
+  String get dashboardsDefaultPage => 'Page 1';
+
+  @override
+  String get dashboardsDelete => 'Delete';
+
+  @override
+  String get dashboardsDeleteBody =>
+      'Its widgets, versions, share links and reports are deleted with it. This cannot be undone.';
+
+  @override
+  String dashboardsDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get dashboardsDoneEditing => 'Done';
+
+  @override
+  String get dashboardsDuplicate => 'Duplicate';
+
+  @override
+  String get dashboardsEdit => 'Edit';
+
+  @override
+  String get dashboardsEmptyPage => 'This page has no widgets yet.';
+
+  @override
+  String get dashboardsExport => 'Export';
+
+  @override
+  String get dashboardsFieldsDescription => 'Description';
+
+  @override
+  String get dashboardsFieldsName => 'Name';
+
+  @override
+  String get dashboardsFieldsVisibility => 'Visibility';
+
+  @override
+  String dashboardsFiltersAdd(String value) {
+    return 'Filter the dashboard by $value';
+  }
+
+  @override
+  String get dashboardsFiltersClear => 'Clear filters';
+
+  @override
+  String dashboardsFiltersIgnored(String attributes) {
+    return 'Filters not applied to this widget: $attributes';
+  }
+
+  @override
+  String dashboardsFiltersRemove(String attribute, String value) {
+    return 'Remove filter $attribute = $value';
+  }
+
+  @override
+  String get dashboardsHistoryChanges => 'Changes in this version';
+
+  @override
+  String dashboardsHistoryConfirmRestore(int version) {
+    return 'Save version $version as a new version';
+  }
+
+  @override
+  String get dashboardsHistoryCurrent => 'Current';
+
+  @override
+  String get dashboardsHistoryDiffDescription => 'Description changed';
+
+  @override
+  String get dashboardsHistoryDiffName => 'Name changed';
+
+  @override
+  String get dashboardsHistoryDiffNone => 'No differences.';
+
+  @override
+  String dashboardsHistoryDiffPagesAdded(String names) {
+    return 'Pages added: $names';
+  }
+
+  @override
+  String dashboardsHistoryDiffPagesRemoved(String names) {
+    return 'Pages removed: $names';
+  }
+
+  @override
+  String dashboardsHistoryDiffPagesRenamed(String names) {
+    return 'Pages renamed: $names';
+  }
+
+  @override
+  String get dashboardsHistoryDiffVariables => 'Variables changed';
+
+  @override
+  String get dashboardsHistoryDiffVisibility => 'Visibility changed';
+
+  @override
+  String dashboardsHistoryDiffWidgetChanged(String name, String fields) {
+    return '$name changed: $fields';
+  }
+
+  @override
+  String dashboardsHistoryDiffWidgetsAdded(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count widgets added: $names',
+      one: '$count widget added: $names',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardsHistoryDiffWidgetsRemoved(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count widgets removed: $names',
+      one: '$count widget removed: $names',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardsHistoryFieldsLayout => 'position or size';
+
+  @override
+  String get dashboardsHistoryFieldsMarkdown => 'text';
+
+  @override
+  String get dashboardsHistoryFieldsOptions => 'options';
+
+  @override
+  String get dashboardsHistoryFieldsPage => 'page';
+
+  @override
+  String get dashboardsHistoryFieldsQuery => 'query';
+
+  @override
+  String get dashboardsHistoryFieldsThresholds => 'thresholds';
+
+  @override
+  String get dashboardsHistoryFieldsTitle => 'title';
+
+  @override
+  String get dashboardsHistoryFieldsUnit => 'unit';
+
+  @override
+  String get dashboardsHistoryFieldsVisualization => 'visualization';
+
+  @override
+  String get dashboardsHistoryFirstVersion =>
+      'This is the oldest kept version: there is nothing to compare it with.';
+
+  @override
+  String dashboardsHistoryHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count saved versions (the last 50 are kept). Select a version to see what changed.',
+      one:
+          '$count saved version (the last 50 are kept). Select a version to see what changed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardsHistoryRestore => 'Restore this version';
+
+  @override
+  String get dashboardsHistoryRestoreAction => 'Restore';
+
+  @override
+  String get dashboardsHistoryRestoreEffect =>
+      'Restoring it changes the current dashboard:';
+
+  @override
+  String dashboardsHistoryRestoredFrom(int version) {
+    return 'Restored from version $version';
+  }
+
+  @override
+  String get dashboardsHistoryTitle => 'Version history';
+
+  @override
+  String get dashboardsHistoryUnknownAuthor => 'unknown user';
+
+  @override
+  String dashboardsHistoryVersion(int version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get dashboardsImport => 'Import';
+
+  @override
+  String get dashboardsImportErrorsFormat =>
+      'This is not an openlog dashboard export.';
+
+  @override
+  String get dashboardsImportErrorsJson => 'This is not valid JSON.';
+
+  @override
+  String get dashboardsImportFile => 'File';
+
+  @override
+  String get dashboardsImportHint =>
+      'Paste an exported dashboard (JSON) or choose a file.';
+
+  @override
+  String get dashboardsImportJson => 'Dashboard JSON';
+
+  @override
+  String get dashboardsImportTitle => 'Import dashboard';
+
+  @override
+  String get dashboardsImportTooLarge => 'That file is larger than 4 MB.';
+
+  @override
+  String get dashboardsNoMatches => 'No dashboards match the search.';
+
+  @override
+  String get dashboardsPhoneEditHint =>
+      'The arrows change the reading order; \"Size\" changes width and height on the web. Changes are saved automatically.';
+
+  @override
+  String get dashboardsReload => 'Reload';
+
+  @override
+  String get dashboardsReportsCreate => 'New report';
+
+  @override
+  String get dashboardsReportsDaily => 'Daily';
+
+  @override
+  String get dashboardsReportsDelete => 'Delete';
+
+  @override
+  String get dashboardsReportsDeleteBody =>
+      'It is not sent any more. This cannot be undone.';
+
+  @override
+  String dashboardsReportsDeleteTitle(String name) {
+    return 'Delete the report $name?';
+  }
+
+  @override
+  String get dashboardsReportsDomains => 'Allowed report domains';
+
+  @override
+  String get dashboardsReportsDomainsHint =>
+      'Reports may also be sent to addresses in these domains (admins and owners change this list).';
+
+  @override
+  String get dashboardsReportsEdit => 'Edit';
+
+  @override
+  String get dashboardsReportsEditTitle => 'Edit report';
+
+  @override
+  String get dashboardsReportsEnabled => 'Send this report';
+
+  @override
+  String get dashboardsReportsFrequency => 'Frequency';
+
+  @override
+  String get dashboardsReportsHint =>
+      'E-mail summaries of this dashboard: widget values as tables and a link to the dashboard. Charts are not included.';
+
+  @override
+  String get dashboardsReportsLanguage => 'Language';
+
+  @override
+  String get dashboardsReportsLockVariables =>
+      'Use the current variable selections';
+
+  @override
+  String get dashboardsReportsName => 'Name';
+
+  @override
+  String dashboardsReportsNext(String time) {
+    return 'next $time';
+  }
+
+  @override
+  String get dashboardsReportsNone => 'No scheduled reports yet.';
+
+  @override
+  String get dashboardsReportsPaused => 'Paused';
+
+  @override
+  String get dashboardsReportsRange => 'Data range';
+
+  @override
+  String dashboardsReportsRangeOf(String range) {
+    return 'last $range';
+  }
+
+  @override
+  String get dashboardsReportsRecipients => 'Recipients';
+
+  @override
+  String get dashboardsReportsRecipientsHint =>
+      'Members of the organization or addresses in its allowed report domains, separated by commas.';
+
+  @override
+  String get dashboardsReportsRecipientsPrivate =>
+      'Reports of a private dashboard can only be sent to its creator.';
+
+  @override
+  String get dashboardsReportsSave => 'Save report';
+
+  @override
+  String get dashboardsReportsSaveDomains => 'Save domains';
+
+  @override
+  String dashboardsReportsScheduleDaily(String time, String timezone) {
+    return 'Daily at $time ($timezone)';
+  }
+
+  @override
+  String dashboardsReportsScheduleWeekly(
+    String day,
+    String time,
+    String timezone,
+  ) {
+    return 'Every $day at $time ($timezone)';
+  }
+
+  @override
+  String get dashboardsReportsStatusFailed => 'Failed';
+
+  @override
+  String get dashboardsReportsStatusPartial => 'Partly sent';
+
+  @override
+  String get dashboardsReportsStatusRunning => 'Sending';
+
+  @override
+  String get dashboardsReportsStatusSent => 'Sent';
+
+  @override
+  String get dashboardsReportsStatusSkipped => 'Skipped';
+
+  @override
+  String get dashboardsReportsTime => 'Time';
+
+  @override
+  String get dashboardsReportsTimezone => 'Time zone';
+
+  @override
+  String get dashboardsReportsTitle => 'Scheduled reports';
+
+  @override
+  String get dashboardsReportsWeekday => 'Day';
+
+  @override
+  String get dashboardsReportsWeekly => 'Weekly';
+
+  @override
+  String get dashboardsSaving => 'Saving…';
+
+  @override
+  String get dashboardsSettingsAddPage => 'Add page';
+
+  @override
+  String dashboardsSettingsMoveDown(String name) {
+    return 'Move $name down';
+  }
+
+  @override
+  String dashboardsSettingsMoveUp(String name) {
+    return 'Move $name up';
+  }
+
+  @override
+  String dashboardsSettingsNewPage(int n) {
+    return 'Page $n';
+  }
+
+  @override
+  String dashboardsSettingsPageName(int n) {
+    return 'Page $n name';
+  }
+
+  @override
+  String dashboardsSettingsPageWidgets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count widgets (deleted with the page)',
+      one: '$count widget (deleted with the page)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardsSettingsPages => 'Pages';
+
+  @override
+  String dashboardsSettingsRemovePage(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get dashboardsSettingsSave => 'Save settings';
+
+  @override
+  String get dashboardsSettingsTitle => 'Dashboard settings';
+
+  @override
+  String get dashboardsShareAskAdmin => 'An admin or owner can enable them.';
+
+  @override
+  String get dashboardsShareCopyOnce =>
+      'Copy the link now: it is shown only once.';
+
+  @override
+  String get dashboardsShareCreate => 'New share link';
+
+  @override
+  String get dashboardsShareCreateButton => 'Create link';
+
+  @override
+  String get dashboardsShareCreated => 'Share link';
+
+  @override
+  String dashboardsShareDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '$count day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardsShareDisable =>
+      'Disable share links for the organization';
+
+  @override
+  String get dashboardsShareDisableAction => 'Disable';
+
+  @override
+  String get dashboardsShareDisableHint =>
+      'Disabling stops every share link of the organization immediately. They work again when re-enabled, unless they expired or were revoked.';
+
+  @override
+  String get dashboardsShareDisabled =>
+      'Share links are disabled for this organization.';
+
+  @override
+  String get dashboardsShareEnable => 'Enable share links';
+
+  @override
+  String dashboardsShareExpires(String time) {
+    return 'expires $time';
+  }
+
+  @override
+  String get dashboardsShareExpiry => 'Expires after';
+
+  @override
+  String get dashboardsShareHint =>
+      'Read-only links that anyone with the link can open without signing in. Widget queries run on your organization\'s data with its limits.';
+
+  @override
+  String get dashboardsShareLabel => 'Label';
+
+  @override
+  String get dashboardsShareLabelPlaceholder => 'e.g. Office TV';
+
+  @override
+  String dashboardsShareLastUsed(String time) {
+    return 'last used $time';
+  }
+
+  @override
+  String get dashboardsShareLinks => 'Links';
+
+  @override
+  String dashboardsShareLockedVariables(String variables) {
+    return 'Locked variables: $variables';
+  }
+
+  @override
+  String get dashboardsShareModeFixed => 'Fixed (the current range)';
+
+  @override
+  String get dashboardsShareModeRelative => 'Relative (moves with time)';
+
+  @override
+  String get dashboardsShareNeverUsed => 'never used';
+
+  @override
+  String get dashboardsShareNoVariables =>
+      'No variable values are locked (All).';
+
+  @override
+  String get dashboardsShareNone => 'No share links yet.';
+
+  @override
+  String get dashboardsShareRange => 'Time range';
+
+  @override
+  String dashboardsShareRangeFixed(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String dashboardsShareRangeRelative(String range) {
+    return 'Last $range';
+  }
+
+  @override
+  String get dashboardsShareRelativeRange => 'Relative range';
+
+  @override
+  String get dashboardsShareRevoke => 'Revoke';
+
+  @override
+  String get dashboardsShareRevokeBody =>
+      'The link stops working immediately, also for people who have it open. This cannot be undone.';
+
+  @override
+  String dashboardsShareRevokeNamed(String name) {
+    return 'Revoke $name';
+  }
+
+  @override
+  String get dashboardsShareStatusActive => 'Active';
+
+  @override
+  String get dashboardsShareStatusExpired => 'Expired';
+
+  @override
+  String get dashboardsShareStatusRevoked => 'Revoked';
+
+  @override
+  String get dashboardsShareTitle => 'Share links';
+
+  @override
+  String get dashboardsShareUnnamed => 'Unnamed link';
+
+  @override
+  String get dashboardsSharedAll => 'All';
+
+  @override
+  String dashboardsSizeColumns(int columns) {
+    return '$columns of 12 columns';
+  }
+
+  @override
+  String get dashboardsSizeFull => 'Full width';
+
+  @override
+  String get dashboardsSizeHalf => 'Half';
+
+  @override
+  String get dashboardsSizeHeight => 'Height on the web';
+
+  @override
+  String get dashboardsSizeHint =>
+      'A phone shows every widget in one column. Where another widget is in the way, that one moves down.';
+
+  @override
+  String get dashboardsSizeQuarter => 'A quarter';
+
+  @override
+  String dashboardsSizeRows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rows',
+      one: '$count row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardsSizeSave => 'Apply size';
+
+  @override
+  String get dashboardsSizeThird => 'A third';
+
+  @override
+  String get dashboardsSizeThreeQuarters => 'Three quarters';
+
+  @override
+  String get dashboardsSizeTitle => 'Size';
+
+  @override
+  String get dashboardsSizeTwoThirds => 'Two thirds';
+
+  @override
+  String get dashboardsSizeWidth => 'Width on the web';
+
+  @override
+  String get dashboardsUnavailable =>
+      'Dashboards are not available on this server (they need OPENLOG_AUTH_MODE=postgres).';
+
+  @override
+  String get dashboardsUnitsAuto => 'Automatic';
+
+  @override
+  String get dashboardsUnitsBytes => 'Bytes';
+
+  @override
+  String get dashboardsUnitsBytesPerSec => 'Bytes per second';
+
+  @override
+  String get dashboardsUnitsMs => 'Milliseconds';
+
+  @override
+  String get dashboardsUnitsNumber => 'Number';
+
+  @override
+  String get dashboardsUnitsPercent => 'Percent (0–1)';
+
+  @override
+  String get dashboardsUnitsS => 'Seconds';
+
+  @override
+  String get dashboardsUnsavedBody => 'What you changed here is not saved yet.';
+
+  @override
+  String get dashboardsUnsavedDiscard => 'Discard';
+
+  @override
+  String get dashboardsUnsavedTitle => 'Discard your changes?';
+
+  @override
+  String get dashboardsValidationName => 'Enter a name (1–200 characters).';
+
+  @override
+  String get dashboardsValidationPageName => 'Enter a page name.';
+
+  @override
+  String get dashboardsValidationVariableDuplicate =>
+      'Variable names must be unique.';
+
+  @override
+  String get dashboardsValidationVariableName =>
+      'Use letters, digits and _, not starting with a digit.';
+
+  @override
+  String get dashboardsVariablesAdd => 'Add variable';
+
+  @override
+  String get dashboardsVariablesDefault => 'Default (comma-separated)';
+
+  @override
+  String dashboardsVariablesHint(String syntax, String example) {
+    return 'Use a variable in widget queries as $syntax, for example $example.';
+  }
+
+  @override
+  String get dashboardsVariablesIncludeAll => 'Offer “All”';
+
+  @override
+  String get dashboardsVariablesLabel => 'Label';
+
+  @override
+  String get dashboardsVariablesMulti => 'Allow several values';
+
+  @override
+  String get dashboardsVariablesName => 'Name';
+
+  @override
+  String get dashboardsVariablesQuery => 'Values query';
+
+  @override
+  String dashboardsVariablesRemove(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String dashboardsVariablesSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selected',
+      one: '$count selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardsVariablesTitle => 'Variables';
+
+  @override
+  String get dashboardsVariablesType => 'Type';
+
+  @override
+  String get dashboardsVariablesTypesList => 'List of values';
+
+  @override
+  String get dashboardsVariablesTypesQuery => 'Query (first FACET value)';
+
+  @override
+  String get dashboardsVariablesTypesText => 'Free text';
+
+  @override
+  String get dashboardsVariablesValue => 'Value';
+
+  @override
+  String get dashboardsVariablesValues => 'Values (comma-separated)';
+
+  @override
+  String get dashboardsVisibilityOrg => 'Organization';
+
+  @override
+  String get dashboardsVisibilityPrivate => 'Private';
+
+  @override
+  String get dashboardsVisualizationsArea => 'Area';
+
+  @override
+  String get dashboardsVisualizationsBar => 'Bar';
+
+  @override
+  String get dashboardsVisualizationsBillboard => 'Billboard';
+
+  @override
+  String get dashboardsVisualizationsHeatmap => 'Heatmap';
+
+  @override
+  String get dashboardsVisualizationsLine => 'Line';
+
+  @override
+  String get dashboardsVisualizationsMarkdown => 'Text (Markdown)';
+
+  @override
+  String get dashboardsVisualizationsPie => 'Pie';
+
+  @override
+  String get dashboardsVisualizationsTable => 'Table';
+
+  @override
+  String get dashboardsWidgetAddThreshold => 'Add threshold';
+
+  @override
+  String get dashboardsWidgetAddTitle => 'Add widget';
+
+  @override
+  String get dashboardsWidgetDelete => 'Delete';
+
+  @override
+  String get dashboardsWidgetDeleteBody =>
+      'The version history keeps the dashboard as it was.';
+
+  @override
+  String dashboardsWidgetDeleteTitle(String title) {
+    return 'Delete $title?';
+  }
+
+  @override
+  String get dashboardsWidgetDuplicate => 'Duplicate';
+
+  @override
+  String get dashboardsWidgetEdit => 'Edit';
+
+  @override
+  String get dashboardsWidgetEditTitle => 'Edit widget';
+
+  @override
+  String get dashboardsWidgetLegend => 'Show legend';
+
+  @override
+  String get dashboardsWidgetMarkdown => 'Text (Markdown)';
+
+  @override
+  String get dashboardsWidgetMarkdownHint =>
+      'Headings (#), **bold**, *italic*, `code`, lists and http(s) links.';
+
+  @override
+  String dashboardsWidgetMenu(String title) {
+    return 'Actions for $title';
+  }
+
+  @override
+  String dashboardsWidgetMoveDown(String title) {
+    return 'Move $title down';
+  }
+
+  @override
+  String dashboardsWidgetMoveUp(String title) {
+    return 'Move $title up';
+  }
+
+  @override
+  String get dashboardsWidgetPreview => 'Preview';
+
+  @override
+  String get dashboardsWidgetQuery => 'Query';
+
+  @override
+  String dashboardsWidgetRemoveThreshold(int n) {
+    return 'Remove threshold $n';
+  }
+
+  @override
+  String get dashboardsWidgetSave => 'Save widget';
+
+  @override
+  String get dashboardsWidgetStacked => 'Stacked';
+
+  @override
+  String dashboardsWidgetThresholdSeverity(int n) {
+    return 'Threshold $n severity';
+  }
+
+  @override
+  String dashboardsWidgetThresholdValue(int n) {
+    return 'Threshold $n value';
+  }
+
+  @override
+  String get dashboardsWidgetThresholds => 'Thresholds';
+
+  @override
+  String get dashboardsWidgetThresholdsHint =>
+      'Values at or above a threshold are highlighted; when critical is below warning, lower values are worse.';
+
+  @override
+  String get dashboardsWidgetTitle => 'Title';
+
+  @override
+  String get dashboardsWidgetUnit => 'Unit';
+
+  @override
+  String get dashboardsWidgetUntitled => 'Untitled widget';
+
+  @override
+  String get dashboardsWidgetVisualization => 'Visualization';
+
+  @override
+  String get explorerOqlUnsupportedKey =>
+      'A filter or group-by key has no OQL equivalent (e.g. timestamps or JSON body fields)';
+
+  @override
+  String get explorerOqlUnsupportedRegex =>
+      'Regular expression filters have no OQL equivalent';
+
+  @override
+  String get logsExplorerVolumeTitle => 'Log volume';
+
+  @override
+  String get metricsExplorerOqlUnsupportedAggregation =>
+      'This aggregation has no OQL equivalent for this metric type';
+
+  @override
+  String oqlAddToDashboardAdded(String name) {
+    return 'Added to $name.';
+  }
+
+  @override
+  String get oqlAddToDashboardButton => 'Add to dashboard';
+
+  @override
+  String get oqlAddToDashboardDashboard => 'Dashboard';
+
+  @override
+  String get oqlAddToDashboardExisting => 'An existing dashboard';
+
+  @override
+  String get oqlAddToDashboardNew => 'A new dashboard';
+
+  @override
+  String get oqlAddToDashboardOpen => 'Open dashboard';
+
+  @override
+  String get oqlAddToDashboardPage => 'Page';
+
+  @override
+  String get oqlAddToDashboardSubmit => 'Add widget';
+
+  @override
+  String get oqlAddToDashboardTarget => 'Add to';
+
+  @override
+  String get oqlAddToDashboardTitle => 'Add to dashboard';
+
+  @override
+  String get oqlResultBucket => 'Bucket';
+
+  @override
+  String get oqlResultDelta => 'Change';
+
+  @override
+  String get oqlResultEmpty => 'No data for this query in the selected range';
+
+  @override
+  String get oqlResultEmptyValue => '(empty)';
+
+  @override
+  String get oqlResultOther => 'Other';
+
+  @override
+  String get oqlResultPrevious => 'previous';
+
+  @override
+  String oqlResultPreviousColumn(String name) {
+    return '$name (previous)';
+  }
+
+  @override
+  String oqlResultPreviousValue(String value) {
+    return 'previous: $value';
+  }
+
+  @override
+  String oqlResultShowAll(int count) {
+    return 'Show all $count';
+  }
+
+  @override
+  String get oqlResultThresholdCritical => 'Critical';
+
+  @override
+  String get oqlResultThresholdWarning => 'Warning';
+
+  @override
+  String get tracesExplorerChartsCount => 'Span count';
+
+  @override
+  String get tracesExplorerChartsLatency => 'Span duration';
+
+  @override
+  String get dashboardsFileNotSaved => 'The file could not be saved.';
+
+  @override
   String get dashboardSharing => 'Dashboard sharing';
 
   @override
@@ -6164,10 +7127,6 @@ class LEn extends L {
 
   @override
   String get dashboardReportDomains => 'Report domains';
-
-  @override
-  String get dashboardSharingWeb =>
-      'Changed in the browser: a setting of the whole organization is not a thing to toggle by accident on a phone.';
 
   @override
   String get rumFacetDevice => 'Device';

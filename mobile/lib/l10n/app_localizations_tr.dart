@@ -1118,12 +1118,6 @@ class LTr extends L {
   String get dashboardWidgetFailed => 'Bu bileşenin sorgusu yanıt vermedi.';
 
   @override
-  String get dashboardOnWeb => 'En iyi web\'de okunur';
-
-  @override
-  String get dashboardNoData => 'Veri yok';
-
-  @override
   String get dashboardLoading => 'Sorgular çalışıyor…';
 
   @override
@@ -6149,6 +6143,969 @@ class LTr extends L {
   String get statusComponentProcessing => 'İşleme';
 
   @override
+  String get dashboardsAddWidget => 'Widget ekle';
+
+  @override
+  String get dashboardsColumnsActions => 'İşlemler';
+
+  @override
+  String get dashboardsColumnsName => 'Ad';
+
+  @override
+  String get dashboardsColumnsOwner => 'Oluşturan';
+
+  @override
+  String get dashboardsColumnsUpdated => 'Güncellendi';
+
+  @override
+  String get dashboardsColumnsVisibility => 'Görünürlük';
+
+  @override
+  String get dashboardsColumnsWidgets => 'İçerik';
+
+  @override
+  String get dashboardsConflict =>
+      'Bu pano bu arada değiştirildi. En son sürümü görmek için yeniden yükleyin (son değişikliğiniz atılır).';
+
+  @override
+  String get dashboardsCopySuffix => '(kopya)';
+
+  @override
+  String get dashboardsCreate => 'Yeni pano';
+
+  @override
+  String get dashboardsCreateTitle => 'Yeni pano';
+
+  @override
+  String get dashboardsDefaultPage => 'Sayfa 1';
+
+  @override
+  String get dashboardsDelete => 'Sil';
+
+  @override
+  String get dashboardsDeleteBody =>
+      'Widget\'ları, sürümleri, paylaşım bağlantıları ve raporları da silinir. Geri alınamaz.';
+
+  @override
+  String dashboardsDeleteTitle(String name) {
+    return '$name silinsin mi?';
+  }
+
+  @override
+  String get dashboardsDoneEditing => 'Bitti';
+
+  @override
+  String get dashboardsDuplicate => 'Kopyala';
+
+  @override
+  String get dashboardsEdit => 'Düzenle';
+
+  @override
+  String get dashboardsEmptyPage => 'Bu sayfada henüz widget yok.';
+
+  @override
+  String get dashboardsExport => 'Dışa aktar';
+
+  @override
+  String get dashboardsFieldsDescription => 'Açıklama';
+
+  @override
+  String get dashboardsFieldsName => 'Ad';
+
+  @override
+  String get dashboardsFieldsVisibility => 'Görünürlük';
+
+  @override
+  String dashboardsFiltersAdd(String value) {
+    return 'Panoyu $value ile filtrele';
+  }
+
+  @override
+  String get dashboardsFiltersClear => 'Filtreleri temizle';
+
+  @override
+  String dashboardsFiltersIgnored(String attributes) {
+    return 'Bu widget\'a uygulanmayan filtreler: $attributes';
+  }
+
+  @override
+  String dashboardsFiltersRemove(String attribute, String value) {
+    return '$attribute = $value filtresini kaldır';
+  }
+
+  @override
+  String get dashboardsHistoryChanges => 'Bu sürümdeki değişiklikler';
+
+  @override
+  String dashboardsHistoryConfirmRestore(int version) {
+    return '$version. sürümü yeni sürüm olarak kaydet';
+  }
+
+  @override
+  String get dashboardsHistoryCurrent => 'Güncel';
+
+  @override
+  String get dashboardsHistoryDiffDescription => 'Açıklama değişti';
+
+  @override
+  String get dashboardsHistoryDiffName => 'Ad değişti';
+
+  @override
+  String get dashboardsHistoryDiffNone => 'Fark yok.';
+
+  @override
+  String dashboardsHistoryDiffPagesAdded(String names) {
+    return 'Eklenen sayfalar: $names';
+  }
+
+  @override
+  String dashboardsHistoryDiffPagesRemoved(String names) {
+    return 'Kaldırılan sayfalar: $names';
+  }
+
+  @override
+  String dashboardsHistoryDiffPagesRenamed(String names) {
+    return 'Yeniden adlandırılan sayfalar: $names';
+  }
+
+  @override
+  String get dashboardsHistoryDiffVariables => 'Değişkenler değişti';
+
+  @override
+  String get dashboardsHistoryDiffVisibility => 'Görünürlük değişti';
+
+  @override
+  String dashboardsHistoryDiffWidgetChanged(String name, String fields) {
+    return '$name değişti: $fields';
+  }
+
+  @override
+  String dashboardsHistoryDiffWidgetsAdded(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count widget eklendi: $names',
+      one: '$count widget eklendi: $names',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardsHistoryDiffWidgetsRemoved(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count widget kaldırıldı: $names',
+      one: '$count widget kaldırıldı: $names',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardsHistoryFieldsLayout => 'konum veya boyut';
+
+  @override
+  String get dashboardsHistoryFieldsMarkdown => 'metin';
+
+  @override
+  String get dashboardsHistoryFieldsOptions => 'seçenekler';
+
+  @override
+  String get dashboardsHistoryFieldsPage => 'sayfa';
+
+  @override
+  String get dashboardsHistoryFieldsQuery => 'sorgu';
+
+  @override
+  String get dashboardsHistoryFieldsThresholds => 'eşikler';
+
+  @override
+  String get dashboardsHistoryFieldsTitle => 'başlık';
+
+  @override
+  String get dashboardsHistoryFieldsUnit => 'birim';
+
+  @override
+  String get dashboardsHistoryFieldsVisualization => 'görselleştirme';
+
+  @override
+  String get dashboardsHistoryFirstVersion =>
+      'Saklanan en eski sürüm bu: karşılaştırılacak önceki sürüm yok.';
+
+  @override
+  String dashboardsHistoryHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count kayıtlı sürüm (son 50 sürüm saklanır). Neyin değiştiğini görmek için bir sürüm seçin.',
+      one:
+          '$count kayıtlı sürüm (son 50 sürüm saklanır). Neyin değiştiğini görmek için bir sürüm seçin.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardsHistoryRestore => 'Bu sürümü geri yükle';
+
+  @override
+  String get dashboardsHistoryRestoreAction => 'Geri yükle';
+
+  @override
+  String get dashboardsHistoryRestoreEffect =>
+      'Geri yüklemek güncel panoyu şöyle değiştirir:';
+
+  @override
+  String dashboardsHistoryRestoredFrom(int version) {
+    return '$version. sürümden geri yüklendi';
+  }
+
+  @override
+  String get dashboardsHistoryTitle => 'Sürüm geçmişi';
+
+  @override
+  String get dashboardsHistoryUnknownAuthor => 'bilinmeyen kullanıcı';
+
+  @override
+  String dashboardsHistoryVersion(int version) {
+    return 'Sürüm $version';
+  }
+
+  @override
+  String get dashboardsImport => 'İçe aktar';
+
+  @override
+  String get dashboardsImportErrorsFormat =>
+      'Bu bir openlog pano dışa aktarımı değil.';
+
+  @override
+  String get dashboardsImportErrorsJson => 'Bu geçerli bir JSON değil.';
+
+  @override
+  String get dashboardsImportFile => 'Dosya';
+
+  @override
+  String get dashboardsImportHint =>
+      'Dışa aktarılmış bir panoyu (JSON) yapıştırın ya da bir dosya seçin.';
+
+  @override
+  String get dashboardsImportJson => 'Pano JSON\'u';
+
+  @override
+  String get dashboardsImportTitle => 'Panoyu içe aktar';
+
+  @override
+  String get dashboardsImportTooLarge => 'Bu dosya 4 MB\'tan büyük.';
+
+  @override
+  String get dashboardsNoMatches => 'Aramayla eşleşen pano yok.';
+
+  @override
+  String get dashboardsPhoneEditHint =>
+      'Oklar okuma sırasını değiştirir; \"Boyut\" web\'deki genişlik ve yüksekliği. Değişiklikler otomatik kaydedilir.';
+
+  @override
+  String get dashboardsReload => 'Yeniden yükle';
+
+  @override
+  String get dashboardsReportsCreate => 'Yeni rapor';
+
+  @override
+  String get dashboardsReportsDaily => 'Günlük';
+
+  @override
+  String get dashboardsReportsDelete => 'Sil';
+
+  @override
+  String get dashboardsReportsDeleteBody => 'Artık gönderilmez. Geri alınamaz.';
+
+  @override
+  String dashboardsReportsDeleteTitle(String name) {
+    return '$name raporu silinsin mi?';
+  }
+
+  @override
+  String get dashboardsReportsDomains => 'İzin verilen rapor alan adları';
+
+  @override
+  String get dashboardsReportsDomainsHint =>
+      'Raporlar bu alan adlarındaki adreslere de gönderilebilir (listeyi yöneticiler ve sahipler değiştirir).';
+
+  @override
+  String get dashboardsReportsEdit => 'Düzenle';
+
+  @override
+  String get dashboardsReportsEditTitle => 'Raporu düzenle';
+
+  @override
+  String get dashboardsReportsEnabled => 'Bu raporu gönder';
+
+  @override
+  String get dashboardsReportsFrequency => 'Sıklık';
+
+  @override
+  String get dashboardsReportsHint =>
+      'Bu panonun e-posta özetleri: widget değerleri tablo olarak ve panoya bağlantı. Grafikler dahil değildir.';
+
+  @override
+  String get dashboardsReportsLanguage => 'Dil';
+
+  @override
+  String get dashboardsReportsLockVariables =>
+      'Geçerli değişken seçimlerini kullan';
+
+  @override
+  String get dashboardsReportsName => 'Ad';
+
+  @override
+  String dashboardsReportsNext(String time) {
+    return 'sonraki $time';
+  }
+
+  @override
+  String get dashboardsReportsNone => 'Henüz zamanlanmış rapor yok.';
+
+  @override
+  String get dashboardsReportsPaused => 'Duraklatıldı';
+
+  @override
+  String get dashboardsReportsRange => 'Veri aralığı';
+
+  @override
+  String dashboardsReportsRangeOf(String range) {
+    return 'son $range';
+  }
+
+  @override
+  String get dashboardsReportsRecipients => 'Alıcılar';
+
+  @override
+  String get dashboardsReportsRecipientsHint =>
+      'Organizasyon üyeleri veya izin verilen rapor alan adlarındaki adresler, virgülle ayrılmış.';
+
+  @override
+  String get dashboardsReportsRecipientsPrivate =>
+      'Özel bir panonun raporu yalnızca oluşturana gönderilebilir.';
+
+  @override
+  String get dashboardsReportsSave => 'Raporu kaydet';
+
+  @override
+  String get dashboardsReportsSaveDomains => 'Alan adlarını kaydet';
+
+  @override
+  String dashboardsReportsScheduleDaily(String time, String timezone) {
+    return 'Her gün $time ($timezone)';
+  }
+
+  @override
+  String dashboardsReportsScheduleWeekly(
+    String day,
+    String time,
+    String timezone,
+  ) {
+    return 'Her $day $time ($timezone)';
+  }
+
+  @override
+  String get dashboardsReportsStatusFailed => 'Başarısız';
+
+  @override
+  String get dashboardsReportsStatusPartial => 'Kısmen gönderildi';
+
+  @override
+  String get dashboardsReportsStatusRunning => 'Gönderiliyor';
+
+  @override
+  String get dashboardsReportsStatusSent => 'Gönderildi';
+
+  @override
+  String get dashboardsReportsStatusSkipped => 'Atlandı';
+
+  @override
+  String get dashboardsReportsTime => 'Saat';
+
+  @override
+  String get dashboardsReportsTimezone => 'Saat dilimi';
+
+  @override
+  String get dashboardsReportsTitle => 'Zamanlanmış raporlar';
+
+  @override
+  String get dashboardsReportsWeekday => 'Gün';
+
+  @override
+  String get dashboardsReportsWeekly => 'Haftalık';
+
+  @override
+  String get dashboardsSaving => 'Kaydediliyor…';
+
+  @override
+  String get dashboardsSettingsAddPage => 'Sayfa ekle';
+
+  @override
+  String dashboardsSettingsMoveDown(String name) {
+    return '$name sayfasını aşağı taşı';
+  }
+
+  @override
+  String dashboardsSettingsMoveUp(String name) {
+    return '$name sayfasını yukarı taşı';
+  }
+
+  @override
+  String dashboardsSettingsNewPage(int n) {
+    return 'Sayfa $n';
+  }
+
+  @override
+  String dashboardsSettingsPageName(int n) {
+    return '$n. sayfanın adı';
+  }
+
+  @override
+  String dashboardsSettingsPageWidgets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count widget (sayfayla birlikte silinir)',
+      one: '$count widget (sayfayla birlikte silinir)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardsSettingsPages => 'Sayfalar';
+
+  @override
+  String dashboardsSettingsRemovePage(String name) {
+    return '$name sayfasını kaldır';
+  }
+
+  @override
+  String get dashboardsSettingsSave => 'Ayarları kaydet';
+
+  @override
+  String get dashboardsSettingsTitle => 'Pano ayarları';
+
+  @override
+  String get dashboardsShareAskAdmin => 'Bir yönetici veya sahip açabilir.';
+
+  @override
+  String get dashboardsShareCopyOnce =>
+      'Bağlantıyı şimdi kopyalayın: yalnızca bir kez gösterilir.';
+
+  @override
+  String get dashboardsShareCreate => 'Yeni paylaşım bağlantısı';
+
+  @override
+  String get dashboardsShareCreateButton => 'Bağlantı oluştur';
+
+  @override
+  String get dashboardsShareCreated => 'Paylaşım bağlantısı';
+
+  @override
+  String dashboardsShareDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gün',
+      one: '$count gün',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardsShareDisable =>
+      'Organizasyonda paylaşım bağlantılarını kapat';
+
+  @override
+  String get dashboardsShareDisableAction => 'Kapat';
+
+  @override
+  String get dashboardsShareDisableHint =>
+      'Kapatmak organizasyonun tüm paylaşım bağlantılarını hemen durdurur. Süresi dolmamış veya iptal edilmemiş bağlantılar yeniden açıldığında tekrar çalışır.';
+
+  @override
+  String get dashboardsShareDisabled =>
+      'Bu organizasyonda paylaşım bağlantıları kapalı.';
+
+  @override
+  String get dashboardsShareEnable => 'Paylaşım bağlantılarını aç';
+
+  @override
+  String dashboardsShareExpires(String time) {
+    return 'bitiş $time';
+  }
+
+  @override
+  String get dashboardsShareExpiry => 'Geçerlilik süresi';
+
+  @override
+  String get dashboardsShareHint =>
+      'Bağlantıya sahip herkesin oturum açmadan açabileceği salt okunur bağlantılar. Widget sorguları organizasyonunuzun verisinde, onun limitleriyle çalışır.';
+
+  @override
+  String get dashboardsShareLabel => 'Etiket';
+
+  @override
+  String get dashboardsShareLabelPlaceholder => 'ör. Ofis TV\'si';
+
+  @override
+  String dashboardsShareLastUsed(String time) {
+    return 'son kullanım $time';
+  }
+
+  @override
+  String get dashboardsShareLinks => 'Bağlantılar';
+
+  @override
+  String dashboardsShareLockedVariables(String variables) {
+    return 'Kilitli değişkenler: $variables';
+  }
+
+  @override
+  String get dashboardsShareModeFixed => 'Sabit (geçerli aralık)';
+
+  @override
+  String get dashboardsShareModeRelative => 'Göreli (zamanla ilerler)';
+
+  @override
+  String get dashboardsShareNeverUsed => 'hiç kullanılmadı';
+
+  @override
+  String get dashboardsShareNoVariables =>
+      'Kilitli değişken değeri yok (Tümü).';
+
+  @override
+  String get dashboardsShareNone => 'Henüz paylaşım bağlantısı yok.';
+
+  @override
+  String get dashboardsShareRange => 'Zaman aralığı';
+
+  @override
+  String dashboardsShareRangeFixed(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String dashboardsShareRangeRelative(String range) {
+    return 'Son $range';
+  }
+
+  @override
+  String get dashboardsShareRelativeRange => 'Göreli aralık';
+
+  @override
+  String get dashboardsShareRevoke => 'İptal et';
+
+  @override
+  String get dashboardsShareRevokeBody =>
+      'Bağlantı hemen çalışmaz olur, şu an açık olanlarda da. Geri alınamaz.';
+
+  @override
+  String dashboardsShareRevokeNamed(String name) {
+    return '$name bağlantısını iptal et';
+  }
+
+  @override
+  String get dashboardsShareStatusActive => 'Etkin';
+
+  @override
+  String get dashboardsShareStatusExpired => 'Süresi doldu';
+
+  @override
+  String get dashboardsShareStatusRevoked => 'İptal edildi';
+
+  @override
+  String get dashboardsShareTitle => 'Paylaşım bağlantıları';
+
+  @override
+  String get dashboardsShareUnnamed => 'Adsız bağlantı';
+
+  @override
+  String get dashboardsSharedAll => 'Tümü';
+
+  @override
+  String dashboardsSizeColumns(int columns) {
+    return '12 sütunun $columns tanesi';
+  }
+
+  @override
+  String get dashboardsSizeFull => 'Tam genişlik';
+
+  @override
+  String get dashboardsSizeHalf => 'Yarım';
+
+  @override
+  String get dashboardsSizeHeight => 'Web\'de yükseklik';
+
+  @override
+  String get dashboardsSizeHint =>
+      'Telefon her widget\'ı tek sütunda gösterir. Yer açmak gerekirse altındaki widget aşağı kayar.';
+
+  @override
+  String get dashboardsSizeQuarter => 'Dörtte bir';
+
+  @override
+  String dashboardsSizeRows(int count) {
+    return '$count satır';
+  }
+
+  @override
+  String get dashboardsSizeSave => 'Boyutu uygula';
+
+  @override
+  String get dashboardsSizeThird => 'Üçte bir';
+
+  @override
+  String get dashboardsSizeThreeQuarters => 'Dörtte üç';
+
+  @override
+  String get dashboardsSizeTitle => 'Boyut';
+
+  @override
+  String get dashboardsSizeTwoThirds => 'Üçte iki';
+
+  @override
+  String get dashboardsSizeWidth => 'Web\'de genişlik';
+
+  @override
+  String get dashboardsUnavailable =>
+      'Panolar bu sunucuda kullanılamıyor (OPENLOG_AUTH_MODE=postgres gerekir).';
+
+  @override
+  String get dashboardsUnitsAuto => 'Otomatik';
+
+  @override
+  String get dashboardsUnitsBytes => 'Bayt';
+
+  @override
+  String get dashboardsUnitsBytesPerSec => 'Saniyede bayt';
+
+  @override
+  String get dashboardsUnitsMs => 'Milisaniye';
+
+  @override
+  String get dashboardsUnitsNumber => 'Sayı';
+
+  @override
+  String get dashboardsUnitsPercent => 'Yüzde (0–1)';
+
+  @override
+  String get dashboardsUnitsS => 'Saniye';
+
+  @override
+  String get dashboardsUnsavedBody =>
+      'Burada değiştirdikleriniz henüz kaydedilmedi.';
+
+  @override
+  String get dashboardsUnsavedDiscard => 'At';
+
+  @override
+  String get dashboardsUnsavedTitle => 'Değişiklikler atılsın mı?';
+
+  @override
+  String get dashboardsValidationName => 'Bir ad girin (1–200 karakter).';
+
+  @override
+  String get dashboardsValidationPageName => 'Bir sayfa adı girin.';
+
+  @override
+  String get dashboardsValidationVariableDuplicate =>
+      'Değişken adları benzersiz olmalı.';
+
+  @override
+  String get dashboardsValidationVariableName =>
+      'Harf, rakam ve _ kullanın; rakamla başlamasın.';
+
+  @override
+  String get dashboardsVariablesAdd => 'Değişken ekle';
+
+  @override
+  String get dashboardsVariablesDefault => 'Varsayılan (virgülle ayrılmış)';
+
+  @override
+  String dashboardsVariablesHint(String syntax, String example) {
+    return 'Widget sorgularında bir değişkeni $syntax biçiminde kullanın, örneğin $example.';
+  }
+
+  @override
+  String get dashboardsVariablesIncludeAll => '“Tümü” seçeneğini sun';
+
+  @override
+  String get dashboardsVariablesLabel => 'Etiket';
+
+  @override
+  String get dashboardsVariablesMulti => 'Birden fazla değere izin ver';
+
+  @override
+  String get dashboardsVariablesName => 'Ad';
+
+  @override
+  String get dashboardsVariablesQuery => 'Değer sorgusu';
+
+  @override
+  String dashboardsVariablesRemove(String name) {
+    return '$name değişkenini kaldır';
+  }
+
+  @override
+  String dashboardsVariablesSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seçili',
+      one: '$count seçili',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardsVariablesTitle => 'Değişkenler';
+
+  @override
+  String get dashboardsVariablesType => 'Tür';
+
+  @override
+  String get dashboardsVariablesTypesList => 'Değer listesi';
+
+  @override
+  String get dashboardsVariablesTypesQuery => 'Sorgu (ilk FACET değeri)';
+
+  @override
+  String get dashboardsVariablesTypesText => 'Serbest metin';
+
+  @override
+  String get dashboardsVariablesValue => 'Değer';
+
+  @override
+  String get dashboardsVariablesValues => 'Değerler (virgülle ayrılmış)';
+
+  @override
+  String get dashboardsVisibilityOrg => 'Organizasyon';
+
+  @override
+  String get dashboardsVisibilityPrivate => 'Özel';
+
+  @override
+  String get dashboardsVisualizationsArea => 'Alan';
+
+  @override
+  String get dashboardsVisualizationsBar => 'Çubuk';
+
+  @override
+  String get dashboardsVisualizationsBillboard => 'Büyük sayı';
+
+  @override
+  String get dashboardsVisualizationsHeatmap => 'Isı haritası';
+
+  @override
+  String get dashboardsVisualizationsLine => 'Çizgi';
+
+  @override
+  String get dashboardsVisualizationsMarkdown => 'Metin (Markdown)';
+
+  @override
+  String get dashboardsVisualizationsPie => 'Pasta';
+
+  @override
+  String get dashboardsVisualizationsTable => 'Tablo';
+
+  @override
+  String get dashboardsWidgetAddThreshold => 'Eşik ekle';
+
+  @override
+  String get dashboardsWidgetAddTitle => 'Widget ekle';
+
+  @override
+  String get dashboardsWidgetDelete => 'Sil';
+
+  @override
+  String get dashboardsWidgetDeleteBody =>
+      'Sürüm geçmişi panonun önceki halini saklar.';
+
+  @override
+  String dashboardsWidgetDeleteTitle(String title) {
+    return '$title silinsin mi?';
+  }
+
+  @override
+  String get dashboardsWidgetDuplicate => 'Kopyala';
+
+  @override
+  String get dashboardsWidgetEdit => 'Düzenle';
+
+  @override
+  String get dashboardsWidgetEditTitle => 'Widget\'ı düzenle';
+
+  @override
+  String get dashboardsWidgetLegend => 'Göstergeyi göster';
+
+  @override
+  String get dashboardsWidgetMarkdown => 'Metin (Markdown)';
+
+  @override
+  String get dashboardsWidgetMarkdownHint =>
+      'Başlıklar (#), **kalın**, *italik*, `kod`, listeler ve http(s) bağlantıları.';
+
+  @override
+  String dashboardsWidgetMenu(String title) {
+    return '$title için işlemler';
+  }
+
+  @override
+  String dashboardsWidgetMoveDown(String title) {
+    return '$title widget\'ını aşağı taşı';
+  }
+
+  @override
+  String dashboardsWidgetMoveUp(String title) {
+    return '$title widget\'ını yukarı taşı';
+  }
+
+  @override
+  String get dashboardsWidgetPreview => 'Önizleme';
+
+  @override
+  String get dashboardsWidgetQuery => 'Sorgu';
+
+  @override
+  String dashboardsWidgetRemoveThreshold(int n) {
+    return '$n. eşiği kaldır';
+  }
+
+  @override
+  String get dashboardsWidgetSave => 'Widget\'ı kaydet';
+
+  @override
+  String get dashboardsWidgetStacked => 'Yığılmış';
+
+  @override
+  String dashboardsWidgetThresholdSeverity(int n) {
+    return '$n. eşik önem derecesi';
+  }
+
+  @override
+  String dashboardsWidgetThresholdValue(int n) {
+    return '$n. eşik değeri';
+  }
+
+  @override
+  String get dashboardsWidgetThresholds => 'Eşikler';
+
+  @override
+  String get dashboardsWidgetThresholdsHint =>
+      'Bir eşiğe ulaşan ya da onu aşan değerler vurgulanır; kritik eşik uyarının altındaysa düşük değerler daha kötüdür.';
+
+  @override
+  String get dashboardsWidgetTitle => 'Başlık';
+
+  @override
+  String get dashboardsWidgetUnit => 'Birim';
+
+  @override
+  String get dashboardsWidgetUntitled => 'Başlıksız widget';
+
+  @override
+  String get dashboardsWidgetVisualization => 'Görselleştirme';
+
+  @override
+  String get explorerOqlUnsupportedKey =>
+      'Bir filtre ya da gruplama anahtarının OQL karşılığı yok (ör. zaman damgaları veya JSON gövde alanları)';
+
+  @override
+  String get explorerOqlUnsupportedRegex =>
+      'Düzenli ifade filtrelerinin OQL karşılığı yok';
+
+  @override
+  String get logsExplorerVolumeTitle => 'Log hacmi';
+
+  @override
+  String get metricsExplorerOqlUnsupportedAggregation =>
+      'Bu toplamanın bu metrik türü için OQL karşılığı yok';
+
+  @override
+  String oqlAddToDashboardAdded(String name) {
+    return '$name panosuna eklendi.';
+  }
+
+  @override
+  String get oqlAddToDashboardButton => 'Panoya ekle';
+
+  @override
+  String get oqlAddToDashboardDashboard => 'Pano';
+
+  @override
+  String get oqlAddToDashboardExisting => 'Mevcut bir pano';
+
+  @override
+  String get oqlAddToDashboardNew => 'Yeni bir pano';
+
+  @override
+  String get oqlAddToDashboardOpen => 'Panoyu aç';
+
+  @override
+  String get oqlAddToDashboardPage => 'Sayfa';
+
+  @override
+  String get oqlAddToDashboardSubmit => 'Widget ekle';
+
+  @override
+  String get oqlAddToDashboardTarget => 'Nereye eklensin';
+
+  @override
+  String get oqlAddToDashboardTitle => 'Panoya ekle';
+
+  @override
+  String get oqlResultBucket => 'Aralık';
+
+  @override
+  String get oqlResultDelta => 'Değişim';
+
+  @override
+  String get oqlResultEmpty => 'Seçili aralıkta bu sorgu için veri yok';
+
+  @override
+  String get oqlResultEmptyValue => '(boş)';
+
+  @override
+  String get oqlResultOther => 'Diğer';
+
+  @override
+  String get oqlResultPrevious => 'önceki';
+
+  @override
+  String oqlResultPreviousColumn(String name) {
+    return '$name (önceki)';
+  }
+
+  @override
+  String oqlResultPreviousValue(String value) {
+    return 'önceki: $value';
+  }
+
+  @override
+  String oqlResultShowAll(int count) {
+    return 'Tümünü göster ($count)';
+  }
+
+  @override
+  String get oqlResultThresholdCritical => 'Kritik';
+
+  @override
+  String get oqlResultThresholdWarning => 'Uyarı';
+
+  @override
+  String get tracesExplorerChartsCount => 'Span sayısı';
+
+  @override
+  String get tracesExplorerChartsLatency => 'Span süresi';
+
+  @override
+  String get dashboardsFileNotSaved => 'Dosya kaydedilemedi.';
+
+  @override
   String get dashboardSharing => 'Pano paylaşımı';
 
   @override
@@ -6159,10 +7116,6 @@ class LTr extends L {
 
   @override
   String get dashboardReportDomains => 'Rapor alan adları';
-
-  @override
-  String get dashboardSharingWeb =>
-      'Tarayıcıdan değiştiriliyor: bütün organizasyonu ilgilendiren bir ayar telefonda yanlışlıkla açılacak bir şey değil.';
 
   @override
   String get rumFacetDevice => 'Cihaz';

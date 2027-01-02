@@ -24,6 +24,10 @@ class VolumeController extends ChangeNotifier {
   /// p95 of span duration per bucket; empty for logs, which have none.
   List<double> p95 = const [];
 
+  /// What the chart was asked with, for the query it becomes on a dashboard.
+  String q = '';
+  List<Filter> filters = const [];
+
   int total = 0;
   String step = '';
 
@@ -31,6 +35,8 @@ class VolumeController extends ChangeNotifier {
   SessionFailure? failure;
 
   Future<void> load({String q = '', List<Filter> filters = const []}) async {
+    this.q = q;
+    this.filters = filters;
     loading = true;
     failure = null;
     notifyListeners();

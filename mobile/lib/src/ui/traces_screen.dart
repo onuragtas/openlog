@@ -72,7 +72,11 @@ class TracesBody extends StatelessWidget {
                 c.refresh();
               },
             ),
-            VolumeChart(session: session, controller: sections.traceVolume),
+            VolumeChart(
+              session: session,
+              sections: sections,
+              controller: sections.traceVolume,
+            ),
             // The same dictionary the logs use, for the span attributes a
             // trace carries.
             FilterChips(

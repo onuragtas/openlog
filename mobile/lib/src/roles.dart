@@ -35,6 +35,8 @@ const _minRole = <String, Role>{
   'updates.request': Role.admin,
   'alerts.write': Role.member,
   'alerts.manage': Role.admin,
+  'dashboards.write': Role.member,
+  'dashboards.manage': Role.admin,
   'cloud_connections.manage': Role.admin,
   'disk_space.read': Role.admin,
   'security.read': Role.admin,

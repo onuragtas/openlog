@@ -71,6 +71,10 @@ String? failureText(
       return l.logsForbidden;
     case 'dashboardsForbidden':
       return l.dashboardsForbidden;
+    case 'dashboardConflict':
+      return l.dashboardsConflict;
+    case 'fileNotSaved':
+      return l.dashboardsFileNotSaved;
     case 'sectionForbidden':
       return l.sectionForbidden;
     case 'stepUpCancelled':
