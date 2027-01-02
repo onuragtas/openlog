@@ -237,6 +237,34 @@ Those of the category `scan_change` say what is new since the last scan of a Git
 
 What is in container images and what the internet reaches (`container_image`, `exposure`) is in §15 and §16.
 
+### 4.2 A rule as a form
+
+Both consoles write rules with a form, and the YAML above stays what is stored (D-197). The mapping is on the server, so that there is one of it: `POST /security/rules/form` takes YAML and returns the form, takes a form and returns YAML, or takes a log line and returns a form to start from. `GET /security/rules/templates` has
+rules to start from, and `GET /security/rules/lines` the newest lines of the system log, one of each shape.
+
+- **Conditions** are groups that all have to hold: `all` (rows that are true together), `any` (one of several sets of rows), `except` (none of them). A row has a field, a comparison and values, one of which has to fit. Names of selections are not kept; a rule written by the form calls them `selection`, `one_of` and `except`.
+- **What a form cannot show** is never guessed. `form` is then null and `form_reason` says why: `nested` (an alternative that itself has alternatives inside), `expected` and `builtin_source` (built-in rules only), `broken` (it does not compile), `other`. A form is only returned when writing and reading it again gives the same form. `status`, `author`, `date`, `modified`, `license` and
+  `logsource.definition` have no place in it and are kept under `other`.
+- **Comments and the layout of the YAML** are kept as long as nobody changes the rule with the form. A change there writes the YAML anew.
+- **Values of a line:** instead of a pattern a request can send a line and `marks` (name, start, end in UTF-16 units). The pattern takes as little of the text before as is needed to find the right place, and lets numbers and other known values around it differ. It is refused (`mark_unclear`) when it would not find exactly what was marked.
+- **Copying a built-in rule** (`copy: true`) leaves out its id and its `expected` block.
+
+Every built-in rule over a source an organization can use fits the form.
+
+### 4.3 Trying a rule
+
+`POST /security/rules/preview` tries a rule, as YAML or as a form, and stores nothing. It needs `security.write`, as storing a rule does. The answer has
+
+- **problems**, each with a code, the key of the YAML, a message, and for a condition its place in the form;
+- **lines**: for each line that was sent, whether it matches, where in the text the conditions and values were found, the title and item, and otherwise every condition that did not hold;
+- **tests**: the same for the samples of the rule. `valid` is true when it compiles and all of them come out right;
+- **run**: what it would have done with what is stored of the last hour, day or 7 days: events that matched, findings, their spread over time, up to 20 examples, up to 5 events that did not match, the message a chat would get, and samples the rule could carry.
+
+It is the code of the evaluation (§5) that runs: the same filter in ClickHouse, the same matching, correlation and identity of findings, and secrets masked the same way. What it cannot show is said in `notes`: a rule that learns is silent first, and the findings are what it would have learned (`learning`); exceptions do not apply to the events
+`correlate` counts (`repeat_except`); openlog's own scanner was left out (`scans`); the state of a file before the period is unknown (`files_unknown`); `NewProgram` is only known to the evaluation (`new_program`). Exceptions and accepted risks are not looked at, because they belong to findings that exist.
+
+Limits: 12 seconds, 50 000 events that pass the filter, 20 lines, one preview at a time per organization and API process (another waits 4 seconds and then gets 429). A period that holds more is read from its newest end; `covered_from` says how far and `limit` why. Files are played from the oldest report on, so there `covered_to` can be earlier.
+
 ## 5. Evaluation
 
 Rules read what the operating system logs: journald, and the files syslog writes (`auth.log`, `secure`, `syslog`, `messages`, `cron`…).

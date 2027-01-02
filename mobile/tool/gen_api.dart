@@ -134,6 +134,10 @@ const schemaTargets = <String>[
   'ServicePackageList', // and what a service runs with
   'SecurityTimeline', // and what else happened around it
   'SecurityRuleList', // the log rules, and how far the logs were evaluated
+  'SecurityRuleConversion', // one of them as a form, and as the YAML it is kept as
+  'SecurityRulePreview', // what a rule nobody stored yet would have done
+  'SecurityRuleTemplate', // what a new one can start from
+  'SecurityRuleRecentLine', // or a line of the log
   'SecurityScanner', // openlog-scanner: whether it is there and when it may run
   'SecurityScanJobList', // what it did last
   'SecurityCompliance',

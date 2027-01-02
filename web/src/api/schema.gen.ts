@@ -1595,6 +1595,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/rules/form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Turns a rule into the model of a form and back (security.md §4.2); stores nothing. Exactly one of `source`, `form` and `line`. A rule the form cannot show comes back with form null and form_reason. With `line` the answer is a form to start from: its program, the text that stays and the values openlog recognises. Needs security.write. */
+        post: operations["convertSecurityRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/rules/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Tries a rule before it is stored (security.md §4.3): compiles it, runs it over the given lines and its own samples, and over what is stored of the period, with the code of the evaluation. Nothing is stored. One at a time per organization; a period that holds too much is read from its newest end, and covered_from says how far. Needs security.write, like storing a rule. */
+        post: operations["previewSecurityRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/rules/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Rules to start from, as forms. Needs security.write. */
+        get: operations["listSecurityRuleTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/rules/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The newest lines of the system log, one of each shape, to start a rule from. Secrets are masked. Needs security.write. */
+        get: operations["listSecurityRuleLines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/rules/{id}": {
         parameters: {
             query?: never;
@@ -8407,6 +8475,291 @@ export interface components {
             ended_at: string | null;
             /** @enum {string} */
             end_reason: "" | "expired" | "revoked" | "replaced";
+        };
+        /** @description An event to try a rule with - a message of a program, a whole line of a syslog file (program empty), or the fields of an event of the sensor. */
+        SecurityRuleLine: {
+            program?: string;
+            message?: string;
+            event?: {
+                [key: string]: string;
+            };
+        };
+        SecurityRuleRow: {
+            field: string;
+            /** @enum {string} */
+            comparison: "equals" | "contains" | "starts_with" | "ends_with" | "regex" | "regex_ignore_case";
+            /** @description One of them has to fit */
+            values: string[];
+            not: boolean;
+        };
+        /** @description Rows that have to be true together */
+        SecurityRuleSet: {
+            rows: components["schemas"]["SecurityRuleRow"][];
+        };
+        SecurityRuleGroup: {
+            /**
+             * @description all: every row of the one set; any: one of the sets; except: none of the sets
+             * @enum {string}
+             */
+            kind: "all" | "any" | "except";
+            sets: components["schemas"]["SecurityRuleSet"][];
+        };
+        /** @description A part of a line with a name, in UTF-16 units */
+        SecurityRuleMark: {
+            name: string;
+            start: number;
+            end: number;
+            /** @description Of a value openlog recognised: address, user, number, path, value */
+            kind?: string;
+        };
+        SecurityRuleExtract: {
+            pattern: string;
+            readonly names: string[];
+            /** @description In a request, with marks: the pattern is made from them */
+            line?: string;
+            marks?: components["schemas"]["SecurityRuleMark"][];
+        };
+        SecurityRuleSampleLine: {
+            path?: string;
+            /** @description A line of a syslog file; otherwise program and message */
+            line?: string;
+            program?: string;
+            command?: string;
+            pid?: string;
+            message?: string;
+            repeat?: number;
+        };
+        /** @description A sample the rule carries; a rule whose samples come out differently is refused */
+        SecurityRuleTest: {
+            /** @enum {string} */
+            expect: "match" | "clean";
+            os?: string;
+            path?: string;
+            line?: string;
+            program?: string;
+            command?: string;
+            pid?: string;
+            message?: string;
+            repeat?: number;
+            before?: components["schemas"]["SecurityRuleSampleLine"][];
+            known?: string[];
+            event?: {
+                [key: string]: string;
+            };
+            listed?: string;
+            decoys?: string[];
+        };
+        SecurityRuleLearn: {
+            /** @description What is learned, with {field} */
+            value: string;
+            days: number;
+        };
+        SecurityRuleRepeat: {
+            /** @description Events that come before the one that is reported */
+            count: number;
+            within_seconds: number;
+            /** @description Fields with equal values */
+            same: string[];
+            /** @description The events before are like the reported one; sets and extract are then empty */
+            same_events: boolean;
+            sets: components["schemas"]["SecurityRuleSet"][];
+            extract: components["schemas"]["SecurityRuleExtract"][];
+        };
+        /** @description A rule as a form (security.md §4.2) */
+        SecurityRuleForm: {
+            id: string;
+            title: string;
+            description: string;
+            /** @enum {string} */
+            severity: "critical" | "high" | "medium" | "low" | "info";
+            /** @enum {string} */
+            source: "log" | "process_creation" | "network_connection" | "file_event" | "database_activity";
+            /** @description With source log: the program, empty = any */
+            service: string;
+            conditions: components["schemas"]["SecurityRuleGroup"][];
+            extract: components["schemas"]["SecurityRuleExtract"][];
+            finding_title: string;
+            item: string;
+            remediation: string;
+            learn: components["schemas"]["SecurityRuleLearn"] | null;
+            repeat: components["schemas"]["SecurityRuleRepeat"] | null;
+            references: string[];
+            tags: string[];
+            false_positives: string[];
+            tests: components["schemas"]["SecurityRuleTest"][];
+            /** @description Keys a form has no place for and keeps */
+            other: {
+                [key: string]: string;
+            };
+        };
+        SecurityRuleTemplate: {
+            id: string;
+            name: string;
+            description: string;
+            form: components["schemas"]["SecurityRuleForm"];
+        };
+        SecurityRulePlace: {
+            group: number;
+            set: number;
+            row: number;
+        };
+        SecurityRuleProblem: {
+            /** @description Such as needs_text, pattern, value, placeholder_unknown, title, id, tests; invalid = only message says more */
+            code: string;
+            /** @description The key of the YAML */
+            field: string;
+            message: string;
+            place: components["schemas"]["SecurityRulePlace"] | null;
+        };
+        SecurityRuleConversion: {
+            source: string;
+            form: components["schemas"]["SecurityRuleForm"] | null;
+            /** @enum {string} */
+            form_reason: "" | "broken" | "nested" | "expected" | "builtin_source" | "other";
+            problems: components["schemas"]["SecurityRuleProblem"][];
+        };
+        SecurityRuleRecentLine: {
+            /** Format: date-time */
+            at: string;
+            host_id: string;
+            host_name: string;
+            program: string;
+            message: string;
+            /** @description Lines of the same shape that were read with it */
+            similar: number;
+        };
+        /** @description Either source or form */
+        SecurityRulePreviewInput: {
+            source?: string;
+            form?: components["schemas"]["SecurityRuleForm"];
+            lines?: components["schemas"]["SecurityRuleLine"][];
+            /**
+             * @description The period; 0 reads nothing stored
+             * @enum {integer}
+             */
+            hours: 0 | 1 | 24 | 168;
+        };
+        SecurityRuleLinePart: {
+            /** @enum {string} */
+            kind: "condition" | "field";
+            name: string;
+            /** @description In UTF-16 units of text */
+            start: number;
+            end: number;
+        };
+        SecurityRuleRowState: {
+            group: number;
+            set: number;
+            row: number;
+            holds: boolean;
+        };
+        SecurityRuleReason: {
+            /** @enum {string} */
+            code: "program" | "extract" | "condition" | "except" | "protocol" | "repeat" | "known";
+            field: string;
+            comparison: string;
+            values: string[];
+            /** @description What the event has instead; of repeat, how many events have to come before */
+            got: string;
+        };
+        SecurityRulePreviewLine: {
+            program: string;
+            /** @description Secrets are masked */
+            text: string;
+            /** @description The conditions hold */
+            match: boolean;
+            /** @description It alone would be a finding */
+            reports: boolean;
+            parts: components["schemas"]["SecurityRuleLinePart"][];
+            rows: components["schemas"]["SecurityRuleRowState"][];
+            reasons: components["schemas"]["SecurityRuleReason"][];
+            fields: {
+                [key: string]: string;
+            };
+            recognised: components["schemas"]["SecurityRuleMark"][];
+            title: string;
+            item: string;
+            test: components["schemas"]["SecurityRuleTest"];
+        };
+        SecurityRulePreviewTest: components["schemas"]["SecurityRulePreviewLine"] & {
+            /** @enum {string} */
+            expect: "match" | "clean";
+            ok: boolean;
+        };
+        SecurityRulePreviewExample: components["schemas"]["SecurityRulePreviewLine"] & {
+            /** Format: date-time */
+            at: string;
+            host_id: string;
+            host_name: string;
+        };
+        SecurityRulePreviewFinding: {
+            title: string;
+            item: string;
+            severity: string;
+            host_id: string;
+            host_name: string;
+            count: number;
+            /** Format: date-time */
+            first_at: string;
+            /** Format: date-time */
+            last_at: string;
+            /** @description The text a chat would get; only the newest finding has it */
+            message: string;
+        };
+        SecurityRulePreviewRun: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            /** Format: date-time */
+            covered_from: string;
+            /** Format: date-time */
+            covered_to: string;
+            /**
+             * @description Why not the whole period was read
+             * @enum {string}
+             */
+            limit: "" | "rows" | "time";
+            /** @description Events that were looked at */
+            read: number;
+            /** @description Events that met the conditions */
+            matched: number;
+            /** @description Those that would have been reported, after correlate */
+            reported: number;
+            findings: number;
+            hosts: number;
+            findings_per_day: number;
+            /** @enum {string} */
+            verdict: "nothing" | "fine" | "too_many" | "learning" | "no_events";
+            notes: {
+                /** @description learning, scans, repeat_except, no_system_log, no_sensor, no_watch, files_unknown, new_program, allowed_unknown */
+                code: string;
+                count: number;
+            }[];
+            buckets: {
+                /** Format: date-time */
+                at: string;
+                count: number;
+            }[];
+            /** @description Newest first */
+            examples: components["schemas"]["SecurityRulePreviewExample"][];
+            /** @description Findings */
+            groups: components["schemas"]["SecurityRulePreviewFinding"][];
+            /** @description Events that were looked at and did not match */
+            missed: components["schemas"]["SecurityRulePreviewExample"][];
+            suggested_tests: components["schemas"]["SecurityRuleTest"][];
+        };
+        SecurityRulePreview: {
+            source: string;
+            form: components["schemas"]["SecurityRuleForm"] | null;
+            /** @enum {string} */
+            form_reason: "" | "broken" | "nested" | "expected" | "builtin_source" | "other";
+            problems: components["schemas"]["SecurityRuleProblem"][];
+            /** @description It compiles and its samples come out right */
+            valid: boolean;
+            lines: components["schemas"]["SecurityRulePreviewLine"][];
+            tests: components["schemas"]["SecurityRulePreviewTest"][];
+            run: components["schemas"]["SecurityRulePreviewRun"] | null;
         };
         SecurityRuleInput: {
             /** @description The rule as YAML (security.md §4) */
@@ -20495,6 +20848,124 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    convertSecurityRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    source?: string;
+                    /** @description With source: a rule of one's own made from a built-in one, without its id and what only a built-in rule may have */
+                    copy?: boolean;
+                    form?: components["schemas"]["SecurityRuleForm"];
+                    line?: components["schemas"]["SecurityRuleLine"];
+                };
+            };
+        };
+        responses: {
+            /** @description The rule both ways */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityRuleConversion"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    previewSecurityRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityRulePreviewInput"];
+            };
+        };
+        responses: {
+            /** @description What the rule does */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityRulePreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listSecurityRuleTemplates: {
+        parameters: {
+            query?: {
+                /** @description Language of the names and of the texts a finding will have */
+                lang?: "en" | "tr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        templates: components["schemas"]["SecurityRuleTemplate"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listSecurityRuleLines: {
+        parameters: {
+            query?: {
+                /** @description Text the line contains */
+                q?: string;
+                program?: string;
+                hours?: 1 | 24 | 168;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lines */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        lines: components["schemas"]["SecurityRuleRecentLine"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
         };
     };
     updateSecurityRule: {

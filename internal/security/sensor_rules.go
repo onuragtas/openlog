@@ -114,9 +114,9 @@ func checkSensorField(name, category, field string) error {
 	stable, ok := sensorFields[category][field]
 	switch {
 	case !ok:
-		return invalid(name, "{%s} is not a field of %s", field, category)
+		return coded("placeholder_unknown", name, "{%s} is not a field of %s", field, category)
 	case !stable:
-		return invalid(name, "{%s} differs from one event to the next; every event would be a new finding", field)
+		return coded("placeholder_changes", name, "{%s} differs from one event to the next; every event would be a new finding", field)
 	}
 	return nil
 }

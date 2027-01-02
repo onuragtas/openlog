@@ -2232,6 +2232,8 @@ request and response shapes in `openapi.yaml`.
 | `PUT /security/findings/{id}/assignee` · `POST …/notes` · `POST …/exception` | assign, note, accept the risk |
 | `GET /security/exceptions?state=active\|ended` · `DELETE /security/exceptions/{id}` | list, revoke |
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log rules |
+| `POST /security/rules/form` · `GET /security/rules/templates` · `GET /security/rules/lines` | a rule as a form and back, and what to start one from; `security.write` ([security.md](security.md) §4.2) |
+| `POST /security/rules/preview` | tries a rule with given lines and stored events, stores nothing; `security.write` ([security.md](security.md) §4.3) |
 | `PUT /security/rules/{id}/mode` | strict mode of a rule and its severity ([security.md](security.md) §4.1) |
 | `GET /security/learning` · `POST …/end` | which rules learn, per host until when, and which report from the start; end it for a rule, a host or everything |
 | `GET /security/learned` · `POST …/remove` | what a rule (`rule_id`) has learned: `host_id`, `q`, `limit`, `offset`; remove entries |

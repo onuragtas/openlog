@@ -2776,10 +2776,10 @@ class LTr extends L {
   String get ruleFormMissingOk => 'iyileşmiş say';
 
   @override
-  String get ruleFormName => 'Ad';
+  String get ruleFormName => 'Kuralın adı';
 
   @override
-  String get ruleFormNewTitle => 'Yeni alarm kuralı';
+  String get ruleFormNewTitle => 'Yeni kural';
 
   @override
   String get ruleFormNoChannels =>
@@ -2861,7 +2861,7 @@ class LTr extends L {
   String get ruleFormSave => 'Kuralı kaydet';
 
   @override
-  String get ruleFormSaved => 'Kural kaydedildi';
+  String get ruleFormSaved => 'Kural kaydedildi.';
 
   @override
   String get ruleFormSeasonalitiesDaily => 'günlük';
@@ -2916,7 +2916,7 @@ class LTr extends L {
   String get ruleFormServiceNameAllHint => 'Boş = tüm servisler';
 
   @override
-  String get ruleFormSeverity => 'Önem derecesi';
+  String get ruleFormSeverity => 'Ne kadar ciddi?';
 
   @override
   String get ruleFormSeverityMin => 'En düşük önem derecesi';
@@ -10023,7 +10023,8 @@ class LTr extends L {
   String get reviewHistoryFailed => 'AI ile inceleme başarısız oldu';
 
   @override
-  String get securityRulesHint => 'Kurallar web\'de yazılır, açılıp kapatılır.';
+  String get securityRulesHint =>
+      'Kurallar sunucularınızın gönderdiği logları ve güvenlik sensörünün bildirdiklerini okur. Yerleşik kurallar kapatılabilir ama değiştirilemez.';
 
   @override
   String get securityRulesEmpty => 'Kural yok.';
@@ -15807,4 +15808,1069 @@ class LTr extends L {
   String securityReportDays(String value) {
     return '$value gün';
   }
+
+  @override
+  String get ruleFormCopyTitle => 'Yerleşik kuralın kopyası';
+
+  @override
+  String get ruleFormCopy => 'Kendi kuralım olarak kopyala';
+
+  @override
+  String get ruleFormNotCopied =>
+      'Bu kuralın olaylarını yalnızca openlog üretebilir, bu yüzden kopyalanamaz.';
+
+  @override
+  String get ruleFormStartTitle => 'Nereden başlamak istersiniz?';
+
+  @override
+  String get ruleFormStartLine => 'Logdaki bir satırdan';
+
+  @override
+  String get ruleFormStartLineHint =>
+      'İlginizi çeken bir satır bulun, gerisini openlog önerir.';
+
+  @override
+  String get ruleFormStartEmpty => 'Boş kural';
+
+  @override
+  String get ruleFormStartEmptyHint => 'Her şeyi kendiniz tarif edin.';
+
+  @override
+  String get ruleFormStartAgain => 'Başka bir şeyden başla';
+
+  @override
+  String get ruleFormStartSearch => 'Satırda geçen metin';
+
+  @override
+  String get ruleFormStartProgram => 'Program';
+
+  @override
+  String get ruleFormStartPeriod => 'Dönem';
+
+  @override
+  String ruleFormStartSimilar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Böyle $count satır',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormStartNone =>
+      'Satır bulunamadı. Kurallar sistem logunu okur; uygulama ve container logları burada yoktur.';
+
+  @override
+  String get ruleFormHoursH1 => 'Son 1 saat';
+
+  @override
+  String get ruleFormHoursH24 => 'Son 24 saat';
+
+  @override
+  String get ruleFormHoursH168 => 'Son 7 gün';
+
+  @override
+  String get ruleFormInHoursH1 => 'Son 1 saatte';
+
+  @override
+  String get ruleFormInHoursH24 => 'Son 24 saatte';
+
+  @override
+  String get ruleFormInHoursH168 => 'Son 7 günde';
+
+  @override
+  String get ruleFormStep1 => 'Ne fark edilsin';
+
+  @override
+  String get ruleFormStep2 => 'Bulgu ne desin';
+
+  @override
+  String get ruleFormStep3 => 'Deneyin';
+
+  @override
+  String get ruleFormSource => 'Nereye bakılsın';
+
+  @override
+  String get ruleFormSourcesSsh => 'SSH girişleri';
+
+  @override
+  String get ruleFormSourcesSudo => 'sudo ile çalıştırılan komutlar';
+
+  @override
+  String get ruleFormSourcesProgram => 'Bir programın logu';
+
+  @override
+  String get ruleFormSourcesAnyProgram => 'Sistem logu, bütün programlar';
+
+  @override
+  String get ruleFormSourcesProcessCreation => 'Başlatılan programlar (sensör)';
+
+  @override
+  String get ruleFormSourcesNetworkConnection =>
+      'Programların bağlantıları (sensör)';
+
+  @override
+  String get ruleFormSourcesFileEvent => 'Değişen dosyalar (sensör)';
+
+  @override
+  String get ruleFormSourcesDatabaseActivity => 'İzlenen bir veritabanı';
+
+  @override
+  String get ruleFormProgramName => 'Programın adı';
+
+  @override
+  String get ruleFormProgramHint =>
+      'Logda yazdığı gibi, örneğin nginx ya da backup.';
+
+  @override
+  String get ruleFormGroupsAll => 'Hepsi doğruysa';
+
+  @override
+  String get ruleFormGroupsAny => 'En az biri doğruysa';
+
+  @override
+  String get ruleFormGroupsExcept => 'Şunlar hariç';
+
+  @override
+  String get ruleFormAddAll => 'Koşul';
+
+  @override
+  String get ruleFormAddAny => 'Ya da bu';
+
+  @override
+  String get ruleFormAddExcept => 'İstisna';
+
+  @override
+  String get ruleFormAddGroupAny => '\"En az biri\" grubu ekle';
+
+  @override
+  String get ruleFormAddGroupExcept => 'İstisna ekle';
+
+  @override
+  String get ruleFormAddAnd => 've ayrıca';
+
+  @override
+  String get ruleFormAddValue => 'ya da başka bir değer';
+
+  @override
+  String get ruleFormField => 'Neye bakılsın';
+
+  @override
+  String get ruleFormComparison => 'Nasıl';
+
+  @override
+  String get ruleFormValue => 'Değer';
+
+  @override
+  String get ruleFormRemove => 'Kaldır';
+
+  @override
+  String get ruleFormNot => 'değil';
+
+  @override
+  String get ruleFormOr => 'ya da';
+
+  @override
+  String get ruleFormIs => 'Doğruysa';
+
+  @override
+  String get ruleFormIsNot => 'Doğru değilse';
+
+  @override
+  String get ruleFormComparisonsEquals => 'tam olarak şu';
+
+  @override
+  String get ruleFormComparisonsContains => 'şunu içeriyor';
+
+  @override
+  String get ruleFormComparisonsStartsWith => 'şununla başlıyor';
+
+  @override
+  String get ruleFormComparisonsEndsWith => 'şununla bitiyor';
+
+  @override
+  String get ruleFormComparisonsRegex => 'şu desene uyuyor';
+
+  @override
+  String get ruleFormComparisonsRegexIgnoreCase =>
+      'şu desene uyuyor (büyük/küçük harf fark etmez)';
+
+  @override
+  String get ruleFormFieldsLogMessage => 'Satır';
+
+  @override
+  String get ruleFormFieldsLogProgram => 'Program';
+
+  @override
+  String get ruleFormFieldsLogHostName => 'Sunucu';
+
+  @override
+  String get ruleFormFieldsLogUnit => 'systemd birimi';
+
+  @override
+  String get ruleFormFieldsLogCommand => 'Süreç';
+
+  @override
+  String get ruleFormFieldsLogFilePath => 'Log dosyası';
+
+  @override
+  String get ruleFormFieldsLogSyslogHost => 'Satırdaki sunucu adı';
+
+  @override
+  String get ruleFormFieldsLogSource => 'journald ya da dosya';
+
+  @override
+  String get ruleFormFieldsLogPid => 'Süreç numarası';
+
+  @override
+  String get ruleFormFieldsLogSrcIp => 'adres';
+
+  @override
+  String get ruleFormFieldsLogDstIp => 'ikinci adres';
+
+  @override
+  String get ruleFormFieldsLogSrcNet => 'adres ya da /64 ağı';
+
+  @override
+  String get ruleFormFieldsLogSrcListed => 'adresin olduğu liste';
+
+  @override
+  String get ruleFormFieldsLogUser => 'kullanıcı';
+
+  @override
+  String get ruleFormFieldsLogPath => 'yol';
+
+  @override
+  String get ruleFormFieldsLogNumber => 'sayı';
+
+  @override
+  String get ruleFormFieldsImage => 'Program';
+
+  @override
+  String get ruleFormFieldsCommandLine => 'Komut satırı';
+
+  @override
+  String get ruleFormFieldsParentImage => 'Başlatan program';
+
+  @override
+  String get ruleFormFieldsUser => 'Kullanıcı';
+
+  @override
+  String get ruleFormFieldsLogonUser => 'Oturumu açan';
+
+  @override
+  String get ruleFormFieldsStartedBy => 'Kim başlattı';
+
+  @override
+  String get ruleFormFieldsCurrentDirectory => 'Dizin';
+
+  @override
+  String get ruleFormFieldsTool => 'Program türü';
+
+  @override
+  String get ruleFormFieldsRoot => 'root olarak çalışıyor';
+
+  @override
+  String get ruleFormFieldsContainer => 'Container içinde';
+
+  @override
+  String get ruleFormFieldsDeleted => 'Program dosyası silinmiş';
+
+  @override
+  String get ruleFormFieldsSocket => 'Girdi ve çıktısı bir bağlantı';
+
+  @override
+  String get ruleFormFieldsNewProgram => 'Bu kişi için yeni';
+
+  @override
+  String get ruleFormFieldsSetuid => 'setuid program';
+
+  @override
+  String get ruleFormFieldsDestination => 'Hedef';
+
+  @override
+  String get ruleFormFieldsDestinationIp => 'Adres';
+
+  @override
+  String get ruleFormFieldsDestinationPort => 'Port';
+
+  @override
+  String get ruleFormFieldsDestinationService => 'Port ve protokol';
+
+  @override
+  String get ruleFormFieldsProtocol => 'Protokol';
+
+  @override
+  String get ruleFormFieldsDestinationScope => 'Nereye';
+
+  @override
+  String get ruleFormFieldsListed => 'Bilinen kötü listede';
+
+  @override
+  String get ruleFormFieldsAllowed => 'İzin listesinde';
+
+  @override
+  String get ruleFormFieldsTargetFilename => 'Dosya';
+
+  @override
+  String get ruleFormFieldsChange => 'Ne oldu';
+
+  @override
+  String get ruleFormFieldsFileCategory => 'Dosya türü';
+
+  @override
+  String get ruleFormFieldsDetail => 'Ayrıntı';
+
+  @override
+  String get ruleFormFieldsPackage => 'Paket';
+
+  @override
+  String get ruleFormFieldsOwner => 'Sahibi';
+
+  @override
+  String get ruleFormFieldsMode => 'İzinler';
+
+  @override
+  String get ruleFormFieldsAccount => 'Hesap';
+
+  @override
+  String get ruleFormFieldsOperation => 'Ne yapıldı';
+
+  @override
+  String get ruleFormFieldsCommand => 'Komut';
+
+  @override
+  String get ruleFormFieldsRole => 'Veritabanı kullanıcısı';
+
+  @override
+  String get ruleFormFieldsClient => 'İstemci adresi';
+
+  @override
+  String get ruleFormFieldsDatabase => 'Veritabanı';
+
+  @override
+  String get ruleFormFieldsTable => 'Tablo';
+
+  @override
+  String get ruleFormFieldsObject => 'Nesne';
+
+  @override
+  String get ruleFormFieldsEngine => 'Veritabanı sistemi';
+
+  @override
+  String get ruleFormFieldsWatch => 'İzleme';
+
+  @override
+  String get ruleFormFieldsSensitive => 'Tablo izleniyor';
+
+  @override
+  String get ruleFormFieldsDecoy => 'Tuzak';
+
+  @override
+  String get ruleFormValuesTrue => 'evet';
+
+  @override
+  String get ruleFormValuesFalse => 'hayır';
+
+  @override
+  String get ruleFormValuesShell => 'kabuk (shell)';
+
+  @override
+  String get ruleFormValuesInterpreter => 'script yorumlayıcısı';
+
+  @override
+  String get ruleFormValuesDownload => 'indirme aracı';
+
+  @override
+  String get ruleFormValuesPerson => 'bir kişi';
+
+  @override
+  String get ruleFormValuesJob => 'zamanlanmış iş';
+
+  @override
+  String get ruleFormValuesPackage => 'paket yöneticisi';
+
+  @override
+  String get ruleFormValuesTcp => 'TCP';
+
+  @override
+  String get ruleFormValuesUdp => 'UDP';
+
+  @override
+  String get ruleFormValuesExternal => 'internet';
+
+  @override
+  String get ruleFormValuesInternal => 'kendi ağınız';
+
+  @override
+  String get ruleFormValuesLoopback => 'sunucunun kendisi';
+
+  @override
+  String get ruleFormValuesC2 => 'zararlı yazılım sunucusu';
+
+  @override
+  String get ruleFormValuesHijacked => 'suç ağı';
+
+  @override
+  String get ruleFormValuesTor => 'Tor';
+
+  @override
+  String get ruleFormValuesAdded => 'eklendi';
+
+  @override
+  String get ruleFormValuesModified => 'değişti';
+
+  @override
+  String get ruleFormValuesRemoved => 'silindi';
+
+  @override
+  String get ruleFormValuesKeyAdded => 'SSH anahtarı eklendi';
+
+  @override
+  String get ruleFormValuesKeyChanged => 'SSH anahtarının ayarı değişti';
+
+  @override
+  String get ruleFormValuesKeyRemoved => 'SSH anahtarı silindi';
+
+  @override
+  String get ruleFormValuesAccountShell => 'hesaba shell verildi';
+
+  @override
+  String get ruleFormValuesAccountGroup => 'hesap yetkili bir gruba girdi';
+
+  @override
+  String get ruleFormValuesSshd => 'SSH sunucusu ayarları';
+
+  @override
+  String get ruleFormValuesPam => 'oturum açma ayarları (PAM)';
+
+  @override
+  String get ruleFormValuesSudoers => 'sudo yetkileri';
+
+  @override
+  String get ruleFormValuesCron => 'zamanlanmış işler';
+
+  @override
+  String get ruleFormValuesSystemd => 'servisler';
+
+  @override
+  String get ruleFormValuesPreload => 'önceden yüklenen kütüphaneler';
+
+  @override
+  String get ruleFormValuesAuthorizedKeys => 'SSH anahtarları';
+
+  @override
+  String get ruleFormValuesSuid => 'setuid programlar';
+
+  @override
+  String get ruleFormValuesAccounts => 'hesaplar ve gruplar';
+
+  @override
+  String get ruleFormValuesProfile => 'shell başlangıç dosyaları';
+
+  @override
+  String get ruleFormValuesWatched => 'eklediğiniz dizinler';
+
+  @override
+  String get ruleFormValuesPrograms => 'kurulu programlar';
+
+  @override
+  String get ruleFormValuesWrite => 'yazdı';
+
+  @override
+  String get ruleFormValuesRead => 'okudu';
+
+  @override
+  String get ruleFormValuesSchema => 'tabloları değiştirdi';
+
+  @override
+  String get ruleFormValuesPrivilege => 'yetkileri değiştirdi';
+
+  @override
+  String get ruleFormValuesConnect => 'bağlandı';
+
+  @override
+  String get ruleFormValuesRefused => 'reddedildi';
+
+  @override
+  String get ruleFormValuesSettings => 'denetim ayarını değiştirdi';
+
+  @override
+  String get ruleFormRepeatOn => 'Yalnızca birkaç kez olursa';
+
+  @override
+  String get ruleFormRepeatAtLeast => 'En az';
+
+  @override
+  String get ruleFormRepeatTimes => 'kez, şu kadar dakika içinde:';
+
+  @override
+  String get ruleFormRepeatMinutes => 'dakika; her seferinde aynı olan:';
+
+  @override
+  String get ruleFormRepeatSameEvents => 'Aynı olayı say';
+
+  @override
+  String get ruleFormRepeatOtherEvents => 'Ondan önce gelen başka olayları say';
+
+  @override
+  String get ruleFormRepeatOtherHint => 'Önce hangi olaylar olmalı?';
+
+  @override
+  String get ruleFormRepeatNeedValue =>
+      'Önce aşağıda satırdan bir değer alın, örneğin adresi. Hangi olayların birbirine ait olduğunu o söyler.';
+
+  @override
+  String get ruleFormRepeatOtherValue => 'Önceki satırlardaki aynı değer';
+
+  @override
+  String get ruleFormRepeatOtherLine =>
+      'Önceki satırlardan birini yapıştırın ve içindeki değeri seçin.';
+
+  @override
+  String get ruleFormLearnOn => 'Yalnızca sunucuda yeni olan';
+
+  @override
+  String get ruleFormLearnValue => 'Yeni sayılan şey';
+
+  @override
+  String get ruleFormLearnDays => 'Önce kaç gün öğrensin';
+
+  @override
+  String get ruleFormLearnHint =>
+      'openlog önce neyin normal olduğunu öğrenir ve bir şey söylemez. Sonra, daha önce görmediğini bildirir.';
+
+  @override
+  String get ruleFormNamePlaceholder => 'Ne hakkında?';
+
+  @override
+  String get ruleFormFindingTitle => 'Bulgunun başlığı';
+
+  @override
+  String get ruleFormFindingTitleHint => 'Boşsa kuralın adı kullanılır.';
+
+  @override
+  String get ruleFormItem => 'Her biri için ayrı bulgu';
+
+  @override
+  String get ruleFormItemHint =>
+      'Değeri aynı olan olaylar tek bulguda sayılır. Boşsa sunucu başına tek bulgu olur.';
+
+  @override
+  String get ruleFormRemediation => 'Ne yapılmalı';
+
+  @override
+  String get ruleFormRemediationPlaceholder => 'Mesajı gece alan kişi için.';
+
+  @override
+  String get ruleFormInsert => 'Ekle:';
+
+  @override
+  String ruleFormInsertField(String field) {
+    return '$field ekle';
+  }
+
+  @override
+  String get ruleFormExtractHint =>
+      'Satırın değişen bir parçasını, örneğin kullanıcı adını seçin ve ona bir ad verin. Böylece başlıkta kullanılabilir.';
+
+  @override
+  String get ruleFormExtractNoLine =>
+      'Bir satır eşleşince ya da \"Deneyin\" bölümüne bir satır yapıştırınca, değer alabileceğiniz satır burada görünür.';
+
+  @override
+  String get ruleFormExtractLine => 'Değer alınacak satır';
+
+  @override
+  String get ruleFormExtractOther => 'Başka satır';
+
+  @override
+  String get ruleFormExtractFound => 'Bu satırda bulunanlar:';
+
+  @override
+  String get ruleFormExtractTaken => 'Kullanılanlar:';
+
+  @override
+  String ruleFormExtractDrop(String name) {
+    return '$name değerini kullanma';
+  }
+
+  @override
+  String ruleFormExtractNameLabel(String text) {
+    return '\"$text\" için ad';
+  }
+
+  @override
+  String get ruleFormExtractNamePlaceholder => 'örneğin musteri';
+
+  @override
+  String get ruleFormExtractAdd => 'Kullan';
+
+  @override
+  String get ruleFormExtractPatterns => 'Arkadaki desenler';
+
+  @override
+  String get ruleFormMore => 'Diğer ayrıntılar';
+
+  @override
+  String get ruleFormId => 'Kimlik';
+
+  @override
+  String get ruleFormIdHint =>
+      'Addan üretilir. Bulgular buna göre saklandığı için sonradan değişmez.';
+
+  @override
+  String get ruleFormReferences => 'Bağlantılar, her satıra bir tane';
+
+  @override
+  String get ruleFormFalsePositives =>
+      'Bilinen yanlış alarmlar, her satıra bir tane';
+
+  @override
+  String get ruleFormTags => 'Etiketler, her satıra bir tane';
+
+  @override
+  String get ruleFormTryAgain => 'Yeniden dene';
+
+  @override
+  String get ruleFormTryRunning => 'Deneniyor...';
+
+  @override
+  String get ruleFormTryPeriod => 'Şununla dene';
+
+  @override
+  String ruleFormTryFinding(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bulgu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ruleFormTryLine(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count log satırı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ruleFormTryEvent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count olay',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ruleFormTryFine(String findings, String lines, String period) {
+    return '$period $findings açardı ($lines).';
+  }
+
+  @override
+  String ruleFormTryLearning(int count, String period) {
+    return '$period $count farklı değer öğrenir, hiçbir şey bildirmezdi. Sonrasında yeni bir değer böyle bir bulgu olur.';
+  }
+
+  @override
+  String ruleFormTryNothing(String period) {
+    return '$period hiçbir şey eşleşmedi. Bu doğru olabilir; kendi satırınızla deneyin.';
+  }
+
+  @override
+  String ruleFormTryNothingRepeat(String lines, String period) {
+    return '$period $lines eşleşti ama yeterince tekrarlanmadı.';
+  }
+
+  @override
+  String ruleFormTryTooMany(String findings) {
+    return 'Günde yaklaşık $findings açardı. Bu çok fazla; kuralı daraltın.';
+  }
+
+  @override
+  String get ruleFormTryNoEvents => 'Denenecek bir şey yok.';
+
+  @override
+  String get ruleFormTryBroken => 'Henüz hazır değil. Eksikler:';
+
+  @override
+  String ruleFormTryPartial(String from, String to) {
+    return 'Tek seferde okunamayacak kadar çok kayıt var. Bu sonuç yalnızca $from ile $to arası için.';
+  }
+
+  @override
+  String ruleFormTryNotesLearning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'İlk $count gün öğrenmeye ayrılır. Bu sürede kural sessizdir.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ruleFormTryNotesScans(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count olay, openlog\'un kendi taraması yüzünden oluştuğu için sayılmadı.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormTryNotesRepeatExcept =>
+      'İstisnalar, sayılan önceki olaylara uygulanmaz.';
+
+  @override
+  String get ruleFormTryNotesNoSystemLog =>
+      'Hiçbir sunucu sistem logunu göndermiyor. Önce infra agent\'ta log toplamayı açın.';
+
+  @override
+  String get ruleFormTryNotesNoSensor =>
+      'Bu dönemde hiçbir güvenlik sensöründen veri gelmedi.';
+
+  @override
+  String get ruleFormTryNotesNoWatch =>
+      'Henüz izlenen veritabanı yok. Özel kontroller sayfasından ekleyin.';
+
+  @override
+  String ruleFormTryNotesFilesUnknown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count bildirim sayılmadı, çünkü dosyaların önceki hali bilinmiyor.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormTryNotesNewProgram =>
+      'Programın o kişi için yeni olup olmadığı ancak kural çalışırken belli olur, burada gösterilemez.';
+
+  @override
+  String get ruleFormTryNotesAllowedUnknown =>
+      'Bağlantının izin listesinde olup olmadığı henüz bilinmiyor, burada gösterilemez.';
+
+  @override
+  String get ruleFormTryChart => 'Ne zaman bildirilirdi';
+
+  @override
+  String get ruleFormTryFindingCard => 'Bulgu';
+
+  @override
+  String get ruleFormTryMessage => 'Mesaj';
+
+  @override
+  String ruleFormTryTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kez',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ruleFormTryMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 've $count bulgu daha',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormTryMatches => 'Eşleşen satırlar';
+
+  @override
+  String get ruleFormTryMissed => 'Bakılan ama eşleşmeyen satırlar';
+
+  @override
+  String ruleFormTryShowAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tane daha göster',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormTryShouldMatch => 'Eşleşmeli';
+
+  @override
+  String get ruleFormTryShouldNot => 'Eşleşmemeli';
+
+  @override
+  String get ruleFormTryOwn => 'Kendi satırınızla deneyin';
+
+  @override
+  String get ruleFormTryOwnHint =>
+      'Logdan bir satır yapıştırın. Hiçbir yere kaydedilmez.';
+
+  @override
+  String get ruleFormTryYes => 'Bu satır eşleşiyor.';
+
+  @override
+  String ruleFormTryYesCounts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Bu satır sayılıyor. Öncesinde $count tane daha olursa bulguya dönüşür.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormTryNo => 'Bu satır eşleşmiyor:';
+
+  @override
+  String get ruleFormTrySamples => 'Kuralla birlikte saklananlar';
+
+  @override
+  String get ruleFormTrySamplesHint =>
+      'Kuralı denetleyen örnekler: biri yanlış çıkarsa kural kaydedilmez. Siz seçmezseniz openlog yukarıdaki satırlardan iki tane alır.';
+
+  @override
+  String get ruleFormTrySampleMatch => 'eşleşmeli';
+
+  @override
+  String get ruleFormTrySampleClean => 'eşleşmemeli';
+
+  @override
+  String get ruleFormTrySampleOk => 'doğru';
+
+  @override
+  String get ruleFormTrySampleWrong => 'yanlış çıkıyor';
+
+  @override
+  String ruleFormReasonsProgram(String got, String want) {
+    return '$got programından geliyor, kural ise $want programına bakıyor.';
+  }
+
+  @override
+  String ruleFormReasonsProgramNone(String want) {
+    return 'İçinde program adı bulunamadı; kural $want programına bakıyor.';
+  }
+
+  @override
+  String get ruleFormReasonsExtract =>
+      'Alınacak değerler (örneğin adres) içinde bulunamadı.';
+
+  @override
+  String ruleFormReasonsCondition(
+    String comparison,
+    String field,
+    String values,
+  ) {
+    return '$field $comparison $values: burada doğru değil.';
+  }
+
+  @override
+  String ruleFormReasonsExcept(String comparison, String field, String values) {
+    return 'Bir istisnaya uyuyor: $field $comparison $values.';
+  }
+
+  @override
+  String get ruleFormReasonsProtocol =>
+      'UDP ile ilgili. Bunu istiyorsanız protokol için bir koşul ekleyin.';
+
+  @override
+  String ruleFormReasonsKnown(String got) {
+    return '$got değeri zaten biliniyor.';
+  }
+
+  @override
+  String get ruleFormProblemsTitle => 'Kurala bir ad';
+
+  @override
+  String get ruleFormProblemsConditions => 'En az bir koşul';
+
+  @override
+  String get ruleFormProblemsValue => 'Bir koşulun değeri';
+
+  @override
+  String get ruleFormProblemsFieldUnknown =>
+      'Bir koşul, bu olaylarda olmayan bir şeye bakıyor';
+
+  @override
+  String get ruleFormProblemsNeedsText =>
+      'Satırın metniyle ilgili, en az 4 harflik bir koşul. Yoksa bütün log satırlarını okumak gerekir';
+
+  @override
+  String get ruleFormProblemsPattern => 'Doğru yazılmış bir desen';
+
+  @override
+  String get ruleFormProblemsWildcard =>
+      'Değerde * ve ? kullanılamaz. \"İçeriyor\", \"başlıyor\" ya da \"bitiyor\" seçin';
+
+  @override
+  String get ruleFormProblemsPlaceholderUnknown =>
+      'Başlık, \"her biri için ayrı bulgu\" ya da \"yeni\" alanı satırdan alınmayan bir değer kullanıyor';
+
+  @override
+  String get ruleFormProblemsPlaceholderChanges =>
+      'Başlıkta ya da \"her biri için ayrı bulgu\" alanında, her olayda değişen bir değer var';
+
+  @override
+  String get ruleFormProblemsLearnValue => 'Neyin yeni olması gerektiği';
+
+  @override
+  String get ruleFormProblemsLearnDays => '1 ile 30 gün arası öğrenme';
+
+  @override
+  String get ruleFormProblemsRepeatSame =>
+      'Tekrarlanan olaylarda hangi değerin aynı olacağı';
+
+  @override
+  String get ruleFormProblemsRepeatField =>
+      'Aynı değerin önceki satırlardan da alınması';
+
+  @override
+  String get ruleFormProblemsRepeatCount => '2 ile 100 arası tekrar';
+
+  @override
+  String get ruleFormProblemsRepeatWithin => 'En fazla 60 dakika';
+
+  @override
+  String get ruleFormProblemsRepeatConditions =>
+      'Sayılan olaylar için daha basit koşullar';
+
+  @override
+  String get ruleFormProblemsMarkUnclear =>
+      'Satırda değerin yarısı değil, tamamı seçilmeli';
+
+  @override
+  String get ruleFormProblemsMarkName =>
+      'Değere başka bir ad: yalnızca harf, openlog\'un kendi kullandığı bir ad da olamaz';
+
+  @override
+  String get ruleFormProblemsMarkRange => 'Satırda seçilmiş bir değer';
+
+  @override
+  String get ruleFormProblemsMarkTwice => 'Satırdaki değerlere farklı adlar';
+
+  @override
+  String get ruleFormProblemsMarkOverlap => 'Üst üste binmeyen seçimler';
+
+  @override
+  String get ruleFormProblemsTests =>
+      'Bir örnek yanlış çıkıyor; \"Kuralla birlikte saklananlar\" bölümüne bakın';
+
+  @override
+  String get ruleFormProblemsId =>
+      'Küçük harf, rakam, nokta ve tireden oluşan bir kimlik';
+
+  @override
+  String get ruleFormProblemsIdReserved => 'openlog. ile başlamayan bir kimlik';
+
+  @override
+  String ruleFormProblemsYaml(String message) {
+    return 'Doğru YAML: $message';
+  }
+
+  @override
+  String get ruleFormProblemsTooManyValues => 'En fazla 200 değer';
+
+  @override
+  String get ruleFormYamlShow => 'Gelişmiş: YAML';
+
+  @override
+  String get ruleFormYamlHide => 'Forma dön';
+
+  @override
+  String get ruleFormYamlLabel => 'Kuralın YAML hali';
+
+  @override
+  String get ruleFormYamlHint =>
+      'Sigma formatı ve openlog\'un kendi bloğu. Buradaki değişiklikler formda, formdakiler burada görünür.';
+
+  @override
+  String get ruleFormYamlComments =>
+      'Kuralı burada değiştirdiğiniz sürece yorum satırları kalır. Formdaki bir değişiklik YAML\'ı yorumsuz olarak yeniden yazar.';
+
+  @override
+  String get ruleFormYamlReasonsBroken =>
+      'Kuralda bir hata olduğu için form açılamıyor. Burada düzeltin.';
+
+  @override
+  String get ruleFormYamlReasonsNested =>
+      'Form bu kuralı gösteremiyor: koşulların içinde koşullar var. Burada değiştirebilirsiniz, hiçbir şey kaybolmaz.';
+
+  @override
+  String get ruleFormYamlReasonsExpected =>
+      'Form, beklenen kayıtları olan bir kuralı gösteremiyor. Burada değiştirebilirsiniz.';
+
+  @override
+  String get ruleFormYamlReasonsBuiltinSource =>
+      'Bu kaynağı yalnızca yerleşik kurallar okuyabilir.';
+
+  @override
+  String get ruleFormYamlReasonsOther =>
+      'Form bu kuraldaki her şeyi gösteremiyor. Burada değiştirebilirsiniz, hiçbir şey kaybolmaz.';
+
+  @override
+  String get ruleFormSaveCreate => 'Kuralı oluştur';
+
+  @override
+  String get ruleFormSaveUpdate => 'Kuralı kaydet';
+
+  @override
+  String get ruleFormSaveAnyway => 'Hiçbir şey eşleşmedi. Yine de kaydet';
+
+  @override
+  String get ruleFormSaveWait => 'Son değişikliğinizin denemesi bekleniyor.';
+
+  @override
+  String get ruleFormSaveNotReady => 'Eksikler tamamlanınca kaydedilebilir.';
+
+  @override
+  String get ruleFormSaveReady => 'Kaydedilebilir.';
+
+  @override
+  String get ruleFormSaveUnchanged => 'Değişiklik yok.';
+
+  @override
+  String get ruleFormLeave => 'Değişiklikleri at';
+
+  @override
+  String ruleFormDeleteQuestion(String rule) {
+    return '$rule kuralı silinsin mi? Bulguları kalır.';
+  }
+
+  @override
+  String get ruleFormNew => 'Yeni kural';
+
+  @override
+  String get ruleFormEdit => 'Düzenle';
+
+  @override
+  String get ruleFormDelete => 'Sil';
+
+  @override
+  String ruleFormToggle(String rule) {
+    return 'Kural açık: $rule';
+  }
+
+  @override
+  String get ruleFormOlder =>
+      'Bu sunucu henüz formla kural yazamıyor. Sunucuyu güncelleyin ya da web konsolunu kullanın.';
+
+  @override
+  String get ruleFormLeaveQuestion => 'Kural kaydedilmedi.';
+
+  @override
+  String get ruleFormStay => 'Yazmaya devam et';
 }

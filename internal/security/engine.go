@@ -475,6 +475,8 @@ type evaluation struct {
 	knows *knowledge
 	// watch is set for the stream of the database watches, whose lines are read by database_watch.go.
 	watch *watchRun
+	// dry: nothing is written (rule_preview.go).
+	dry bool
 }
 
 func (ev *evaluation) prepare(ctx context.Context, activation time.Time) error {
@@ -554,28 +556,11 @@ func (ev *evaluation) apply(ctx context.Context, recs []LogRecord) error {
 		}
 		return ev.e.store.saveWatchLines(ctx, ev.st.OrgID, ev.watch)
 	}
-	var hits []hit
-	listed, err := ev.e.store.listedKind(ctx)
+	hits, err := ev.match(ctx, recs, nil)
 	if err != nil {
 		return err
 	}
-	for i := range recs {
-		e := ParseEvent(recs[i])
-		e.listed, e.decoys = listed, ev.decoys
-		for _, r := range ev.rules {
-			if fields, ok := r.Match(&e); ok {
-				hits = append(hits, hit{rule: r, event: &e, fields: fields})
-			}
-		}
-	}
-	guard, err := ev.scanGuard(ctx, hits)
-	if err != nil {
-		return err
-	}
-	if hits, err = guard.withoutScans(ctx, hits); err != nil {
-		return err
-	}
-	if hits, err = ev.correlate(ctx, hits, guard); err != nil || len(hits) == 0 {
+	if hits, _, err = ev.sift(ctx, hits); err != nil || len(hits) == 0 {
 		return err
 	}
 	hits, used := ev.unexpected(hits)
@@ -610,6 +595,43 @@ func (ev *evaluation) apply(ctx context.Context, recs []LogRecord) error {
 	}
 	// After the findings: a crash in between repeats them, which changes nothing. The other way round it would lose them.
 	return ev.e.store.saveBaselines(ctx, ev.st.OrgID, learned.updates, learned.itemUpdates)
+}
+
+// match finds the events of a page that match a rule. missed, when set, is given those that match none.
+func (ev *evaluation) match(ctx context.Context, recs []LogRecord, missed func(*Event)) ([]hit, error) {
+	listed, err := ev.e.store.listedKind(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var hits []hit
+	for i := range recs {
+		e := ParseEvent(recs[i])
+		e.listed, e.decoys = listed, ev.decoys
+		before := len(hits)
+		for _, r := range ev.rules {
+			if fields, ok := r.Match(&e); ok {
+				hits = append(hits, hit{rule: r, event: &e, fields: fields})
+			}
+		}
+		if missed != nil && len(hits) == before {
+			missed(&e)
+		}
+	}
+	return hits, nil
+}
+
+// sift leaves out what openlog's own scanner caused, and then the hits that not enough other events came before. scans counts the first.
+func (ev *evaluation) sift(ctx context.Context, hits []hit) (kept []hit, scans int, err error) {
+	guard, err := ev.scanGuard(ctx, hits)
+	if err != nil {
+		return nil, 0, err
+	}
+	rest, err := guard.withoutScans(ctx, hits)
+	if err != nil {
+		return nil, 0, err
+	}
+	kept, err = ev.correlate(ctx, rest, guard)
+	return kept, len(hits) - len(rest), err
 }
 
 // unexpected leaves out what an administrator expects, and says when each entry was last used.
@@ -694,7 +716,11 @@ func (ev *evaluation) scanGuard(ctx context.Context, hits []hit) (*scanGuard, er
 		}
 		to = later(to, h.event.At)
 	}
-	return ev.e.store.newScanGuard(ctx, ev.st.OrgID, hosts, from.Add(-ev.span), to)
+	g, err := ev.e.store.newScanGuard(ctx, ev.st.OrgID, hosts, from.Add(-ev.span), to)
+	if g != nil {
+		g.dry = ev.dry
+	}
+	return g, err
 }
 
 // withoutScans leaves out the hits that openlog's own scanner caused.
@@ -759,14 +785,7 @@ func (ev *evaluation) correlate(ctx context.Context, hits []hit, guard *scanGuar
 			}
 			last = later(last, h.event.At)
 		}
-		read := func(from, to time.Time) ([]Event, error) {
-			recs, err := ev.e.logs.Preceding(ctx, ev.st.TenantID, k.host, c.keywords, sameValues(g[0]), from, to, maxPreceding)
-			events := make([]Event, len(recs))
-			for i := range recs {
-				events[i] = ParseEvent(recs[i])
-			}
-			return events, err
-		}
+		read := func(from, to time.Time) ([]Event, error) { return ev.preceding(ctx, g[0], from, to) }
 		before, err := read(first.Add(-c.Within), last)
 		if err != nil {
 			return nil, err
@@ -789,6 +808,16 @@ func (ev *evaluation) correlate(ctx context.Context, hits []hit, guard *scanGuar
 		}
 	}
 	return out, nil
+}
+
+// preceding reads what the correlation of a hit may count.
+func (ev *evaluation) preceding(ctx context.Context, h hit, from, to time.Time) ([]Event, error) {
+	recs, err := ev.e.logs.Preceding(ctx, ev.st.TenantID, h.event.HostID, h.rule.Correlate.keywords, sameValues(h), from, to, maxPreceding)
+	events := make([]Event, len(recs))
+	for i := range recs {
+		events[i] = ParseEvent(recs[i])
+	}
+	return events, err
 }
 
 func sameValues(h hit) []string {

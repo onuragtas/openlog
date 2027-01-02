@@ -2,6 +2,7 @@ package security
 
 import (
 	"context"
+	"errors"
 	"net/netip"
 	"regexp"
 	"slices"
@@ -122,7 +123,11 @@ type scanGuard struct {
 	store   *Store
 	orgID   string
 	windows []ScannerWindow
+	// dry: nothing is recorded (rule_preview.go).
+	dry bool
 }
+
+var errDry = errors.New("dry run")
 
 // suppressible is an event a scan explains.
 type suppressible struct {
@@ -182,8 +187,14 @@ func (g *scanGuard) suppress(ctx context.Context, list []suppressible) (map[[16]
 			}
 			start = end
 		}
+		if g.dry {
+			return errDry // rolls back
+		}
 		return nil
 	})
+	if errors.Is(err, errDry) {
+		err = nil
+	}
 	return out, err
 }
 

@@ -135,6 +135,9 @@ class SecurityFindingsController extends PagedListController<SecurityFinding>
   Set<String> severities = {};
   String kind = '';
   String source = '';
+
+  /// Only the findings of this rule; empty is all of them.
+  String ruleId = '';
   bool overdue = false;
 
   /// Findings that match the filters, over every page.
@@ -172,6 +175,7 @@ class SecurityFindingsController extends PagedListController<SecurityFinding>
           ],
           kind: kind,
           source: source,
+          ruleId: ruleId,
           subjectType: hostId.isEmpty ? '' : 'host',
           subjectId: hostId,
           overdue: overdue,

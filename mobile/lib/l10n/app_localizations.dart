@@ -5110,13 +5110,13 @@ abstract class L {
   /// No description provided for @ruleFormName.
   ///
   /// In en, this message translates to:
-  /// **'Name'**
+  /// **'Name of the rule'**
   String get ruleFormName;
 
   /// No description provided for @ruleFormNewTitle.
   ///
   /// In en, this message translates to:
-  /// **'New alert rule'**
+  /// **'New rule'**
   String get ruleFormNewTitle;
 
   /// No description provided for @ruleFormNoChannels.
@@ -5266,7 +5266,7 @@ abstract class L {
   /// No description provided for @ruleFormSaved.
   ///
   /// In en, this message translates to:
-  /// **'Rule saved'**
+  /// **'The rule is saved.'**
   String get ruleFormSaved;
 
   /// No description provided for @ruleFormSeasonalitiesDaily.
@@ -5374,7 +5374,7 @@ abstract class L {
   /// No description provided for @ruleFormSeverity.
   ///
   /// In en, this message translates to:
-  /// **'Severity'**
+  /// **'How bad is it?'**
   String get ruleFormSeverity;
 
   /// No description provided for @ruleFormSeverityMin.
@@ -17696,7 +17696,7 @@ abstract class L {
   /// No description provided for @securityRulesHint.
   ///
   /// In en, this message translates to:
-  /// **'Rules are written and switched on or off on the web.'**
+  /// **'Rules read the logs your hosts send and what the security sensor reports. A built-in rule can be switched off but not changed.'**
   String get securityRulesHint;
 
   /// No description provided for @securityRulesEmpty.
@@ -26983,6 +26983,1816 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{value} days'**
   String securityReportDays(String value);
+
+  /// No description provided for @ruleFormCopyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy of a built-in rule'**
+  String get ruleFormCopyTitle;
+
+  /// No description provided for @ruleFormCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy as my own rule'**
+  String get ruleFormCopy;
+
+  /// No description provided for @ruleFormNotCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Only openlog itself can make the events of this rule, so it cannot be copied.'**
+  String get ruleFormNotCopied;
+
+  /// No description provided for @ruleFormStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where do you want to start?'**
+  String get ruleFormStartTitle;
+
+  /// No description provided for @ruleFormStartLine.
+  ///
+  /// In en, this message translates to:
+  /// **'From a line in the log'**
+  String get ruleFormStartLine;
+
+  /// No description provided for @ruleFormStartLineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a line that interests you. openlog proposes the rest.'**
+  String get ruleFormStartLineHint;
+
+  /// No description provided for @ruleFormStartEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty rule'**
+  String get ruleFormStartEmpty;
+
+  /// No description provided for @ruleFormStartEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe everything yourself.'**
+  String get ruleFormStartEmptyHint;
+
+  /// No description provided for @ruleFormStartAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with something else'**
+  String get ruleFormStartAgain;
+
+  /// No description provided for @ruleFormStartSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Text in the line'**
+  String get ruleFormStartSearch;
+
+  /// No description provided for @ruleFormStartProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Program'**
+  String get ruleFormStartProgram;
+
+  /// No description provided for @ruleFormStartPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get ruleFormStartPeriod;
+
+  /// No description provided for @ruleFormStartSimilar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} line like this} other{{count} lines like this}}'**
+  String ruleFormStartSimilar(int count);
+
+  /// No description provided for @ruleFormStartNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No line found. Rules read the system log; applications and containers are not in it.'**
+  String get ruleFormStartNone;
+
+  /// No description provided for @ruleFormHoursH1.
+  ///
+  /// In en, this message translates to:
+  /// **'Last hour'**
+  String get ruleFormHoursH1;
+
+  /// No description provided for @ruleFormHoursH24.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 24 hours'**
+  String get ruleFormHoursH24;
+
+  /// No description provided for @ruleFormHoursH168.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get ruleFormHoursH168;
+
+  /// No description provided for @ruleFormInHoursH1.
+  ///
+  /// In en, this message translates to:
+  /// **'In the last hour'**
+  String get ruleFormInHoursH1;
+
+  /// No description provided for @ruleFormInHoursH24.
+  ///
+  /// In en, this message translates to:
+  /// **'In the last 24 hours'**
+  String get ruleFormInHoursH24;
+
+  /// No description provided for @ruleFormInHoursH168.
+  ///
+  /// In en, this message translates to:
+  /// **'In the last 7 days'**
+  String get ruleFormInHoursH168;
+
+  /// No description provided for @ruleFormStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'What should be noticed'**
+  String get ruleFormStep1;
+
+  /// No description provided for @ruleFormStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'What the finding says'**
+  String get ruleFormStep2;
+
+  /// No description provided for @ruleFormStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it'**
+  String get ruleFormStep3;
+
+  /// No description provided for @ruleFormSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to look'**
+  String get ruleFormSource;
+
+  /// No description provided for @ruleFormSourcesSsh.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH logins'**
+  String get ruleFormSourcesSsh;
+
+  /// No description provided for @ruleFormSourcesSudo.
+  ///
+  /// In en, this message translates to:
+  /// **'Commands with sudo'**
+  String get ruleFormSourcesSudo;
+
+  /// No description provided for @ruleFormSourcesProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'The log of one program'**
+  String get ruleFormSourcesProgram;
+
+  /// No description provided for @ruleFormSourcesAnyProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'The system log, any program'**
+  String get ruleFormSourcesAnyProgram;
+
+  /// No description provided for @ruleFormSourcesProcessCreation.
+  ///
+  /// In en, this message translates to:
+  /// **'Started programs (sensor)'**
+  String get ruleFormSourcesProcessCreation;
+
+  /// No description provided for @ruleFormSourcesNetworkConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections of programs (sensor)'**
+  String get ruleFormSourcesNetworkConnection;
+
+  /// No description provided for @ruleFormSourcesFileEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed files (sensor)'**
+  String get ruleFormSourcesFileEvent;
+
+  /// No description provided for @ruleFormSourcesDatabaseActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'A watched database'**
+  String get ruleFormSourcesDatabaseActivity;
+
+  /// No description provided for @ruleFormProgramName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the program'**
+  String get ruleFormProgramName;
+
+  /// No description provided for @ruleFormProgramHint.
+  ///
+  /// In en, this message translates to:
+  /// **'As it stands in the log, such as nginx or backup.'**
+  String get ruleFormProgramHint;
+
+  /// No description provided for @ruleFormGroupsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All of these'**
+  String get ruleFormGroupsAll;
+
+  /// No description provided for @ruleFormGroupsAny.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one of these'**
+  String get ruleFormGroupsAny;
+
+  /// No description provided for @ruleFormGroupsExcept.
+  ///
+  /// In en, this message translates to:
+  /// **'Except when'**
+  String get ruleFormGroupsExcept;
+
+  /// No description provided for @ruleFormAddAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Condition'**
+  String get ruleFormAddAll;
+
+  /// No description provided for @ruleFormAddAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Or this'**
+  String get ruleFormAddAny;
+
+  /// No description provided for @ruleFormAddExcept.
+  ///
+  /// In en, this message translates to:
+  /// **'Exception'**
+  String get ruleFormAddExcept;
+
+  /// No description provided for @ruleFormAddGroupAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Add \"at least one of these\"'**
+  String get ruleFormAddGroupAny;
+
+  /// No description provided for @ruleFormAddGroupExcept.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an exception'**
+  String get ruleFormAddGroupExcept;
+
+  /// No description provided for @ruleFormAddAnd.
+  ///
+  /// In en, this message translates to:
+  /// **'and also'**
+  String get ruleFormAddAnd;
+
+  /// No description provided for @ruleFormAddValue.
+  ///
+  /// In en, this message translates to:
+  /// **'or another value'**
+  String get ruleFormAddValue;
+
+  /// No description provided for @ruleFormField.
+  ///
+  /// In en, this message translates to:
+  /// **'What to compare'**
+  String get ruleFormField;
+
+  /// No description provided for @ruleFormComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'How'**
+  String get ruleFormComparison;
+
+  /// No description provided for @ruleFormValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get ruleFormValue;
+
+  /// No description provided for @ruleFormRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get ruleFormRemove;
+
+  /// No description provided for @ruleFormNot.
+  ///
+  /// In en, this message translates to:
+  /// **'not'**
+  String get ruleFormNot;
+
+  /// No description provided for @ruleFormOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get ruleFormOr;
+
+  /// No description provided for @ruleFormIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Is'**
+  String get ruleFormIs;
+
+  /// No description provided for @ruleFormIsNot.
+  ///
+  /// In en, this message translates to:
+  /// **'Is not'**
+  String get ruleFormIsNot;
+
+  /// No description provided for @ruleFormComparisonsEquals.
+  ///
+  /// In en, this message translates to:
+  /// **'is exactly'**
+  String get ruleFormComparisonsEquals;
+
+  /// No description provided for @ruleFormComparisonsContains.
+  ///
+  /// In en, this message translates to:
+  /// **'contains'**
+  String get ruleFormComparisonsContains;
+
+  /// No description provided for @ruleFormComparisonsStartsWith.
+  ///
+  /// In en, this message translates to:
+  /// **'starts with'**
+  String get ruleFormComparisonsStartsWith;
+
+  /// No description provided for @ruleFormComparisonsEndsWith.
+  ///
+  /// In en, this message translates to:
+  /// **'ends with'**
+  String get ruleFormComparisonsEndsWith;
+
+  /// No description provided for @ruleFormComparisonsRegex.
+  ///
+  /// In en, this message translates to:
+  /// **'matches the pattern'**
+  String get ruleFormComparisonsRegex;
+
+  /// No description provided for @ruleFormComparisonsRegexIgnoreCase.
+  ///
+  /// In en, this message translates to:
+  /// **'matches the pattern (any case)'**
+  String get ruleFormComparisonsRegexIgnoreCase;
+
+  /// No description provided for @ruleFormFieldsLogMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The line'**
+  String get ruleFormFieldsLogMessage;
+
+  /// No description provided for @ruleFormFieldsLogProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Program'**
+  String get ruleFormFieldsLogProgram;
+
+  /// No description provided for @ruleFormFieldsLogHostName.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get ruleFormFieldsLogHostName;
+
+  /// No description provided for @ruleFormFieldsLogUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'systemd unit'**
+  String get ruleFormFieldsLogUnit;
+
+  /// No description provided for @ruleFormFieldsLogCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Process'**
+  String get ruleFormFieldsLogCommand;
+
+  /// No description provided for @ruleFormFieldsLogFilePath.
+  ///
+  /// In en, this message translates to:
+  /// **'Log file'**
+  String get ruleFormFieldsLogFilePath;
+
+  /// No description provided for @ruleFormFieldsLogSyslogHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host in the line'**
+  String get ruleFormFieldsLogSyslogHost;
+
+  /// No description provided for @ruleFormFieldsLogSource.
+  ///
+  /// In en, this message translates to:
+  /// **'journald or file'**
+  String get ruleFormFieldsLogSource;
+
+  /// No description provided for @ruleFormFieldsLogPid.
+  ///
+  /// In en, this message translates to:
+  /// **'Process id'**
+  String get ruleFormFieldsLogPid;
+
+  /// No description provided for @ruleFormFieldsLogSrcIp.
+  ///
+  /// In en, this message translates to:
+  /// **'address'**
+  String get ruleFormFieldsLogSrcIp;
+
+  /// No description provided for @ruleFormFieldsLogDstIp.
+  ///
+  /// In en, this message translates to:
+  /// **'second address'**
+  String get ruleFormFieldsLogDstIp;
+
+  /// No description provided for @ruleFormFieldsLogSrcNet.
+  ///
+  /// In en, this message translates to:
+  /// **'address or /64 network'**
+  String get ruleFormFieldsLogSrcNet;
+
+  /// No description provided for @ruleFormFieldsLogSrcListed.
+  ///
+  /// In en, this message translates to:
+  /// **'public list of the address'**
+  String get ruleFormFieldsLogSrcListed;
+
+  /// No description provided for @ruleFormFieldsLogUser.
+  ///
+  /// In en, this message translates to:
+  /// **'user'**
+  String get ruleFormFieldsLogUser;
+
+  /// No description provided for @ruleFormFieldsLogPath.
+  ///
+  /// In en, this message translates to:
+  /// **'path'**
+  String get ruleFormFieldsLogPath;
+
+  /// No description provided for @ruleFormFieldsLogNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'number'**
+  String get ruleFormFieldsLogNumber;
+
+  /// No description provided for @ruleFormFieldsImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Program'**
+  String get ruleFormFieldsImage;
+
+  /// No description provided for @ruleFormFieldsCommandLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Command line'**
+  String get ruleFormFieldsCommandLine;
+
+  /// No description provided for @ruleFormFieldsParentImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Started by program'**
+  String get ruleFormFieldsParentImage;
+
+  /// No description provided for @ruleFormFieldsUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get ruleFormFieldsUser;
+
+  /// No description provided for @ruleFormFieldsLogonUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged in as'**
+  String get ruleFormFieldsLogonUser;
+
+  /// No description provided for @ruleFormFieldsStartedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Started by'**
+  String get ruleFormFieldsStartedBy;
+
+  /// No description provided for @ruleFormFieldsCurrentDirectory.
+  ///
+  /// In en, this message translates to:
+  /// **'Directory'**
+  String get ruleFormFieldsCurrentDirectory;
+
+  /// No description provided for @ruleFormFieldsTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind of program'**
+  String get ruleFormFieldsTool;
+
+  /// No description provided for @ruleFormFieldsRoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs as root'**
+  String get ruleFormFieldsRoot;
+
+  /// No description provided for @ruleFormFieldsContainer.
+  ///
+  /// In en, this message translates to:
+  /// **'In a container'**
+  String get ruleFormFieldsContainer;
+
+  /// No description provided for @ruleFormFieldsDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Program file deleted'**
+  String get ruleFormFieldsDeleted;
+
+  /// No description provided for @ruleFormFieldsSocket.
+  ///
+  /// In en, this message translates to:
+  /// **'Input and output are a connection'**
+  String get ruleFormFieldsSocket;
+
+  /// No description provided for @ruleFormFieldsNewProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'New for this person'**
+  String get ruleFormFieldsNewProgram;
+
+  /// No description provided for @ruleFormFieldsSetuid.
+  ///
+  /// In en, this message translates to:
+  /// **'Setuid program'**
+  String get ruleFormFieldsSetuid;
+
+  /// No description provided for @ruleFormFieldsDestination.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination'**
+  String get ruleFormFieldsDestination;
+
+  /// No description provided for @ruleFormFieldsDestinationIp.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get ruleFormFieldsDestinationIp;
+
+  /// No description provided for @ruleFormFieldsDestinationPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get ruleFormFieldsDestinationPort;
+
+  /// No description provided for @ruleFormFieldsDestinationService.
+  ///
+  /// In en, this message translates to:
+  /// **'Port and protocol'**
+  String get ruleFormFieldsDestinationService;
+
+  /// No description provided for @ruleFormFieldsProtocol.
+  ///
+  /// In en, this message translates to:
+  /// **'Protocol'**
+  String get ruleFormFieldsProtocol;
+
+  /// No description provided for @ruleFormFieldsDestinationScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to'**
+  String get ruleFormFieldsDestinationScope;
+
+  /// No description provided for @ruleFormFieldsListed.
+  ///
+  /// In en, this message translates to:
+  /// **'On a public list'**
+  String get ruleFormFieldsListed;
+
+  /// No description provided for @ruleFormFieldsAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'On the allowlist'**
+  String get ruleFormFieldsAllowed;
+
+  /// No description provided for @ruleFormFieldsTargetFilename.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get ruleFormFieldsTargetFilename;
+
+  /// No description provided for @ruleFormFieldsChange.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened'**
+  String get ruleFormFieldsChange;
+
+  /// No description provided for @ruleFormFieldsFileCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind of file'**
+  String get ruleFormFieldsFileCategory;
+
+  /// No description provided for @ruleFormFieldsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Detail'**
+  String get ruleFormFieldsDetail;
+
+  /// No description provided for @ruleFormFieldsPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'Package'**
+  String get ruleFormFieldsPackage;
+
+  /// No description provided for @ruleFormFieldsOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get ruleFormFieldsOwner;
+
+  /// No description provided for @ruleFormFieldsMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get ruleFormFieldsMode;
+
+  /// No description provided for @ruleFormFieldsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get ruleFormFieldsAccount;
+
+  /// No description provided for @ruleFormFieldsOperation.
+  ///
+  /// In en, this message translates to:
+  /// **'What was done'**
+  String get ruleFormFieldsOperation;
+
+  /// No description provided for @ruleFormFieldsCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Command'**
+  String get ruleFormFieldsCommand;
+
+  /// No description provided for @ruleFormFieldsRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Database user'**
+  String get ruleFormFieldsRole;
+
+  /// No description provided for @ruleFormFieldsClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Client address'**
+  String get ruleFormFieldsClient;
+
+  /// No description provided for @ruleFormFieldsDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'Database'**
+  String get ruleFormFieldsDatabase;
+
+  /// No description provided for @ruleFormFieldsTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get ruleFormFieldsTable;
+
+  /// No description provided for @ruleFormFieldsObject.
+  ///
+  /// In en, this message translates to:
+  /// **'Object'**
+  String get ruleFormFieldsObject;
+
+  /// No description provided for @ruleFormFieldsEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Database system'**
+  String get ruleFormFieldsEngine;
+
+  /// No description provided for @ruleFormFieldsWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get ruleFormFieldsWatch;
+
+  /// No description provided for @ruleFormFieldsSensitive.
+  ///
+  /// In en, this message translates to:
+  /// **'Table is being watched'**
+  String get ruleFormFieldsSensitive;
+
+  /// No description provided for @ruleFormFieldsDecoy.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoy'**
+  String get ruleFormFieldsDecoy;
+
+  /// No description provided for @ruleFormValuesTrue.
+  ///
+  /// In en, this message translates to:
+  /// **'yes'**
+  String get ruleFormValuesTrue;
+
+  /// No description provided for @ruleFormValuesFalse.
+  ///
+  /// In en, this message translates to:
+  /// **'no'**
+  String get ruleFormValuesFalse;
+
+  /// No description provided for @ruleFormValuesShell.
+  ///
+  /// In en, this message translates to:
+  /// **'a shell'**
+  String get ruleFormValuesShell;
+
+  /// No description provided for @ruleFormValuesInterpreter.
+  ///
+  /// In en, this message translates to:
+  /// **'a script interpreter'**
+  String get ruleFormValuesInterpreter;
+
+  /// No description provided for @ruleFormValuesDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'a download tool'**
+  String get ruleFormValuesDownload;
+
+  /// No description provided for @ruleFormValuesPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'a person'**
+  String get ruleFormValuesPerson;
+
+  /// No description provided for @ruleFormValuesJob.
+  ///
+  /// In en, this message translates to:
+  /// **'a scheduled job'**
+  String get ruleFormValuesJob;
+
+  /// No description provided for @ruleFormValuesPackage.
+  ///
+  /// In en, this message translates to:
+  /// **'a package manager'**
+  String get ruleFormValuesPackage;
+
+  /// No description provided for @ruleFormValuesTcp.
+  ///
+  /// In en, this message translates to:
+  /// **'TCP'**
+  String get ruleFormValuesTcp;
+
+  /// No description provided for @ruleFormValuesUdp.
+  ///
+  /// In en, this message translates to:
+  /// **'UDP'**
+  String get ruleFormValuesUdp;
+
+  /// No description provided for @ruleFormValuesExternal.
+  ///
+  /// In en, this message translates to:
+  /// **'the internet'**
+  String get ruleFormValuesExternal;
+
+  /// No description provided for @ruleFormValuesInternal.
+  ///
+  /// In en, this message translates to:
+  /// **'the own network'**
+  String get ruleFormValuesInternal;
+
+  /// No description provided for @ruleFormValuesLoopback.
+  ///
+  /// In en, this message translates to:
+  /// **'the host itself'**
+  String get ruleFormValuesLoopback;
+
+  /// No description provided for @ruleFormValuesC2.
+  ///
+  /// In en, this message translates to:
+  /// **'malware control server'**
+  String get ruleFormValuesC2;
+
+  /// No description provided for @ruleFormValuesHijacked.
+  ///
+  /// In en, this message translates to:
+  /// **'criminal network'**
+  String get ruleFormValuesHijacked;
+
+  /// No description provided for @ruleFormValuesTor.
+  ///
+  /// In en, this message translates to:
+  /// **'Tor'**
+  String get ruleFormValuesTor;
+
+  /// No description provided for @ruleFormValuesAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'added'**
+  String get ruleFormValuesAdded;
+
+  /// No description provided for @ruleFormValuesModified.
+  ///
+  /// In en, this message translates to:
+  /// **'changed'**
+  String get ruleFormValuesModified;
+
+  /// No description provided for @ruleFormValuesRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'deleted'**
+  String get ruleFormValuesRemoved;
+
+  /// No description provided for @ruleFormValuesKeyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH key added'**
+  String get ruleFormValuesKeyAdded;
+
+  /// No description provided for @ruleFormValuesKeyChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH key options changed'**
+  String get ruleFormValuesKeyChanged;
+
+  /// No description provided for @ruleFormValuesKeyRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH key removed'**
+  String get ruleFormValuesKeyRemoved;
+
+  /// No description provided for @ruleFormValuesAccountShell.
+  ///
+  /// In en, this message translates to:
+  /// **'account got a shell'**
+  String get ruleFormValuesAccountShell;
+
+  /// No description provided for @ruleFormValuesAccountGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'account joined a privileged group'**
+  String get ruleFormValuesAccountGroup;
+
+  /// No description provided for @ruleFormValuesSshd.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH server settings'**
+  String get ruleFormValuesSshd;
+
+  /// No description provided for @ruleFormValuesPam.
+  ///
+  /// In en, this message translates to:
+  /// **'sign-in settings (PAM)'**
+  String get ruleFormValuesPam;
+
+  /// No description provided for @ruleFormValuesSudoers.
+  ///
+  /// In en, this message translates to:
+  /// **'sudo rights'**
+  String get ruleFormValuesSudoers;
+
+  /// No description provided for @ruleFormValuesCron.
+  ///
+  /// In en, this message translates to:
+  /// **'scheduled jobs'**
+  String get ruleFormValuesCron;
+
+  /// No description provided for @ruleFormValuesSystemd.
+  ///
+  /// In en, this message translates to:
+  /// **'services'**
+  String get ruleFormValuesSystemd;
+
+  /// No description provided for @ruleFormValuesPreload.
+  ///
+  /// In en, this message translates to:
+  /// **'preloaded libraries'**
+  String get ruleFormValuesPreload;
+
+  /// No description provided for @ruleFormValuesAuthorizedKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH keys'**
+  String get ruleFormValuesAuthorizedKeys;
+
+  /// No description provided for @ruleFormValuesSuid.
+  ///
+  /// In en, this message translates to:
+  /// **'setuid programs'**
+  String get ruleFormValuesSuid;
+
+  /// No description provided for @ruleFormValuesAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'accounts and groups'**
+  String get ruleFormValuesAccounts;
+
+  /// No description provided for @ruleFormValuesProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'shell start files'**
+  String get ruleFormValuesProfile;
+
+  /// No description provided for @ruleFormValuesWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'directories you added'**
+  String get ruleFormValuesWatched;
+
+  /// No description provided for @ruleFormValuesPrograms.
+  ///
+  /// In en, this message translates to:
+  /// **'installed programs'**
+  String get ruleFormValuesPrograms;
+
+  /// No description provided for @ruleFormValuesWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'wrote'**
+  String get ruleFormValuesWrite;
+
+  /// No description provided for @ruleFormValuesRead.
+  ///
+  /// In en, this message translates to:
+  /// **'read'**
+  String get ruleFormValuesRead;
+
+  /// No description provided for @ruleFormValuesSchema.
+  ///
+  /// In en, this message translates to:
+  /// **'changed tables'**
+  String get ruleFormValuesSchema;
+
+  /// No description provided for @ruleFormValuesPrivilege.
+  ///
+  /// In en, this message translates to:
+  /// **'changed rights'**
+  String get ruleFormValuesPrivilege;
+
+  /// No description provided for @ruleFormValuesConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'connected'**
+  String get ruleFormValuesConnect;
+
+  /// No description provided for @ruleFormValuesRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'was refused'**
+  String get ruleFormValuesRefused;
+
+  /// No description provided for @ruleFormValuesSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'changed audit settings'**
+  String get ruleFormValuesSettings;
+
+  /// No description provided for @ruleFormRepeatOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Only when it happens several times'**
+  String get ruleFormRepeatOn;
+
+  /// No description provided for @ruleFormRepeatAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'At least'**
+  String get ruleFormRepeatAtLeast;
+
+  /// No description provided for @ruleFormRepeatTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'times within'**
+  String get ruleFormRepeatTimes;
+
+  /// No description provided for @ruleFormRepeatMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'minutes, each time with the same'**
+  String get ruleFormRepeatMinutes;
+
+  /// No description provided for @ruleFormRepeatSameEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Count the same event'**
+  String get ruleFormRepeatSameEvents;
+
+  /// No description provided for @ruleFormRepeatOtherEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Count other events that come before it'**
+  String get ruleFormRepeatOtherEvents;
+
+  /// No description provided for @ruleFormRepeatOtherHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Which events have to come first?'**
+  String get ruleFormRepeatOtherHint;
+
+  /// No description provided for @ruleFormRepeatNeedValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a value out of the line below first, such as the address. It says which events belong together.'**
+  String get ruleFormRepeatNeedValue;
+
+  /// No description provided for @ruleFormRepeatOtherValue.
+  ///
+  /// In en, this message translates to:
+  /// **'The same value in those earlier lines'**
+  String get ruleFormRepeatOtherValue;
+
+  /// No description provided for @ruleFormRepeatOtherLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste one of the earlier lines and select the value in it.'**
+  String get ruleFormRepeatOtherLine;
+
+  /// No description provided for @ruleFormLearnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Only what is new on a host'**
+  String get ruleFormLearnOn;
+
+  /// No description provided for @ruleFormLearnValue.
+  ///
+  /// In en, this message translates to:
+  /// **'New means a new'**
+  String get ruleFormLearnValue;
+
+  /// No description provided for @ruleFormLearnDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days to learn first'**
+  String get ruleFormLearnDays;
+
+  /// No description provided for @ruleFormLearnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog first learns what is normal and says nothing about it. After that it reports what it has not seen before.'**
+  String get ruleFormLearnHint;
+
+  /// No description provided for @ruleFormNamePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it about?'**
+  String get ruleFormNamePlaceholder;
+
+  /// No description provided for @ruleFormFindingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title of the finding'**
+  String get ruleFormFindingTitle;
+
+  /// No description provided for @ruleFormFindingTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty: the name of the rule.'**
+  String get ruleFormFindingTitleHint;
+
+  /// No description provided for @ruleFormItem.
+  ///
+  /// In en, this message translates to:
+  /// **'One finding for each'**
+  String get ruleFormItem;
+
+  /// No description provided for @ruleFormItemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Events with the same value are one finding that counts them. Empty: one finding per host.'**
+  String get ruleFormItemHint;
+
+  /// No description provided for @ruleFormRemediation.
+  ///
+  /// In en, this message translates to:
+  /// **'What to do then'**
+  String get ruleFormRemediation;
+
+  /// No description provided for @ruleFormRemediationPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'For whoever gets the message at night.'**
+  String get ruleFormRemediationPlaceholder;
+
+  /// No description provided for @ruleFormInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert:'**
+  String get ruleFormInsert;
+
+  /// No description provided for @ruleFormInsertField.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert {field}'**
+  String ruleFormInsertField(String field);
+
+  /// No description provided for @ruleFormExtractHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a part of the line that changes, such as a user name, and give it a name. Then it can stand in the title.'**
+  String get ruleFormExtractHint;
+
+  /// No description provided for @ruleFormExtractNoLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Here appears a line to take values from, as soon as one matches or you paste one under \"Try it\".'**
+  String get ruleFormExtractNoLine;
+
+  /// No description provided for @ruleFormExtractLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Line to take values from'**
+  String get ruleFormExtractLine;
+
+  /// No description provided for @ruleFormExtractOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Another line'**
+  String get ruleFormExtractOther;
+
+  /// No description provided for @ruleFormExtractFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Found in this line:'**
+  String get ruleFormExtractFound;
+
+  /// No description provided for @ruleFormExtractTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'In use:'**
+  String get ruleFormExtractTaken;
+
+  /// No description provided for @ruleFormExtractDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop using {name}'**
+  String ruleFormExtractDrop(String name);
+
+  /// No description provided for @ruleFormExtractNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name for \"{text}\"'**
+  String ruleFormExtractNameLabel(String text);
+
+  /// No description provided for @ruleFormExtractNamePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'for example customer'**
+  String get ruleFormExtractNamePlaceholder;
+
+  /// No description provided for @ruleFormExtractAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Use it'**
+  String get ruleFormExtractAdd;
+
+  /// No description provided for @ruleFormExtractPatterns.
+  ///
+  /// In en, this message translates to:
+  /// **'Patterns behind it'**
+  String get ruleFormExtractPatterns;
+
+  /// No description provided for @ruleFormMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More details'**
+  String get ruleFormMore;
+
+  /// No description provided for @ruleFormId.
+  ///
+  /// In en, this message translates to:
+  /// **'Id'**
+  String get ruleFormId;
+
+  /// No description provided for @ruleFormIdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Made from the name. It cannot change later, because findings are kept by it.'**
+  String get ruleFormIdHint;
+
+  /// No description provided for @ruleFormReferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Links, one per line'**
+  String get ruleFormReferences;
+
+  /// No description provided for @ruleFormFalsePositives.
+  ///
+  /// In en, this message translates to:
+  /// **'Known false alarms, one per line'**
+  String get ruleFormFalsePositives;
+
+  /// No description provided for @ruleFormTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags, one per line'**
+  String get ruleFormTags;
+
+  /// No description provided for @ruleFormTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get ruleFormTryAgain;
+
+  /// No description provided for @ruleFormTryRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Trying...'**
+  String get ruleFormTryRunning;
+
+  /// No description provided for @ruleFormTryPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Try it with'**
+  String get ruleFormTryPeriod;
+
+  /// No description provided for @ruleFormTryFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} finding} other{{count} findings}}'**
+  String ruleFormTryFinding(int count);
+
+  /// No description provided for @ruleFormTryLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} log line} other{{count} log lines}}'**
+  String ruleFormTryLine(int count);
+
+  /// No description provided for @ruleFormTryEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} event} other{{count} events}}'**
+  String ruleFormTryEvent(int count);
+
+  /// No description provided for @ruleFormTryFine.
+  ///
+  /// In en, this message translates to:
+  /// **'{period} this would have made {findings} from {lines}.'**
+  String ruleFormTryFine(String findings, String lines, String period);
+
+  /// No description provided for @ruleFormTryLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'{period} this would have learned {count} different values and reported nothing. Later, a new one becomes a finding like this.'**
+  String ruleFormTryLearning(int count, String period);
+
+  /// No description provided for @ruleFormTryNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'{period} nothing matched. That can be right; try it with a line of your own.'**
+  String ruleFormTryNothing(String period);
+
+  /// No description provided for @ruleFormTryNothingRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'{period} {lines} matched, but never often enough.'**
+  String ruleFormTryNothingRepeat(String lines, String period);
+
+  /// No description provided for @ruleFormTryTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'This would make about {findings} a day. That is too many: make it more precise.'**
+  String ruleFormTryTooMany(String findings);
+
+  /// No description provided for @ruleFormTryNoEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing to try it with.'**
+  String get ruleFormTryNoEvents;
+
+  /// No description provided for @ruleFormTryBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'Not ready yet. Still missing:'**
+  String get ruleFormTryBroken;
+
+  /// No description provided for @ruleFormTryPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'There is too much to read in one go. This is only {from} to {to}.'**
+  String ruleFormTryPartial(String from, String to);
+
+  /// No description provided for @ruleFormTryNotesLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{The first day is for learning. During it the rule is silent.} other{The first {count} days are for learning. During them the rule is silent.}}'**
+  String ruleFormTryNotesLearning(int count);
+
+  /// No description provided for @ruleFormTryNotesScans.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} event was left out because openlog\'s own scanner caused it.} other{{count} events were left out because openlog\'s own scanner caused them.}}'**
+  String ruleFormTryNotesScans(int count);
+
+  /// No description provided for @ruleFormTryNotesRepeatExcept.
+  ///
+  /// In en, this message translates to:
+  /// **'The exceptions do not apply to the earlier events that are counted.'**
+  String get ruleFormTryNotesRepeatExcept;
+
+  /// No description provided for @ruleFormTryNotesNoSystemLog.
+  ///
+  /// In en, this message translates to:
+  /// **'No host sends its system log. Switch on log collection in the infra agent first.'**
+  String get ruleFormTryNotesNoSystemLog;
+
+  /// No description provided for @ruleFormTryNotesNoSensor.
+  ///
+  /// In en, this message translates to:
+  /// **'No security sensor reported in this period.'**
+  String get ruleFormTryNotesNoSensor;
+
+  /// No description provided for @ruleFormTryNotesNoWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No database is watched yet. Set one up under custom checks.'**
+  String get ruleFormTryNotesNoWatch;
+
+  /// No description provided for @ruleFormTryNotesFilesUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} report is not counted, because it is not known what the files were like before.} other{{count} reports are not counted, because it is not known what the files were like before.}}'**
+  String ruleFormTryNotesFilesUnknown(int count);
+
+  /// No description provided for @ruleFormTryNotesNewProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether a program is new for a person is known only when the rule runs, so it cannot be shown here.'**
+  String get ruleFormTryNotesNewProgram;
+
+  /// No description provided for @ruleFormTryNotesAllowedUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether a connection is on the allowlist is not known yet, so it cannot be shown here.'**
+  String get ruleFormTryNotesAllowedUnknown;
+
+  /// No description provided for @ruleFormTryChart.
+  ///
+  /// In en, this message translates to:
+  /// **'When it would have been reported'**
+  String get ruleFormTryChart;
+
+  /// No description provided for @ruleFormTryFindingCard.
+  ///
+  /// In en, this message translates to:
+  /// **'The finding'**
+  String get ruleFormTryFindingCard;
+
+  /// No description provided for @ruleFormTryMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The message'**
+  String get ruleFormTryMessage;
+
+  /// No description provided for @ruleFormTryTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} time} other{{count} times}}'**
+  String ruleFormTryTimes(int count);
+
+  /// No description provided for @ruleFormTryMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{and {count} more finding} other{and {count} more findings}}'**
+  String ruleFormTryMore(int count);
+
+  /// No description provided for @ruleFormTryMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines that match'**
+  String get ruleFormTryMatches;
+
+  /// No description provided for @ruleFormTryMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines that were looked at and do not match'**
+  String get ruleFormTryMissed;
+
+  /// No description provided for @ruleFormTryShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Show {count} more} other{Show {count} more}}'**
+  String ruleFormTryShowAll(int count);
+
+  /// No description provided for @ruleFormTryShouldMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Should match'**
+  String get ruleFormTryShouldMatch;
+
+  /// No description provided for @ruleFormTryShouldNot.
+  ///
+  /// In en, this message translates to:
+  /// **'Should not match'**
+  String get ruleFormTryShouldNot;
+
+  /// No description provided for @ruleFormTryOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a line of your own'**
+  String get ruleFormTryOwn;
+
+  /// No description provided for @ruleFormTryOwnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a line from a log. Nothing of it is stored.'**
+  String get ruleFormTryOwnHint;
+
+  /// No description provided for @ruleFormTryYes.
+  ///
+  /// In en, this message translates to:
+  /// **'This line matches.'**
+  String get ruleFormTryYes;
+
+  /// No description provided for @ruleFormTryYesCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{This line counts. It becomes a finding when {count} other came before.} other{This line counts. It becomes a finding when {count} others came before.}}'**
+  String ruleFormTryYesCounts(int count);
+
+  /// No description provided for @ruleFormTryNo.
+  ///
+  /// In en, this message translates to:
+  /// **'This line does not match:'**
+  String get ruleFormTryNo;
+
+  /// No description provided for @ruleFormTrySamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved with the rule'**
+  String get ruleFormTrySamples;
+
+  /// No description provided for @ruleFormTrySamplesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Examples that keep the rule honest: it cannot be saved when one comes out wrong. If you choose none, openlog takes two from the lines above.'**
+  String get ruleFormTrySamplesHint;
+
+  /// No description provided for @ruleFormTrySampleMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'should match'**
+  String get ruleFormTrySampleMatch;
+
+  /// No description provided for @ruleFormTrySampleClean.
+  ///
+  /// In en, this message translates to:
+  /// **'should not match'**
+  String get ruleFormTrySampleClean;
+
+  /// No description provided for @ruleFormTrySampleOk.
+  ///
+  /// In en, this message translates to:
+  /// **'right'**
+  String get ruleFormTrySampleOk;
+
+  /// No description provided for @ruleFormTrySampleWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'comes out wrong'**
+  String get ruleFormTrySampleWrong;
+
+  /// No description provided for @ruleFormReasonsProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'It is from the program {got}, and the rule looks at {want}.'**
+  String ruleFormReasonsProgram(String got, String want);
+
+  /// No description provided for @ruleFormReasonsProgramNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No program name was found in it; the rule looks at {want}.'**
+  String ruleFormReasonsProgramNone(String want);
+
+  /// No description provided for @ruleFormReasonsExtract.
+  ///
+  /// In en, this message translates to:
+  /// **'The values (such as the address) were not found in it.'**
+  String get ruleFormReasonsExtract;
+
+  /// No description provided for @ruleFormReasonsCondition.
+  ///
+  /// In en, this message translates to:
+  /// **'{field} {comparison} {values}: not true here.'**
+  String ruleFormReasonsCondition(
+    String comparison,
+    String field,
+    String values,
+  );
+
+  /// No description provided for @ruleFormReasonsExcept.
+  ///
+  /// In en, this message translates to:
+  /// **'An exception applies: {field} {comparison} {values}.'**
+  String ruleFormReasonsExcept(String comparison, String field, String values);
+
+  /// No description provided for @ruleFormReasonsProtocol.
+  ///
+  /// In en, this message translates to:
+  /// **'It is about UDP. Add a condition for the protocol if you want that.'**
+  String get ruleFormReasonsProtocol;
+
+  /// No description provided for @ruleFormReasonsKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'The value {got} is known already.'**
+  String ruleFormReasonsKnown(String got);
+
+  /// No description provided for @ruleFormProblemsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A name for the rule'**
+  String get ruleFormProblemsTitle;
+
+  /// No description provided for @ruleFormProblemsConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one condition'**
+  String get ruleFormProblemsConditions;
+
+  /// No description provided for @ruleFormProblemsValue.
+  ///
+  /// In en, this message translates to:
+  /// **'A value for a condition'**
+  String get ruleFormProblemsValue;
+
+  /// No description provided for @ruleFormProblemsFieldUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'A condition compares something these events do not have'**
+  String get ruleFormProblemsFieldUnknown;
+
+  /// No description provided for @ruleFormProblemsNeedsText.
+  ///
+  /// In en, this message translates to:
+  /// **'A condition on the text of the line, with at least 4 letters. Otherwise every log line would have to be read'**
+  String get ruleFormProblemsNeedsText;
+
+  /// No description provided for @ruleFormProblemsPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'A pattern that is written correctly'**
+  String get ruleFormProblemsPattern;
+
+  /// No description provided for @ruleFormProblemsWildcard.
+  ///
+  /// In en, this message translates to:
+  /// **'No * or ? in a value. Use \"contains\", \"starts with\" or \"ends with\"'**
+  String get ruleFormProblemsWildcard;
+
+  /// No description provided for @ruleFormProblemsPlaceholderUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The title, \"one finding for each\" or \"new\" uses a value that is not taken from the line'**
+  String get ruleFormProblemsPlaceholderUnknown;
+
+  /// No description provided for @ruleFormProblemsPlaceholderChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'A value in the title or in \"one finding for each\" is different in every event'**
+  String get ruleFormProblemsPlaceholderChanges;
+
+  /// No description provided for @ruleFormProblemsLearnValue.
+  ///
+  /// In en, this message translates to:
+  /// **'What has to be new'**
+  String get ruleFormProblemsLearnValue;
+
+  /// No description provided for @ruleFormProblemsLearnDays.
+  ///
+  /// In en, this message translates to:
+  /// **'1 to 30 days of learning'**
+  String get ruleFormProblemsLearnDays;
+
+  /// No description provided for @ruleFormProblemsRepeatSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Which value has to be the same in the repeated events'**
+  String get ruleFormProblemsRepeatSame;
+
+  /// No description provided for @ruleFormProblemsRepeatField.
+  ///
+  /// In en, this message translates to:
+  /// **'The same value taken from the earlier lines too'**
+  String get ruleFormProblemsRepeatField;
+
+  /// No description provided for @ruleFormProblemsRepeatCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Between 2 and 100 times'**
+  String get ruleFormProblemsRepeatCount;
+
+  /// No description provided for @ruleFormProblemsRepeatWithin.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 60 minutes'**
+  String get ruleFormProblemsRepeatWithin;
+
+  /// No description provided for @ruleFormProblemsRepeatConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Simpler conditions for the events that are counted'**
+  String get ruleFormProblemsRepeatConditions;
+
+  /// No description provided for @ruleFormProblemsMarkUnclear.
+  ///
+  /// In en, this message translates to:
+  /// **'A whole value selected in the line, not half of one'**
+  String get ruleFormProblemsMarkUnclear;
+
+  /// No description provided for @ruleFormProblemsMarkName.
+  ///
+  /// In en, this message translates to:
+  /// **'Another name for a value: only letters, and not one openlog uses itself'**
+  String get ruleFormProblemsMarkName;
+
+  /// No description provided for @ruleFormProblemsMarkRange.
+  ///
+  /// In en, this message translates to:
+  /// **'A value selected in the line'**
+  String get ruleFormProblemsMarkRange;
+
+  /// No description provided for @ruleFormProblemsMarkTwice.
+  ///
+  /// In en, this message translates to:
+  /// **'Different names for the values of a line'**
+  String get ruleFormProblemsMarkTwice;
+
+  /// No description provided for @ruleFormProblemsMarkOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected values that do not overlap'**
+  String get ruleFormProblemsMarkOverlap;
+
+  /// No description provided for @ruleFormProblemsTests.
+  ///
+  /// In en, this message translates to:
+  /// **'An example comes out wrong; see \"Saved with the rule\"'**
+  String get ruleFormProblemsTests;
+
+  /// No description provided for @ruleFormProblemsId.
+  ///
+  /// In en, this message translates to:
+  /// **'An id of small letters, digits, dots and dashes'**
+  String get ruleFormProblemsId;
+
+  /// No description provided for @ruleFormProblemsIdReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'An id that does not start with openlog.'**
+  String get ruleFormProblemsIdReserved;
+
+  /// No description provided for @ruleFormProblemsYaml.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct YAML: {message}'**
+  String ruleFormProblemsYaml(String message);
+
+  /// No description provided for @ruleFormProblemsTooManyValues.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 200 values'**
+  String get ruleFormProblemsTooManyValues;
+
+  /// No description provided for @ruleFormYamlShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced: YAML'**
+  String get ruleFormYamlShow;
+
+  /// No description provided for @ruleFormYamlHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the form'**
+  String get ruleFormYamlHide;
+
+  /// No description provided for @ruleFormYamlLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'The rule as YAML'**
+  String get ruleFormYamlLabel;
+
+  /// No description provided for @ruleFormYamlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sigma format, with a block of openlog\'s own. Changes here show up in the form and the other way round.'**
+  String get ruleFormYamlHint;
+
+  /// No description provided for @ruleFormYamlComments.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments are kept as long as you change the rule here. A change in the form writes the YAML anew, without them.'**
+  String get ruleFormYamlComments;
+
+  /// No description provided for @ruleFormYamlReasonsBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'The form cannot open this rule because it has a mistake. Correct it here.'**
+  String get ruleFormYamlReasonsBroken;
+
+  /// No description provided for @ruleFormYamlReasonsNested.
+  ///
+  /// In en, this message translates to:
+  /// **'The form cannot show this rule: it has conditions inside conditions. You can change it here, and nothing of it is lost.'**
+  String get ruleFormYamlReasonsNested;
+
+  /// No description provided for @ruleFormYamlReasonsExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'The form cannot show a rule with expected entries. You can change it here.'**
+  String get ruleFormYamlReasonsExpected;
+
+  /// No description provided for @ruleFormYamlReasonsBuiltinSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Only built-in rules can read this source.'**
+  String get ruleFormYamlReasonsBuiltinSource;
+
+  /// No description provided for @ruleFormYamlReasonsOther.
+  ///
+  /// In en, this message translates to:
+  /// **'The form cannot show everything in this rule. You can change it here, and nothing of it is lost.'**
+  String get ruleFormYamlReasonsOther;
+
+  /// No description provided for @ruleFormSaveCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create rule'**
+  String get ruleFormSaveCreate;
+
+  /// No description provided for @ruleFormSaveUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Save rule'**
+  String get ruleFormSaveUpdate;
+
+  /// No description provided for @ruleFormSaveAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'It matched nothing. Save it anyway'**
+  String get ruleFormSaveAnyway;
+
+  /// No description provided for @ruleFormSaveWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the preview of what you just changed.'**
+  String get ruleFormSaveWait;
+
+  /// No description provided for @ruleFormSaveNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'It can be saved as soon as nothing is missing.'**
+  String get ruleFormSaveNotReady;
+
+  /// No description provided for @ruleFormSaveReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to save.'**
+  String get ruleFormSaveReady;
+
+  /// No description provided for @ruleFormSaveUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing has changed.'**
+  String get ruleFormSaveUnchanged;
+
+  /// No description provided for @ruleFormLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard the changes'**
+  String get ruleFormLeave;
+
+  /// No description provided for @ruleFormDeleteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the rule {rule}? Its findings stay.'**
+  String ruleFormDeleteQuestion(String rule);
+
+  /// No description provided for @ruleFormNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New rule'**
+  String get ruleFormNew;
+
+  /// No description provided for @ruleFormEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get ruleFormEdit;
+
+  /// No description provided for @ruleFormDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get ruleFormDelete;
+
+  /// No description provided for @ruleFormToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule on: {rule}'**
+  String ruleFormToggle(String rule);
+
+  /// No description provided for @ruleFormOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'This server cannot write rules with a form yet. Update it, or use the web console.'**
+  String get ruleFormOlder;
+
+  /// No description provided for @ruleFormLeaveQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'The rule is not saved.'**
+  String get ruleFormLeaveQuestion;
+
+  /// No description provided for @ruleFormStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep writing'**
+  String get ruleFormStay;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

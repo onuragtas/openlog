@@ -3895,6 +3895,85 @@ class OpenlogClient {
   Future<SecurityRuleList> securityRules() async =>
       SecurityRuleList.fromJson(await _send('GET', '/api/v1/security/rules'));
 
+  /// A rule as YAML, as a form, or a line of the log to start one from: exactly
+  /// one of [source], [form] and [line]. [copy] makes a rule of one's own out
+  /// of a built-in one.
+  Future<SecurityRuleConversion> convertSecurityRule({
+    String? source,
+    bool copy = false,
+    SecurityRuleForm? form,
+    SecurityRuleRecentLine? line,
+  }) async => SecurityRuleConversion.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/security/rules/form',
+      body: {
+        if (source != null) ...{'source': source, 'copy': copy},
+        if (form != null) 'form': form.toJson(),
+        if (line != null)
+          'line': {'program': line.program, 'message': line.message},
+      },
+    ),
+  );
+
+  /// What a rule that nobody stored yet would have done. [input] has the rule as
+  /// source or form, lines to try it with, and hours of stored logs.
+  Future<SecurityRulePreview> previewSecurityRule(
+    Map<String, Object?> input,
+  ) async => SecurityRulePreview.fromJson(
+    await _send('POST', '/api/v1/security/rules/preview', body: input),
+  );
+
+  Future<List<SecurityRuleTemplate>> securityRuleTemplates(String lang) async {
+    final body = await _send(
+      'GET',
+      '/api/v1/security/rules/templates?lang=$lang',
+    );
+    return [
+      for (final t in (body as Map)['templates'] as List)
+        SecurityRuleTemplate.fromJson(t),
+    ];
+  }
+
+  /// The newest lines of the system log, one of each shape.
+  Future<List<SecurityRuleRecentLine>> securityRuleLines({
+    String q = '',
+    String program = '',
+    int hours = 24,
+  }) async {
+    final query = <String, String>{
+      if (q.isNotEmpty) 'q': q,
+      if (program.isNotEmpty) 'program': program,
+      'hours': '$hours',
+    };
+    final body = await _send(
+      'GET',
+      '/api/v1/security/rules/lines?${Uri(queryParameters: query).query}',
+    );
+    return [
+      for (final l in (body as Map)['lines'] as List)
+        SecurityRuleRecentLine.fromJson(l),
+    ];
+  }
+
+  Future<void> createSecurityRule(String source) =>
+      _send('POST', '/api/v1/security/rules', body: {'source': source});
+
+  Future<void> updateSecurityRule(String id, String source) => _send(
+    'PUT',
+    '/api/v1/security/rules/${Uri.encodeComponent(id)}',
+    body: {'source': source},
+  );
+
+  Future<void> deleteSecurityRule(String id) =>
+      _send('DELETE', '/api/v1/security/rules/${Uri.encodeComponent(id)}');
+
+  Future<void> enableSecurityRule(String id, {required bool enabled}) => _send(
+    'PUT',
+    '/api/v1/security/rules/${Uri.encodeComponent(id)}/enabled',
+    body: {'enabled': enabled},
+  );
+
   /// The latest run of every external scanner and scope.
   Future<SecurityScanPage> securityScans() async =>
       SecurityScanPage.fromJson(await _send('GET', '/api/v1/security/scans'));

@@ -1,9 +1,8 @@
-// The log rules, built in and own: on and off, their YAML, and a plain text editor for the organization's own
-// (docs/contracts/security.md §4, §5, D-161).
+// The log rules, built in and own: on and off, and writing the organization's own with a form (rule-form/, docs/contracts/security.md §4, D-161, D-197).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "@/api/client";
 import {
@@ -32,10 +31,12 @@ import { RULE_STARTER } from "@/lib/security";
 import { attackTechniques } from "@/lib/security-sensor";
 import { translatedRule } from "@/lib/rule-text";
 import { RuleLearningText } from "./LearningStatus";
+import { RuleForm } from "./rule-form/RuleForm";
 import { OutsideText, ReferenceList, SecuritySeverityBadge } from "./parts";
 
 const MAX_RULE_LENGTH = 65_536;
 
+/** The plain editor, for a server that cannot try a rule before it is stored. */
 function RuleEditor({ rule, onDone }: { rule: SecurityRule | null; onDone: () => void }) {
   const { t } = useTranslation();
   const id = useId();
@@ -51,7 +52,7 @@ function RuleEditor({ rule, onDone }: { rule: SecurityRule | null; onDone: () =>
   return (
     <form
       className="flex flex-col gap-3 rounded-xl border bg-card p-4"
-      data-testid="security-rule-form"
+      data-testid="security-rule-yaml-form"
       onSubmit={(e) => {
         e.preventDefault();
         save.mutate();
@@ -176,14 +177,17 @@ function RuleFacts({ rule }: { rule: SecurityRule }) {
   );
 }
 
-export function RulesManager() {
+/** What a rule of one's own can read, so that a built-in one over it can be copied. */
+const COPYABLE = ["", "process_creation", "network_connection", "file_event", "database_activity"];
+
+export function RulesManager({ children }: { /** What stands below the list, and not below a rule that is being written. */ children?: ReactNode }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? "en";
   const queryClient = useQueryClient();
   const q = useQuery(securityRulesQuery());
   // Missing from older servers; the rules are complete without it.
   const learning = useQuery({ ...securityLearningQuery(), retry: false }).data;
-  const [editing, setEditing] = useState<SecurityRule | "new" | null>(null);
+  const [editing, setEditing] = useState<{ rule: SecurityRule | null; copy: boolean } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const invalidate = () => void queryClient.invalidateQueries({ queryKey: SECURITY_LISTS_KEY });
   const enable = useMutation({ mutationFn: (v: { id: string; enabled: boolean }) => enableSecurityRule(v.id, v.enabled), onSettled: invalidate });
@@ -194,21 +198,22 @@ export function RulesManager() {
   // Own rules first: they are the ones a person comes here to change.
   const rules = q.data.rules.map((r) => translatedRule(r, locale)).sort((a, b) => Number(a.builtin) - Number(b.builtin) || a.title.localeCompare(b.title, locale));
 
+  if (editing) {
+    const done = () => setEditing(null);
+    return <RuleForm key={editing.rule?.id ?? "new"} rule={editing.rule} copy={editing.copy} taken={q.data.rules.map((r) => r.id)} onDone={done} older={<RuleEditor rule={editing.copy ? null : editing.rule} onDone={done} />} />;
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">{t("security.rules.intro")}</p>
-      {editing === null ? (
-        <div>
-          <WriteGuard>
-            <Button type="button" onClick={() => setEditing("new")}>
-              <Plus aria-hidden="true" />
-              {t("security.rules.new")}
-            </Button>
-          </WriteGuard>
-        </div>
-      ) : (
-        <RuleEditor key={editing === "new" ? "new" : editing.id} rule={editing === "new" ? null : editing} onDone={() => setEditing(null)} />
-      )}
+      <div>
+        <WriteGuard>
+          <Button type="button" onClick={() => setEditing({ rule: null, copy: false })}>
+            <Plus aria-hidden="true" />
+            {t("security.rules.new")}
+          </Button>
+        </WriteGuard>
+      </div>
       <FormError error={enable.error ?? remove.error} />
       <div className="rounded-xl border bg-card">
         <Table mobile="stack" data-testid="security-rules">
@@ -259,7 +264,13 @@ export function RulesManager() {
                   <Badge variant={r.builtin ? "muted" : "secondary"}>{r.builtin ? t("security.rules.builtin") : t("security.rules.own")}</Badge>
                 </TableCell>
                 <TableCell label={t("security.rules.columns.openFindings")} className="text-right tabular-nums">
-                  {formatNumber(r.open_findings, locale)}
+                  {r.open_findings > 0 ? (
+                    <Link to="/security/findings" search={{ rule_id: r.id }} className="inline-flex min-h-8 min-w-8 items-center justify-end text-primary underline underline-offset-2" aria-label={t("security.ruleForm.openFindings", { rule: r.title, count: r.open_findings })}>
+                      {formatNumber(r.open_findings, locale)}
+                    </Link>
+                  ) : (
+                    formatNumber(0, locale)
+                  )}
                 </TableCell>
                 <TableCell>
                   <WriteGuard>
@@ -270,10 +281,19 @@ export function RulesManager() {
                   </WriteGuard>
                 </TableCell>
                 <TableCell>
+                  {r.builtin && COPYABLE.includes(r.category ?? "") && (
+                    <WriteGuard>
+                      <span className="flex justify-end max-md:justify-start">
+                        <Button type="button" variant="ghost" size="sm" className="whitespace-normal" onClick={() => setEditing({ rule: r, copy: true })}>
+                          {t("security.ruleForm.copy")}
+                        </Button>
+                      </span>
+                    </WriteGuard>
+                  )}
                   {!r.builtin && (
                     <WriteGuard>
                       <span className="flex flex-wrap justify-end gap-2 max-md:justify-start">
-                        <Button type="button" variant="outline" size="sm" onClick={() => setEditing(r)}>
+                        <Button type="button" variant="outline" size="sm" onClick={() => setEditing({ rule: q.data.rules.find((x) => x.id === r.id) ?? r, copy: false })}>
                           {t("security.rules.edit")}
                         </Button>
                         <ConfirmAction label={t("security.rules.delete")} confirmLabel={t("security.rules.confirmDelete")} destructive pending={remove.isPending && remove.variables === r.id} onConfirm={() => remove.mutate(r.id)} />
@@ -287,6 +307,7 @@ export function RulesManager() {
         </Table>
       </div>
       <Evaluation evaluation={q.data.evaluation} />
+      {children}
     </div>
   );
 }

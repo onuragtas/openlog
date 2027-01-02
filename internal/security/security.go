@@ -116,6 +116,8 @@ var (
 type ValidationError struct {
 	Field string
 	Msg   string
+	// Code says the same to a program, where one has something better to show than Msg (rule_form.go); "" = it has not.
+	Code string
 }
 
 func (e *ValidationError) Error() string {
@@ -127,6 +129,10 @@ func (e *ValidationError) Error() string {
 
 func invalid(field, format string, args ...any) error {
 	return &ValidationError{Field: field, Msg: fmt.Sprintf(format, args...)}
+}
+
+func coded(code, field, format string, args ...any) error {
+	return &ValidationError{Code: code, Field: field, Msg: fmt.Sprintf(format, args...)}
 }
 
 // Subject is what a finding is about.

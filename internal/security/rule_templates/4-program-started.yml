@@ -1,0 +1,20 @@
+id: program-started
+name: {en: A program is started, tr: Bir programın başlatılması}
+description: {en: "A tool that has no business on your servers. Needs the security sensor.", tr: "Sunucularınızda işi olmayan bir araç. Güvenlik sensörü gerekir."}
+title: {en: A network scanner was started, tr: Ağ tarayıcısı çalıştırıldı}
+finding: {en: "{User} started {Image}", tr: "{User}, {Image} programını başlattı"}
+remediation: {en: "Ask the person who started it what it was for.", tr: "Başlatan kişiye ne için kullandığını sorun."}
+rule: |
+  title: x
+  id: custom.x
+  level: medium
+  logsource: {product: linux, category: process_creation}
+  detection:
+    selection: {Image|endswith: [/nmap, /masscan]}
+    condition: selection
+  openlog:
+    finding: x
+    item: '{User} {Image}'
+    tests:
+      - {expect: match, event: {Image: /usr/bin/nmap, User: bob, CommandLine: nmap -p- 192.0.2.10}}
+      - {expect: clean, event: {Image: /usr/bin/ls, User: bob, CommandLine: ls}}

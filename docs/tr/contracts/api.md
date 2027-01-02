@@ -2189,6 +2189,8 @@ biçimleri `openapi.yaml` içindedir.
 | `PUT /security/findings/{id}/assignee` · `POST …/notes` · `POST …/exception` | atama, not, riski kabul |
 | `GET /security/exceptions?state=active\|ended` · `DELETE /security/exceptions/{id}` | listeleme, geri alma |
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log kuralları |
+| `POST /security/rules/form` · `GET /security/rules/templates` · `GET /security/rules/lines` | kuralın form hali ve geri dönüşü, başlangıç için şablonlar ve satırlar; `security.write` ([security.md](/tr/contracts/security) §4.2) |
+| `POST /security/rules/preview` | kuralı verilen satırlarla ve saklanan olaylarla dener, hiçbir şey saklamaz; `security.write` ([security.md](/tr/contracts/security) §4.3) |
 | `PUT /security/rules/{id}/mode` | bir kuralın katı kipi ve önem derecesi ([security.md](/tr/contracts/security) §4.1) |
 | `GET /security/learning` · `POST …/end` | hangi kurallar host başına ne zamana kadar öğreniyor, hangileri baştan beri bildiriyor; bir kural, bir host ya da her şey için bitirme |
 | `GET /security/learned` · `POST …/remove` | bir kuralın (`rule_id`) öğrendikleri: `host_id`, `q`, `limit`, `offset`; kayıt kaldırma |

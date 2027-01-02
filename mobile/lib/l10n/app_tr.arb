@@ -4785,7 +4785,7 @@
   "reviewHistoryAsked": "AI ile inceleme istendi",
   "reviewHistoryDone": "AI ile incelendi",
   "reviewHistoryFailed": "AI ile inceleme başarısız oldu",
-  "securityRulesHint": "Kurallar web'de yazılır, açılıp kapatılır.",
+  "securityRulesHint": "Kurallar sunucularınızın gönderdiği logları ve güvenlik sensörünün bildirdiklerini okur. Yerleşik kurallar kapatılabilir ama değiştirilemez.",
   "securityRulesEmpty": "Kural yok.",
   "securityRuleOn": "Açık",
   "securityRuleOff": "Kapalı",
@@ -6802,5 +6802,537 @@
         "type": "String"
       }
     }
-  }
+  },
+  "ruleFormNewTitle": "Yeni kural",
+  "ruleFormCopyTitle": "Yerleşik kuralın kopyası",
+  "ruleFormCopy": "Kendi kuralım olarak kopyala",
+  "ruleFormNotCopied": "Bu kuralın olaylarını yalnızca openlog üretebilir, bu yüzden kopyalanamaz.",
+  "ruleFormStartTitle": "Nereden başlamak istersiniz?",
+  "ruleFormStartLine": "Logdaki bir satırdan",
+  "ruleFormStartLineHint": "İlginizi çeken bir satır bulun, gerisini openlog önerir.",
+  "ruleFormStartEmpty": "Boş kural",
+  "ruleFormStartEmptyHint": "Her şeyi kendiniz tarif edin.",
+  "ruleFormStartAgain": "Başka bir şeyden başla",
+  "ruleFormStartSearch": "Satırda geçen metin",
+  "ruleFormStartProgram": "Program",
+  "ruleFormStartPeriod": "Dönem",
+  "ruleFormStartSimilar": "{count, plural, other{Böyle {count} satır}}",
+  "@ruleFormStartSimilar": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormStartNone": "Satır bulunamadı. Kurallar sistem logunu okur; uygulama ve container logları burada yoktur.",
+  "ruleFormHoursH1": "Son 1 saat",
+  "ruleFormHoursH24": "Son 24 saat",
+  "ruleFormHoursH168": "Son 7 gün",
+  "ruleFormInHoursH1": "Son 1 saatte",
+  "ruleFormInHoursH24": "Son 24 saatte",
+  "ruleFormInHoursH168": "Son 7 günde",
+  "ruleFormStep1": "Ne fark edilsin",
+  "ruleFormStep2": "Bulgu ne desin",
+  "ruleFormStep3": "Deneyin",
+  "ruleFormSource": "Nereye bakılsın",
+  "ruleFormSourcesSsh": "SSH girişleri",
+  "ruleFormSourcesSudo": "sudo ile çalıştırılan komutlar",
+  "ruleFormSourcesProgram": "Bir programın logu",
+  "ruleFormSourcesAnyProgram": "Sistem logu, bütün programlar",
+  "ruleFormSourcesProcessCreation": "Başlatılan programlar (sensör)",
+  "ruleFormSourcesNetworkConnection": "Programların bağlantıları (sensör)",
+  "ruleFormSourcesFileEvent": "Değişen dosyalar (sensör)",
+  "ruleFormSourcesDatabaseActivity": "İzlenen bir veritabanı",
+  "ruleFormProgramName": "Programın adı",
+  "ruleFormProgramHint": "Logda yazdığı gibi, örneğin nginx ya da backup.",
+  "ruleFormGroupsAll": "Hepsi doğruysa",
+  "ruleFormGroupsAny": "En az biri doğruysa",
+  "ruleFormGroupsExcept": "Şunlar hariç",
+  "ruleFormAddAll": "Koşul",
+  "ruleFormAddAny": "Ya da bu",
+  "ruleFormAddExcept": "İstisna",
+  "ruleFormAddGroupAny": "\"En az biri\" grubu ekle",
+  "ruleFormAddGroupExcept": "İstisna ekle",
+  "ruleFormAddAnd": "ve ayrıca",
+  "ruleFormAddValue": "ya da başka bir değer",
+  "ruleFormField": "Neye bakılsın",
+  "ruleFormComparison": "Nasıl",
+  "ruleFormValue": "Değer",
+  "ruleFormRemove": "Kaldır",
+  "ruleFormNot": "değil",
+  "ruleFormOr": "ya da",
+  "ruleFormIs": "Doğruysa",
+  "ruleFormIsNot": "Doğru değilse",
+  "ruleFormComparisonsEquals": "tam olarak şu",
+  "ruleFormComparisonsContains": "şunu içeriyor",
+  "ruleFormComparisonsStartsWith": "şununla başlıyor",
+  "ruleFormComparisonsEndsWith": "şununla bitiyor",
+  "ruleFormComparisonsRegex": "şu desene uyuyor",
+  "ruleFormComparisonsRegexIgnoreCase": "şu desene uyuyor (büyük/küçük harf fark etmez)",
+  "ruleFormFieldsLogMessage": "Satır",
+  "ruleFormFieldsLogProgram": "Program",
+  "ruleFormFieldsLogHostName": "Sunucu",
+  "ruleFormFieldsLogUnit": "systemd birimi",
+  "ruleFormFieldsLogCommand": "Süreç",
+  "ruleFormFieldsLogFilePath": "Log dosyası",
+  "ruleFormFieldsLogSyslogHost": "Satırdaki sunucu adı",
+  "ruleFormFieldsLogSource": "journald ya da dosya",
+  "ruleFormFieldsLogPid": "Süreç numarası",
+  "ruleFormFieldsLogSrcIp": "adres",
+  "ruleFormFieldsLogDstIp": "ikinci adres",
+  "ruleFormFieldsLogSrcNet": "adres ya da /64 ağı",
+  "ruleFormFieldsLogSrcListed": "adresin olduğu liste",
+  "ruleFormFieldsLogUser": "kullanıcı",
+  "ruleFormFieldsLogPath": "yol",
+  "ruleFormFieldsLogNumber": "sayı",
+  "ruleFormFieldsImage": "Program",
+  "ruleFormFieldsCommandLine": "Komut satırı",
+  "ruleFormFieldsParentImage": "Başlatan program",
+  "ruleFormFieldsUser": "Kullanıcı",
+  "ruleFormFieldsLogonUser": "Oturumu açan",
+  "ruleFormFieldsStartedBy": "Kim başlattı",
+  "ruleFormFieldsCurrentDirectory": "Dizin",
+  "ruleFormFieldsTool": "Program türü",
+  "ruleFormFieldsRoot": "root olarak çalışıyor",
+  "ruleFormFieldsContainer": "Container içinde",
+  "ruleFormFieldsDeleted": "Program dosyası silinmiş",
+  "ruleFormFieldsSocket": "Girdi ve çıktısı bir bağlantı",
+  "ruleFormFieldsNewProgram": "Bu kişi için yeni",
+  "ruleFormFieldsSetuid": "setuid program",
+  "ruleFormFieldsDestination": "Hedef",
+  "ruleFormFieldsDestinationIp": "Adres",
+  "ruleFormFieldsDestinationPort": "Port",
+  "ruleFormFieldsDestinationService": "Port ve protokol",
+  "ruleFormFieldsProtocol": "Protokol",
+  "ruleFormFieldsDestinationScope": "Nereye",
+  "ruleFormFieldsListed": "Bilinen kötü listede",
+  "ruleFormFieldsAllowed": "İzin listesinde",
+  "ruleFormFieldsTargetFilename": "Dosya",
+  "ruleFormFieldsChange": "Ne oldu",
+  "ruleFormFieldsFileCategory": "Dosya türü",
+  "ruleFormFieldsDetail": "Ayrıntı",
+  "ruleFormFieldsPackage": "Paket",
+  "ruleFormFieldsOwner": "Sahibi",
+  "ruleFormFieldsMode": "İzinler",
+  "ruleFormFieldsAccount": "Hesap",
+  "ruleFormFieldsOperation": "Ne yapıldı",
+  "ruleFormFieldsCommand": "Komut",
+  "ruleFormFieldsRole": "Veritabanı kullanıcısı",
+  "ruleFormFieldsClient": "İstemci adresi",
+  "ruleFormFieldsDatabase": "Veritabanı",
+  "ruleFormFieldsTable": "Tablo",
+  "ruleFormFieldsObject": "Nesne",
+  "ruleFormFieldsEngine": "Veritabanı sistemi",
+  "ruleFormFieldsWatch": "İzleme",
+  "ruleFormFieldsSensitive": "Tablo izleniyor",
+  "ruleFormFieldsDecoy": "Tuzak",
+  "ruleFormValuesTrue": "evet",
+  "ruleFormValuesFalse": "hayır",
+  "ruleFormValuesShell": "kabuk (shell)",
+  "ruleFormValuesInterpreter": "script yorumlayıcısı",
+  "ruleFormValuesDownload": "indirme aracı",
+  "ruleFormValuesPerson": "bir kişi",
+  "ruleFormValuesJob": "zamanlanmış iş",
+  "ruleFormValuesPackage": "paket yöneticisi",
+  "ruleFormValuesTcp": "TCP",
+  "ruleFormValuesUdp": "UDP",
+  "ruleFormValuesExternal": "internet",
+  "ruleFormValuesInternal": "kendi ağınız",
+  "ruleFormValuesLoopback": "sunucunun kendisi",
+  "ruleFormValuesC2": "zararlı yazılım sunucusu",
+  "ruleFormValuesHijacked": "suç ağı",
+  "ruleFormValuesTor": "Tor",
+  "ruleFormValuesAdded": "eklendi",
+  "ruleFormValuesModified": "değişti",
+  "ruleFormValuesRemoved": "silindi",
+  "ruleFormValuesKeyAdded": "SSH anahtarı eklendi",
+  "ruleFormValuesKeyChanged": "SSH anahtarının ayarı değişti",
+  "ruleFormValuesKeyRemoved": "SSH anahtarı silindi",
+  "ruleFormValuesAccountShell": "hesaba shell verildi",
+  "ruleFormValuesAccountGroup": "hesap yetkili bir gruba girdi",
+  "ruleFormValuesSshd": "SSH sunucusu ayarları",
+  "ruleFormValuesPam": "oturum açma ayarları (PAM)",
+  "ruleFormValuesSudoers": "sudo yetkileri",
+  "ruleFormValuesCron": "zamanlanmış işler",
+  "ruleFormValuesSystemd": "servisler",
+  "ruleFormValuesPreload": "önceden yüklenen kütüphaneler",
+  "ruleFormValuesAuthorizedKeys": "SSH anahtarları",
+  "ruleFormValuesSuid": "setuid programlar",
+  "ruleFormValuesAccounts": "hesaplar ve gruplar",
+  "ruleFormValuesProfile": "shell başlangıç dosyaları",
+  "ruleFormValuesWatched": "eklediğiniz dizinler",
+  "ruleFormValuesPrograms": "kurulu programlar",
+  "ruleFormValuesWrite": "yazdı",
+  "ruleFormValuesRead": "okudu",
+  "ruleFormValuesSchema": "tabloları değiştirdi",
+  "ruleFormValuesPrivilege": "yetkileri değiştirdi",
+  "ruleFormValuesConnect": "bağlandı",
+  "ruleFormValuesRefused": "reddedildi",
+  "ruleFormValuesSettings": "denetim ayarını değiştirdi",
+  "ruleFormRepeatOn": "Yalnızca birkaç kez olursa",
+  "ruleFormRepeatAtLeast": "En az",
+  "ruleFormRepeatTimes": "kez, şu kadar dakika içinde:",
+  "ruleFormRepeatMinutes": "dakika; her seferinde aynı olan:",
+  "ruleFormRepeatSameEvents": "Aynı olayı say",
+  "ruleFormRepeatOtherEvents": "Ondan önce gelen başka olayları say",
+  "ruleFormRepeatOtherHint": "Önce hangi olaylar olmalı?",
+  "ruleFormRepeatNeedValue": "Önce aşağıda satırdan bir değer alın, örneğin adresi. Hangi olayların birbirine ait olduğunu o söyler.",
+  "ruleFormRepeatOtherValue": "Önceki satırlardaki aynı değer",
+  "ruleFormRepeatOtherLine": "Önceki satırlardan birini yapıştırın ve içindeki değeri seçin.",
+  "ruleFormLearnOn": "Yalnızca sunucuda yeni olan",
+  "ruleFormLearnValue": "Yeni sayılan şey",
+  "ruleFormLearnDays": "Önce kaç gün öğrensin",
+  "ruleFormLearnHint": "openlog önce neyin normal olduğunu öğrenir ve bir şey söylemez. Sonra, daha önce görmediğini bildirir.",
+  "ruleFormName": "Kuralın adı",
+  "ruleFormNamePlaceholder": "Ne hakkında?",
+  "ruleFormSeverity": "Ne kadar ciddi?",
+  "ruleFormFindingTitle": "Bulgunun başlığı",
+  "ruleFormFindingTitleHint": "Boşsa kuralın adı kullanılır.",
+  "ruleFormItem": "Her biri için ayrı bulgu",
+  "ruleFormItemHint": "Değeri aynı olan olaylar tek bulguda sayılır. Boşsa sunucu başına tek bulgu olur.",
+  "ruleFormRemediation": "Ne yapılmalı",
+  "ruleFormRemediationPlaceholder": "Mesajı gece alan kişi için.",
+  "ruleFormInsert": "Ekle:",
+  "ruleFormInsertField": "{field} ekle",
+  "@ruleFormInsertField": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormExtractHint": "Satırın değişen bir parçasını, örneğin kullanıcı adını seçin ve ona bir ad verin. Böylece başlıkta kullanılabilir.",
+  "ruleFormExtractNoLine": "Bir satır eşleşince ya da \"Deneyin\" bölümüne bir satır yapıştırınca, değer alabileceğiniz satır burada görünür.",
+  "ruleFormExtractLine": "Değer alınacak satır",
+  "ruleFormExtractOther": "Başka satır",
+  "ruleFormExtractFound": "Bu satırda bulunanlar:",
+  "ruleFormExtractTaken": "Kullanılanlar:",
+  "ruleFormExtractDrop": "{name} değerini kullanma",
+  "@ruleFormExtractDrop": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormExtractNameLabel": "\"{text}\" için ad",
+  "@ruleFormExtractNameLabel": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormExtractNamePlaceholder": "örneğin musteri",
+  "ruleFormExtractAdd": "Kullan",
+  "ruleFormExtractPatterns": "Arkadaki desenler",
+  "ruleFormMore": "Diğer ayrıntılar",
+  "ruleFormId": "Kimlik",
+  "ruleFormIdHint": "Addan üretilir. Bulgular buna göre saklandığı için sonradan değişmez.",
+  "ruleFormDescription": "Açıklama",
+  "ruleFormReferences": "Bağlantılar, her satıra bir tane",
+  "ruleFormFalsePositives": "Bilinen yanlış alarmlar, her satıra bir tane",
+  "ruleFormTags": "Etiketler, her satıra bir tane",
+  "ruleFormTryAgain": "Yeniden dene",
+  "ruleFormTryRunning": "Deneniyor...",
+  "ruleFormTryPeriod": "Şununla dene",
+  "ruleFormTryFinding": "{count, plural, other{{count} bulgu}}",
+  "@ruleFormTryFinding": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryLine": "{count, plural, other{{count} log satırı}}",
+  "@ruleFormTryLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryEvent": "{count, plural, other{{count} olay}}",
+  "@ruleFormTryEvent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryFine": "{period} {findings} açardı ({lines}).",
+  "@ruleFormTryFine": {
+    "placeholders": {
+      "findings": {
+        "type": "String"
+      },
+      "lines": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormTryLearning": "{period} {count} farklı değer öğrenir, hiçbir şey bildirmezdi. Sonrasında yeni bir değer böyle bir bulgu olur.",
+  "@ruleFormTryLearning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormTryNothing": "{period} hiçbir şey eşleşmedi. Bu doğru olabilir; kendi satırınızla deneyin.",
+  "@ruleFormTryNothing": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormTryNothingRepeat": "{period} {lines} eşleşti ama yeterince tekrarlanmadı.",
+  "@ruleFormTryNothingRepeat": {
+    "placeholders": {
+      "lines": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormTryTooMany": "Günde yaklaşık {findings} açardı. Bu çok fazla; kuralı daraltın.",
+  "@ruleFormTryTooMany": {
+    "placeholders": {
+      "findings": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormTryNoEvents": "Denenecek bir şey yok.",
+  "ruleFormTryBroken": "Henüz hazır değil. Eksikler:",
+  "ruleFormTryPartial": "Tek seferde okunamayacak kadar çok kayıt var. Bu sonuç yalnızca {from} ile {to} arası için.",
+  "@ruleFormTryPartial": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormTryNotesLearning": "{count, plural, other{İlk {count} gün öğrenmeye ayrılır. Bu sürede kural sessizdir.}}",
+  "@ruleFormTryNotesLearning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryNotesScans": "{count, plural, other{{count} olay, openlog'un kendi taraması yüzünden oluştuğu için sayılmadı.}}",
+  "@ruleFormTryNotesScans": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryNotesRepeatExcept": "İstisnalar, sayılan önceki olaylara uygulanmaz.",
+  "ruleFormTryNotesNoSystemLog": "Hiçbir sunucu sistem logunu göndermiyor. Önce infra agent'ta log toplamayı açın.",
+  "ruleFormTryNotesNoSensor": "Bu dönemde hiçbir güvenlik sensöründen veri gelmedi.",
+  "ruleFormTryNotesNoWatch": "Henüz izlenen veritabanı yok. Özel kontroller sayfasından ekleyin.",
+  "ruleFormTryNotesFilesUnknown": "{count, plural, other{{count} bildirim sayılmadı, çünkü dosyaların önceki hali bilinmiyor.}}",
+  "@ruleFormTryNotesFilesUnknown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryNotesNewProgram": "Programın o kişi için yeni olup olmadığı ancak kural çalışırken belli olur, burada gösterilemez.",
+  "ruleFormTryNotesAllowedUnknown": "Bağlantının izin listesinde olup olmadığı henüz bilinmiyor, burada gösterilemez.",
+  "ruleFormTryChart": "Ne zaman bildirilirdi",
+  "ruleFormTryFindingCard": "Bulgu",
+  "ruleFormTryMessage": "Mesaj",
+  "ruleFormTryTimes": "{count, plural, other{{count} kez}}",
+  "@ruleFormTryTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryMore": "{count, plural, other{ve {count} bulgu daha}}",
+  "@ruleFormTryMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryMatches": "Eşleşen satırlar",
+  "ruleFormTryMissed": "Bakılan ama eşleşmeyen satırlar",
+  "ruleFormTryShowAll": "{count, plural, other{{count} tane daha göster}}",
+  "@ruleFormTryShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryShouldMatch": "Eşleşmeli",
+  "ruleFormTryShouldNot": "Eşleşmemeli",
+  "ruleFormTryOwn": "Kendi satırınızla deneyin",
+  "ruleFormTryOwnHint": "Logdan bir satır yapıştırın. Hiçbir yere kaydedilmez.",
+  "ruleFormTryYes": "Bu satır eşleşiyor.",
+  "ruleFormTryYesCounts": "{count, plural, other{Bu satır sayılıyor. Öncesinde {count} tane daha olursa bulguya dönüşür.}}",
+  "@ruleFormTryYesCounts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryNo": "Bu satır eşleşmiyor:",
+  "ruleFormTrySamples": "Kuralla birlikte saklananlar",
+  "ruleFormTrySamplesHint": "Kuralı denetleyen örnekler: biri yanlış çıkarsa kural kaydedilmez. Siz seçmezseniz openlog yukarıdaki satırlardan iki tane alır.",
+  "ruleFormTrySampleMatch": "eşleşmeli",
+  "ruleFormTrySampleClean": "eşleşmemeli",
+  "ruleFormTrySampleOk": "doğru",
+  "ruleFormTrySampleWrong": "yanlış çıkıyor",
+  "ruleFormReasonsProgram": "{got} programından geliyor, kural ise {want} programına bakıyor.",
+  "@ruleFormReasonsProgram": {
+    "placeholders": {
+      "got": {
+        "type": "String"
+      },
+      "want": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormReasonsProgramNone": "İçinde program adı bulunamadı; kural {want} programına bakıyor.",
+  "@ruleFormReasonsProgramNone": {
+    "placeholders": {
+      "want": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormReasonsExtract": "Alınacak değerler (örneğin adres) içinde bulunamadı.",
+  "ruleFormReasonsCondition": "{field} {comparison} {values}: burada doğru değil.",
+  "@ruleFormReasonsCondition": {
+    "placeholders": {
+      "comparison": {
+        "type": "String"
+      },
+      "field": {
+        "type": "String"
+      },
+      "values": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormReasonsExcept": "Bir istisnaya uyuyor: {field} {comparison} {values}.",
+  "@ruleFormReasonsExcept": {
+    "placeholders": {
+      "comparison": {
+        "type": "String"
+      },
+      "field": {
+        "type": "String"
+      },
+      "values": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormReasonsProtocol": "UDP ile ilgili. Bunu istiyorsanız protokol için bir koşul ekleyin.",
+  "ruleFormReasonsKnown": "{got} değeri zaten biliniyor.",
+  "@ruleFormReasonsKnown": {
+    "placeholders": {
+      "got": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormProblemsTitle": "Kurala bir ad",
+  "ruleFormProblemsConditions": "En az bir koşul",
+  "ruleFormProblemsValue": "Bir koşulun değeri",
+  "ruleFormProblemsFieldUnknown": "Bir koşul, bu olaylarda olmayan bir şeye bakıyor",
+  "ruleFormProblemsNeedsText": "Satırın metniyle ilgili, en az 4 harflik bir koşul. Yoksa bütün log satırlarını okumak gerekir",
+  "ruleFormProblemsPattern": "Doğru yazılmış bir desen",
+  "ruleFormProblemsWildcard": "Değerde * ve ? kullanılamaz. \"İçeriyor\", \"başlıyor\" ya da \"bitiyor\" seçin",
+  "ruleFormProblemsPlaceholderUnknown": "Başlık, \"her biri için ayrı bulgu\" ya da \"yeni\" alanı satırdan alınmayan bir değer kullanıyor",
+  "ruleFormProblemsPlaceholderChanges": "Başlıkta ya da \"her biri için ayrı bulgu\" alanında, her olayda değişen bir değer var",
+  "ruleFormProblemsLearnValue": "Neyin yeni olması gerektiği",
+  "ruleFormProblemsLearnDays": "1 ile 30 gün arası öğrenme",
+  "ruleFormProblemsRepeatSame": "Tekrarlanan olaylarda hangi değerin aynı olacağı",
+  "ruleFormProblemsRepeatField": "Aynı değerin önceki satırlardan da alınması",
+  "ruleFormProblemsRepeatCount": "2 ile 100 arası tekrar",
+  "ruleFormProblemsRepeatWithin": "En fazla 60 dakika",
+  "ruleFormProblemsRepeatConditions": "Sayılan olaylar için daha basit koşullar",
+  "ruleFormProblemsMarkUnclear": "Satırda değerin yarısı değil, tamamı seçilmeli",
+  "ruleFormProblemsMarkName": "Değere başka bir ad: yalnızca harf, openlog'un kendi kullandığı bir ad da olamaz",
+  "ruleFormProblemsMarkRange": "Satırda seçilmiş bir değer",
+  "ruleFormProblemsMarkTwice": "Satırdaki değerlere farklı adlar",
+  "ruleFormProblemsMarkOverlap": "Üst üste binmeyen seçimler",
+  "ruleFormProblemsTests": "Bir örnek yanlış çıkıyor; \"Kuralla birlikte saklananlar\" bölümüne bakın",
+  "ruleFormProblemsId": "Küçük harf, rakam, nokta ve tireden oluşan bir kimlik",
+  "ruleFormProblemsIdReserved": "openlog. ile başlamayan bir kimlik",
+  "ruleFormProblemsYaml": "Doğru YAML: {message}",
+  "@ruleFormProblemsYaml": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormProblemsTooManyValues": "En fazla 200 değer",
+  "ruleFormYamlShow": "Gelişmiş: YAML",
+  "ruleFormYamlHide": "Forma dön",
+  "ruleFormYamlLabel": "Kuralın YAML hali",
+  "ruleFormYamlHint": "Sigma formatı ve openlog'un kendi bloğu. Buradaki değişiklikler formda, formdakiler burada görünür.",
+  "ruleFormYamlComments": "Kuralı burada değiştirdiğiniz sürece yorum satırları kalır. Formdaki bir değişiklik YAML'ı yorumsuz olarak yeniden yazar.",
+  "ruleFormYamlReasonsBroken": "Kuralda bir hata olduğu için form açılamıyor. Burada düzeltin.",
+  "ruleFormYamlReasonsNested": "Form bu kuralı gösteremiyor: koşulların içinde koşullar var. Burada değiştirebilirsiniz, hiçbir şey kaybolmaz.",
+  "ruleFormYamlReasonsExpected": "Form, beklenen kayıtları olan bir kuralı gösteremiyor. Burada değiştirebilirsiniz.",
+  "ruleFormYamlReasonsBuiltinSource": "Bu kaynağı yalnızca yerleşik kurallar okuyabilir.",
+  "ruleFormYamlReasonsOther": "Form bu kuraldaki her şeyi gösteremiyor. Burada değiştirebilirsiniz, hiçbir şey kaybolmaz.",
+  "ruleFormSaveCreate": "Kuralı oluştur",
+  "ruleFormSaveUpdate": "Kuralı kaydet",
+  "ruleFormSaveAnyway": "Hiçbir şey eşleşmedi. Yine de kaydet",
+  "ruleFormSaveWait": "Son değişikliğinizin denemesi bekleniyor.",
+  "ruleFormSaveNotReady": "Eksikler tamamlanınca kaydedilebilir.",
+  "ruleFormSaveReady": "Kaydedilebilir.",
+  "ruleFormSaveUnchanged": "Değişiklik yok.",
+  "ruleFormLeave": "Değişiklikleri at",
+  "ruleFormSaved": "Kural kaydedildi.",
+  "ruleFormDeleteQuestion": "{rule} kuralı silinsin mi? Bulguları kalır.",
+  "@ruleFormDeleteQuestion": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormNew": "Yeni kural",
+  "ruleFormEdit": "Düzenle",
+  "ruleFormDelete": "Sil",
+  "ruleFormToggle": "Kural açık: {rule}",
+  "@ruleFormToggle": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormOlder": "Bu sunucu henüz formla kural yazamıyor. Sunucuyu güncelleyin ya da web konsolunu kullanın.",
+  "ruleFormLeaveQuestion": "Kural kaydedilmedi.",
+  "ruleFormStay": "Yazmaya devam et"
 }
