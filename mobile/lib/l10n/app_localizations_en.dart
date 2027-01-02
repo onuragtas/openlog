@@ -5799,7 +5799,11 @@ class LEn extends L {
 
   @override
   String get updateMsgComposeChangesPending =>
-      'the compose files of %version% change %services% in ways the updater does not apply (volumes, ports, mounted files)';
+      'the compose files of %version% change %services% (volumes, ports, limits, mounted files), and the running containers do not have that yet. In automatic mode the updater applies it in the maintenance window, except to itself';
+
+  @override
+  String get updateMsgComposeApplyFailed =>
+      'the compose files of %version% change %services%. This could not be applied, and the previous compose files are back: %reason%';
 
   @override
   String get updateMsgUpdaterOutdated =>
@@ -5991,6 +5995,9 @@ class LEn extends L {
 
   @override
   String get updateStepContractMigrate => 'Contract migration';
+
+  @override
+  String get updateStepComposeApply => 'Apply compose changes';
 
   @override
   String get versionRequestPending => 'Queued';

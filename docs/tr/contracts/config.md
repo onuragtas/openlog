@@ -440,6 +440,8 @@ Compose: `OPENLOG_UPDATER_SERVICES` (`openlog`), `OPENLOG_UPDATER_HEALTH_URLS` (
 `OPENLOG_UPDATER_POSTGRES_SERVICE` (`postgres`), `OPENLOG_UPDATER_PGDUMP_USER` / `_DATABASE` (`openlog`),
 `OPENLOG_UPDATER_BACKUP_DIR` (`/backups`), `OPENLOG_UPDATER_BACKUP_KEEP` (`5`), `OPENLOG_UPDATER_ENV_FILE`,
 `OPENLOG_UPDATER_COMPOSE_DIR` (env dosyasının dizini), `OPENLOG_UPDATER_COMPOSE_SYNC` (`auto` | `off`),
+`OPENLOG_UPDATER_COMPOSE_APPLY` (`auto`: kurulan compose dosyalarının container'larda değiştirdikleri de uygulanır; `off`: yalnızca bildirim; D-196),
+`OPENLOG_UPDATER_COMPOSE_IMAGE` (bunu yapan, compose eklentili Docker CLI image'ı; varsayılan digest ile resmi image),
 `OPENLOG_UPDATER_SELF_UPDATE` (`auto`: güncellemeden sonra install-server.sh kurulumları updater container'ını
 kurulu image ile değiştirir; `on`: her Compose kurulumu; `off`: yalnızca bildirim; D-120),
 `OPENLOG_UPDATER_IMAGE_CLEANUP` (`true`: güncellemeden sonra önceki sürümden eski openlog ve tarayıcı image'larını siler),

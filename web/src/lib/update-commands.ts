@@ -22,6 +22,7 @@ export function noticeCommand(code: string, params: Record<string, string> = {})
   switch (code) {
     case "compose_outdated_bundle":
     case "compose_changes_pending":
+    case "compose_apply_failed":
     case "updater_outdated_bundle": {
       const args = [...(dir && dir !== DEFAULT_DIR ? [`--dir ${dir}`] : []), ...(project && project !== DEFAULT_PROJECT ? [`--project ${project}`] : [])];
       return { kind: "installer", command: `curl -fsSL ${installerUrl()} | sudo sh${args.length ? ` -s -- ${args.join(" ")}` : ""}`, directoryUnknown: !dir };

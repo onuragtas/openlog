@@ -88,7 +88,9 @@ export const en = {
         "The compose files ({{files_version}}) are older than the running version {{running_version}}: settings and volumes added since then do not reach the containers. Update them (git checkout v{{running_version}}, then docker compose up -d) or migrate to install-server.sh.",
       compose_outdated_bundle: "The compose files ({{files_version}}) are older than the running version {{running_version}}: settings and volumes added since then do not reach the containers.",
       compose_changes_pending:
-        "The compose files of {{version}} change {{services}} in ways the updater does not apply (volumes, ports, mounted files).",
+        "The compose files of {{version}} change {{services}} (volumes, ports, limits, mounted files), and the running containers do not have that yet. In automatic mode the updater applies it in the maintenance window, except to itself.",
+      compose_apply_failed:
+        "The compose files of {{version}} change {{services}}. This could not be applied, and the previous compose files are back: {{reason}}",
       updater_outdated:
         "openlog-updater {{updater_version}} is older than the running version {{running_version}}: improvements of the updater do not apply until its container is recreated. Re-run install-server.sh, or run docker compose --profile updater up -d openlog-updater in the compose directory.",
       updater_outdated_bundle: "openlog-updater {{updater_version}} is older than the running version {{running_version}}: re-run install-server.sh to recreate it.",
@@ -111,6 +113,7 @@ export const en = {
       cleanup: "Cleanup",
       followers: "Helpers",
       "contract-migrate": "Contract migration",
+      "compose-apply": "Apply compose changes",
     },
     states: {
       off: "Off",

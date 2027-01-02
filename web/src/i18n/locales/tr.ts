@@ -89,7 +89,9 @@ export const tr: Messages = {
         "Compose dosyaları ({{files_version}}) çalışan {{running_version}} sürümünden eski: o zamandan beri eklenen ayarlar ve volume'lar container'lara ulaşmıyor. Dosyaları güncelleyin (git checkout v{{running_version}}, ardından docker compose up -d) ya da install-server.sh kurulumuna geçin.",
       compose_outdated_bundle: "Compose dosyaları ({{files_version}}) çalışan {{running_version}} sürümünden eski: o zamandan beri eklenen ayarlar ve volume'lar container'lara ulaşmıyor.",
       compose_changes_pending:
-        "{{version}} compose dosyaları {{services}} için güncelleyicinin uygulamadığı değişiklikler içeriyor (volume, port, bağlanan dosyalar).",
+        "{{version}} compose dosyaları {{services}} için değişiklik içeriyor (volume, port, limit, bağlanan dosyalar) ve çalışan container'larda bu henüz yok. Otomatik modda güncelleyici bunu, kendisi hariç, bakım penceresinde uygular.",
+      compose_apply_failed:
+        "{{version}} compose dosyaları {{services}} için değişiklik içeriyor. Bunlar uygulanamadı ve önceki compose dosyaları geri geldi: {{reason}}",
       updater_outdated:
         "openlog-updater {{updater_version}}, çalışan {{running_version}} sürümünden eski: güncelleyicideki iyileştirmeler container'ı yeniden oluşturulana kadar geçerli olmaz. install-server.sh betiğini yeniden çalıştırın ya da compose dizininde docker compose --profile updater up -d openlog-updater komutunu çalıştırın.",
       updater_outdated_bundle: "openlog-updater {{updater_version}}, çalışan {{running_version}} sürümünden eski: yeniden oluşturmak için install-server.sh betiğini yeniden çalıştırın.",
@@ -112,6 +114,7 @@ export const tr: Messages = {
       cleanup: "Temizlik",
       followers: "Yardımcılar",
       "contract-migrate": "Contract migration",
+      "compose-apply": "Compose değişikliklerini uygulama",
     },
     states: {
       off: "Kapalı",

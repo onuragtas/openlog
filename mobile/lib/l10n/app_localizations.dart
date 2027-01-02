@@ -10330,8 +10330,14 @@ abstract class L {
   /// No description provided for @updateMsgComposeChangesPending.
   ///
   /// In en, this message translates to:
-  /// **'the compose files of %version% change %services% in ways the updater does not apply (volumes, ports, mounted files)'**
+  /// **'the compose files of %version% change %services% (volumes, ports, limits, mounted files), and the running containers do not have that yet. In automatic mode the updater applies it in the maintenance window, except to itself'**
   String get updateMsgComposeChangesPending;
+
+  /// No description provided for @updateMsgComposeApplyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'the compose files of %version% change %services%. This could not be applied, and the previous compose files are back: %reason%'**
+  String get updateMsgComposeApplyFailed;
 
   /// No description provided for @updateMsgUpdaterOutdated.
   ///
@@ -10686,6 +10692,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Contract migration'**
   String get updateStepContractMigrate;
+
+  /// No description provided for @updateStepComposeApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply compose changes'**
+  String get updateStepComposeApply;
 
   /// No description provided for @versionRequestPending.
   ///

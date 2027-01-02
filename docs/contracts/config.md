@@ -440,6 +440,8 @@ Compose: `OPENLOG_UPDATER_SERVICES` (`openlog`), `OPENLOG_UPDATER_HEALTH_URLS` (
 `OPENLOG_UPDATER_POSTGRES_SERVICE` (`postgres`), `OPENLOG_UPDATER_PGDUMP_USER` / `_DATABASE` (`openlog`),
 `OPENLOG_UPDATER_BACKUP_DIR` (`/backups`), `OPENLOG_UPDATER_BACKUP_KEEP` (`5`), `OPENLOG_UPDATER_ENV_FILE`,
 `OPENLOG_UPDATER_COMPOSE_DIR` (directory of the env file), `OPENLOG_UPDATER_COMPOSE_SYNC` (`auto` | `off`),
+`OPENLOG_UPDATER_COMPOSE_APPLY` (`auto`: what the installed compose files change for the containers is applied too; `off`: notice only; D-196),
+`OPENLOG_UPDATER_COMPOSE_IMAGE` (Docker CLI image with the compose plugin that does it; default the official one by digest),
 `OPENLOG_UPDATER_SELF_UPDATE` (`auto`: after an update install-server.sh installations replace the updater container
 with the installed image; `on`: every Compose installation; `off`: notice only; D-120),
 `OPENLOG_UPDATER_IMAGE_CLEANUP` (`true`: after an update, remove openlog and scanner images older than the previous version),

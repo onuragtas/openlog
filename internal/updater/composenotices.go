@@ -73,11 +73,16 @@ func (e *ComposeEngine) locate(ctx context.Context, notices []Notice) {
 
 func (e *ComposeEngine) notices(ctx context.Context, running string, st *Status) []Notice {
 	var out []Notice
-	if n, ok := e.outdatedNotice(running); ok {
-		out = append(out, n)
+	e.takeApplyOutcome(ctx, st)
+	pending, ok := e.pendingNotice(ctx, st)
+	// After a failed attempt the files are the previous ones on purpose; its own notice says so.
+	if !ok || pending.Code != updatemsg.ComposeApplyFailed {
+		if n, ok := e.outdatedNotice(running); ok {
+			out = append(out, n)
+		}
 	}
-	if n, ok := e.pendingNotice(ctx, st); ok {
-		out = append(out, n)
+	if ok {
+		out = append(out, pending)
 	}
 	return out
 }
@@ -130,9 +135,10 @@ func (e *ComposeEngine) outdatedNotice(running string) (Notice, bool) {
 	return n, true
 }
 
-// recordPending stores the changes of an installed bundle that the updater did not apply.
+// recordPending stores the changes of an installed bundle that the containers do not have yet. With new files, changes that failed before are
+// tried again.
 func (e *ComposeEngine) recordPending(ctx context.Context, st *Status, b *composeBundle) {
-	if len(b.Pending) == 0 {
+	if len(b.Pending) == 0 && st.ComposeChanges == nil {
 		return
 	}
 	cc := &ComposeChanges{Version: b.Version, InstalledAt: e.now()}
@@ -151,8 +157,7 @@ func (e *ComposeEngine) recordPending(ctx context.Context, st *Status, b *compos
 		}
 	}
 	st.ComposeChanges = cc
-	e.Log.Warn("compose changes are not applied by the updater: re-run install-server.sh (or docker compose up -d)",
-		"version", b.Version, "services", pendingNames(cc.Services))
+	e.Log.Info("compose changes are pending", "version", b.Version, "services", pendingNames(cc.Services))
 }
 
 // pendingNotice reports the pending services and forgets the ones that were recreated (definition: a different
@@ -162,20 +167,44 @@ func (e *ComposeEngine) pendingNotice(ctx context.Context, st *Status) (Notice, 
 	if cc == nil {
 		return Notice{}, false
 	}
-	var keep []PendingService
-	for _, p := range cc.Services {
-		if e.applied(ctx, p, cc.InstalledAt) {
-			e.Log.Info("pending compose change applied", "service", p.Service, "reason", p.Reason)
-			continue
-		}
-		keep = append(keep, p)
+	params := func(ps []PendingService) updatemsg.Params {
+		return updatemsg.Params{"version": cc.Version, "services": strings.Join(pendingNames(ps), ", ")}
 	}
-	if len(keep) == 0 {
-		st.ComposeChanges = nil
-		return Notice{}, false
+	if cc.Error != "" {
+		// The previous files are back, so a container that matches them says nothing. Once the files are those of the version again
+		// (install-server.sh), the containers are looked at.
+		if v, err := e.installedBundleVersion(); err != nil || !sameVersion(v, cc.Version) {
+			p := params(cc.Services)
+			p["reason"] = cc.Error
+			return newNotice(updatemsg.ComposeApplyFailed, p), true
+		}
+	}
+	var keep, show []PendingService
+	for _, p := range cc.Services {
+		switch e.applied(ctx, p, cc.InstalledAt) {
+		case changeApplied:
+			e.Log.Info("pending compose change applied", "service", p.Service, "reason", p.Reason)
+		case changeUnknown:
+			// Nothing that a person would have to act on is missing, and compose will tell for sure when the change is applied.
+			if e.composeApplies() && p.Service != updaterService {
+				keep = append(keep, p)
+			}
+		default:
+			keep, show = append(keep, p), append(show, p)
+		}
 	}
 	cc.Services = keep
-	return newNotice(updatemsg.ComposeChangesPending, updatemsg.Params{"version": cc.Version, "services": strings.Join(pendingNames(keep), ", ")}), true
+	if len(keep) == 0 {
+		st.ComposeChanges = nil
+	}
+	if len(show) == 0 {
+		return Notice{}, false
+	}
+	p, code := params(show), updatemsg.ComposeChangesPending
+	if cc.Error != "" {
+		p["reason"], code = cc.Error, updatemsg.ComposeApplyFailed
+	}
+	return newNotice(code, p), true
 }
 
 func pendingNames(ps []PendingService) []string {
@@ -201,6 +230,17 @@ func (e *ComposeEngine) configHash(ctx context.Context, service string) string {
 	return ""
 }
 
+// Answers of applied.
+type changeState int
+
+const (
+	changePending changeState = iota
+	// changeUnknown: volumes, ports and log rotation are there, but the container is the one from before. A limit or a health check
+	// may still be missing.
+	changeUnknown
+	changeApplied
+)
+
 // applied: every container of the service already has what the compose file on disk asks for (definition), or
 // was started after installedAt (files).
 //
@@ -210,12 +250,12 @@ func (e *ComposeEngine) configHash(ctx context.Context, service string) string {
 // the notice then had no way of ever clearing. An operator who re-runs install-server.sh, sees "Running", and
 // is told again to re-run install-server.sh has been handed a loop. The hash stays as the fallback for
 // whatever the compose file says that this cannot read.
-func (e *ComposeEngine) applied(ctx context.Context, p PendingService, installedAt time.Time) bool {
+func (e *ComposeEngine) applied(ctx context.Context, p PendingService, installedAt time.Time) changeState {
 	cs, err := e.Docker.ListContainers(ctx, map[string]string{labelProject: e.Cfg.Project, labelService: p.Service})
 	if err != nil {
-		return false
+		return changePending
 	}
-	n := 0
+	n, state := 0, changeApplied
 	for _, c := range cs {
 		if c.Labels[labelOneoff] == "True" || strings.HasSuffix(c.Name(), preUpdateSuffix) {
 			continue
@@ -223,30 +263,40 @@ func (e *ComposeEngine) applied(ctx context.Context, p PendingService, installed
 		n++
 		full, err := e.Docker.InspectContainer(ctx, c.ID)
 		if err != nil {
-			return false
+			return changePending
 		}
 		if p.Reason == "definition" {
+			if p.ConfigHash == "" {
+				continue // a new service: compose created it from this file
+			}
+			recreated := c.Labels[composeConfigHashLabel] != p.ConfigHash
 			if missing, verified := e.satisfies(p.Service, full); verified {
 				if missing != "" {
 					// Why it is still pending, by name: the operator who re-runs install-server.sh and
 					// sees the notice again has nowhere else to look.
 					e.Log.Debug("pending compose change still missing from the container",
 						"service", p.Service, "container", c.Name(), "missing", missing)
-					return false
+					return changePending
+				}
+				if !recreated {
+					state = changeUnknown
 				}
 				continue
 			}
-			if p.ConfigHash == "" || c.Labels[composeConfigHashLabel] == p.ConfigHash {
-				return false
+			if !recreated {
+				return changePending
 			}
 			continue
 		}
 		started, err := time.Parse(time.RFC3339Nano, full.State.StartedAt)
 		if err != nil || !started.After(installedAt) {
-			return false
+			return changePending
 		}
 	}
-	return n > 0
+	if n == 0 {
+		return changePending
+	}
+	return state
 }
 
 // satisfies names what the compose file on disk asks for and the container does not have -- a mount point, a

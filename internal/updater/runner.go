@@ -109,6 +109,31 @@ func (r *Runner) catchUp(ctx context.Context, idx *lib.Index, cur lib.Version) {
 	})
 }
 
+// applyCompose applies pending compose changes. Its failure is not one of the update: the previous compose files are back, and a notice says why.
+func (r *Runner) applyCompose(ctx context.Context, st *Status, o ApplyOptions) {
+	c, ok := r.Engine.(ComposeApplier)
+	if !ok {
+		return
+	}
+	version := ""
+	if st.ComposeChanges != nil {
+		version = st.ComposeChanges.Version
+	}
+	r.staying(ctx, func() {
+		applied, err := c.ApplyComposeChanges(ctx, st, o)
+		if len(applied) > 0 {
+			r.Log.Info("compose changes applied", "version", version, "services", applied)
+			r.audit(ctx, "updater.compose_applied", map[string]any{"to": version, "services": applied})
+		}
+		if err != nil {
+			r.Log.Warn("compose changes are not applied", "version", version, "err", err)
+			if st.ComposeChanges != nil && st.ComposeChanges.Error != "" {
+				r.audit(ctx, "updater.compose_apply_failed", map[string]any{"to": version, "error": err.Error()})
+			}
+		}
+	})
+}
+
 // manifestOf fetches the signed manifest of release v; nil when the index does not list it (a build of one's own).
 func (r *Runner) manifestOf(ctx context.Context, idx *lib.Index, v lib.Version) (*lib.Manifest, error) {
 	for _, entries := range idx.Channels {
@@ -420,7 +445,7 @@ func (r *Runner) HandleRequest(ctx context.Context, req *updatereq.Request) erro
 		}
 		r.staying(ctx, func() { st.Message, err = r.Backup.TestNow(ctx) })
 	case updatereq.ActionCheck:
-		st, err = r.run(ctx, nil)
+		st, err = r.run(ctx, req)
 	case updatereq.ActionApply:
 		st, err = r.run(ctx, req)
 	default:
@@ -465,13 +490,14 @@ func (r *Runner) RunOnce(ctx context.Context) error {
 	return err
 }
 
-// run is RunOnce; req (an apply request, or nil) forces the installation of req.TargetVersion.
+// run is RunOnce; req (nil: the schedule) is a person's request. An apply request forces the installation of req.TargetVersion.
 func (r *Runner) run(ctx context.Context, req *updatereq.Request) (Status, error) {
 	r.applySettings(ctx, 0)
 	st, _, err := r.Store.Load(ctx)
 	if err != nil {
 		r.Log.Debug("cannot load updater status", "err", err)
 	}
+	interrupted := slices.ContainsFunc(st.Steps, func(s StepRecord) bool { return s.Name == updatemsg.StepComposeApply && s.Status == StepRunning })
 	st.Engine, st.Mode, st.CheckedAt, st.UpdaterVersion = r.Engine.Name(), r.Cfg.Mode, r.now(), r.selfVersion()
 	st.MaintenanceWindow = NewWindowStatus(r.Cfg.MaintenanceWindows, st.CheckedAt)
 	st.Schedule = &Schedule{Interval: r.Cfg.Interval.String(), IntervalFixed: r.Cfg.IntervalFixed, WindowFixed: r.Cfg.WindowFixed}
@@ -533,7 +559,20 @@ func (r *Runner) run(ctx context.Context, req *updatereq.Request) (Status, error
 		if apply {
 			return st, reject(updatemsg.RequestNotInstallable, updatemsg.Params{"version": req.TargetVersion, "reason": reason})
 		}
+		if st.ComposeChanges != nil && r.Cfg.Mode == ModeAuto && InWindow(r.Cfg.MaintenanceWindows, r.now()) {
+			actx := context.WithoutCancel(ctx)
+			r.applyCompose(actx, &st, ApplyOptions{Running: cur, Retry: req != nil, Save: save,
+				Manifest: func(ctx context.Context) (*lib.Manifest, error) { return r.manifestOf(ctx, idx, curV) }})
+			r.refreshNotices(actx, &st, cur)
+			save()
+		}
 		r.catchUp(ctx, idx, curV)
+		if interrupted && r.SelfUpdate {
+			// The process that installed this release ended before it could replace itself.
+			if m, err := r.manifestOf(ctx, idx, curV); err == nil && m != nil && m.Images[ImageComponent] != "" {
+				r.selfUpdateTarget = &Target{Version: curV, Manifest: m, Image: rewriteRepository(m.Images[ImageComponent], r.Cfg.ImageRepository)}
+			}
+		}
 		return st, nil
 	}
 	st.TargetVersion, st.NotesURL = target.Version.String(), target.Manifest.NotesURL
@@ -601,6 +640,10 @@ func (r *Runner) run(ctx context.Context, req *updatereq.Request) (Status, error
 		st.addHistory(h)
 		r.Log.Info("update succeeded", "from", cur, "to", st.TargetVersion, "duration", finished.Sub(started).Round(time.Second))
 		r.audit(actx, "updater.update_succeeded", map[string]any{"from": cur, "to": st.TargetVersion, "backup": st.BackupFile})
+		save()
+		// The update is done and recorded. What is left is the part of the release that is not in the image.
+		r.applyCompose(actx, &st, ApplyOptions{Running: st.TargetVersion, AfterUpdate: true, Save: save})
+		r.refreshNotices(actx, &st, st.TargetVersion)
 		save()
 		if r.SelfUpdate {
 			// Loop replaces the updater's container once this run (and its request) is recorded; never after a failure

@@ -673,6 +673,12 @@ services:
       # version; off: the compose files are never changed. Other installations are never changed (a notice reports
       # compose files older than the running version).
       OPENLOG_UPDATER_COMPOSE_SYNC: ${OPENLOG_UPDATER_COMPOSE_SYNC:-auto}
+      # auto: what those files change beyond images and settings (volumes, ports, limits, mounted files, new services) is
+      # applied too, one service after another, and undone when a service does not become healthy; off: a notice only.
+      OPENLOG_UPDATER_COMPOSE_APPLY: ${OPENLOG_UPDATER_COMPOSE_APPLY:-auto}
+      # Docker CLI image with the compose plugin that does it, for a mirror or a server without internet (empty = the
+      # official image by digest).
+      OPENLOG_UPDATER_COMPOSE_IMAGE: ${OPENLOG_UPDATER_COMPOSE_IMAGE:-}
       # After a successful update the updater replaces its own container with the installed image (verified handover,
       # the previous updater stays until the new one took over; docs/operations/upgrading.md "Updater self-update").
       # auto: install-server.sh installations (.bundle-version) only; on: every Compose installation; off: only the

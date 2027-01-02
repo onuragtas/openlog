@@ -35,6 +35,12 @@ type fakeDocker struct {
 	imageList []ImageSummary
 	listErr   error
 	removed   []string
+	// compose plays `docker compose up` of a helper container (its arguments) and returns the exit code and the output.
+	compose func(args, env []string) (int, string)
+	exits   map[string]int
+	logs    map[string]string
+	// files is what `cat` prints in a container, by path.
+	files map[string]string
 }
 
 type fakeContainer struct {
@@ -43,7 +49,7 @@ type fakeContainer struct {
 }
 
 func newFakeDocker() *fakeDocker {
-	return &fakeDocker{containers: map[string]*fakeContainer{}, images: map[string]*Image{}}
+	return &fakeDocker{containers: map[string]*fakeContainer{}, images: map[string]*Image{}, exits: map[string]int{}, logs: map[string]string{}}
 }
 
 func (f *fakeDocker) addImage(ref, id, version string) {
@@ -191,6 +197,16 @@ func (f *fakeDocker) StartContainer(_ context.Context, id string) error {
 		f.mu.Unlock()
 		return nil
 	}
+	if ep := toStrings(fc.c.Config["Entrypoint"]); len(ep) > 0 && ep[0] == "docker" {
+		args, env, run := toStrings(fc.c.Config["Cmd"]), toStrings(fc.c.Config["Env"]), f.compose
+		f.mu.Unlock()
+		code, out := run(args, env)
+		f.mu.Lock()
+		f.exits[id], f.logs[id] = code, out
+		f.mu.Unlock()
+		return nil
+	}
+	fc.c.State.StartedAt = time.Now().UTC().Format(time.RFC3339Nano)
 	if f.startErr != nil {
 		if err := f.startErr(&fc.c); err != nil {
 			f.mu.Unlock()
@@ -252,15 +268,31 @@ func (f *fakeDocker) RemoveContainer(_ context.Context, id string) error {
 	return nil
 }
 
-func (f *fakeDocker) WaitContainer(context.Context, string) (int, error) { return f.migrateExit, nil }
+func (f *fakeDocker) WaitContainer(_ context.Context, id string) (int, error) {
+	if code, ok := f.exits[id]; ok {
+		return code, nil
+	}
+	return f.migrateExit, nil
+}
 
-func (f *fakeDocker) ContainerLogs(context.Context, string, int) (string, error) {
+func (f *fakeDocker) ContainerLogs(_ context.Context, id string, _ int) (string, error) {
+	if out, ok := f.logs[id]; ok {
+		return out, nil
+	}
 	return "level=INFO msg=\"applying migration\"\n", nil
 }
 
 func (f *fakeDocker) Exec(_ context.Context, _ string, cmd []string, w io.Writer) (int, string, error) {
 	if f.execCode != 0 {
 		return f.execCode, "pg_dump: error: connection refused", nil
+	}
+	if cmd[0] == "cat" {
+		content, ok := f.files[cmd[1]]
+		if !ok {
+			return 1, "No such file", nil
+		}
+		_, _ = io.WriteString(w, content)
+		return 0, "", nil
 	}
 	_, _ = fmt.Fprintf(w, "PGDMP %s", strings.Join(cmd, " "))
 	return 0, "", nil

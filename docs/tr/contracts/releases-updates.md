@@ -305,6 +305,9 @@ PostgreSQL'de saklanır (bkz. [postgres.md](/tr/contracts/postgres), tablolar `a
 - Eklemeli (D-111): `updater.notices[]` `{code, message, params}` (`compose_outdated`, `compose_outdated_bundle`
   `{files_version, running_version}`, `compose_changes_pending` `{version, services}`; Docker biliyorsa ikisinde de kurulumun host'taki `{directory, project}` değerleri: konsollar yapıştırılacak komutu bundan üretir) ve `updater.compose_changes`
   (docs/operations/upgrading.md "Compose files"). Arayüz bildirimleri koda göre çevirerek gösterir.
+- Eklemeli (D-196): `compose-apply` adımı, `compose_apply_failed` `{version, services, reason, directory, project}` bildirimi ve
+  `updater.compose_changes.error`: updater'ın uygulayıp geri aldığı compose dosyası değişiklikleri
+  (docs/operations/upgrading.md "Compose changes").
 - Eklemeli (D-120): `updater.updater_version` (updater'ın kendi sürümü), `updater.self_update`
   `{target_version, from_version, state: running|succeeded|failed, error, started_at, finished_at}`, `self-update` adımı ve bildirimler `updater_outdated` (Compose, install-server.sh ile kurulmamış),
   `updater_outdated_bundle` (install-server.sh), `updater_outdated_kubernetes` `{updater_version, running_version}` ve

@@ -85,7 +85,9 @@ type Container struct {
 	// Mounts is what the container actually has attached, binds and named volumes alike, which is how a
 	// pending compose change can be checked against reality rather than against a config hash.
 	Mounts []Mount `json:"Mounts"`
-	State  struct {
+	// RestartCount is how often Docker restarted it since it was started.
+	RestartCount int `json:"RestartCount"`
+	State        struct {
 		Status    string `json:"Status"`
 		Running   bool   `json:"Running"`
 		ExitCode  int    `json:"ExitCode"`

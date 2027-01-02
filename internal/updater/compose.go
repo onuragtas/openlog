@@ -722,6 +722,9 @@ func (e *ComposeEngine) Recover(ctx context.Context) error {
 		} else {
 			_ = os.RemoveAll(filepath.Join(e.Cfg.ComposeDir, bundleStagingDir))
 		}
+		if aerr := e.recoverApply(ctx); aerr != nil {
+			err = errors.Join(err, fmt.Errorf("compose changes: %w", aerr))
+		}
 	}
 	return err
 }

@@ -879,7 +879,7 @@ if [ -n "$clickhouse_id" ]; then
 fi
 cp -R "$compose_src/." "$dir/"
 # These files replace any compose bundle openlog-updater staged or was replacing (it would otherwise restore it).
-rm -rf "$dir/.bundle-staging" "$dir/.bundle-swap.json"
+rm -rf "$dir/.bundle-staging" "$dir/.bundle-swap.json" "$dir/.bundle-apply.json"
 mkdir -p "$dir/backups" "$dir/releases"
 printf '%s\n' "$version" >"$dir/.bundle-version"
 if [ -f "$dir/docker-compose.override.yml" ]; then

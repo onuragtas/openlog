@@ -29,6 +29,12 @@ const (
 	ComposeSyncOff  = "off"
 )
 
+// Applying the compose changes of an installed bundle (OPENLOG_UPDATER_COMPOSE_APPLY, D-196).
+const (
+	ComposeApplyAuto = "auto"
+	ComposeApplyOff  = "off"
+)
+
 // Updater self-update (OPENLOG_UPDATER_SELF_UPDATE, Compose only).
 const (
 	SelfUpdateAuto = "auto"
@@ -71,6 +77,10 @@ type Config struct {
 	ComposeDir string
 	// ComposeSync is auto (replace the compose bundle of install-server.sh installations on update) or off.
 	ComposeSync string
+	// ComposeApply is auto (changed volumes, ports, limits, mounted files and new services of an installed bundle are applied) or off
+	// (notice only). ComposeImage is the Docker CLI image with the compose plugin that does it.
+	ComposeApply string
+	ComposeImage string
 	// SelfUpdate is auto (after a successful update, install-server.sh installations replace the updater's own
 	// container with the installed image), on (every Compose installation) or off (notice only). D-120.
 	SelfUpdate string
@@ -139,6 +149,8 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 		MigrateCommand:  []string{"/usr/local/bin/openlog-migrate"},
 		ComposeDir:      str("OPENLOG_UPDATER_COMPOSE_DIR", ""),
 		ComposeSync:     str("OPENLOG_UPDATER_COMPOSE_SYNC", ComposeSyncAuto),
+		ComposeApply:    str("OPENLOG_UPDATER_COMPOSE_APPLY", ComposeApplyAuto),
+		ComposeImage:    str("OPENLOG_UPDATER_COMPOSE_IMAGE", DefaultComposeImage),
 		SelfUpdate:      str("OPENLOG_UPDATER_SELF_UPDATE", SelfUpdateAuto),
 
 		Deployments:     list("OPENLOG_UPDATER_K8S_DEPLOYMENTS", ""),
@@ -177,6 +189,11 @@ func LoadConfig(getenv func(string) string) (Config, error) {
 	case ComposeSyncAuto, ComposeSyncOff:
 	default:
 		errs = append(errs, fmt.Errorf("OPENLOG_UPDATER_COMPOSE_SYNC: must be auto or off, got %q", c.ComposeSync))
+	}
+	switch c.ComposeApply {
+	case ComposeApplyAuto, ComposeApplyOff:
+	default:
+		errs = append(errs, fmt.Errorf("OPENLOG_UPDATER_COMPOSE_APPLY: must be auto or off, got %q", c.ComposeApply))
 	}
 	switch c.SelfUpdate {
 	case SelfUpdateAuto, SelfUpdateOn, SelfUpdateOff:

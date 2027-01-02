@@ -5796,7 +5796,11 @@ class LTr extends L {
 
   @override
   String get updateMsgComposeChangesPending =>
-      '%version% compose dosyaları %services% için güncelleyicinin uygulamadığı değişiklikler içeriyor (volume, port, bağlanan dosyalar)';
+      '%version% compose dosyaları %services% için değişiklik içeriyor (volume, port, limit, bağlanan dosyalar) ve çalışan container\'larda bu henüz yok. Otomatik modda güncelleyici bunu, kendisi hariç, bakım penceresinde uygular';
+
+  @override
+  String get updateMsgComposeApplyFailed =>
+      '%version% compose dosyaları %services% için değişiklik içeriyor. Bunlar uygulanamadı ve önceki compose dosyaları geri geldi: %reason%';
 
   @override
   String get updateMsgUpdaterOutdated =>
@@ -5988,6 +5992,9 @@ class LTr extends L {
 
   @override
   String get updateStepContractMigrate => 'Contract migration';
+
+  @override
+  String get updateStepComposeApply => 'Compose değişikliklerini uygulama';
 
   @override
   String get versionRequestPending => 'Sırada';
