@@ -559,7 +559,8 @@ class _EventRow extends StatelessWidget {
     final main = connection
         ? [
             if (e.program.isNotEmpty) e.program,
-            if (e.remoteIp.isNotEmpty) remoteAddress(e.remoteIp, e.remotePort),
+            if (e.remoteIp.isNotEmpty)
+              remoteAddress(e.remoteIp, e.remotePort, e.protocol),
           ].join(' → ')
         : e.commandLine.isEmpty
         ? e.program

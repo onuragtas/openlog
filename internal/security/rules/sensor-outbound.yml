@@ -3,7 +3,7 @@ id: openlog.sensor-outbound
 status: stable
 description: >-
   A program connected to an address outside the own network that the outbound allowlist does not cover and that the host did not connect to while openlog learned it
-  (its first 7 days). When a program has more than 5 new addresses in a day, one finding stands for the rest.
+  (its first 7 days; for UDP, the first 7 days in which the sensor saw it). When a program has more than 5 new addresses in a day, one finding stands for the rest.
 level: high
 tags: [attack.command_and_control, attack.exfiltration, attack.t1071, attack.t1041]
 logsource: {product: linux, category: network_connection}
@@ -13,10 +13,11 @@ detection:
 falsepositives:
   - A new version of a program that uses another service. Say in the finding that it is expected.
 openlog:
-  finding: '{Image} connected to {Destination}:{DestinationPort}'
-  item: '{Image} to {Destination}:{DestinationPort}'
+  finding: '{Image} connected to {Destination}:{DestinationService}'
+  item: '{Image} to {Destination}:{DestinationService}'
   remediation: Find out what the address is and why the program talks to it. When it is right, mark it as expected in the finding or allow it on the outbound page.
   tests:
-    - {expect: match, event: {Image: /opt/app/server, Allowed: 'false', Destination: 203.0.113.9, DestinationPort: '4444'}}
+    - {expect: match, event: {Image: /opt/app/server, Allowed: 'false', Destination: 203.0.113.9, DestinationPort: '4444', DestinationService: '4444'}}
+    - {expect: match, event: {Image: /opt/app/server, Allowed: 'false', Destination: 203.0.113.9, DestinationPort: '4444', DestinationService: 4444/udp, Protocol: udp}}
     - {expect: clean, event: {Image: /opt/app/server, Allowed: 'true', Destination: 203.0.113.9, DestinationPort: '443'}}
     - {expect: clean, event: {Image: /opt/app/server, Allowed: '', Destination: internal, DestinationPort: '5432'}}

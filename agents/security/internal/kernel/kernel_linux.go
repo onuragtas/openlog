@@ -21,6 +21,9 @@ type Source struct {
 	Level uint32
 	// Missing says why a part that the sensor can do without is not there.
 	Missing map[string]error
+	// UDP: outgoing datagrams are seen. UDPNote says what of them is not.
+	UDP     bool
+	UDPNote string
 
 	maps             *ebpf.Collection
 	extra            []*ebpf.Collection
@@ -75,6 +78,9 @@ func Open(what Options) (*Source, error) {
 			return link.AttachRawTracepoint(link.RawTracepointOptions{Name: "inet_sock_set_state", Program: p})
 		})
 	}
+	if what.Connections {
+		s.datagrams(o, ns, what.Probe)
+	}
 	if what.Processes && o.HasModules {
 		s.more(Modules, moduleProgram(o), nil, func(p *ebpf.Program) (link.Link, error) {
 			return link.AttachRawTracepoint(link.RawTracepointOptions{Name: "module_load", Program: p})
@@ -112,6 +118,73 @@ func (s *Source) more(name string, p *ebpf.ProgramSpec, m *ebpf.MapSpec, attach 
 	case Guard:
 		s.guarded = coll.Maps[mapGuarded]
 	}
+}
+
+// noteFixedPorts says what is not seen without receiveProgram.
+const noteFixedPorts = "this kernel does not show what a program receives, so UDP from a port that the program chose itself is not reported"
+
+// datagrams adds the programs for outgoing UDP.
+func (s *Source) datagrams(o Offsets, ns Namespace, probe bool) {
+	if o.Datagram == nil {
+		s.Missing[UDP] = o.DatagramErr
+		return
+	}
+	families := []bool{false}
+	if _, err := os.Stat("/proc/net/if_inet6"); err == nil { // otherwise the kernel has no IPv6, and not its functions either
+		families = append(families, true)
+	}
+	if !probe && o.Datagram.RecvArgs > 0 {
+		if s.attachDatagrams(o, ns, families, false) == nil {
+			s.UDP = true
+			return
+		}
+	}
+	if err := s.attachDatagrams(o, ns, families, true); err != nil {
+		s.Missing[UDP] = explain(err)
+		return
+	}
+	s.UDP, s.UDPNote = true, noteFixedPorts
+}
+
+func (s *Source) attachDatagrams(o Offsets, ns Namespace, families []bool, probe bool) (err error) {
+	cs := &ebpf.CollectionSpec{Maps: map[string]*ebpf.MapSpec{mapEvents: eventsSpec(), mapLost: lostSpec(), mapSent: sentSpec(), mapRate: rateSpec()},
+		Programs: map[string]*ebpf.ProgramSpec{}}
+	var names []string
+	for _, six := range families {
+		names = append(names, udpName("sendmsg", six))
+		cs.Programs[udpName("sendmsg", six)] = sendProgram(o, ns, six, probe)
+		if !probe {
+			names = append(names, udpName("recvmsg", six))
+			cs.Programs[udpName("recvmsg", six)] = receiveProgram(o, six)
+		}
+	}
+	coll, err := ebpf.NewCollectionWithOptions(cs, ebpf.CollectionOptions{MapReplacements: map[string]*ebpf.Map{mapEvents: s.maps.Maps[mapEvents], mapLost: s.lost}})
+	if err != nil {
+		return err
+	}
+	var links []link.Link
+	defer func() {
+		if err != nil {
+			for _, l := range links {
+				_ = l.Close()
+			}
+			coll.Close()
+		}
+	}()
+	for _, name := range names {
+		var l link.Link
+		if probe {
+			l, err = link.Kprobe(name, coll.Programs[name], nil)
+		} else {
+			l, err = link.AttachTracing(link.TracingOptions{Program: coll.Programs[name]})
+		}
+		if err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		links = append(links, l)
+	}
+	s.links, s.extra = append(s.links, links...), append(s.extra, coll)
+	return nil
 }
 
 // Guard makes the opening of the files with these inode numbers an event, and of no others.

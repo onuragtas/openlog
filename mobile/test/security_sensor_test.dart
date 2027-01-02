@@ -50,6 +50,11 @@ void main() {
     expect(learningUntil(ahead, now), ahead);
     expect(learningUntil(DateTime.utc(2026, 12, 1, 10), now), isNull);
     expect(learningUntil(null, now), isNull);
+    // UDP is said only when it is the one that is still learned.
+    final past = DateTime.utc(2026, 12, 1, 10);
+    expect(udpLearningUntil(past, ahead, now), ahead);
+    expect(udpLearningUntil(ahead, ahead, now), isNull);
+    expect(udpLearningUntil(past, null, now), isNull);
   });
 
   test('programs that do what they are told are kept apart', () {
@@ -82,6 +87,15 @@ void main() {
       'port': 0,
       'decision': 'reject',
     });
+    final udp = SecurityOutboundProposalsItem.fromJson({
+      ...proposal('/usr/bin/app', port: 53),
+      'protocol': 'udp',
+    });
+    expect(decisionOn(udp, 'allow')['protocol'], 'udp');
+    final tcp = SecurityOutboundProposalsItem.fromJson(
+      proposal('/usr/bin/app', port: 53),
+    );
+    expect(proposalKey(udp), isNot(proposalKey(tcp)));
   });
 
   test('decisions are sent at most 500 at a time', () {
@@ -108,6 +122,8 @@ void main() {
     expect(remoteAddress('203.0.113.7', 443), '203.0.113.7:443');
     expect(remoteAddress('2001:db8::1', 443), '[2001:db8::1]:443');
     expect(remoteAddress('203.0.113.7', 0), '203.0.113.7');
+    expect(remoteAddress('203.0.113.7', 443, ''), '203.0.113.7:443');
+    expect(remoteAddress('2001:db8::1', 443, 'udp'), '[2001:db8::1]:443/udp');
   });
 
   test('the guide is linked in the language of the app', () {

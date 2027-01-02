@@ -4,7 +4,7 @@
 başlatıldığını ve hangi bağlantıların açıldığını bildirir. Karşılaştıran, kuralları uygulayan ve [bulgu](security.md) açan openlog'dur. Kurulumu [rehberdedir](../guide/security-sensor.md).
 
 Bu dosya `openlog.security.*` olayları, `security_sensors`, `security_sensor_streams`, `security_file_*`, `security_outbound_*`,
-`ingest_liveness` (`0115_security_sensor.sql`), `security_posture` (`0130_security_posture.sql`, `0158_security_host_watch.sql`) ve `security_events` (`0107_security_sensor.sql`) tabloları ile `/api/v1/security/sensors`, `/events`, `/inbound` ve
+`ingest_liveness` (`0115_security_sensor.sql`), `security_posture` (`0130_security_posture.sql`, `0158_security_host_watch.sql`), `0163_security_outbound_udp.sql` ve `security_events` (`0107_security_sensor.sql`) tabloları ile `/api/v1/security/sensors`, `/events`, `/inbound` ve
 `/outbound` API'si için bağlayıcıdır. Agent ve backend olay tiplerini paylaşır: `libs/release/sensorevent` Go paketi.
 
 ## 1. Ne içindir, ne değildir {#_1-what-it-is-for-and-what-it-is-not}
@@ -38,7 +38,7 @@ Olaylar `POST /v1/logs` ile giden OTLP log kayıtlarıdır; `event.name` `openlo
 |---|---|
 | `status` | 60 saniyede bir ve sensörle ilgili bir şey değişince: sürüm, neyi izlediği, kaybolan olaylar, kuyruk, CPU ve bellek. Kuyruğu beklemez |
 | `files` | başlangıçta ve 6 saatte bir her kategorinin tam raporu; değişiklikler hemen |
-| `process`, `connection` | eşit olanların ilki hemen; sonraki 5 dakikadakiler `count` ile tek olay |
+| `process`, `connection`, `datagram` | `datagram`, UDP üzerinden bir `connection`'dır (`protocol` değeri `udp`; yoksa TCP). Eşit olanların ilki hemen; sonraki 5 dakikadakiler `count` ile tek olay |
 | `posture` | §10'daki bir denetimin sonucu: değişince ve 6 saatte bir |
 | `decoy` | bir yem dosya açıldı (§10); dosya başına dakikada en çok bir |
 | `notice` | sensörün kendisinin değerlendirebildiği bir olay: korunan bir dosya açıldı, bir log küçüldü, dışarıdan bir kernel modülü yüklendi (§10) |
@@ -90,7 +90,7 @@ Göremedikleri: `packages` denetiminin (§10) kapsamadığı bir paketin değiş
 
 ## 5. Süreçler ve bağlantılar {#_5-processes-and-connections}
 
-`sched_process_exec` ve `inet_sock_set_state` tracepoint'lerindeki eBPF programları, başlatılan her programı ve dışarı açılan her TCP bağlantı denemesini bildirir. Bu programlar clang olmadan Go içinde yazılır; kernel yapılarını, çalışan kernel'in
+`sched_process_exec` ve `inet_sock_set_state` tracepoint'lerindeki eBPF programları, başlatılan her programı ve dışarı açılan her TCP bağlantı denemesini bildirir; `udp_sendmsg` noktasındakiler giden UDP'yi bildirir. Bu programlar clang olmadan Go içinde yazılır; kernel yapılarını, çalışan kernel'in
 kendi tip tanımından alınan konumlarda okurlar.
 
 **Neden audit değil eBPF:** audit'in makine başına tek kural kümesi ve tek okuyucusu vardır. Kendi kurallarımız, zaten kurulu bir `auditd`'nin ne kaydettiğini değiştirirdi; execve kuralı ise her sürecin her sistem çağrısına maliyet ekler. Sensör
@@ -100,7 +100,14 @@ audit kurallarını okumaz ve değiştirmez; `auditd` çalışsa da çalışmasa
 - Süreç için: program, maskeli komut satırı, üst süreç, kullanıcı, oturumu kimin açtığı, setuid biti, dosyasının olup olmadığı, giriş ya da çıkışının ağa bağlı olup olmadığı, yolu yokken root olup olmadığı, container içinde olup olmadığı.
 - Bir milisaniye kadar yaşayan süreç, kernel'in söylediğiyle bildirilir; üst sürecinin yolu ve soketleri eksik olabilir.
 - Bir script'in `Image` değeri, kernel'in gördüğü gibi, yorumlayıcısıdır; script'in kendisi komut satırındadır.
-- Sunucunun kendisine açılan bağlantılar dışarıdadır. UDP bildirilmez.
+- Sunucunun kendisine açılan bağlantılar dışarıdadır.
+- **Giden UDP**, bir datagram gönderilmek üzere verildiğinde bildirilir, yalnız `connect()` için asla: Go ve glibc, bir adın bütün adreslerinin 53. ya da 9. portuna sırf yolu öğrenmek için UDP soketi bağlar ve kapatır. Multicast ve broadcast dışarıdadır.
+  Neyin bildirildiğini kernel hatırlar; sonraki her datagram orada bir map'e tek bakış, sensörde ise hiçbir şey tutar. Hâlâ kullanılan hedef bir saat sonra yeniden bildirilir; bu yüzden `count`, datagram sayısı değildir.
+  - **Cevap, bağlantı değildir.** Programın kendi seçtiği bir porta (DNS, NTP, oyun sunucusu) datagram gelirse, aynı sürecin o adres ve porta gönderdikleri cevaptır ve bildirilmez.
+  - **Kernel'ler.** BTF izlemesiyle (`fentry`: amd64'te 5.8'den, arm64'te yaklaşık 6.4'ten itibaren) anlatıldığı gibidir. Diğerlerinde gönderileni bir kprobe görür, alınanı kimse görmez; bu yüzden programın kendi seçtiği porttan giden UDP dışarıda kalır ve durum bunu söyler
+    (`udp_reason`). İkisi de çalışmazsa durumda `udp` yoktur, nedeni yazar; TCP sürer ve sensör kısıtlı sayılmaz.
+  - **Görülmeyenler:** kendi seçtiği portta dışarıdan bir adresin önce konuştuğu ve verisini oraya gönderen program; bir sürecin 5 dakikada 60'tan sonraki yeni hedefleri; ham soketler ve paketi kernel'i atlayarak yazan programlar. Sensör başladığında cevap vermekte olan ya da
+    sorulduğundan başka bir süreçten veya porttan cevap veren sunucu (TFTP) bir kez bildirilebilir.
 - **İnternetten gelen bağlantılar**, TCP bağlantısı kabul edildiğinde kernel içinde adres ve porta göre sayılır; hiçbir pakete ve içeriğe bakılmaz. 5 dakikada bir, her program ve port için en çok 500 adresli (IPv6'da /64) tek olay olur. Daha fazlaysa en seyrek gelenler tutulur: proxy sürekli gelir, etrafından
   dolaşan gelmez. Kernel'de iki bakış (20 saniye) arasında 8192 adres ve port çifti için yer vardır. Özel adresler dışarıda bırakılır. Container için port, içerideki porttur.
 - **Kernel modülleri:** imzasız ya da kernel'in parçası olmayan modül, bir paket ya da paketten DKMS getirmediyse yüklendiği anda bildirilir.
@@ -119,11 +126,13 @@ Kurallar `logsource.category` taşıyan [Sigma kurallarıdır](security.md#_4-ru
 | Kategori | Alanlar |
 |---|---|
 | `process_creation` | `Image`, `CommandLine`, `ParentImage`, `User`, `LogonUser`, `Tool` (`shell`, `interpreter`, `download`), `Root`, `Setuid`, `SetuidKnown`, `Deleted`, `Socket`, `Gained`, `Container` |
-| `network_connection` | `Image`, `User`, `DestinationIp`, `DestinationPort`, `DestinationScope` (`internal`, `external`), `Destination`, `Tool`, `Container`, `Allowed`, `Listed` (herkese açık bir listedeki adres için `c2`, `hijacked`, `tor`; [security.md](/tr/contracts/security) §13) |
+| `network_connection` | `Image`, `User`, `DestinationIp`, `DestinationPort`, `Protocol` (`tcp`, `udp`), `DestinationService` (`443`, `443/udp`), `DestinationScope` (`internal`, `external`), `Destination`, `Tool`, `Container`, `Allowed`, `Listed` (herkese açık bir listedeki adres için `c2`, `hijacked`, `tor`; [security.md](/tr/contracts/security) §13) |
 | `file_event` | `TargetFilename`, `FileCategory`, `Change` (`added`, `modified`, `removed`, `key_added`, `key_changed`, `key_removed`, `account_shell`, `account_group`, `baseline`, `many`), `Detail` (`account_group` için grup), `Package`, `Owner`, `Mode`, `User`, `Account`, `Tool` (`accounts` için: çalışan araç, `none` ya da `unknown`) |
 | `inbound_connection` | `Image`, `Port`, `Container`; yalnız yerleşik kurallar |
 | `host_state` | `State`, `Reason`, `Detail`; yalnız yerleşik kurallar |
 | `posture` | `Check`, `State`, `Object`, `Reason`; yalnız yerleşik kurallar (§10) |
+
+Kendi `network_connection` kurallarınız UDP'yi yalnız `Protocol` alanına bakarsa görür; diğerleri eskisi gibi TCP demektir.
 
 Evet ve hayır `'true'` ve `'false'` yazılır. `extract`, `learn` ve `correlate` yoktur, 4 karakterlik metin şartı aranmaz, örnekler `event: {Image: /bin/sh, …}` biçimindedir.
 
@@ -149,7 +158,7 @@ Evet ve hayır `'true'` ve `'false'` yazılır. `extract`, `learn` ve `correlate
 | `openlog.sensor-temp-program` `/tmp`, `/dev/shm` içinden program | T1059, T1036.005 | orta |
 | `openlog.sensor-shell-connection` shell'in kendisi internete bağlanıyor | T1059.004, T1095 | kritik |
 | `openlog.sensor-outbound` izin listesinde yok ve öğrenilmemiş | T1071, T1041 | yüksek |
-| `openlog.sensor-listed-connection` zararlı yazılım yöneten bir sunucuya ya da suç ağına bağlantı | T1071 | kritik |
+| `openlog.sensor-listed-connection` zararlı yazılım yöneten bir sunucuya ya da suç ağına bağlantı (ikincisinde UDP üzerinden DNS sayılmaz: çözümleyici, sorması istenene sorar) | T1071 | kritik |
 | `openlog.sensor-account-file` hesaplar elle yazıldı | T1136.001, T1098 | yüksek |
 | `openlog.sensor-account-group`, `openlog.sensor-account-shell` root olabilen bir grupta üye ve kabuğu olmayan hesaba kabuk, ikisi de araçsız: araçla yapılan logdadır (`openlog.privileged-group`, `openlog.account-shell`) | T1098 | yüksek |
 | `openlog.sensor-profile` | T1546.004, T1037.004 | orta |
@@ -173,6 +182,15 @@ Tek raporda bir kategoride 50'den fazla açıklanamayan değişiklik varsa 50 bu
 **Dış bağlantı izin listesi.** Sensör bağlantıları ilk bildirdikten sonra 7 gün boyunca host'un hedefleri yalnız toplanır. Sonra izinli sayılır ve gözden geçirilmek üzere gösterilir ([security-operations.md](security-operations.md) §8); `learned_counts: false` ile yalnız önerilir ve yönetici söylemeden hiçbirine izin verilmez. Shell'ler, yorumlayıcılar (Python, PHP, Node.js, Java…) ve indirme araçları (curl, wget, nc,
 ssh…) kendilerine ne söylenirse oraya bağlanır: tek tek karar için listelenir, hiçbir zaman önerilmez. İç adresler (RFC 1918, 100.64.0.0/10, link-local, ULA) tek hedeftir, `internal`, ve bu kuralın bulgusu olmaz. Bir portta 5'ten fazla adrese giden program
 o portta her adres için önerilir. IPv6 adresi kendi /64'ünü temsil eder. `openlog.sensor-outbound` yalnız öğrenmesi biten host'larda ateşlenir. Bir kişi öğrenmeyi daha erken bitirebilir ([security.md](/tr/contracts/security) §4.1); bağlantı, açıldığı zamana göre değerlendirilir, yani bitişten öncekiler sonra gelse de bildirilmez.
+
+**UDP** ayrı bir hedeftir: aynı porttaki TCP'nin yanında `203.0.113.7:443/udp`. Host onu, daha önce ne öğrenmiş olursa olsun, sensörü UDP'yi ilk gördükten sonra 7 gün öğrenir; bu yüzden güncelleme bulgu açmaz. İzin listesinde `protocol` yazmayan kayıt, eski kayıtların hepsi gibi TCP ve UDP'yi kapsar;
+`protocol: udp` yalnız UDP'yi kapsar ve ikisi de bir şey söylüyorsa önce gelir. Karşı taraflar portlarını rastgele seçtiği için:
+
+- 32768 ve üstündeki portlar tek sayılır; öğrenirken 5'ten çok port kullanmış program her yere gönderebilir;
+- bir programın yeni hedeflerinden (adres ve port) 30 günde 5'i kendi bulgusunu açar; kalanı "many addresses:any/udp" temsil eder;
+- bir host'taki program başına 200 hedef saklanır. Sonrakiler tek kayıttır: her adres, her port.
+
+`datagram` türünü tanımayan bir openlog bu olayları saklar ve onlardan bir şey çıkarmaz.
 
 **Gelen bağlantılar.** Yönetici bildirimi açana (Güvenlik → Ayarlar) ve kimin beklendiğini, örneğin bir CDN'in ağlarını, yazana kadar hiçbir şey bulgu değildir: hangi sunucunun herkese açık olması gerektiğini openlog bilemez. Satır `ADRES [PORT] [HOST]` biçimindedir; her adres için `any`; en çok 500 satır.
 Bir program ve portun bütün beklenmeyen adresleri tek bulgudur. Ayar sayfası son 24 saatte neyin bağlandığını ve hangilerinin beklenmediğini gösterir.
@@ -203,7 +221,7 @@ Yetkiler ve denetim [bulgularınkidir](security.md#_3-permissions). Denetim kayd
 | Değişken (`/etc/openlog-security-agent/openlog-security-agent.env`) | Varsayılan |
 |---|---|
 | `OPENLOG_ENDPOINT`, `OPENLOG_LICENSE_KEY` | `/etc/openlog-infra-agent/config.yaml` içindekiler (`OPENLOG_INFRA_CONFIG`) |
-| `OPENLOG_SECURITY_PROCESSES`, `OPENLOG_SECURITY_CONNECTIONS` | `true` |
+| `OPENLOG_SECURITY_PROCESSES`, `OPENLOG_SECURITY_CONNECTIONS` (TCP ve UDP) | `true` |
 | `OPENLOG_SECURITY_CHECKS` §10'daki denetimler | `true` |
 | `OPENLOG_SECURITY_DECOYS` yem dosyalar (§10), virgülle ayrılmış mutlak yollar, en çok 50 | yok |
 | `OPENLOG_SECURITY_WATCH` her değişikliği bulgu olan dosya ve dizinler, virgülle ayrılmış, en çok 100 | yok |
@@ -235,6 +253,10 @@ Yetkiler ve denetim [bulgularınkidir](security.md#_3-permissions). Denetim kayd
 
 **Dolu bir sunucuda bütçe.** Paketteki servis olarak, her şey açıkken 73 dakika; Docker, 9 container, üç veritabanı, 530 000 dosya, hiçbir paketin olmayan 41 MB'lık 40 program ve saniyede 10 program başlatma olan bir sunucuda: ilk 3 dakikadan sonra ortalama bir CPU'nun %1,25'i, en yüksek dakikada %1,7,
 saatlik gezi sırasında %1,4 ve en çok 33 MB. İlk 2 dakika %9 kullandı; ilk geziye izin verilen budur (§4). Daha önceki bir çalıştırmada başlangıçtan sonraki dakika %2,1'di ve sensör bunu bildirdi; programların ilk hash'lenmesi o zamandan beri başlangıçtan sayılır.
+
+**UDP** (`run.sh udp` ve `COST=1` ile `run.sh kernel`, 2027-01-02, Debian 12, arm64, kernel 7.3). Yeni bir hedef 7 sn sonra bulguydu, tek başına `connect()` bildirilmedi, TCP'yi çoktan öğrenmiş bir host hiçbir şey açmadı. Tek bir yere saniyede 585 000 datagram, sürekli yeni istemcilere saniyede 89 000 cevap veren
+bir sunucu ve saniyede 1000 yeni adrese gönderen bir program, hepsi 5 dakika boyunca: sensör bir CPU'nun %0,1'ini ve 27 MB kullandı, hiçbir şey kaybetmedi ya da atmadı ve 64 olay gönderdi. Bedeli kernel içinde gönderen program öder: datagram başına yaklaşık 0,1 µs, soru ve cevabı için 0,45 µs; aynısı
+sensörsüz 0,75 ve 2,4 µs sürüyordu. Kprobe ile datagram başına 0,2-0,25 µs. İki bağlanma yolu da denendi; yalnız §2'deki yetkilerle de.
 
 **Bunun kanıtlamadıkları:** başka kernel'ler, özellikle 5.8 ile 6.x arası ve dağıtımların kendi kernel'leri (container'lar çalıştıkları makinenin kernel'ini paylaşır) ve derlenen ama çalıştırılmayan amd64; kuralları yüklü bir `auditd`'nin yanında çalışmak; gerçek bir açılış; milyonlarca
 dosyalı büyük bir sunucu; `security_agent.mode: auto` ile ilk kurulum (güncelleme, systemd altında `agents/infra/test/update/component.sh` ile denenir). `openlog.sensor-privilege-gain` arkasındaki exploit yalnız birim testinde canlandırıldı.

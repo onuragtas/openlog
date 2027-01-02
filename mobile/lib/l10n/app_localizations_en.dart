@@ -7555,6 +7555,16 @@ class LEn extends L {
   String get sensorVersion => 'Version';
 
   @override
+  String sensorLearningUdp(String when) {
+    return 'Learning outgoing UDP until $when';
+  }
+
+  @override
+  String sensorUdpGap(String reason) {
+    return 'Outgoing UDP: $reason';
+  }
+
+  @override
   String sensorLearning(String when) {
     return 'Learning outgoing connections until $when';
   }
@@ -8483,6 +8493,9 @@ class LEn extends L {
   String get outboundLearning => 'Hosts still learning';
 
   @override
+  String get outboundLearningUdp => 'Hosts still learning UDP';
+
+  @override
   String get outboundLearned => 'Hosts that have learned (7 days)';
 
   @override
@@ -8584,6 +8597,15 @@ class LEn extends L {
 
   @override
   String get outboundPort => 'Port';
+
+  @override
+  String get outboundProtocol => 'Protocol';
+
+  @override
+  String get outboundBothProtocols => 'TCP and UDP';
+
+  @override
+  String get outboundOnlyUdp => 'UDP only';
 
   @override
   String get outboundHost => 'Host';

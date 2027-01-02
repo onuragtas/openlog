@@ -30,6 +30,11 @@ String sensorProblem(String state, String? reason, String? sheddingReason) {
 DateTime? learningUntil(DateTime? until, DateTime now) =>
     until != null && until.isAfter(now) ? until : null;
 
+/// The same for outgoing UDP, which has a period of its own. Null while
+/// connections are learned too: they say it already.
+DateTime? udpLearningUntil(DateTime? until, DateTime? udp, DateTime now) =>
+    learningUntil(until, now) == null ? learningUntil(udp, now) : null;
+
 final _technique = RegExp(
   r'^attack\.(t\d{4}(?:\.\d{3})?)$',
   caseSensitive: false,
@@ -65,10 +70,10 @@ splitProposals(List<SecurityOutboundProposalsItem> proposals) => (
 );
 
 /// What makes a proposal this one and no other.
-typedef ProposalKey = (String, String, String, int);
+typedef ProposalKey = (String, String, String, int, String);
 
 ProposalKey proposalKey(SecurityOutboundProposalsItem p) =>
-    (p.hostId, p.program, p.destination, p.port);
+    (p.hostId, p.program, p.destination, p.port, p.protocol ?? '');
 
 /// The decision about a proposal: what the server proposed, exactly as it sent
 /// it.
@@ -80,6 +85,7 @@ Map<String, Object?> decisionOn(
   'program': p.program,
   'destination': p.destination,
   'port': p.port,
+  if (p.protocol?.isNotEmpty ?? false) 'protocol': p.protocol,
   'decision': decision,
 };
 
@@ -109,10 +115,16 @@ const sensorEventKinds = ['process', 'connection'];
 /// server sends.
 const sensorEventLimits = [50, 200];
 
-/// "203.0.113.7:443", "[2001:db8::1]:443".
-String remoteAddress(String ip, int port) {
+/// A port as people read it: "443" for TCP, which is the protocol unless
+/// another is named, and "443/udp".
+String withProtocol(String port, String? protocol) =>
+    protocol == null || protocol.isEmpty ? port : '$port/$protocol';
+
+/// "203.0.113.7:443", "[2001:db8::1]:443", "203.0.113.7:443/udp".
+String remoteAddress(String ip, int port, [String? protocol]) {
   if (port == 0) return ip;
-  return ip.contains(':') ? '[$ip]:$port' : '$ip:$port';
+  final address = ip.contains(':') ? '[$ip]' : ip;
+  return '$address:${withProtocol('$port', protocol)}';
 }
 
 /// Runs a change and says why it did not go through; null when it did.
@@ -338,6 +350,7 @@ class SecurityOutboundController extends DetailController<SecurityOutbound> {
     required String destination,
     required int port,
     required String decision,
+    String protocol = '',
     required String note,
   }) async {
     var unknown = false;
@@ -357,6 +370,7 @@ class SecurityOutboundController extends DetailController<SecurityOutbound> {
           'program': program.trim(),
           'destination': destination.trim(),
           'port': port,
+          if (protocol.isNotEmpty) 'protocol': protocol,
           'decision': decision,
           'note': note.trim(),
         },

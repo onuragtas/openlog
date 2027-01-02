@@ -130,8 +130,12 @@ func (e *Enricher) Connection(c *Connect) (sensorevent.Connection, bool) {
 	if exe == "" {
 		exe = c.Comm
 	}
-	return sensorevent.Connection{PID: c.PID, Program: clip(exe), User: e.User(c.UID), RemoteIP: ip.String(), RemotePort: c.Port,
-		Container: c.Level > e.Level, Count: 1}, true
+	out := sensorevent.Connection{PID: c.PID, Program: clip(exe), User: e.User(c.UID), RemoteIP: ip.String(), RemotePort: c.Port,
+		Container: c.Level > e.Level, Count: 1}
+	if c.UDP {
+		out.Protocol = sensorevent.ProtocolUDP
+	}
+	return out, true
 }
 
 // Opener describes the process that opened a file. Its command line is what /proc has: a program that ran for a moment left only its path.

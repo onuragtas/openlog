@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/onuragtas/openlog/libs/release/sensorevent"
 )
 
 // "This is expected" for a new port or a new connection (docs/contracts/security-operations.md §7 and §8, D-185): the entry goes where the evaluation looks, and the findings it
@@ -62,18 +64,22 @@ func portOfLabel(s string) (k knownPort, ok bool) {
 	return k, true
 }
 
-// outboundOfItem reads the item of openlog.sensor-outbound back: "<program> to <destination>:<port>".
+// outboundOfItem reads the item of openlog.sensor-outbound back: "<program> to <destination>:<port>", with /udp at the end for UDP.
 func outboundOfItem(s string) (r OutboundRule, ok bool) {
 	i := strings.LastIndex(s, " to ")
 	j := strings.LastIndexByte(s, ':')
 	if i < 1 || j < i {
 		return r, false
 	}
-	port, err := strconv.Atoi(s[j+1:])
-	if err != nil {
+	number, udp := strings.CutSuffix(s[j+1:], "/"+sensorevent.ProtocolUDP)
+	port, err := strconv.Atoi(number)
+	if err != nil && !(udp && number == anyPort) {
 		return r, false
 	}
 	r = OutboundRule{Program: s[:i], Destination: s[i+len(" to ") : j], Port: port, Decision: OutboundAllow}
+	if udp {
+		r.Protocol = sensorevent.ProtocolUDP
+	}
 	if r.Destination == manyAddresses {
 		r.Destination = DestinationAny
 	}
@@ -100,6 +106,9 @@ func (s *Store) AllowFinding(ctx context.Context, orgID, id string, everyHost bo
 		r.HostID, r.Note = host, note
 		if r.Destination == DestinationAny {
 			item = r.Program + " to *:" + strconv.Itoa(r.Port)
+			if r.Port == 0 {
+				item = r.Program + " to *:*/" + r.Protocol
+			}
 		}
 		err = s.DecideOutbound(ctx, orgID, []OutboundRule{r}, a)
 	default:

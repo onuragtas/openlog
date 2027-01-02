@@ -146,6 +146,9 @@ So that this stays quiet:
 - numbers in the path of a program do not count, so an upgrade is not a new program;
 - of a program's new addresses, 5 a day are findings of their own. One finding, "many addresses", stands for the rest.
 
+UDP is on the list as well, as `203.0.113.7:443/udp`, and is learned for itself: 7 days from when the sensor of a host first saw it. What a host sends as an answer is left out. Peers change their ports as well as
+their addresses, so there 5 new destinations in 30 days are findings of their own ([security-sensor.md](security-sensor.md) §5 and §6). An entry without a protocol covers TCP and UDP.
+
 What a shell itself connected to is never learned. Connections inside the own network are not reported.
 
 **This is expected** in the finding allows the connection for the host or for all. An organization that had switched the alerts on or off before this version keeps its decision, and
@@ -234,7 +237,7 @@ ATT&CK® is a registered trademark of The MITRE Corporation.
 |---|---|
 | `exceptions` | exceptions by pattern (§6), owned by the person who imports. Without an end, or with a later one, they end after the longest time allowed (§6) |
 | `expected` | expected logins (`ssh_login`) and uses of sudo (`sudo`) ([security.md](security.md) §4.1) |
-| `outbound`, `ports` | allowed connections (§8) and expected ports (§7). Open findings about connections stay open until somebody closes them |
+| `outbound`, `ports` | allowed connections (§8; `"protocol": "udp"` for UDP alone) and expected ports (§7). Open findings about connections stay open until somebody closes them |
 | `decoy_users` | added to the decoy accounts (§1) |
 | `notes` | notes for reviews with AI; needs the permission to manage reviews |
 

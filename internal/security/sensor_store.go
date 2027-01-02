@@ -82,6 +82,7 @@ type sensorStatus struct {
 
 type outboundSeen struct {
 	HostID, Program, Destination string
+	Protocol                     string // "" = TCP
 	Port                         int
 	Tool                         string
 	Count                        int64
@@ -99,8 +100,16 @@ func (s *Store) saveSensorEvents(ctx context.Context, orgID string, statuses map
 				orgID, host, Clean(st.HostName, 300), st.At)
 		}
 		b.Queue(`UPDATE security_sensors SET status = $3::jsonb, status_at = $4,
-			learning_since = CASE WHEN $5 THEN coalesce(learning_since, $4) ELSE learning_since END
-			WHERE org_id = $1 AND host_id = $2 AND (status_at IS NULL OR status_at < $4)`, orgID, host, st.Status, st.At, st.Status.Connections)
+			learning_since = CASE WHEN $5 THEN coalesce(learning_since, $4) ELSE learning_since END,
+			udp_learning_since = CASE WHEN $6 THEN coalesce(udp_learning_since, $4) ELSE udp_learning_since END
+			WHERE org_id = $1 AND host_id = $2 AND (status_at IS NULL OR status_at < $4)`, orgID, host, st.Status, st.At, st.Status.Connections, st.Status.UDP)
+	}
+	conns, udpSince, err := s.boundDatagrams(ctx, orgID, conns)
+	if err != nil {
+		return err
+	}
+	for _, host := range sortedKeys(udpSince) { // the event can be here before the status that announces it
+		b.Queue(`UPDATE security_sensors SET udp_learning_since = coalesce(udp_learning_since, $3) WHERE org_id = $1 AND host_id = $2`, orgID, host, udpSince[host])
 	}
 	type key struct {
 		host, program, dest string
@@ -111,7 +120,7 @@ func (s *Store) saveSensorEvents(ctx context.Context, orgID string, statuses map
 	tools := map[key]string{}
 	var keys []key
 	for _, c := range conns {
-		k := key{c.HostID, c.Program, c.Destination, c.Port}
+		k := key{c.HostID, c.Program, storedDestination(c.Protocol, c.Destination), c.Port}
 		times[k], counts[k] = append(times[k], c.At), append(counts[k], max(1, c.Count))
 		if t := merged[k]; t == nil {
 			merged[k], tools[k] = &[2]time.Time{c.At, c.At}, c.Tool
@@ -137,6 +146,64 @@ func (s *Store) saveSensorEvents(ctx context.Context, orgID string, statuses map
 		return nil
 	}
 	return s.pool.SendBatch(ctx, b).Close()
+}
+
+// boundDatagrams folds what is new of a program that has maxDatagramRows destinations over UDP already into one entry, and returns since when each host sent any.
+func (s *Store) boundDatagrams(ctx context.Context, orgID string, conns []outboundSeen) ([]outboundSeen, map[string]time.Time, error) {
+	type key struct {
+		dest string
+		port int
+	}
+	type who struct{ host, program string }
+	since, known := map[string]time.Time{}, map[who]map[key]bool{}
+	var hosts, programs []string
+	for _, c := range conns {
+		if c.Protocol != sensorevent.ProtocolUDP {
+			continue
+		}
+		if at, ok := since[c.HostID]; !ok || c.At.Before(at) {
+			since[c.HostID] = c.At
+		}
+		if w := (who{c.HostID, c.Program}); known[w] == nil {
+			known[w] = map[key]bool{}
+			hosts, programs = append(hosts, c.HostID), append(programs, c.Program)
+		}
+	}
+	if len(known) == 0 {
+		return conns, since, nil
+	}
+	rows, err := s.pool.Query(ctx, `SELECT x.host_id, x.program, x.destination, x.port FROM unnest($2::text[], $3::text[]) k(host_id, program)
+		JOIN security_outbound_seen x ON x.org_id = $1 AND x.host_id = k.host_id AND x.program = k.program WHERE x.destination LIKE 'udp:%'`, orgID, hosts, programs)
+	if err != nil {
+		return nil, nil, err
+	}
+	var (
+		w who
+		k key
+	)
+	if _, err := pgx.ForEachRow(rows, []any{&w.host, &w.program, &k.dest, &k.port}, func() error {
+		_, k.dest = splitStored(k.dest)
+		known[w][k] = true
+		return nil
+	}); err != nil {
+		return nil, nil, err
+	}
+	out := slices.Clone(conns)
+	for i := range out {
+		c := &out[i]
+		if c.Protocol != sensorevent.ProtocolUDP {
+			continue
+		}
+		have, k := known[who{c.HostID, c.Program}], key{c.Destination, c.Port}
+		if !have[k] && len(have) >= maxDatagramRows {
+			if c.Port = 0; c.Destination != ScopeInternal {
+				c.Destination = DestinationAny
+			}
+			continue
+		}
+		have[k] = true
+	}
+	return out, since, nil
 }
 
 // ---- files ----
@@ -269,7 +336,9 @@ type Sensor struct {
 	StatusAt         *time.Time
 	// LearningUntil is when the host's outbound connections have been learned; nil = they are not watched.
 	LearningUntil *time.Time
-	OpenFindings  int
+	// UDPLearningUntil is the same for UDP, which has a period of its own; nil = the sensor has not seen any yet.
+	UDPLearningUntil *time.Time
+	OpenFindings     int
 }
 
 // SensorCategory is what is known of one category of a host's files.
@@ -290,7 +359,7 @@ type SensorFile struct {
 // OutboundLearning is how long a host's connections are watched before anything is proposed or reported.
 const OutboundLearning = 7 * 24 * time.Hour
 
-const sensorCols = `SELECT x.host_id, coalesce(nullif(x.host_name, ''), h.host_name, ''), x.first_contact_at, x.last_contact_at, x.status, x.status_at, x.learning_since,
+const sensorCols = `SELECT x.host_id, coalesce(nullif(x.host_name, ''), h.host_name, ''), x.first_contact_at, x.last_contact_at, x.status, x.status_at, x.learning_since, x.udp_learning_since,
 	(SELECT count(*) FROM security_findings f WHERE f.org_id = x.org_id AND f.subject_type = 'host' AND f.subject_id = x.host_id AND ` + statusExpr + ` IN ('open', 'acknowledged'))
 	FROM security_sensors x` + hostNameJoin
 
@@ -299,8 +368,9 @@ func (s *Store) scanSensor(row pgx.CollectableRow, ends learningEnds) (Sensor, e
 		x        Sensor
 		raw      []byte
 		learning *time.Time
+		udp      *time.Time
 	)
-	if err := row.Scan(&x.HostID, &x.HostName, &x.FirstContactAt, &x.LastContactAt, &raw, &x.StatusAt, &learning, &x.OpenFindings); err != nil {
+	if err := row.Scan(&x.HostID, &x.HostName, &x.FirstContactAt, &x.LastContactAt, &raw, &x.StatusAt, &learning, &udp, &x.OpenFindings); err != nil {
 		return x, err
 	}
 	if err := json.Unmarshal(raw, &x.Status); err != nil {
@@ -309,6 +379,10 @@ func (s *Store) scanSensor(row pgx.CollectableRow, ends learningEnds) (Sensor, e
 	if learning != nil {
 		until, _ := ends.until(RuleOutbound, x.HostID, *learning, OutboundLearning)
 		x.LearningUntil = &until
+	}
+	if udp != nil {
+		until, _ := ends.until(RuleOutbound, x.HostID, *udp, OutboundLearning)
+		x.UDPLearningUntil = &until
 	}
 	x.State = SensorOK
 	switch {
@@ -440,14 +514,16 @@ type OutboundRule struct {
 	Program     string
 	Destination string // an address, a network, internal or any
 	Port        int    // 0 = every port
-	Decision    string
-	Note        string
-	CreatedBy   string
-	CreatedAt   time.Time
+	// Protocol is ProtocolUDP for UDP alone. "" covers TCP and UDP: who allowed a destination before there was a choice allowed the destination.
+	Protocol  string
+	Decision  string
+	Note      string
+	CreatedBy string
+	CreatedAt time.Time
 }
 
-func (r *OutboundRule) covers(host, program, scope string, ip netip.Addr, port int) bool {
-	if r.HostID != "" && r.HostID != host || r.Program != program || r.Port != 0 && r.Port != port {
+func (r *OutboundRule) covers(host, program, protocol, scope string, ip netip.Addr, port int) bool {
+	if r.Protocol != "" && r.Protocol != protocol || r.HostID != "" && r.HostID != host || r.Program != program || r.Port != 0 && r.Port != port {
 		return false
 	}
 	switch r.Destination {
@@ -470,7 +546,7 @@ func (r *OutboundRule) covers(host, program, scope string, ip netip.Addr, port i
 type outboundPolicy struct {
 	alerts   bool
 	rules    map[string][]OutboundRule // by program
-	learning map[string]time.Time      // host -> end of its learning
+	learning map[learner]time.Time     // the ends of the learning
 	// learnedCounts: what was seen while learning is allowed (outbound_learned.go). learned and fresh are loaded by the engine.
 	learnedCounts bool
 	learned       *learnedOutbound
@@ -479,38 +555,49 @@ type outboundPolicy struct {
 }
 
 // allowed is "true" or "false", or "" when nobody asked: alerts are off, the host was still learning at that time, or the address is not outside.
-func (p *outboundPolicy) allowed(host, program, scope, addr string, port int, at time.Time) string {
-	until, ok := p.learning[host]
+func (p *outboundPolicy) allowed(host, program, protocol, scope, addr string, port int, at time.Time) string {
+	who := learner{host, protocol}
+	until, ok := p.learning[who]
 	if p.learned != nil && ok {
-		until = p.learned.cutoff[host]
+		until = p.learned.cutoff[who]
 	}
 	if !p.alerts || !ok || at.Before(until) || scope != ScopeExternal {
 		return ""
 	}
 	parsed, _ := netip.ParseAddr(addr)
 	ip := parsed.Unmap().WithZone("")
-	rejected := func(r OutboundRule) bool {
-		return r.Decision == OutboundReject && r.covers(host, program, scope, ip, port)
-	}
-	switch {
-	case p.allows(host, program, scope, ip, port):
+	switch p.decision(host, program, protocol, scope, ip, port) {
+	case OutboundAllow:
 		return "true"
-	case p.learned == nil || slices.ContainsFunc(p.rules[program], rejected):
+	case OutboundReject:
+		return "false"
+	}
+	if p.learned == nil {
 		return "false"
 	}
 	_, dest := destination(addr)
-	return yes(p.learned.covers(host, program, dest, port))
+	return yes(p.learned.covers(host, program, protocol, dest, port))
 }
 
-// allows reports whether a person allowed a connection.
-func (p *outboundPolicy) allows(host, program, scope string, ip netip.Addr, port int) bool {
-	return slices.ContainsFunc(p.rules[program], func(r OutboundRule) bool {
-		return r.Decision == OutboundAllow && r.covers(host, program, scope, ip, port)
-	})
+// decision is what a person said about a connection, "" = nothing. What was said about UDP alone counts before what was said about both, and else an allowed one before a
+// rejected one.
+func (p *outboundPolicy) decision(host, program, protocol, scope string, ip netip.Addr, port int) string {
+	found := ""
+	for _, only := range []string{sensorevent.ProtocolUDP, ""} {
+		for _, r := range p.rules[program] {
+			if r.Protocol == only && r.covers(host, program, protocol, scope, ip, port) && found != OutboundAllow {
+				found = r.Decision
+			}
+		}
+		if found != "" {
+			break
+		}
+	}
+	return found
 }
 
 func (s *Store) outboundPolicy(ctx context.Context, orgID string) (*outboundPolicy, error) {
-	p := &outboundPolicy{rules: map[string][]OutboundRule{}, learning: map[string]time.Time{}}
+	p := &outboundPolicy{rules: map[string][]OutboundRule{}, learning: map[learner]time.Time{}}
 	var err error
 	if p.alerts, p.learnedCounts, err = s.outboundAlerts(ctx, orgID); err != nil {
 		return nil, err
@@ -518,20 +605,21 @@ func (s *Store) outboundPolicy(ctx context.Context, orgID string) (*outboundPoli
 	if p.ends, err = s.learningEnds(ctx, orgID); err != nil {
 		return nil, err
 	}
-	rows, err := s.pool.Query(ctx, `SELECT host_id, learning_since FROM security_sensors WHERE org_id = $1 AND learning_since IS NOT NULL`, orgID)
+	rows, err := s.pool.Query(ctx, `SELECT host_id, '', learning_since FROM security_sensors WHERE org_id = $1 AND learning_since IS NOT NULL
+		UNION ALL SELECT host_id, 'udp', udp_learning_since FROM security_sensors WHERE org_id = $1 AND udp_learning_since IS NOT NULL`, orgID)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
 		var (
-			host  string
+			who   learner
 			since time.Time
 		)
-		if err := rows.Scan(&host, &since); err != nil {
+		if err := rows.Scan(&who.host, &who.protocol, &since); err != nil {
 			rows.Close()
 			return nil, err
 		}
-		p.learning[host], _ = p.ends.until(RuleOutbound, host, since, OutboundLearning)
+		p.learning[who], _ = p.ends.until(RuleOutbound, who.host, since, OutboundLearning)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
@@ -560,7 +648,9 @@ func (s *Store) outboundRules(ctx context.Context, orgID string) ([]OutboundRule
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (OutboundRule, error) {
 		var r OutboundRule
-		return r, row.Scan(&r.ID, &r.HostID, &r.Program, &r.Destination, &r.Port, &r.Decision, &r.Note, &r.CreatedBy, &r.CreatedAt)
+		err := row.Scan(&r.ID, &r.HostID, &r.Program, &r.Destination, &r.Port, &r.Decision, &r.Note, &r.CreatedBy, &r.CreatedAt)
+		r.Protocol, r.Destination = splitStored(r.Destination)
+		return r, err
 	})
 }
 
@@ -570,6 +660,7 @@ type OutboundProposal struct {
 	Program     string
 	Destination string
 	Port        int
+	Protocol    string // "" = TCP
 	// Tool is set for shells, interpreters and download tools. They connect to whatever they are told to, so having seen one says nothing
 	// about what is normal: they are shown for a person to decide and are not part of the proposal.
 	Tool      string
@@ -587,6 +678,8 @@ type Outbound struct {
 	Proposals []OutboundProposal
 	// Learning counts hosts that are still learning; what they connected to is not proposed yet.
 	Learning, LearnedHosts int
+	// LearningUDP counts those that still learn UDP, which hosts do for themselves from when their sensor first saw it.
+	LearningUDP int
 }
 
 // maxSingleDestinations: a program that talks to more addresses on a port talks to a service with changing ones, and is proposed for any.
@@ -605,17 +698,21 @@ func (s *Store) Outbound(ctx context.Context, orgID string) (*Outbound, error) {
 		out.Rules = rules
 	}
 	now := s.clock()
-	var learned []string
-	for h, until := range policy.learning {
-		if now.Before(until) {
+	learned := map[string][]string{} // by protocol
+	for who, until := range policy.learning {
+		switch {
+		case !now.Before(until):
+			learned[who.protocol] = append(learned[who.protocol], who.host)
+		case who.protocol == sensorevent.ProtocolUDP:
+			out.LearningUDP++
+		default:
 			out.Learning++
-		} else {
-			learned = append(learned, h)
 		}
 	}
-	out.LearnedHosts = len(learned)
+	out.LearnedHosts = len(learned[""])
 	rows, err := s.pool.Query(ctx, `SELECT host_id, program, destination, port, tool, first_seen, last_seen FROM security_outbound_seen
-		WHERE org_id = $1 AND host_id = ANY($2) ORDER BY program, port, destination, host_id LIMIT 20000`, orgID, learned)
+		WHERE org_id = $1 AND host_id = ANY(CASE WHEN destination LIKE 'udp:%' THEN $3::text[] ELSE $2::text[] END) ORDER BY program, port, destination, host_id LIMIT 20000`,
+		orgID, learned[""], learned[sensorevent.ProtocolUDP])
 	if err != nil {
 		return nil, err
 	}
@@ -625,7 +722,9 @@ func (s *Store) Outbound(ctx context.Context, orgID string) (*Outbound, error) {
 	}
 	all, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (seen, error) {
 		var x seen
-		return x, row.Scan(&x.host, &x.Program, &x.Destination, &x.Port, &x.Tool, &x.FirstSeen, &x.LastSeen)
+		err := row.Scan(&x.host, &x.Program, &x.Destination, &x.Port, &x.Tool, &x.FirstSeen, &x.LastSeen)
+		x.Protocol, x.Destination = splitStored(x.Destination)
+		return x, err
 	})
 	if err != nil {
 		return nil, err
@@ -646,23 +745,30 @@ type outboundObservation struct {
 // proposeOutbound folds what was seen into proposals and leaves out what a rule already decides.
 func proposeOutbound(seen []outboundObservation, policy *outboundPolicy) []OutboundProposal {
 	type key struct {
-		program string
-		port    int
+		program, protocol string
+		port              int
 	}
 	dests := map[key]map[string]bool{}
+	ports := map[string]map[int]bool{} // of UDP, by program
 	var open []outboundObservation
 	for _, x := range seen {
 		scope, ip := seenDestination(x.Destination)
-		if slices.ContainsFunc(policy.rules[x.Program], func(r OutboundRule) bool { return r.covers(x.host, x.Program, scope, ip, x.Port) }) {
+		if slices.ContainsFunc(policy.rules[x.Program], func(r OutboundRule) bool { return r.covers(x.host, x.Program, x.Protocol, scope, ip, x.Port) }) {
 			continue
 		}
 		open = append(open, x)
 		if scope == ScopeExternal {
-			k := key{x.Program, x.Port}
+			k := key{x.Program, x.Protocol, x.Port}
 			if dests[k] == nil {
 				dests[k] = map[string]bool{}
 			}
 			dests[k][x.Destination] = true
+			if x.Protocol == sensorevent.ProtocolUDP {
+				if ports[x.Program] == nil {
+					ports[x.Program] = map[int]bool{}
+				}
+				ports[x.Program][x.Port] = true
+			}
 		}
 	}
 	type group struct {
@@ -673,14 +779,18 @@ func proposeOutbound(seen []outboundObservation, policy *outboundPolicy) []Outbo
 	merged := map[group]*OutboundProposal{}
 	var order []group
 	for _, x := range open {
-		g := group{key{x.Program, x.Port}, x.Destination}
-		if x.Destination != ScopeInternal && len(dests[g.key]) > maxSingleDestinations {
+		g := group{key{x.Program, x.Protocol, x.Port}, x.Destination}
+		if x.Destination == ScopeInternal {
+			// one destination
+		} else if x.Protocol == sensorevent.ProtocolUDP && (len(ports[x.Program]) > maxSingleDestinations || ports[x.Program][0]) {
+			g.dest, g.port = DestinationAny, 0 // others tell it where to send
+		} else if len(dests[g.key]) > maxSingleDestinations {
 			g.dest = DestinationAny
 		}
 		p := merged[g]
 		if p == nil {
 			c := x.OutboundProposal
-			c.Destination, c.HostID = g.dest, x.host
+			c.Destination, c.Port, c.HostID = g.dest, g.port, x.host
 			p = &c
 			merged[g], hosts[g] = p, map[string]bool{}
 			order = append(order, g)
@@ -715,6 +825,9 @@ func (r *OutboundRule) normalize() error {
 	if r.Port < 0 || r.Port > 65535 {
 		return invalid("port", "must be between 0 and 65535; 0 is every port")
 	}
+	if r.Protocol != "" && r.Protocol != sensorevent.ProtocolUDP {
+		return invalid("protocol", "must be udp, or empty for TCP and UDP")
+	}
 	if r.Decision != OutboundAllow && r.Decision != OutboundReject {
 		return invalid("decision", "must be allow or reject")
 	}
@@ -734,7 +847,7 @@ func (r *OutboundRule) normalize() error {
 	return nil
 }
 
-// DecideOutbound stores decisions. One about the same program, destination, port and host replaces the one before.
+// DecideOutbound stores decisions. One about the same program, destination, port, protocol and host replaces the one before.
 func (s *Store) DecideOutbound(ctx context.Context, orgID string, in []OutboundRule, a Actor) error {
 	if len(in) == 0 || len(in) > 500 {
 		return invalid("rules", "between 1 and 500 at once")
@@ -760,8 +873,8 @@ func (s *Store) DecideOutbound(ctx context.Context, orgID string, in []OutboundR
 			b.Queue(`INSERT INTO security_outbound_rules (org_id, host_id, program, destination, port, decision, note, created_by, created_at)
 				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (org_id, host_id, program, destination, port) DO UPDATE SET
 				decision = EXCLUDED.decision, note = EXCLUDED.note, created_by = EXCLUDED.created_by, created_at = EXCLUDED.created_at`,
-				orgID, r.HostID, r.Program, r.Destination, r.Port, r.Decision, r.Note, nullID(a.UserID), now)
-			audit(b, orgID, a, "security.outbound."+r.Decision, "outbound_rule", r.Program, map[string]any{"host_id": r.HostID, "destination": r.Destination, "port": r.Port})
+				orgID, r.HostID, r.Program, storedDestination(r.Protocol, r.Destination), r.Port, r.Decision, r.Note, nullID(a.UserID), now)
+			audit(b, orgID, a, "security.outbound."+r.Decision, "outbound_rule", r.Program, map[string]any{"host_id": r.HostID, "destination": r.Destination, "port": r.Port, "protocol": r.Protocol})
 		}
 		return tx.SendBatch(ctx, b).Close()
 	})
@@ -778,8 +891,9 @@ func (s *Store) DeleteOutbound(ctx context.Context, orgID, id string, a Actor) e
 			Scan(&r.HostID, &r.Program, &r.Destination, &r.Port); err != nil {
 			return mapErr(err)
 		}
+		r.Protocol, r.Destination = splitStored(r.Destination)
 		b := &pgx.Batch{}
-		audit(b, orgID, a, "security.outbound.delete", "outbound_rule", r.Program, map[string]any{"host_id": r.HostID, "destination": r.Destination, "port": r.Port})
+		audit(b, orgID, a, "security.outbound.delete", "outbound_rule", r.Program, map[string]any{"host_id": r.HostID, "destination": r.Destination, "port": r.Port, "protocol": r.Protocol})
 		return tx.SendBatch(ctx, b).Close()
 	})
 }

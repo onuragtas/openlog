@@ -75,7 +75,7 @@ const (
 var sensorFields = map[string]map[string]bool{
 	CategoryProcess: {"Image": true, "CommandLine": false, "ParentImage": true, "User": true, "LogonUser": true, "Tool": true, "Root": true,
 		"Setuid": true, "SetuidKnown": true, "Deleted": true, "Socket": true, "Gained": true, "Container": true, "ProcessId": false},
-	CategoryConnection: {"Image": true, "User": true, "DestinationIp": true, "DestinationPort": true, "DestinationScope": true, "Destination": true,
+	CategoryConnection: {"Image": true, "User": true, "DestinationIp": true, "DestinationPort": true, "DestinationService": true, "Protocol": true, "DestinationScope": true, "Destination": true,
 		"Tool": true, "Container": true, "Allowed": true, "Listed": true, "ProcessId": false},
 	CategoryFile: {"TargetFilename": true, "FileCategory": true, "Change": true, "Detail": true, "Package": true, "Owner": true, "Mode": true, "User": true,
 		"Account": true, "Tool": true},

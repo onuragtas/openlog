@@ -36,6 +36,13 @@ func TestDecode(t *testing.T) {
 	if err != nil || v.(*Connect).Port != 443 || v.(*Connect).Comm != "curl" {
 		t.Fatalf("%+v, %v", v, err)
 	}
+	if v.(*Connect).UDP {
+		t.Error("a TCP connection")
+	}
+	c[offProtocol] = protocolUDP
+	if v, err = decode(c); err != nil || !v.(*Connect).UDP {
+		t.Fatalf("%+v, %v", v, err)
+	}
 	m := make([]byte, sizeModule)
 	binary.LittleEndian.PutUint32(m, kindModule)
 	binary.LittleEndian.PutUint64(m[16:], TaintUnsigned)
@@ -61,10 +68,14 @@ func TestDecode(t *testing.T) {
 // Every jump must have a target and every record offset must lie in the record; the rest is the kernel verifier's word (test/containers.sh).
 func TestProgramsAssemble(t *testing.T) {
 	nested := Namespace{Level: 1, Inode: 1}
+	udp := Offsets{Datagram: &DatagramOffsets{}}
 	for name, p := range map[string]asm.Instructions{"exec": execProgram(Offsets{TaskLoginUID: -1}, Namespace{}).Instructions, "connect": connectProgram(Offsets{}, Namespace{}).Instructions,
 		"exec, nested": execProgram(Offsets{}, nested).Instructions, "connect, nested": connectProgram(Offsets{}, nested).Instructions,
 		"inbound": inboundProgram(Offsets{}).Instructions, "open": openProgram(Offsets{}, Namespace{}).Instructions, "open, nested": openProgram(Offsets{}, nested).Instructions,
-		"module": moduleProgram(Offsets{}).Instructions} {
+		"module": moduleProgram(Offsets{}).Instructions,
+		"send":   sendProgram(udp, Namespace{}, false, false).Instructions, "send, IPv6, nested": sendProgram(udp, nested, true, false).Instructions,
+		"send, probe": sendProgram(udp, nested, false, true).Instructions, "receive": receiveProgram(udp, false).Instructions,
+		"receive, IPv6": receiveProgram(udp, true).Instructions} {
 		labels := map[string]bool{}
 		for _, i := range p {
 			if s := i.Symbol(); s != "" {
@@ -74,7 +85,10 @@ func TestProgramsAssemble(t *testing.T) {
 				labels[s] = true
 			}
 		}
-		for _, i := range p {
+		for n, i := range p {
+			if i.OpCode == asm.InvalidOpCode {
+				t.Errorf("%s: instruction %d does not exist", name, n)
+			}
 			if r := i.Reference(); r != "" && !labels[r] && !strings.HasPrefix(r, "ol_sec_") {
 				t.Errorf("%s: jump to %s, which is nowhere", name, r)
 			}
@@ -121,6 +135,11 @@ func TestEnrich(t *testing.T) {
 		t.Error("the host itself")
 	}
 	if c, ok := e.Connection(&Connect{PID: 99, Family: 2, Port: 443, Addr: [16]byte{203, 0, 113, 9}, Comm: "curl"}); !ok || c.Program != "curl" || c.RemoteIP != "203.0.113.9" {
+		t.Errorf("%+v", c)
+	} else if c.Protocol != "" {
+		t.Errorf("TCP is %q", c.Protocol)
+	}
+	if c, ok := e.Connection(&Connect{UDP: true, Family: 10, Port: 53, Addr: [16]byte{10: 0xff, 0xff, 203, 0, 113, 9}}); !ok || c.Protocol != "udp" || c.RemoteIP != "203.0.113.9" {
 		t.Errorf("%+v", c)
 	}
 }

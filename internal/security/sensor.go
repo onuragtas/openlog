@@ -216,7 +216,7 @@ func (e *Engine) runSensor(ctx context.Context, st sensorStream, next *sensorStr
 		if run.outbound.learned, err = e.learnedOutbound(ctx, st.OrgID, run.outbound.learning, run.now); err != nil {
 			return err
 		}
-		if run.outbound.fresh, err = e.store.freshDestinations(ctx, st.OrgID, run.now.Add(-freshOutbound)); err != nil {
+		if run.outbound.fresh, err = e.store.freshDestinations(ctx, st.OrgID, run.now, run.outbound); err != nil {
 			return err
 		}
 	}
@@ -313,6 +313,10 @@ func (s *sensorRun) read(ctx context.Context, files bool, from, to time.Time) (t
 func (s *sensorRun) match(e *Event, text string) []Observation {
 	var out []Observation
 	for _, r := range s.rules {
+		// An organization's own rule is about TCP, as it was when sensors saw nothing else, unless it asks for the protocol.
+		if e.Fields["Protocol"] == sensorevent.ProtocolUDP && !r.Builtin && !testsField(r.match, "Protocol") {
+			continue
+		}
 		if fields, ok := r.Match(e); ok {
 			out = append(out, sensorObservation(r, e, fields, text))
 		}
@@ -403,10 +407,14 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 				text += fmt.Sprintf(" (%d times)", p.Count)
 			}
 			obs = append(obs, s.match(&e, text)...)
-		case sensorevent.KindConnection:
+		case sensorevent.KindConnection, sensorevent.KindDatagram:
 			var c sensorevent.Connection
 			if json.Unmarshal([]byte(r.Detail), &c) != nil {
 				continue
+			}
+			protocol := ""
+			if r.Kind == sensorevent.KindDatagram {
+				protocol = sensorevent.ProtocolUDP
 			}
 			scope, dest := destination(c.RemoteIP)
 			if scope == "" {
@@ -414,19 +422,21 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 			}
 			tool := sensorevent.Tool(c.Program)
 			if scope != ScopeLoopback && c.Program != "" && len(c.Program) <= 512 {
-				conns = append(conns, outboundSeen{HostID: r.HostID, Program: c.Program, Destination: dest, Port: int(c.RemotePort), Tool: tool, Count: int64(c.Count), At: r.At})
+				conns = append(conns, outboundSeen{HostID: r.HostID, Program: c.Program, Protocol: protocol, Destination: dest, Port: int(c.RemotePort), Tool: tool, Count: int64(c.Count), At: r.At})
 			}
 			port := strconv.Itoa(int(c.RemotePort))
-			fields := map[string]string{"Image": c.Program, "User": c.User, "DestinationIp": c.RemoteIP, "DestinationPort": port,
+			service := portText(protocol, int(c.RemotePort))
+			fields := map[string]string{"Image": c.Program, "User": c.User, "DestinationIp": c.RemoteIP, "DestinationPort": port, "DestinationService": service,
+				"Protocol":         orDefault(protocol, "tcp"),
 				"DestinationScope": scope, "Destination": dest, "Tool": tool, "Container": yes(c.Container),
 				"Listed":  listed(c.RemoteIP),
-				"Allowed": s.outbound.allowed(r.HostID, c.Program, scope, c.RemoteIP, int(c.RemotePort), r.At)}
+				"Allowed": s.outbound.allowed(r.HostID, c.Program, protocol, scope, c.RemoteIP, int(c.RemotePort), r.At)}
 			if fields["Allowed"] == "false" {
-				fields["Destination"] = s.outbound.fold(r.HostID, c.Program, dest, int(c.RemotePort))
+				fields["Destination"], fields["DestinationService"] = s.outbound.fold(r.HostID, c.Program, protocol, dest, int(c.RemotePort))
 			}
 			e := newEvent(CategoryConnection, r, fields)
-			e.context = connectionContext(&c)
-			obs = append(obs, s.match(&e, fmt.Sprintf("%s connected to %s", c.Program, netJoin(c.RemoteIP, port)))...)
+			e.context = connectionContext(&c, service)
+			obs = append(obs, s.match(&e, fmt.Sprintf("%s connected to %s", c.Program, netJoin(c.RemoteIP, service)))...)
 		}
 	}
 	if err := s.e.store.saveSensorEvents(ctx, s.st.OrgID, statuses, conns); err != nil {
@@ -435,6 +445,7 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 	return done, s.observe(ctx, obs)
 }
 
+// netJoin takes a port as portText writes it.
 func netJoin(ip, port string) string {
 	if strings.Contains(ip, ":") {
 		return "[" + ip + "]:" + port
@@ -543,7 +554,10 @@ const (
 	ScopeExternal = "external"
 )
 
-var sharedSpace = netip.MustParsePrefix("100.64.0.0/10") // carrier-grade NAT, which private networks and VPNs use too
+var (
+	sharedSpace = netip.MustParsePrefix("100.64.0.0/10") // carrier-grade NAT, which private networks and VPNs use too
+	broadcast   = netip.AddrFrom4([4]byte{255, 255, 255, 255})
+)
 
 // destination says where an address is and how it is written down. Internal addresses are all the same destination: which machine of
 // the own network an address belongs to changes, and that a program talks to the own network is what there is to know. An IPv6 address
@@ -557,7 +571,7 @@ func destination(addr string) (scope, dest string) {
 	switch {
 	case ip.IsLoopback() || ip.IsUnspecified():
 		return ScopeLoopback, ScopeLoopback
-	case ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsMulticast() || sharedSpace.Contains(ip):
+	case ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsMulticast() || ip == broadcast || sharedSpace.Contains(ip):
 		return ScopeInternal, ScopeInternal
 	}
 	return ScopeExternal, sourceNetwork(ip.String())

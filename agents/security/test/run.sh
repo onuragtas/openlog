@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The security sensor against a real backend, in throwaway containers (docs/contracts/security-sensor.md §9).
 #
-#   agents/security/test/run.sh kernel             load the eBPF programs in this Docker host's kernel and see their events
+#   agents/security/test/run.sh kernel             load the eBPF programs in this Docker host's kernel and see their events;
+#                                                  COST=1 also measures what a datagram of UDP costs more
 #   agents/security/test/run.sh up                 start PostgreSQL, Kafka, ClickHouse and openlog-allinone
 #   agents/security/test/run.sh scenarios IMAGE    harmless attacks in a container of IMAGE; prints how long each took to become a finding
 #   agents/security/test/run.sh upgrade IMAGE      an ordinary package upgrade and installation; nothing may become a finding
@@ -10,6 +11,7 @@
 #   agents/security/test/run.sh unit IMAGE PACKAGE the packaged service under systemd with its sandbox, in a container that runs systemd
 #   agents/security/test/run.sh posture IMAGE      a wrong setting and a decoy file that is opened become findings; put right, the setting's finding closes
 #   agents/security/test/run.sh programs IMAGE     what the services of a host run, compared with what a CI said it built (docs/contracts/program-origin.md)
+#   agents/security/test/run.sh udp IMAGE [CPU]    outgoing UDP: learned for itself, then a finding, no word about a mere connect(); then 5 minutes of load
 #   agents/security/test/run.sh down               remove everything this script started
 #
 # Needs Docker and Go. The containers are --privileged, because the sensor loads eBPF programs, and have a PID namespace of their own: the sensor in them reports
@@ -287,6 +289,44 @@ load() {
 	[ "${KEEP:-}" = 1 ] || docker rm -fv "$c" >/dev/null
 }
 
+udp() {
+	local c id from
+	ready "$1"
+	wait_sql 60 "SELECT 1 FROM security_sensors WHERE host_id = '$id' AND (status->>'udp')::bool AND udp_learning_since IS NOT NULL" || die "the sensor does not say that it sees UDP"
+	docker exec "$c" sh /test/inside.sh udp_setup
+	docker exec "$c" sh /test/inside.sh udp_send 203.0.113.7 443
+	wait_sql 60 "SELECT 1 FROM security_outbound_seen WHERE host_id = '$id' AND program = '/usr/local/bin/app' AND destination = 'udp:203.0.113.7'" || die "a datagram was not seen"
+	sql "UPDATE security_settings SET outbound_started_at = now() - interval '9 days'; UPDATE security_sensors SET learning_since = now() - interval '9 days' WHERE host_id = '$id'"
+	docker exec "$c" sh /test/inside.sh udp_send 198.18.0.9 4444
+	sleep 25
+	[ "$(sql "SELECT count(*) FROM security_findings WHERE subject_id = '$id' AND rule_id = 'openlog.sensor-outbound'")" = 0 ] || die "UDP was judged by the learning of TCP"
+	echo "ok    a host that has learned TCP learns UDP for itself"
+	sql "UPDATE security_outbound_seen SET first_seen = now() - interval '8 days' WHERE host_id = '$id'; UPDATE security_sensors SET udp_learning_since = now() - interval '8 days' WHERE host_id = '$id'"
+	sleep 310 # learned connections are kept in memory for 5 minutes, and the sensor counts equal events for as long
+	from=$(date +%s)
+	docker exec "$c" sh /test/inside.sh udp_connect 192.0.2.1 53
+	docker exec "$c" sh /test/inside.sh udp_send 203.0.113.7 443
+	docker exec "$c" sh /test/inside.sh udp_send 198.19.0.9 4444
+	wait_sql 60 "SELECT 1 FROM security_findings WHERE subject_id = '$id' AND item = '/usr/local/bin/app to 198.19.0.9:4444/udp'" || die "new, and no finding"
+	echo "ok    $(($(date +%s) - from))s  new destination over UDP -> openlog.sensor-outbound"
+	[ "$(sql "SELECT count(*) FROM security_findings WHERE subject_id = '$id' AND rule_id = 'openlog.sensor-outbound'")" = 1 ] || { findings "$id"; die "more findings than the one"; }
+	[ "$(ch "SELECT count() FROM openlog.security_events WHERE host_id = '$id' AND peer_ip = '192.0.2.1'")" = 0 ] || die "connect() alone was reported"
+	echo "ok    connect() without a datagram is not reported"
+	echo "--- load"
+	docker exec "$c" sh /test/inside.sh usage | sed -n 1p
+	docker exec -d "$c" sh /test/inside.sh udp_load 300
+	for _ in $(seq 5); do
+		sleep 62
+		docker exec "$c" sh /test/inside.sh usage | sed -n 1p
+		sql "SELECT 'status: shedding ' || (status->>'shedding') || ', cpu ' || round((status->>'cpu_percent')::numeric, 2) || '%, memory ' || ((status->>'memory_bytes')::bigint >> 20) ||
+			' MB, lost ' || (status->>'lost') || ', shed ' || (status->>'shed') FROM security_sensors WHERE host_id = '$id'"
+	done
+	docker exec "$c" cat /tmp/udp_load.log
+	ch "SELECT 'events: ' || toString(count()) FROM openlog.security_events WHERE host_id = '$id' AND kind = 'datagram'"
+	findings "$id" | grep sensor-outbound
+	[ "${KEEP:-}" = 1 ] || docker rm -fv "$c" >/dev/null
+}
+
 unit() {
 	build
 	local c id from pkg
@@ -374,7 +414,10 @@ programs() { # the sensor runs under its own systemd unit, with the sandbox of t
 case "${1:-}" in
 kernel)
 	(cd "$root/agents/security" && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go test -c -o "$work/kernel.test" ./internal/kernel)
-	docker run --rm --privileged --pid=host -e OPENLOG_TEST_KERNEL=1 -v "$work:/t:ro" "${2:-debian:bookworm-slim}" /t/kernel.test -test.run InTheKernel -test.v
+	docker network create --ipv6 "$name-six" >/dev/null # UDP is tested over IPv6 too, and a container has no such address otherwise
+	trap 'docker network rm "$name-six" >/dev/null' EXIT
+	docker run --rm --privileged --pid=host --network "$name-six" -e OPENLOG_TEST_KERNEL=1 -e "OPENLOG_TEST_KERNEL_COST=${COST:-}" -v "$work:/t:ro" \
+		"${2:-debian:bookworm-slim}" /t/kernel.test -test.run 'InTheKernel|DatagramCost' -test.v
 	;;
 up) up ;;
 scenarios) scenarios "${2:?image}" ;;
@@ -382,10 +425,11 @@ upgrade) upgrade "${2:?image}" ;;
 outage) outage "${2:?image}" ;;
 posture) posture "${2:?image}" ;;
 load) CPU=${3:-} load "${2:?image}" ;;
+udp) CPU=${3:-} udp "${2:?image}" ;;
 unit) unit "${2:?image}" "${3:?package}" ;;
 programs) programs "${2:?image}" ;;
 findings) sql "SELECT subject_name, severity, rule_id, item, title, status FROM security_findings ORDER BY first_seen_at" ;;
 sql) sql "$2" ;;
 down) down ;;
-*) sed -n '2,19p' "$0"; exit 2 ;;
+*) sed -n '2,21p' "$0"; exit 2 ;;
 esac

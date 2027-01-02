@@ -172,6 +172,7 @@ type Learned struct {
 	Program  string // connections
 	Dest     string
 	Port     int
+	Protocol string // "" = TCP
 	Tool     string
 
 	FirstSeen, LastSeen time.Time
@@ -229,6 +230,9 @@ func (s *Store) Learned(ctx context.Context, orgID string, f LearnedFilter) ([]L
 		err := row.Scan(&x.HostID, &x.HostName, &x.Value, &item, &x.User, &x.Source, &x.Target, &x.Program, &x.Dest, &x.Port, &x.Tool,
 			&x.FirstSeen, &x.LastSeen, &x.Occurrences, &x.Reported)
 		x.ID = learnedID{Rule: x.RuleID, Host: x.HostID, Value: x.Value, Item: item, Program: x.Program, Dest: x.Dest, Port: x.Port}.String()
+		if x.RuleID == RuleOutbound {
+			x.Protocol, x.Dest = splitStored(x.Dest)
+		}
 		if x.RuleID == RuleNewPort {
 			x.Value = knownPort{protocol: x.Dest, port: x.Port}.label(x.Program)
 			x.Program, x.Dest, x.Port = "", "", 0
@@ -247,7 +251,7 @@ func (s *Store) markExpected(ctx context.Context, orgID, rule string, list []Lea
 		for i := range list {
 			x := &list[i]
 			scope, ip := seenDestination(x.Dest)
-			x.Expected = policy.allows(x.HostID, x.Program, scope, ip, x.Port)
+			x.Expected = policy.decision(x.HostID, x.Program, x.Protocol, scope, ip, x.Port) == OutboundAllow
 		}
 		return err
 	}
@@ -338,7 +342,8 @@ func (s *Store) ForgetLearned(ctx context.Context, orgID string, ids []string, a
 				if tag.RowsAffected() == 0 {
 					continue
 				}
-				name = fmt.Sprintf("%s to %s:%d", k.Program, k.Dest, k.Port)
+				protocol, dest := splitStored(k.Dest)
+				name = fmt.Sprintf("%s to %s:%s", k.Program, dest, portText(protocol, k.Port))
 			} else {
 				// The value first, as the engine writes them. Later than the last time it was seen, whatever the clock of the host says.
 				var last time.Time

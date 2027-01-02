@@ -99,20 +99,25 @@ type Sensor struct {
 	evidenceMu sync.Mutex
 	evidence   evidenceLimit
 
-	stMu         sync.Mutex
-	procs, conns bool
-	reason       string
-	level        int
-	levelReason  string
-	cpu          float64
-	rss          int64
-	statusLost   int64 // lost events already told to the server
-	shedTotal    int64
-	shedTold     int64
+	stMu        sync.Mutex
+	sees        capture
+	level       int
+	levelReason string
+	cpu         float64
+	rss         int64
+	statusLost  int64 // lost events already told to the server
+	shedTotal   int64
+	shedTold    int64
 
 	wakeFiles  chan struct{}
 	wakeStatus chan struct{}
 	levels     chan struct{}
+}
+
+// capture is what the kernel lets the sensor see, and why not the rest.
+type capture struct {
+	procs, conns, udp bool
+	reason, udpReason string
 }
 
 // state is what survives a restart. Losing it loses nothing but the word whether a package explains a file that disappeared: openlog compares with what it knows.
@@ -463,12 +468,12 @@ func (s *Sensor) enqueue(events []send.Event, priority int) {
 
 func (s *Sensor) kernelLoop(ctx context.Context) {
 	if !s.cfg.Processes && !s.cfg.Connections {
-		s.setCapture(false, false, "processes and connections are switched off in the configuration")
+		s.setCapture(capture{reason: "processes and connections are switched off in the configuration"})
 		return
 	}
 	for ctx.Err() == nil {
 		if s.shedLevel() >= 2 {
-			s.setCapture(false, false, "")
+			s.setCapture(capture{})
 			select {
 			case <-ctx.Done():
 			case <-s.levels:
@@ -477,7 +482,7 @@ func (s *Sensor) kernelLoop(ctx context.Context) {
 		}
 		src, err := kernel.Open(kernel.Options{Processes: s.cfg.Processes, Connections: s.cfg.Connections, Guard: len(s.cfg.Guarded) > 0})
 		if err != nil {
-			s.setCapture(false, false, err.Error())
+			s.setCapture(capture{reason: err.Error()})
 			s.log.Warn("processes and connections are not watched", "error", err)
 			if !sleep(ctx, kernelRetry) {
 				return
@@ -488,12 +493,15 @@ func (s *Sensor) kernelLoop(ctx context.Context) {
 			s.log.Warn("this kernel does not show everything", "missing", part, "error", err)
 		}
 		debug.FreeOSMemory() // the kernel's type description is megabytes, and is needed once
-		why := ""
+		sees := capture{procs: s.cfg.Processes, conns: s.cfg.Connections, udp: src.UDP, udpReason: src.UDPNote}
 		if !s.cfg.Processes || !s.cfg.Connections {
-			why = "partly switched off in the configuration"
+			sees.reason = "partly switched off in the configuration"
 		}
-		s.setCapture(s.cfg.Processes, s.cfg.Connections, why)
-		s.log.Info("watching processes and connections", "processes", s.cfg.Processes, "connections", s.cfg.Connections)
+		if err := src.Missing[kernel.UDP]; err != nil {
+			sees.udpReason = mask.Truncate(err.Error(), 500)
+		}
+		s.setCapture(sees)
+		s.log.Info("watching processes and connections", "processes", sees.procs, "connections", sees.conns, "udp", sees.udp)
 		s.listen(ctx, src)
 		src.Close()
 	}
@@ -563,7 +571,7 @@ func (s *Sensor) listen(ctx context.Context, src *kernel.Source) {
 				}
 				s.mu.Lock()
 				if s.folder.connection(&c, now) {
-					s.push(send.Event{Kind: sensorevent.KindConnection, At: now, Body: c})
+					s.push(send.Event{Kind: c.Kind(), At: now, Body: c})
 				}
 				s.mu.Unlock()
 			}
@@ -584,10 +592,10 @@ func (s *Sensor) push(e send.Event) {
 	s.pending = append(s.pending, e)
 }
 
-func (s *Sensor) setCapture(procs, conns bool, reason string) {
+func (s *Sensor) setCapture(c capture) {
 	s.stMu.Lock()
-	changed := s.procs != procs || s.conns != conns || s.reason != reason
-	s.procs, s.conns, s.reason = procs, conns, reason
+	changed := s.sees != c
+	s.sees = c
 	s.stMu.Unlock()
 	if changed {
 		s.tellStatus()
@@ -718,7 +726,8 @@ func (s *Sensor) status() (st sensorevent.Status, lost, shed int64) {
 	st.QueueEvents, st.QueueBytes, st.Lost = s.queue.Stats()
 	s.stMu.Lock()
 	defer s.stMu.Unlock()
-	st.Processes, st.Connections, st.Reason = s.procs, s.conns, s.reason
+	st.Processes, st.Connections, st.Reason = s.sees.procs, s.sees.conns, s.sees.reason
+	st.UDP, st.UDPReason = s.sees.udp, s.sees.udpReason
 	st.Shedding, st.SheddingReason = s.level, s.levelReason
 	st.CPUPercent, st.MemoryBytes = s.cpu, s.rss
 	s.fileMu.Lock()

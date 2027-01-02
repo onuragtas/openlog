@@ -3,14 +3,16 @@ id: openlog.sensor-listed-connection
 status: stable
 description: >-
   A program connected to a server that controls malware (abuse.ch Feodo Tracker) or to a network that criminals run (Spamhaus DROP). Connections to the Tor network
-  are not reported here, because its addresses also serve ordinary things.
+  are not reported here, because its addresses also serve ordinary things, and DNS queries to a network of Spamhaus DROP neither: a resolver asks the name servers of whatever
+  domain it is given.
 level: critical
 tags: [attack.command_and_control, attack.exfiltration, attack.t1071]
 references: ['https://feodotracker.abuse.ch/', 'https://www.spamhaus.org/blocklists/do-not-route-or-peer/']
 logsource: {product: linux, category: network_connection}
 detection:
   selection: {Listed: [c2, hijacked]}
-  condition: selection
+  resolver: {Listed: hijacked, Protocol: udp, DestinationPort: '53'}
+  condition: selection and not resolver
 falsepositives:
   - A mail server or a crawler, which connect to whatever address they are given.
 openlog:
@@ -22,5 +24,7 @@ openlog:
   tests:
     - {expect: match, event: {Image: /tmp/x, Listed: c2, Destination: 203.0.113.9, DestinationPort: '443'}}
     - {expect: match, event: {Image: /usr/bin/curl, Listed: hijacked, Destination: 203.0.113.9, DestinationPort: '80'}}
+    - {expect: match, event: {Image: /usr/sbin/unbound, Listed: c2, Destination: 203.0.113.9, DestinationPort: '53', Protocol: udp}}
+    - {expect: clean, event: {Image: /usr/sbin/unbound, Listed: hijacked, Destination: 203.0.113.9, DestinationPort: '53', Protocol: udp}}
     - {expect: clean, event: {Image: /usr/bin/curl, Listed: tor, Destination: 203.0.113.9, DestinationPort: '443'}}
     - {expect: clean, event: {Image: /usr/bin/curl, Listed: '', Destination: 203.0.113.9, DestinationPort: '443'}}

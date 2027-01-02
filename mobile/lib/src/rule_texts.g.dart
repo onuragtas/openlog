@@ -336,10 +336,10 @@ const ruleTextsTr = <String, Map<String, String>>{
   },
   'openlog.sensor-outbound': {
     'title': 'İzin listesinde olmayan bağlantı',
-    'finding_en': '{Image} connected to {Destination}:{DestinationPort}',
-    'finding': '{Image}, {Destination}:{DestinationPort} adresine bağlandı',
+    'finding_en': '{Image} connected to {Destination}:{DestinationService}',
+    'finding': '{Image}, {Destination}:{DestinationService} adresine bağlandı',
     'description':
-        'Bir program, kendi ağınızın dışında, giden bağlantı izin listesinin kapsamadığı ve openlog sunucuyu öğrenirken (ilk 7 gün) bağlanmadığı bir adrese bağlandı. Bir programın bir günde 5\'ten çok yeni adresi olursa kalanlar için tek bulgu açılır.',
+        'Bir program, kendi ağınızın dışında, giden bağlantı izin listesinin kapsamadığı ve openlog sunucuyu öğrenirken (ilk 7 gün; UDP için sensörün onu gördüğü ilk 7 gün) bağlanmadığı bir adrese bağlandı. Bir programın bir günde 5\'ten çok yeni adresi olursa kalanlar için tek bulgu açılır.',
     'remediation':
         'Adresin ne olduğunu ve programın onunla neden konuştuğunu öğrenin. Doğruysa bulguda beklenen olarak işaretleyin ya da giden bağlantılar sayfasında izin verin.',
   },
@@ -400,11 +400,11 @@ const ruleTextsTr = <String, Map<String, String>>{
   'openlog.sensor-shell-connection': {
     'title': 'Kabuk internete bağlantı açtı',
     'finding_en':
-        'Shell connected to {Destination}:{DestinationPort} as {User}',
+        'Shell connected to {Destination}:{DestinationService} as {User}',
     'finding':
-        'Kabuk {Destination}:{DestinationPort} adresine bağlandı, kullanıcı {User}',
+        'Kabuk {Destination}:{DestinationService} adresine bağlandı, kullanıcı {User}',
     'description':
-        'Başlattığı bir program değil, kabuğun kendisi, kendi ağınızın dışındaki bir adrese bağlandı. Kabuklar bunu yalnızca /dev/tcp ile yapar; neredeyse hiçbir betik kullanmaz, birçok saldırı kullanır.',
+        'Başlattığı bir program değil, kabuğun kendisi, kendi ağınızın dışındaki bir adrese bağlandı. Kabuklar bunu yalnızca /dev/tcp ve /dev/udp ile yapar; neredeyse hiçbir betik kullanmaz, birçok saldırı kullanır.',
     'remediation':
         'Süreci ve üst sürecini bulun. Böyle bir betik çalıştıran yoksa sunucuyu ele geçirilmiş sayın ve adresi engelleyin.',
   },
@@ -583,7 +583,7 @@ const ruleTextsTr = <String, Map<String, String>>{
     'finding_en': '{Image} connected to a known bad address: {Destination}',
     'finding': '{Image} kötü bilinen bir adrese bağlandı: {Destination}',
     'description':
-        'Bir program, zararlı yazılım yöneten bir sunucuya (abuse.ch Feodo Tracker) ya da suçluların işlettiği bir ağa (Spamhaus DROP) bağlandı. Tor ağına giden bağlantılar burada bildirilmez, çünkü o adresler sıradan hizmetler de verir.',
+        'Bir program, zararlı yazılım yöneten bir sunucuya (abuse.ch Feodo Tracker) ya da suçluların işlettiği bir ağa (Spamhaus DROP) bağlandı. Tor ağına giden bağlantılar burada bildirilmez, çünkü o adresler sıradan hizmetler de verir. Spamhaus DROP ağlarına giden DNS sorguları da bildirilmez: çözümleyici, kendisine verilen her alan adının sunucusuna sorar.',
     'remediation':
         'Programın ne olduğunu ve kimin başlattığını bulun. Bu adresle konuşması beklenmiyorsa host\'u zararlı yazılım bulaşmış sayın: inceleme için saklayın, ağdan ayırın ve üzerindeki kimlik bilgilerini yenileyin.',
   },

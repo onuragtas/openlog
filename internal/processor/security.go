@@ -68,7 +68,7 @@ func (r *Rows) addSecurityEvent(tenant string, ri resourceInfo, ts time.Time, ev
 		var p sensorevent.Process
 		err = json.Unmarshal([]byte(body), &p)
 		row.Program, row.CommandLine, row.UserName, row.Count = p.Program, p.CommandLine, p.User, max(1, p.Count)
-	case sensorevent.KindConnection:
+	case sensorevent.KindConnection, sensorevent.KindDatagram:
 		var c sensorevent.Connection
 		err = json.Unmarshal([]byte(body), &c)
 		row.Program, row.UserName, row.RemoteIP, row.RemotePort, row.Count = c.Program, c.User, c.RemoteIP, c.RemotePort, max(1, c.Count)

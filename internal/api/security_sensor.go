@@ -25,6 +25,7 @@ type sensorJSON struct {
 	LastContactAt  string  `json:"last_contact_at"`
 	StatusAt       *string `json:"status_at"`
 	LearningUntil  *string `json:"learning_until"`
+	UDPLearning    *string `json:"udp_learning_until"`
 	OpenFindings   int     `json:"open_findings"`
 	sensorevent.Status
 }
@@ -77,7 +78,7 @@ type sensorDetailJSON struct {
 
 func sensorResponse(x *security.Sensor) sensorJSON {
 	return sensorJSON{HostID: x.HostID, HostName: x.HostName, State: x.State, FirstContactAt: formatTime(x.FirstContactAt), LastContactAt: formatTime(x.LastContactAt),
-		StatusAt: optTime(x.StatusAt), LearningUntil: optTime(x.LearningUntil), OpenFindings: x.OpenFindings, Status: x.Status}
+		StatusAt: optTime(x.StatusAt), LearningUntil: optTime(x.LearningUntil), UDPLearning: optTime(x.UDPLearningUntil), OpenFindings: x.OpenFindings, Status: x.Status}
 }
 
 var sensorList = listSpec{columns: map[string]string{"name": "name"}, sort: "name", asc: map[string]bool{"name": true}, limit: 50, maxLimit: 200}
@@ -162,6 +163,7 @@ type sensorEventJSON struct {
 	LoginUser   string `json:"login_user"`
 	RemoteIP    string `json:"remote_ip"`
 	RemotePort  int    `json:"remote_port"`
+	Protocol    string `json:"protocol"`
 	Container   bool   `json:"container"`
 	Count       int64  `json:"count"`
 }
@@ -186,8 +188,10 @@ func (s *Server) listSensorEvents(w http.ResponseWriter, r *http.Request, sc *qu
 	if err != nil {
 		return err
 	}
-	if len(kinds) == 0 {
-		kinds = []string{sensorevent.KindProcess, sensorevent.KindConnection}
+	if len(kinds) == 1 {
+		kinds = security.SensorKinds(kinds[0])
+	} else {
+		kinds = security.SensorKinds("")
 	}
 	from, to, err := s.timeRange(r)
 	if err != nil {
@@ -223,15 +227,20 @@ func (s *Server) listSensorEvents(w http.ResponseWriter, r *http.Request, sc *qu
 		if err := rows.Scan(&ts, &e.ID, &e.Kind, &detail); err != nil {
 			return err
 		}
+		if e.Kind == sensorevent.KindDatagram {
+			e.Kind = sensorevent.KindConnection
+		}
 		e.At = formatTime(time.UnixMilli(ts))
 		// One struct reads both kinds: their fields have the same names where they mean the same.
 		var d struct {
 			sensorevent.Process
 			RemoteIP   string `json:"remote_ip"`
 			RemotePort int    `json:"remote_port"`
+			Protocol   string `json:"protocol"`
 		}
 		if json.Unmarshal([]byte(detail), &d) == nil {
 			e.Program, e.CommandLine, e.Parent, e.User, e.LoginUser = d.Program, d.CommandLine, d.Parent, d.User, d.LoginUser
+			e.Protocol = d.Protocol
 			e.RemoteIP, e.RemotePort, e.Container, e.Count = d.RemoteIP, d.RemotePort, d.Container, int64(max(1, d.Count))
 		}
 		out = append(out, e)
@@ -252,6 +261,7 @@ type outboundRuleJSON struct {
 	Program        string `json:"program"`
 	Destination    string `json:"destination"`
 	Port           int    `json:"port"`
+	Protocol       string `json:"protocol"`
 	Decision       string `json:"decision"`
 	Note           string `json:"note"`
 	CreatedByEmail string `json:"created_by_email"`
@@ -263,6 +273,7 @@ type outboundProposalJSON struct {
 	Program     string `json:"program"`
 	Destination string `json:"destination"`
 	Port        int    `json:"port"`
+	Protocol    string `json:"protocol"`
 	Hosts       int    `json:"hosts"`
 	// Tool is shell, interpreter or download: decide about such a program one by one.
 	Tool        string `json:"tool"`
@@ -277,15 +288,15 @@ func (s *Server) getOutbound(w http.ResponseWriter, r *http.Request, p *auth.Pri
 	}
 	rules := make([]outboundRuleJSON, 0, len(o.Rules))
 	for _, x := range o.Rules {
-		rules = append(rules, outboundRuleJSON{ID: x.ID, HostID: x.HostID, Program: x.Program, Destination: x.Destination, Port: x.Port, Decision: x.Decision,
+		rules = append(rules, outboundRuleJSON{ID: x.ID, HostID: x.HostID, Program: x.Program, Destination: x.Destination, Port: x.Port, Protocol: x.Protocol, Decision: x.Decision,
 			Note: x.Note, CreatedByEmail: x.CreatedBy, CreatedAt: formatTime(x.CreatedAt)})
 	}
 	proposals := make([]outboundProposalJSON, 0, len(o.Proposals))
 	for _, x := range o.Proposals {
-		proposals = append(proposals, outboundProposalJSON{HostID: x.HostID, Program: x.Program, Destination: x.Destination, Port: x.Port, Hosts: x.Hosts,
+		proposals = append(proposals, outboundProposalJSON{HostID: x.HostID, Program: x.Program, Destination: x.Destination, Port: x.Port, Protocol: x.Protocol, Hosts: x.Hosts,
 			Tool: x.Tool, FirstSeenAt: formatTime(x.FirstSeen), LastSeenAt: formatTime(x.LastSeen)})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"alerts_enabled": o.Alerts, "hosts_learning": o.Learning, "hosts_learned": o.LearnedHosts, "learned_counts": o.Learned,
+	writeJSON(w, http.StatusOK, map[string]any{"alerts_enabled": o.Alerts, "hosts_learning": o.Learning, "hosts_learning_udp": o.LearningUDP, "hosts_learned": o.LearnedHosts, "learned_counts": o.Learned,
 		"rules": rules, "proposals": proposals})
 	return nil
 }
@@ -297,6 +308,7 @@ func (s *Server) decideOutbound(w http.ResponseWriter, r *http.Request, p *auth.
 			Program     string `json:"program"`
 			Destination string `json:"destination"`
 			Port        int    `json:"port"`
+			Protocol    string `json:"protocol"`
 			Decision    string `json:"decision"`
 			Note        string `json:"note"`
 		} `json:"rules"`
@@ -306,7 +318,7 @@ func (s *Server) decideOutbound(w http.ResponseWriter, r *http.Request, p *auth.
 	}
 	rules := make([]security.OutboundRule, len(in.Rules))
 	for i, x := range in.Rules {
-		rules[i] = security.OutboundRule{HostID: x.HostID, Program: x.Program, Destination: x.Destination, Port: x.Port, Decision: x.Decision, Note: x.Note}
+		rules[i] = security.OutboundRule{HostID: x.HostID, Program: x.Program, Destination: x.Destination, Port: x.Port, Protocol: x.Protocol, Decision: x.Decision, Note: x.Note}
 	}
 	if err := s.security.DecideOutbound(r.Context(), p.OrgID, rules, s.securityActor(r, p)); err != nil {
 		return err

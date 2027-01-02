@@ -11,6 +11,8 @@ import (
 type Source struct {
 	Level   uint32
 	Missing map[string]error
+	UDP     bool
+	UDPNote string
 }
 
 var errLinux = errors.New("the security sensor is built for Linux only")

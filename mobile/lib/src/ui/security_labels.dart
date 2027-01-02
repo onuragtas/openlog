@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart' as launcher;
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
+import '../security_sensor.dart';
 import 'severity.dart';
 
 /// In the browser and never inside the app, where a page could pass for part
@@ -153,8 +154,8 @@ String outboundDestinationLabel(L l, String destination) =>
       _ => destination,
     };
 
-String outboundPortLabel(L l, int port) =>
-    port == 0 ? l.outboundAnyPort : '$port';
+String outboundPortLabel(L l, int port, String? protocol) =>
+    withProtocol(port == 0 ? l.outboundAnyPort : '$port', protocol);
 
 String outboundToolLabel(L l, String tool) => switch (tool) {
   'shell' => l.outboundToolShell,

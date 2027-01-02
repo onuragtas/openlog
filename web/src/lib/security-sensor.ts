@@ -20,6 +20,11 @@ export function learningUntil(s: Pick<SecuritySensor, "learning_until">, now: nu
   return s.learning_until && (timeOf(s.learning_until) ?? 0) > now ? s.learning_until : null;
 }
 
+/** The same for outgoing UDP, which has a period of its own. Null while connections are learned too: they say it already. */
+export function udpLearningUntil(s: Pick<SecuritySensor, "learning_until" | "udp_learning_until">, now: number): string | null {
+  return learningUntil(s, now) ? null : learningUntil({ learning_until: s.udp_learning_until ?? null }, now);
+}
+
 /** What the sensor could watch, and whether it does. */
 export const SENSOR_WATCHES = ["files", "processes", "connections"] as const;
 
@@ -45,13 +50,13 @@ export function splitProposals(proposals: readonly SecurityOutboundProposal[]): 
   return { proposed: proposals.filter((p) => p.tool === ""), single: proposals.filter((p) => p.tool !== "") };
 }
 
-export function proposalKey(p: Pick<SecurityOutboundProposal, "host_id" | "program" | "destination" | "port">): string {
-  return JSON.stringify([p.host_id, p.program, p.destination, p.port]);
+export function proposalKey(p: Pick<SecurityOutboundProposal, "host_id" | "program" | "destination" | "port" | "protocol">): string {
+  return JSON.stringify([p.host_id, p.program, p.destination, p.port, p.protocol ?? ""]);
 }
 
 /** The decision about a proposal: what the server proposed, exactly as it sent it. */
 export function decisionOn(p: SecurityOutboundProposal, decision: SecurityOutboundRuleInput["decision"]): SecurityOutboundRuleInput {
-  return { host_id: p.host_id, program: p.program, destination: p.destination, port: p.port, decision };
+  return { host_id: p.host_id, program: p.program, destination: p.destination, port: p.port, ...(p.protocol ? { protocol: p.protocol } : {}), decision };
 }
 
 export function batches<T>(rows: readonly T[], size = MAX_DECISIONS): T[][] {
@@ -78,8 +83,13 @@ export type EventKind = (typeof EVENT_KINDS)[number];
 /** The list has no pages: it starts short and can be made as long as the server sends. */
 export const EVENT_LIMITS = [50, 200] as const;
 
-/** "203.0.113.7:443", "[2001:db8::1]:443". */
-export function remoteAddress(ip: string, port: number): string {
+/** A port as people read it: "443" for TCP, which is the protocol unless another is named, and "443/udp". */
+export function withProtocol(port: string | number, protocol?: string): string {
+  return protocol ? `${port}/${protocol}` : String(port);
+}
+
+/** "203.0.113.7:443", "[2001:db8::1]:443", "203.0.113.7:443/udp". */
+export function remoteAddress(ip: string, port: number, protocol?: string): string {
   if (!port) return ip;
-  return ip.includes(":") ? `[${ip}]:${port}` : `${ip}:${port}`;
+  return `${ip.includes(":") ? `[${ip}]` : ip}:${withProtocol(port, protocol)}`;
 }

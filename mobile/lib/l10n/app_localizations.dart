@@ -13315,6 +13315,18 @@ abstract class L {
   /// **'Version'**
   String get sensorVersion;
 
+  /// No description provided for @sensorLearningUdp.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning outgoing UDP until {when}'**
+  String sensorLearningUdp(String when);
+
+  /// No description provided for @sensorUdpGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing UDP: {reason}'**
+  String sensorUdpGap(String reason);
+
   /// No description provided for @sensorLearning.
   ///
   /// In en, this message translates to:
@@ -14743,6 +14755,12 @@ abstract class L {
   /// **'Hosts still learning'**
   String get outboundLearning;
 
+  /// No description provided for @outboundLearningUdp.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts still learning UDP'**
+  String get outboundLearningUdp;
+
   /// No description provided for @outboundLearned.
   ///
   /// In en, this message translates to:
@@ -14934,6 +14952,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Port'**
   String get outboundPort;
+
+  /// No description provided for @outboundProtocol.
+  ///
+  /// In en, this message translates to:
+  /// **'Protocol'**
+  String get outboundProtocol;
+
+  /// No description provided for @outboundBothProtocols.
+  ///
+  /// In en, this message translates to:
+  /// **'TCP and UDP'**
+  String get outboundBothProtocols;
+
+  /// No description provided for @outboundOnlyUdp.
+  ///
+  /// In en, this message translates to:
+  /// **'UDP only'**
+  String get outboundOnlyUdp;
 
   /// No description provided for @outboundHost.
   ///

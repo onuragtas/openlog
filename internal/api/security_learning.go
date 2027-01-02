@@ -139,6 +139,7 @@ type learnedJSON struct {
 	Program     string `json:"program"`
 	Destination string `json:"destination"`
 	Port        int    `json:"port"`
+	Protocol    string `json:"protocol"`
 	Tool        string `json:"tool"`
 	FirstSeenAt string `json:"first_seen_at"`
 	LastSeenAt  string `json:"last_seen_at"`
@@ -166,7 +167,7 @@ func (s *Server) listLearned(w http.ResponseWriter, r *http.Request, p *auth.Pri
 	out := make([]learnedJSON, 0, len(list))
 	for _, x := range list {
 		out = append(out, learnedJSON{ID: x.ID, RuleID: x.RuleID, HostID: x.HostID, HostName: x.HostName, Value: x.Value, User: x.User, Source: x.Source, TargetUser: x.Target,
-			Program: x.Program, Destination: x.Dest, Port: x.Port, Tool: x.Tool, FirstSeenAt: formatTime(x.FirstSeen), LastSeenAt: formatTime(x.LastSeen),
+			Program: x.Program, Destination: x.Dest, Port: x.Port, Protocol: x.Protocol, Tool: x.Tool, FirstSeenAt: formatTime(x.FirstSeen), LastSeenAt: formatTime(x.LastSeen),
 			Occurrences: x.Occurrences, Reported: x.Reported, Expected: x.Expected})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"entries": out, "total": total, "has_more": l.offset+len(out) < total})

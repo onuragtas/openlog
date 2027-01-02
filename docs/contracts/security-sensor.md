@@ -5,7 +5,7 @@ programs are started and which connections they open. openlog compares, applies 
 [the guide](../guide/security-sensor.md).
 
 This file is binding for the events `openlog.security.*`, the tables `security_sensors`, `security_sensor_streams`, `security_file_*`, `security_outbound_*`,
-`ingest_liveness` (`0115_security_sensor.sql`), `security_posture` (`0130_security_posture.sql`, `0158_security_host_watch.sql`) and `security_events` (`0107_security_sensor.sql`), and the API below `/api/v1/security/sensors`, `/events`, `/inbound` and
+`ingest_liveness` (`0115_security_sensor.sql`), `security_posture` (`0130_security_posture.sql`, `0158_security_host_watch.sql`), `0163_security_outbound_udp.sql` and `security_events` (`0107_security_sensor.sql`), and the API below `/api/v1/security/sensors`, `/events`, `/inbound` and
 `/outbound`. Agent and backend share the event types: Go package `libs/release/sensorevent`.
 
 ## 1. What it is for, and what it is not
@@ -39,7 +39,7 @@ Events are OTLP log records on `POST /v1/logs` with `event.name` `openlog.securi
 |---|---|
 | `status` | every 60 seconds and when something about the sensor changes: version, what it watches, lost events, queue, CPU and memory. It goes past the queue |
 | `files` | complete reports of every category at the start and every 6 hours; changes at once |
-| `process`, `connection` | the first of several equal ones at once; the others of the next 5 minutes as one event with a `count` |
+| `process`, `connection`, `datagram` | a `datagram` is a `connection` over UDP (`protocol` is `udp`; without it TCP). The first of several equal ones at once; the others of the next 5 minutes as one event with a `count` |
 | `posture` | the result of one check of §10: when it changed, and every 6 hours |
 | `decoy` | a decoy file was opened (§10); at most one a minute and file |
 | `notice` | something the sensor itself could judge: a guarded file was opened, a log got smaller, a kernel module from outside was loaded (§10) |
@@ -92,7 +92,7 @@ What this cannot see: a program of a package that is replaced, for the packages 
 
 ## 5. Processes and connections
 
-eBPF programs on the tracepoints `sched_process_exec` and `inet_sock_set_state` report every program that is started and every outgoing TCP connection attempt. They are assembled in Go, without clang, and read kernel structures at
+eBPF programs on the tracepoints `sched_process_exec` and `inet_sock_set_state` report every program that is started and every outgoing TCP connection attempt; others at `udp_sendmsg` report outgoing UDP. They are assembled in Go, without clang, and read kernel structures at
 offsets taken from the running kernel's type description.
 
 **eBPF and not audit:** audit has one rule set and one reader per machine. Rules of our own would change what an `auditd` that is already there records, and an execve rule costs every system call of every process. The sensor
@@ -102,7 +102,14 @@ neither reads nor changes audit's rules, and works the same whether `auditd` run
 - Of a process: program, masked command line, parent, user, who logged in at the start of the session, whether it has the setuid bit, has no file, talks to the network with its input or output, became root without a way to, runs in a container.
 - A process that ends within about a millisecond is reported with what the kernel said about it; its parent's path and its sockets may be missing.
 - `Image` of a script is its interpreter, as the kernel sees it; the script is in the command line.
-- Connections to the host itself are left out. UDP is not reported.
+- Connections to the host itself are left out.
+- **Outgoing UDP** is reported when a datagram is handed over to be sent, and never for a mere `connect()`: Go and glibc connect a UDP socket to port 53 or 9 of every address of a name, only to learn the route, and close it. Multicast and broadcast are left out.
+  The kernel remembers what was reported, so each further datagram costs one look into a map there and nothing in the sensor. A destination still in use is reported again after an hour; `count` is therefore not the number of datagrams.
+  - **Answers are not connections.** When a datagram arrives on a port that the program chose itself (DNS, NTP, a game server), what the same process then sends to that address and port is an answer and not reported.
+  - **Kernels.** With BTF tracing (`fentry`: amd64 from 5.8 on, arm64 from about 6.4 on) as described. Elsewhere a kprobe sees what is sent and nobody sees what is received, so UDP from any port that the program chose itself is left out, and the status says so
+    (`udp_reason`). Where neither works, `udp` is missing in the status with the reason; TCP goes on and the sensor does not count as degraded.
+  - **Not seen:** a program that an outside address spoke to first on a port it chose, and that then sends its data there; of one process more than 60 new destinations in 5 minutes; raw sockets, and programs that write packets past the kernel. A server that was answering when the sensor
+    started, or that answers from another process or port than it was asked on (TFTP), can be reported once.
 - **Connections from the internet** are counted in the kernel by address and port, when a TCP connection was accepted; no packet and no payload is looked at. Every 5 minutes they become one event for each program and port, with at most 500 addresses (of IPv6 the /64). When there are more, those that
   came least often are kept: a proxy comes all the time, and who goes around it does not. In the kernel there is room for 8192 pairs of address and port between two looks (20 seconds). Private addresses are left out. Of a container the port is the one inside it.
 - **Kernel modules** that are unsigned or not part of the kernel are reported the moment they are loaded, unless a package, or DKMS from one, brought them.
@@ -121,11 +128,13 @@ Rules are [Sigma rules](security.md#4-rules) with a `logsource.category`:
 | Category | Fields |
 |---|---|
 | `process_creation` | `Image`, `CommandLine`, `ParentImage`, `User`, `LogonUser`, `Tool` (`shell`, `interpreter`, `download`), `Root`, `Setuid`, `SetuidKnown`, `Deleted`, `Socket`, `Gained`, `Container` |
-| `network_connection` | `Image`, `User`, `DestinationIp`, `DestinationPort`, `DestinationScope` (`internal`, `external`), `Destination`, `Tool`, `Container`, `Allowed`, `Listed` (`c2`, `hijacked` or `tor` for an address on a public list; [security.md](security.md) §13) |
+| `network_connection` | `Image`, `User`, `DestinationIp`, `DestinationPort`, `Protocol` (`tcp`, `udp`), `DestinationService` (`443`, `443/udp`), `DestinationScope` (`internal`, `external`), `Destination`, `Tool`, `Container`, `Allowed`, `Listed` (`c2`, `hijacked` or `tor` for an address on a public list; [security.md](security.md) §13) |
 | `file_event` | `TargetFilename`, `FileCategory`, `Change` (`added`, `modified`, `removed`, `key_added`, `key_changed`, `key_removed`, `account_shell`, `account_group`, `baseline`, `many`), `Detail` (of `account_group` the group), `Package`, `Owner`, `Mode`, `User`, `Account`, `Tool` (of `accounts`: the tool that ran, `none` or `unknown`) |
 | `inbound_connection` | `Image`, `Port`, `Container`; built-in rules only |
 | `host_state` | `State`, `Reason`, `Detail`; built-in rules only |
 | `posture` | `Check`, `State`, `Object`, `Reason`; built-in rules only (§10) |
+
+Your own rules of `network_connection` see UDP only when they test `Protocol`; the others mean TCP, as before.
 
 Yes and no are `'true'` and `'false'`. `extract`, `learn` and `correlate` are not available, a text of 4 characters is not needed, and samples are written as `event: {Image: /bin/sh, …}`.
 
@@ -151,7 +160,7 @@ Yes and no are `'true'` and `'false'`. `extract`, `learn` and `correlate` are no
 | `openlog.sensor-temp-program` program in `/tmp`, `/dev/shm` | T1059, T1036.005 | medium |
 | `openlog.sensor-shell-connection` a shell itself connects to the internet | T1059.004, T1095 | critical |
 | `openlog.sensor-outbound` not on the allowlist and not learned | T1071, T1041 | high |
-| `openlog.sensor-listed-connection` connection to a server that controls malware, or to a criminal network | T1071 | critical |
+| `openlog.sensor-listed-connection` connection to a server that controls malware, or to a criminal network (for the latter not DNS over UDP: a resolver asks whom it is told to ask) | T1071 | critical |
 | `openlog.sensor-account-file` accounts written by hand | T1136.001, T1098 | high |
 | `openlog.sensor-account-group`, `openlog.sensor-account-shell` a member of a group that can become root, and a shell for an account that had none, neither given by a tool: those are in the log (`openlog.privileged-group`, `openlog.account-shell`) | T1098 | high |
 | `openlog.sensor-profile` | T1546.004, T1037.004 | medium |
@@ -175,6 +184,15 @@ More than 50 unexplained changes of one category in one report are 50 findings a
 **Outbound allowlist.** For 7 days after the sensor first reported connections, a host's destinations are only collected. Then they count as allowed and are shown for review ([security-operations.md](security-operations.md) §8); with `learned_counts: false` they are only proposed, and nothing is allowed until an administrator says so. Shells, interpreters (Python, PHP, Node.js, Java…) and download tools (curl, wget, nc,
 ssh…) connect to whatever they are told to: they are listed for a decision one by one and never proposed. Internal addresses (RFC 1918, 100.64.0.0/10, link-local, ULA) are one destination, `internal`, and never a finding of this rule. A program with more than 5 addresses on one port is
 proposed for any address on that port. An IPv6 address stands for its /64. `openlog.sensor-outbound` fires only for hosts that have learned. A person can end the learning earlier ([security.md](security.md) §4.1); a connection is judged by the time it was opened, so one from before the end that arrives later is not reported.
+
+**UDP** is a destination of its own, `203.0.113.7:443/udp`, next to TCP on the same port. A host learns it for 7 days from when its sensor first saw UDP, whatever it had learned before, so an update raises nothing. In the allowlist an entry without `protocol` covers TCP and UDP, as do all
+entries from before; `protocol: udp` covers UDP alone and comes first when both say something. Because peers pick their ports by chance:
+
+- ports from 32768 on count as one, and a program that used more than 5 ports while learning may send anywhere;
+- of a program's new destinations (address and port), 5 in 30 days are findings of their own; "many addresses:any/udp" stands for the rest;
+- of one program on a host 200 destinations are kept. Further ones are one entry, any address on any port.
+
+An openlog that does not know the kind `datagram` keeps these events and makes nothing of them.
 
 **Inbound.** Nothing is a finding until an administrator switches the alerts on (Security → Settings) and says who is expected, such as the networks of a CDN: openlog cannot know which hosts are meant to be public. An entry is `ADDRESS [PORT] [HOST]`, with `any` for every address; at most 500. All unexpected
 addresses of one program and port are one finding. The settings page shows what connected in the last 24 hours and what of it is not expected.
@@ -205,7 +223,7 @@ Permissions and audit are those of [findings](security.md#3-permissions). Audit 
 | Variable (`/etc/openlog-security-agent/openlog-security-agent.env`) | Default |
 |---|---|
 | `OPENLOG_ENDPOINT`, `OPENLOG_LICENSE_KEY` | those of `/etc/openlog-infra-agent/config.yaml` (`OPENLOG_INFRA_CONFIG`) |
-| `OPENLOG_SECURITY_PROCESSES`, `OPENLOG_SECURITY_CONNECTIONS` | `true` |
+| `OPENLOG_SECURITY_PROCESSES`, `OPENLOG_SECURITY_CONNECTIONS` (TCP and UDP) | `true` |
 | `OPENLOG_SECURITY_CHECKS` the checks of §10 | `true` |
 | `OPENLOG_SECURITY_DECOYS` decoy files (§10), absolute paths separated by commas, at most 50 | none |
 | `OPENLOG_SECURITY_WATCH` files and directories of which every change is a finding, separated by commas, at most 100 | none |
@@ -237,6 +255,10 @@ Permissions and audit are those of [findings](security.md#3-permissions). Audit 
 
 **Budget on a full host.** 73 minutes as the packaged service, with everything switched on, on a host with Docker, 9 containers, three databases, 530 000 files, 40 programs of 41 MB without a package and 10 program starts a second: 1.25% of a CPU on average after the first 3 minutes, 1.7% in the highest
 minute, 1.4% during the hourly walk, and at most 33 MB. The first 2 minutes took 9%, which is what the first walk is allowed (§4). In an earlier run the minute after the start was 2.1%, and the sensor said so; the first hashing of programs has counted as a part of the start since.
+
+**UDP** (`run.sh udp` and `run.sh kernel` with `COST=1`, 2027-01-02, Debian 12, arm64, kernel 7.3). A new destination was a finding after 7 s, `connect()` alone was not reported, and a host that had learned TCP long ago raised nothing. Under 585 000 datagrams a second to one place, 89 000 answers a second of a
+server to ever new clients and a program with 1000 new addresses a second, all for 5 minutes, the sensor used 0.1% of a CPU and 27 MB, lost and shed nothing, and sent 64 events. The sending program pays in the kernel: about 0.1 µs for a datagram and 0.45 µs for a question with its answer, where
+the same took 0.75 and 2.4 µs without the sensor; with a kprobe 0.2 to 0.25 µs for a datagram. Both ways to attach were tested, also with the capabilities of §2 alone.
 
 **Not proven by this:** other kernels, above all 5.8 to 6.x and the distributions' own (the containers share the kernel of the machine they ran on), and amd64, for which it is built and not run; a host next to an `auditd` with rules loaded; a real boot; a large host with
 millions of files; a first installation through `security_agent.mode: auto` (updates are tested under systemd by `agents/infra/test/update/component.sh`). The exploit behind `openlog.sensor-privilege-gain` was only simulated in a unit test.

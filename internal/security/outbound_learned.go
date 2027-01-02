@@ -3,6 +3,8 @@ package security
 import (
 	"context"
 	"net/netip"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -19,22 +21,72 @@ const (
 	// manyAddresses stands for the addresses of a program past maxSingleDestinations new ones in a day.
 	manyAddresses = "many addresses"
 	freshOutbound = 24 * time.Hour
-	learnedKept   = 5 * time.Minute
-	learnedSettle = 2 * time.Minute
+	// freshDatagrams is the same for UDP, where a program that asks ever new servers would otherwise be a few findings every day.
+	freshDatagrams = 30 * 24 * time.Hour
+	learnedKept    = 5 * time.Minute
+	learnedSettle  = 2 * time.Minute
 )
 
 type outboundKey struct {
 	host, program string // stableProgram; host "" = any
+	protocol      string // "" = TCP
 	port          int
+}
+
+// Of UDP (D-190).
+const (
+	// anyPort stands for the port where many addresses of UDP are one finding.
+	anyPort = "any"
+	// maxDatagramRows bounds what is remembered of a program on a host. What comes after them is one entry, any address on any port.
+	maxDatagramRows = 200
+
+	storedUDP = sensorevent.ProtocolUDP + ":"
+)
+
+// storedDestination is how a destination stands in the database, which has no column for the protocol (0163_security_outbound_udp). splitStored reads it back.
+func storedDestination(protocol, dest string) string {
+	if protocol == sensorevent.ProtocolUDP {
+		return storedUDP + dest
+	}
+	return dest
+}
+
+func splitStored(stored string) (protocol, dest string) {
+	if dest, ok := strings.CutPrefix(stored, storedUDP); ok {
+		return sensorevent.ProtocolUDP, dest
+	}
+	return "", stored
+}
+
+// portText is a port with its protocol as people read it: 443, or 443/udp.
+func portText(protocol string, port int) string {
+	s := strconv.Itoa(port)
+	if protocol != "" {
+		s += "/" + protocol
+	}
+	return s
+}
+
+// outboundKeyOf takes the high ports of UDP as one: programs that talk to each other, such as games, calls and file sharing, pick them by chance.
+func outboundKeyOf(host, program, protocol string, port int) outboundKey {
+	if protocol == sensorevent.ProtocolUDP && port > highPort {
+		port = highPort
+	}
+	return outboundKey{host, stableProgram(program), protocol, port}
 }
 
 // learnedOutbound is what was connected to while learning.
 type learnedOutbound struct {
 	loadedAt time.Time
-	cutoff   map[string]time.Time
+	cutoff   map[learner]time.Time
 	dests    map[outboundKey]map[string]bool
 	near     map[outboundKey]map[netip.Prefix]bool
+	// ports are those a program used over UDP on a host (key without port). One that used many is told by others where to send.
+	ports map[outboundKey]map[int]bool
 }
+
+// learner is a host and what it learns: its connections over TCP (protocol "") or over UDP, each from when the sensor first saw them.
+type learner struct{ host, protocol string }
 
 // neighborhood is the part of an address that the servers of one service share more often than not.
 func neighborhood(dest string) (netip.Prefix, bool) {
@@ -52,9 +104,9 @@ func neighborhood(dest string) (netip.Prefix, bool) {
 	return p, err == nil
 }
 
-func (l *learnedOutbound) add(host, program, dest string, port int) {
+func (l *learnedOutbound) add(host, program, protocol, dest string, port int) {
 	for _, h := range []string{host, ""} {
-		k := outboundKey{h, stableProgram(program), port}
+		k := outboundKeyOf(h, program, protocol, port)
 		if l.dests[k] == nil {
 			l.dests[k], l.near[k] = map[string]bool{}, map[netip.Prefix]bool{}
 		}
@@ -63,11 +115,22 @@ func (l *learnedOutbound) add(host, program, dest string, port int) {
 			l.near[k][p] = true
 		}
 	}
+	if protocol == sensorevent.ProtocolUDP {
+		k := outboundKeyOf(host, program, protocol, port)
+		port, k.port = k.port, 0
+		if l.ports[k] == nil {
+			l.ports[k] = map[int]bool{}
+		}
+		l.ports[k][port] = true
+	}
 }
 
 // covers reports whether the destination is like what was learned: on this host the same program with many addresses or with one nearby, on another host the very same one.
-func (l *learnedOutbound) covers(host, program, dest string, port int) bool {
-	k := outboundKey{host, stableProgram(program), port}
+func (l *learnedOutbound) covers(host, program, protocol, dest string, port int) bool {
+	k := outboundKeyOf(host, program, protocol, port)
+	if used := l.ports[outboundKey{k.host, k.program, k.protocol, 0}]; len(used) > maxSingleDestinations || used[0] { // 0: more than maxDatagramRows
+		return true
+	}
 	if len(l.dests[k]) > maxSingleDestinations || l.dests[k][dest] {
 		return true
 	}
@@ -79,15 +142,15 @@ func (l *learnedOutbound) covers(host, program, dest string, port int) bool {
 }
 
 // learnedOutbound loads what was seen before each host's learning ended, and keeps it for a while: it does not change any more.
-func (e *Engine) learnedOutbound(ctx context.Context, orgID string, learning map[string]time.Time, now time.Time) (*learnedOutbound, error) {
+func (e *Engine) learnedOutbound(ctx context.Context, orgID string, learning map[learner]time.Time, now time.Time) (*learnedOutbound, error) {
 	e.mu.Lock()
 	l := e.learned[orgID]
 	e.mu.Unlock()
 	if l != nil && now.Sub(l.loadedAt) < learnedKept && !now.Before(l.loadedAt) {
 		stale := false
-		for host := range learning {
+		for who := range learning {
 			// Around the end of the learning what belongs to it is still being written down.
-			end, had := l.cutoff[host]
+			end, had := l.cutoff[who]
 			stale = stale || !had || !end.After(now) && l.loadedAt.Before(end.Add(learnedSettle))
 		}
 		if !stale {
@@ -98,11 +161,12 @@ func (e *Engine) learnedOutbound(ctx context.Context, orgID string, learning map
 	if err != nil {
 		return nil, err
 	}
-	l = &learnedOutbound{loadedAt: now, cutoff: map[string]time.Time{}, dests: map[outboundKey]map[string]bool{}, near: map[outboundKey]map[netip.Prefix]bool{}}
-	for host, until := range learning {
-		l.cutoff[host] = later(until, started)
+	l = &learnedOutbound{loadedAt: now, cutoff: map[learner]time.Time{}, dests: map[outboundKey]map[string]bool{}, near: map[outboundKey]map[netip.Prefix]bool{},
+		ports: map[outboundKey]map[int]bool{}}
+	for who, until := range learning {
+		l.cutoff[who] = later(until, started)
 	}
-	rows, err := e.store.pool.Query(ctx, `SELECT host_id, program, destination, port, tool, first_seen FROM security_outbound_seen WHERE org_id = $1 AND destination <> 'internal'`, orgID)
+	rows, err := e.store.pool.Query(ctx, `SELECT host_id, program, destination, port, tool, first_seen FROM security_outbound_seen WHERE org_id = $1 AND destination NOT IN ('internal', 'udp:internal')`, orgID)
 	if err != nil {
 		return nil, err
 	}
@@ -117,8 +181,9 @@ func (e *Engine) learnedOutbound(ctx context.Context, orgID string, learning map
 			return nil, err
 		}
 		// What a shell itself connected to is never normal.
-		if until, ok := l.cutoff[host]; ok && !first.After(until) && tool != sensorevent.ToolShell {
-			l.add(host, program, dest, port)
+		protocol, dest := splitStored(dest)
+		if until, ok := l.cutoff[learner{host, protocol}]; ok && !first.After(until) && tool != sensorevent.ToolShell {
+			l.add(host, program, protocol, dest, port)
 		}
 	}
 	if err := rows.Err(); err != nil {
@@ -138,9 +203,11 @@ func (s *Store) outboundStarted(ctx context.Context, orgID string, now time.Time
 	return at.UTC(), err
 }
 
-// freshDestinations are the addresses that turned up in the last day, by program.
-func (s *Store) freshDestinations(ctx context.Context, orgID string, since time.Time) (map[outboundKey]map[string]bool, error) {
-	rows, err := s.pool.Query(ctx, `SELECT host_id, program, destination, port FROM security_outbound_seen WHERE org_id = $1 AND first_seen > $2 AND destination <> 'internal'`, orgID, since)
+// freshDestinations are the addresses that turned up in the last day, by program. Of UDP they are those of the last 30 days that nobody allowed and the host had not learned.
+func (s *Store) freshDestinations(ctx context.Context, orgID string, now time.Time, policy *outboundPolicy) (map[outboundKey]map[string]bool, error) {
+	rows, err := s.pool.Query(ctx, `SELECT host_id, program, destination, port, first_seen FROM security_outbound_seen WHERE org_id = $1
+		AND (first_seen > $2 OR destination LIKE 'udp:%' AND (first_seen > $3 OR destination = 'udp:any' AND last_seen > $3))
+		AND destination NOT IN ('internal', 'udp:internal')`, orgID, now.Add(-freshOutbound), now.Add(-freshDatagrams))
 	if err != nil {
 		return nil, err
 	}
@@ -150,32 +217,56 @@ func (s *Store) freshDestinations(ctx context.Context, orgID string, since time.
 		var (
 			host, program, dest string
 			port                int
+			first               time.Time
 		)
-		if err := rows.Scan(&host, &program, &dest, &port); err != nil {
+		if err := rows.Scan(&host, &program, &dest, &port, &first); err != nil {
 			return nil, err
 		}
-		k := outboundKey{host, stableProgram(program), port}
+		protocol, dest := splitStored(dest)
+		if protocol == sensorevent.ProtocolUDP {
+			scope, ip := seenDestination(dest)
+			if policy.allowed(host, program, protocol, scope, ip.String(), port, first) != "false" {
+				continue
+			}
+		}
+		k, name := freshKey(host, program, protocol, dest, port)
 		if out[k] == nil {
 			out[k] = map[string]bool{}
 		}
-		out[k][dest] = true
+		out[k][name] = true
 	}
 	return out, rows.Err()
 }
 
-// fold names a new destination, or all further ones of the program together when it has too many.
-func (p *outboundPolicy) fold(host, program, dest string, port int) string {
-	if !p.learnedCounts {
-		return dest
+// freshKey says what the new destinations of a program are counted by: over TCP the addresses on each port, over UDP the addresses and ports together, because there both change
+// from one peer to the next.
+func freshKey(host, program, protocol, dest string, port int) (outboundKey, string) {
+	if protocol == sensorevent.ProtocolUDP {
+		return outboundKey{host, stableProgram(program), protocol, 0}, netJoin(dest, strconv.Itoa(port))
 	}
-	k := outboundKey{host, stableProgram(program), port}
+	return outboundKey{host, stableProgram(program), protocol, port}, dest
+}
+
+// manyDatagrams is what freshDestinations has of a program that is past maxDatagramRows.
+var manyDatagrams = netJoin(DestinationAny, "0")
+
+// fold names a new destination and its port, or all further ones of the program together when it has too many.
+func (p *outboundPolicy) fold(host, program, protocol, dest string, port int) (string, string) {
+	service := portText(protocol, port)
+	if !p.learnedCounts {
+		return dest, service
+	}
+	k, name := freshKey(host, program, protocol, dest, port)
 	if p.fresh[k] == nil {
 		p.fresh[k] = map[string]bool{}
 	}
-	if p.fresh[k][dest] = true; len(p.fresh[k]) > maxSingleDestinations {
-		return manyAddresses
+	if p.fresh[k][name] = true; len(p.fresh[k]) <= maxSingleDestinations && !p.fresh[k][manyDatagrams] {
+		return dest, service
 	}
-	return dest
+	if protocol == sensorevent.ProtocolUDP {
+		service = anyPort + "/" + protocol
+	}
+	return manyAddresses, service
 }
 
 // SetOutboundAlerts says whether a connection outside the allowlist is a finding, and whether what was learned belongs to the list. Without that only what a person allowed does.

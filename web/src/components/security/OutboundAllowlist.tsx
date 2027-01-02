@@ -30,7 +30,7 @@ import { translateOptional } from "@/i18n/dynamic";
 import { formatNumber } from "@/lib/format";
 import { useListState } from "@/lib/list";
 import { SECURITY_PAGE_SIZES } from "@/lib/security";
-import { decisionOn, hostByText, proposalKey, splitProposals } from "@/lib/security-sensor";
+import { decisionOn, hostByText, proposalKey, splitProposals, withProtocol } from "@/lib/security-sensor";
 import { OutsideText, SecurityLoadError, SecurityWrite } from "./parts";
 
 type Decision = SecurityOutboundRuleInput["decision"];
@@ -84,7 +84,7 @@ function HostCell({ hostId, hosts, names }: { hostId: string; hosts?: number; na
 
 function usePortLabel() {
   const { t } = useTranslation();
-  return (port: number) => (port === 0 ? t("security.outbound.anyPort") : String(port));
+  return (r: { port: number; protocol?: string }) => withProtocol(r.port === 0 ? t("security.outbound.anyPort") : r.port, r.protocol);
 }
 const destinationLabel = (d: string) => translateOptional(`security.outbound.destinations.${d}`, d);
 
@@ -96,7 +96,7 @@ function ProposalCells({ p, names }: { p: SecurityOutboundProposal; names: Reado
       <TableCell label={t("security.outbound.columns.destination")} className="[overflow-wrap:anywhere]">
         {destinationLabel(p.destination)}
       </TableCell>
-      <TableCell label={t("security.outbound.columns.port")}>{port(p.port)}</TableCell>
+      <TableCell label={t("security.outbound.columns.port")}>{port(p)}</TableCell>
       <TableCell label={t("security.outbound.columns.host")} className="max-w-72 [overflow-wrap:anywhere] whitespace-normal">
         <HostCell hostId={p.host_id} hosts={p.hosts} names={names} />
       </TableCell>
@@ -281,7 +281,7 @@ function Rules({ rules, names }: { rules: SecurityOutboundRule[]; names: Readonl
                   <TableCell label={t("security.outbound.columns.destination")} className="[overflow-wrap:anywhere]">
                     {destinationLabel(r.destination)}
                   </TableCell>
-                  <TableCell label={t("security.outbound.columns.port")}>{port(r.port)}</TableCell>
+                  <TableCell label={t("security.outbound.columns.port")}>{port(r)}</TableCell>
                   <TableCell label={t("security.outbound.columns.host")} className="max-w-72 [overflow-wrap:anywhere] whitespace-normal">
                     <HostCell hostId={r.host_id} names={names} />
                   </TableCell>
@@ -307,7 +307,7 @@ function Rules({ rules, names }: { rules: SecurityOutboundRule[]; names: Readonl
   );
 }
 
-const EMPTY_RULE = { host: "", program: "", destination: "", port: "", decision: "allow" as Decision, note: "" };
+const EMPTY_RULE = { host: "", program: "", destination: "", port: "", protocol: "", decision: "allow" as Decision, note: "" };
 
 function AddRule() {
   const { t } = useTranslation();
@@ -324,7 +324,7 @@ function AddRule() {
         if (match === null) throw new Error(t("security.outbound.form.unknownHost"));
         hostId = match;
       }
-      return decideSecurityOutbound([{ host_id: hostId, program: f.program.trim(), destination: f.destination.trim(), port: Number(f.port), decision: f.decision, note: f.note.trim() }]);
+      return decideSecurityOutbound([{ host_id: hostId, program: f.program.trim(), destination: f.destination.trim(), port: Number(f.port), ...(f.protocol ? { protocol: f.protocol } : {}), decision: f.decision, note: f.note.trim() }]);
     },
     onSuccess: (latest: SecurityOutbound | undefined) => {
       if (latest) queryClient.setQueryData(securityOutboundQuery().queryKey, latest);
@@ -348,6 +348,12 @@ function AddRule() {
             </Field>
             <Field id={`${id}-port`} label={t("security.outbound.columns.port")} hint={t("security.outbound.form.portHint")}>
               <Input id={`${id}-port`} type="number" inputMode="numeric" required min={0} max={65535} step={1} placeholder="443" value={form.port} onChange={(e) => set({ port: e.target.value })} />
+            </Field>
+            <Field id={`${id}-protocol`} label={t("security.outbound.columns.protocol")}>
+              <NativeSelect id={`${id}-protocol`} value={form.protocol} onChange={(e) => set({ protocol: e.target.value })}>
+                <option value="">{t("security.outbound.form.bothProtocols")}</option>
+                <option value="udp">{t("security.outbound.form.onlyUDP")}</option>
+              </NativeSelect>
             </Field>
             <Field id={`${id}-host`} label={t("security.outbound.columns.host")} hint={t("security.outbound.form.hostHint")}>
               <Input id={`${id}-host`} autoCapitalize="off" spellCheck={false} value={form.host} onChange={(e) => set({ host: e.target.value })} />
@@ -411,6 +417,12 @@ function Alerts({ outbound }: { outbound: SecurityOutbound }) {
             <dd className="font-mono tabular-nums">{formatNumber(k === "learning" ? outbound.hosts_learning : outbound.hosts_learned, locale)}</dd>
           </div>
         ))}
+        {(outbound.hosts_learning_udp ?? 0) > 0 && (
+          <div className="flex gap-1.5">
+            <dt className="text-muted-foreground">{t("security.outbound.learningUDP")}</dt>
+            <dd className="font-mono tabular-nums">{formatNumber(outbound.hosts_learning_udp ?? 0, locale)}</dd>
+          </div>
+        )}
       </dl>
     </div>
   );

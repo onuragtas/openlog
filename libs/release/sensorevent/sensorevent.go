@@ -25,6 +25,9 @@ const (
 	KindFiles      = "files"
 	KindProcess    = "process"
 	KindConnection = "connection"
+	// KindDatagram is a Connection with ProtocolUDP. It is a kind of its own because a server that does not know UDP would take it for TCP, on hosts whose learning of
+	// TCP is over, and report every one. Such a server keeps the event and makes nothing of it.
+	KindDatagram = "datagram"
 )
 
 // Categories of files, in the order they are reported.
@@ -72,6 +75,9 @@ type Status struct {
 	Processes   bool   `json:"processes"`
 	Connections bool   `json:"connections"`
 	Reason      string `json:"reason,omitempty"`
+	// UDP: outgoing datagrams are seen as well, and not only TCP connections. UDPReason says what of them is not.
+	UDP       bool   `json:"udp,omitempty"`
+	UDPReason string `json:"udp_reason,omitempty"`
 	// Shedding is 0 normally. 1: repeated process events are folded harder. 2: kernel events are off for a while. Files are
 	// never given up.
 	Shedding       int    `json:"shedding"`
@@ -201,15 +207,29 @@ type Process struct {
 	Count     uint32 `json:"count"`
 }
 
-// Connection is an outgoing TCP connection attempt.
+// ProtocolUDP is Connection.Protocol in a KindDatagram.
+const ProtocolUDP = "udp"
+
+// Connection is an outgoing TCP connection attempt, or datagrams of UDP that a program sent without having been asked. Of UDP Count is not how many there were: the kernel
+// reports a destination again only after an hour.
 type Connection struct {
 	PID        uint32 `json:"pid"`
 	Program    string `json:"program"`
 	User       string `json:"user,omitempty"`
 	RemoteIP   string `json:"remote_ip"`
 	RemotePort uint16 `json:"remote_port"`
-	Container  bool   `json:"container,omitempty"`
-	Count      uint32 `json:"count"`
+	// Protocol is ProtocolUDP; "" = TCP, also from sensors that know nothing else.
+	Protocol  string `json:"protocol,omitempty"`
+	Container bool   `json:"container,omitempty"`
+	Count     uint32 `json:"count"`
+}
+
+// Kind is the kind of event that a connection is sent as.
+func (c *Connection) Kind() string {
+	if c.Protocol == ProtocolUDP {
+		return KindDatagram
+	}
+	return KindConnection
 }
 
 // Kinds of programs that can connect to anything on somebody's behalf.

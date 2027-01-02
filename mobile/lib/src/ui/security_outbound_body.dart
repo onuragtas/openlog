@@ -107,6 +107,8 @@ class _SecurityOutboundBodyState
           onChanged: idle && v.alertsEnabled ? _c.setLearnedCounts : null,
         ),
       KeyValue(name: l.outboundLearning, value: '${v.hostsLearning}'),
+      if ((v.hostsLearningUdp ?? 0) > 0)
+        KeyValue(name: l.outboundLearningUdp, value: '${v.hostsLearningUdp}'),
       KeyValue(name: l.outboundLearned, value: '${v.hostsLearned}'),
 
       DetailSection(
@@ -282,6 +284,7 @@ class _SecurityOutboundBodyState
             _Target(
               destination: r.destination,
               port: r.port,
+              protocol: r.protocol,
               host: _host(l, r.hostId, null),
             ),
             if (r.note.isNotEmpty) Text(r.note),
@@ -311,11 +314,13 @@ class _Target extends StatelessWidget {
   const _Target({
     required this.destination,
     required this.port,
+    required this.protocol,
     required this.host,
   });
 
   final String destination;
   final int port;
+  final String? protocol;
   final String host;
 
   @override
@@ -323,7 +328,7 @@ class _Target extends StatelessWidget {
     final l = L.of(context);
     return Text(
       '${outboundDestinationLabel(l, destination)} · '
-      '${l.outboundPort}: ${outboundPortLabel(l, port)}\n$host',
+      '${l.outboundPort}: ${outboundPortLabel(l, port, protocol)}\n$host',
       style: Theme.of(context).textTheme.bodySmall,
     );
   }
@@ -375,7 +380,12 @@ class _ProposalCard extends StatelessWidget {
                       style: muted,
                     ),
                   const SizedBox(height: 4),
-                  _Target(destination: p.destination, port: p.port, host: host),
+                  _Target(
+                    destination: p.destination,
+                    port: p.port,
+                    protocol: p.protocol,
+                    host: host,
+                  ),
                   Text(
                     '${l.securitySortLastSeen}: '
                     '${relativeTimeOf(l, p.lastSeenAt)}',
@@ -413,6 +423,7 @@ class _OutboundRuleScreenState extends State<OutboundRuleScreen> {
   final _port = TextEditingController();
   final _host = TextEditingController();
   final _note = TextEditingController();
+  String _protocol = '';
   String _decision = 'allow';
 
   late final _all = [_program, _destination, _port, _host, _note];
@@ -437,6 +448,7 @@ class _OutboundRuleScreenState extends State<OutboundRuleScreen> {
       program: _program.text,
       destination: _destination.text,
       port: int.parse(_port.text.trim()),
+      protocol: _protocol,
       decision: _decision,
       note: _note.text,
     );
@@ -506,6 +518,27 @@ class _OutboundRuleScreenState extends State<OutboundRuleScreen> {
               keyboard: TextInputType.number,
               max: 5,
             ),
+            Text(
+              l.outboundProtocol,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final (value, label) in [
+                  ('', l.outboundBothProtocols),
+                  ('udp', l.outboundOnlyUdp),
+                ])
+                  ChoiceChip(
+                    key: Key('outbound-form-protocol-$value'),
+                    label: Text(label),
+                    selected: _protocol == value,
+                    onSelected: (_) => setState(() => _protocol = value),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
             _field(
               'outbound-form-host',
               _host,

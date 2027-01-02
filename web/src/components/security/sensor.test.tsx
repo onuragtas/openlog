@@ -68,8 +68,9 @@ describe("sensors", () => {
     expect(table.querySelector("b")).toBeNull();
     const web = rowOf("web-1.shop.internal");
     expect(web).toHaveTextContent("Working");
-    // Learned long ago, nothing lost and nothing waiting: nothing to say.
-    expect(web).not.toHaveTextContent(/Learning|lost|waiting/);
+    // Connections were learned long ago and nothing is lost or waiting; UDP is seen only since the sensor was updated.
+    expect(web).toHaveTextContent(/Learning outgoing UDP until/);
+    expect(web).not.toHaveTextContent(/Learning outgoing connections|lost|waiting/);
     expect(within(web).getByRole("link", { name: "2" })).toHaveAttribute("href", expect.stringContaining(`subject_id=${HOST_IDS.web}`));
     expect(rowOf("worker-1")).toHaveTextContent(/Silent.*Learning outgoing connections until/);
   });
@@ -185,9 +186,11 @@ describe("outbound allowlist", () => {
     await user.clear(within(form).getByLabelText("Host"));
     await user.type(within(form).getByLabelText("Host"), "worker-1");
     await user.type(within(form).getByLabelText("Note"), "new app");
+    await user.selectOptions(within(form).getByLabelText("Protocol"), "UDP only");
     await user.click(save);
     await screen.findByText("/opt/new/app");
-    expect(mockOutbound().rules.find((r) => r.program === "/opt/new/app")).toMatchObject({ host_id: HOST_IDS.worker, destination: "203.0.113.0/24", port: 0, decision: "allow", note: "new app" });
+    expect(mockOutbound().rules.find((r) => r.program === "/opt/new/app")).toMatchObject({ host_id: HOST_IDS.worker, destination: "203.0.113.0/24", port: 0, protocol: "udp", decision: "allow", note: "new app" });
+    expect(screen.getByText("Any port/udp")).toBeInTheDocument();
     expect(within(form).getByLabelText("Program")).toHaveValue("");
   });
 });
@@ -241,7 +244,8 @@ describe("the host page", () => {
     expect(first.has("kind")).toBe(false);
 
     await user.selectOptions(within(page).getByLabelText("Kind"), "connection");
-    await waitFor(() => expect(within(page).getAllByTestId("event-row")).toHaveLength(2));
+    await waitFor(() => expect(within(page).getAllByTestId("event-row")).toHaveLength(3));
+    expect(within(page).getByText("/opt/app/server → 203.0.113.53:443/udp")).toBeInTheDocument();
     await user.type(within(page).getByLabelText("Search"), "203.0.113.7{Enter}");
     await waitFor(() => expect(within(page).getAllByTestId("event-row")).toHaveLength(1));
     expect(Object.fromEntries(seen.at(-1)!.query)).toMatchObject({ kind: "connection", q: "203.0.113.7", limit: "50" });

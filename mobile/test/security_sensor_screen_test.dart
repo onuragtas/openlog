@@ -352,12 +352,14 @@ void main() {
       await fill('destination', '203.0.113.0/24');
       await fill('host', 'web-1');
       await tester.pump();
+      await tap(tester, 'outbound-form-protocol-udp');
       await tap(tester, 'outbound-form-save');
       expect(decided(requests).single, {
         'host_id': 'h1',
         'program': '/opt/new/app',
         'destination': '203.0.113.0/24',
         'port': 0,
+        'protocol': 'udp',
         'decision': 'allow',
         'note': '',
       });

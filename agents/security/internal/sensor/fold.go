@@ -46,7 +46,7 @@ func (f *folder) process(p *sensorevent.Process, now time.Time, coarse bool) boo
 
 func (f *folder) connection(x *sensorevent.Connection, now time.Time) bool {
 	c := *x
-	return f.add(sensorevent.KindConnection, "c\x00"+x.Program+"\x00"+x.User+"\x00"+x.RemoteIP+"\x00"+strconv.Itoa(int(x.RemotePort)), now, false,
+	return f.add(x.Kind(), "c\x00"+x.Program+"\x00"+x.User+"\x00"+x.RemoteIP+"\x00"+strconv.Itoa(int(x.RemotePort))+x.Protocol, now, false,
 		func(n uint32) any { c.Count = n; return c })
 }
 

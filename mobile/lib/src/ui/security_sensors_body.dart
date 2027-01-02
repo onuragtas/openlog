@@ -21,6 +21,8 @@ class SensorStatus extends StatelessWidget {
     required this.reason,
     required this.sheddingReason,
     required this.learning,
+    this.udpLearning,
+    this.udpGap,
     required this.lost,
     required this.queued,
   });
@@ -32,6 +34,8 @@ class SensorStatus extends StatelessWidget {
         reason: s.reason,
         sheddingReason: s.sheddingReason,
         learning: s.learningUntil,
+        udpLearning: s.udpLearningUntil,
+        udpGap: s.connections ? s.udpReason : null,
         lost: s.lost,
         queued: s.queueEvents,
       );
@@ -43,6 +47,8 @@ class SensorStatus extends StatelessWidget {
         reason: s.reason,
         sheddingReason: s.sheddingReason,
         learning: s.learningUntil,
+        udpLearning: s.udpLearningUntil,
+        udpGap: s.connections ? s.udpReason : null,
         lost: s.lost,
         queued: s.queueEvents,
       );
@@ -51,6 +57,10 @@ class SensorStatus extends StatelessWidget {
   final String? reason;
   final String? sheddingReason;
   final DateTime? learning;
+  final DateTime? udpLearning;
+
+  /// What of outgoing UDP the sensor does not see, in its own words.
+  final String? udpGap;
   final int lost;
   final int queued;
 
@@ -60,7 +70,9 @@ class SensorStatus extends StatelessWidget {
     final small = Theme.of(context).textTheme.bodySmall;
     final (label, level) = sensorStateLabel(l, state);
     final problem = sensorProblem(state, reason, sheddingReason);
-    final until = learningUntil(learning, DateTime.now());
+    final now = DateTime.now();
+    final until = learningUntil(learning, now);
+    final udp = udpLearningUntil(learning, udpLearning, now);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -69,6 +81,10 @@ class SensorStatus extends StatelessWidget {
         if (problem.isNotEmpty) Text(problem, style: small),
         if (until != null)
           Text(l.sensorLearning(securityMoment(until)), style: small),
+        if (udp != null)
+          Text(l.sensorLearningUdp(securityMoment(udp)), style: small),
+        if (udpGap?.isNotEmpty ?? false)
+          Text(l.sensorUdpGap(udpGap!), style: small),
         if (lost > 0)
           Text(
             l.sensorLost(lost),

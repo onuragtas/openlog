@@ -63,7 +63,9 @@ type ImportOutbound struct {
 	Program     string `json:"program"`
 	Destination string `json:"destination"`
 	Port        int    `json:"port"`
-	Note        string `json:"note"`
+	// Protocol is udp for UDP alone; without it the entry covers both.
+	Protocol string `json:"protocol"`
+	Note     string `json:"note"`
 }
 
 // ImportPort is an expected listening port.
@@ -225,7 +227,7 @@ func (s *Store) Import(ctx context.Context, orgID string, f *ImportFile, dry, no
 			if err != nil {
 				return err
 			}
-			r := OutboundRule{HostID: id, Program: x.Program, Destination: x.Destination, Port: x.Port, Decision: OutboundAllow, Note: x.Note}
+			r := OutboundRule{HostID: id, Program: x.Program, Protocol: x.Protocol, Destination: x.Destination, Port: x.Port, Decision: OutboundAllow, Note: x.Note}
 			if err := r.normalize(); err != nil || dry {
 				return err
 			}

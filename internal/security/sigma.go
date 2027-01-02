@@ -514,6 +514,24 @@ func shortest(k []string) int {
 	return n
 }
 
+// testsField reports whether a detection looks at a field.
+func testsField(m matcher, field string) bool {
+	has := func(x matcher) bool { return testsField(x, field) }
+	switch x := m.(type) {
+	case allOf:
+		return slices.ContainsFunc(x, has)
+	case anyOf:
+		return slices.ContainsFunc(x, has)
+	case notOf:
+		return has(x.m)
+	case fieldTest:
+		return x.field == field
+	case regexTest:
+		return x.field == field
+	}
+	return false
+}
+
 func usableKeywords(field string, m matcher) ([]string, error) {
 	k := m.keywords()
 	if len(k) == 0 {
