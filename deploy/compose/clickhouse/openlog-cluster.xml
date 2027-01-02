@@ -38,6 +38,11 @@
         <log_storage_path>/var/lib/clickhouse/coordination/log</log_storage_path>
         <snapshot_storage_path>/var/lib/clickhouse/coordination/snapshots</snapshot_storage_path>
         <coordination_settings>
+            <!-- Every insert makes several entries here, and waiting for the disk after each one was nearly all of the disk's
+                 work on a quiet server (160 writes a second, 5 without). The tables themselves do not wait either
+                 (fsync_after_insert is off), so after a power cut the last seconds are missing with both settings.
+                 Only for one server: with several Keepers leave it on. -->
+            <force_sync>false</force_sync>
             <operation_timeout_ms>10000</operation_timeout_ms>
             <session_timeout_ms>30000</session_timeout_ms>
         </coordination_settings>

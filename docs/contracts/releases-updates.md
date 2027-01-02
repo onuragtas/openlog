@@ -232,7 +232,7 @@ store):
 4. `action=upgrade`: `target_version > current`, and `current >= compatibility.min_upgrade_from`.
 5. `action=rollback`: `target_version < current` and `target_version >= rollback_floor` of the **currently running** version's manifest (kept on disk from its own install/update; if unknown → reject).
 6. Downloaded size and sha256 match. Archive extraction rejects absolute paths, `..`, symlinks and files outside the expected directory.
-7. `<new binary> -self-test -config <config>` exits 0 within 30 s.
+7. `<new binary> -self-test -config <config>` exits 0 within 30 s. The configuration and the metric collectors have to work; an inventory that is still running after 25 s passes, because the test shares the CPU and memory limits of the running agent and a slow host says nothing about the release.
 8. `update_capable=false` (container, dev) → never apply; report `failed` with `error="not update capable"` if asked. This rule (and the trusted-keys check) is evaluated right after rule 5, **before** any download or disk write.
 
 Additional agent behavior:

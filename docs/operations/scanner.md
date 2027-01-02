@@ -130,7 +130,7 @@ Not tested: amd64 at run time, hard disks, hosts with very many services.
 ### Pressure
 
 The scanner does not start, and stops, while the machine waits for its resources. It reads `/proc/pressure`, which needs a kernel with PSI (Linux 4.20 or newer; on RHEL and its relatives add the kernel parameter `psi=1`).
-Without it the scanner page says so and nothing is scanned. `OPENLOG_SCANNER_PRESSURE_REQUIRED=false` scans anyway, with nothing watching the machine; the time window and the container limits still apply. Limits: [config.md](../contracts/config.md).
+Without it the scanner page says so and nothing is scanned. `OPENLOG_SCANNER_PRESSURE_REQUIRED=false` scans anyway, with nothing watching the machine; the time window and the container limits still apply. Limits: [config.md](../contracts/config.md). They say when a scan may start. One that runs already is stopped above 90 % processor and 60 % disk pressure, or above your limit if that is higher.
 
 It sees the machine it runs on. When openlog runs elsewhere, openlog's load does not stop it.
 

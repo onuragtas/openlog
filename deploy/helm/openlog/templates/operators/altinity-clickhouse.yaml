@@ -190,48 +190,24 @@ spec:
           <query_log>
             <partition_by>event_date</partition_by>
             <ttl>event_date + INTERVAL 14 DAY DELETE</ttl>
+            <flush_interval_milliseconds>60000</flush_interval_milliseconds>
           </query_log>
           <!-- Read by `openlog-admin storage status` (failed moves of the last 24 h). -->
           <part_log>
             <partition_by>event_date</partition_by>
             <ttl>event_date + INTERVAL 14 DAY DELETE</ttl>
+            <flush_interval_milliseconds>60000</flush_interval_milliseconds>
           </part_log>
-          <!-- Debugging aids only: nothing in openlog reads them. -->
-          <trace_log>
-            <partition_by>event_date</partition_by>
-            <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>
-          </trace_log>
-          <metric_log>
-            <partition_by>event_date</partition_by>
-            <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>
-          </metric_log>
-          <asynchronous_metric_log>
-            <partition_by>event_date</partition_by>
-            <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>
-          </asynchronous_metric_log>
-          <text_log>
-            <partition_by>event_date</partition_by>
-            <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>
-          </text_log>
-          <query_thread_log>
-            <partition_by>event_date</partition_by>
-            <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>
-          </query_thread_log>
-          <!-- Per-query processor timings: the biggest of them all on a busy server (4 GiB in a day was measured). -->
-          <processors_profile_log>
-              <partition_by>event_date</partition_by>
-              <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>
-          </processors_profile_log>
-          <!-- One row per view a query triggered. -->
-          <query_views_log>
-              <partition_by>event_date</partition_by>
-              <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>
-          </query_views_log>
-          <!-- Per-query metric snapshots. -->
-          <query_metric_log>
-              <partition_by>event_date</partition_by>
-              <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>
-          </query_metric_log>
+          <!-- Debugging aids that nothing in openlog reads, and off for that: writing and merging them was most of what a
+               small server wrote to its disk. Remove a line to get one back. -->
+          <trace_log remove="1"/>
+          <metric_log remove="1"/>
+          <asynchronous_metric_log remove="1"/>
+          <text_log remove="1"/>
+          <query_thread_log remove="1"/>
+          <processors_profile_log remove="1"/>
+          <query_views_log remove="1"/>
+          <query_metric_log remove="1"/>
           <!-- Error counts; small, and worth keeping longer than the volume logs. -->
           <error_log>
               <partition_by>event_date</partition_by>

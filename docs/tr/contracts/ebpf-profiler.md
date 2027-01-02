@@ -167,7 +167,7 @@ kadarki bir paket `/etc` içindeki unit'i bırakır, onu altyapı ajanı bir son
 | Sunucuda | Yeniden güncellenmesi için |
 |---|---|
 | servis durdurulmuş, disable ya da mask edilmiş | `systemctl enable --now openlog-ebpf-profiler` (önce `systemctl unmask`) |
-| sunucunun kendi unit dosyası paketli unit'i gizliyor | değişiklikleri drop-in'e taşı, sonra `systemctl revert openlog-ebpf-profiler` |
+| sunucunun kendi unit dosyası paketli unit'i gizliyor (eski bir infra agent'ın bıraktığı, değiştirilmemiş olanı sayılmaz) | değişiklikleri drop-in'e taşı, sonra `systemctl revert openlog-ebpf-profiler` |
 | `mode: manual` ya da `off` | modu değiştir |
 | `/etc/openlog-infra-agent/no-ebpf-profiler` var (`install.sh --no-ebpf-profiler`) | dosyayı sil ya da `install.sh --with-ebpf-profiler` çalıştır |
 

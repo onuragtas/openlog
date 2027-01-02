@@ -30,6 +30,9 @@ const idleEnough = 15.0
 // its container has a CPU limit, which is what keeps it from the others.
 const runningCPU = 90.0
 
+// runningIO is the same for the disk: a scan reads its checks and writes its results, and the minutes it ran are lost when it is stopped.
+const runningIO = 60.0
+
 // freeEnough is the same for memory: a service at its own memory limit counts as waiting in the numbers of the whole machine, however much of it is free.
 const freeEnough = 20.0
 
@@ -131,14 +134,14 @@ func (p *Pressure) Busy(running bool) string {
 		}
 	}
 	windows := []string{"avg10", "avg60"}
-	cpu := p.limits.CPU
+	cpu, io := p.limits.CPU, p.limits.IO
 	if running {
-		windows, cpu = windows[:1], max(cpu, runningCPU)
+		windows, cpu, io = windows[:1], max(cpu, runningCPU), max(io, runningIO)
 	}
 	for _, r := range []struct {
 		name, kind string
 		limit      float64
-	}{{"memory", "full", p.limits.Memory}, {"io", "full", p.limits.IO}, {"cpu", "some", cpu}} {
+	}{{"memory", "full", p.limits.Memory}, {"io", "full", io}, {"cpu", "some", cpu}} {
 		for _, w := range windows {
 			v, err := psi(filepath.Join(p.proc, "pressure", r.name), r.kind, w)
 			if err != nil {

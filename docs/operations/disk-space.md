@@ -23,18 +23,15 @@ openlog ships bounds for them:
   ClickHouseInstallation.
 - Helm `external` mode: nothing is applied — put the same file on your own servers.
 
-Twelve tables are bounded: `query_log`, `part_log` and `error_log` keep 14 days, `crash_log` 90, and the volume
-ones — `trace_log`, `metric_log`, `asynchronous_metric_log`, `text_log`, `query_thread_log`,
-`processors_profile_log`, `query_views_log`, `query_metric_log` — keep 3.
+`query_log`, `part_log` and `error_log` keep 14 days and `crash_log` 90. The volume ones are off, because nothing in openlog
+reads them: `trace_log`, `metric_log`, `asynchronous_metric_log`, `text_log`, `query_thread_log`, `processors_profile_log`,
+`query_views_log`, `query_metric_log`. To get one back for debugging, remove its line and restart ClickHouse. What these tables
+hold from before stays until their TTL of 3 days removes it.
 
 `query_log` and `part_log` are longer on purpose: the usage collector reads tenant query compute out of
 `system.query_log` into `usage_queries_1h`, and `openlog-admin storage status` reads failed part moves of the last
 24 h out of `system.part_log`. Shortening them below the collection window loses usage data silently. `crash_log`
 is tiny and the one table you want history for.
-
-Only tables that ClickHouse enables by default are listed. For some log tables the presence of a config section is
-what *enables* them (`text_log` is the known case), so naming one that is off would create volume rather than
-bound it.
 
 Server log *files* are bounded in the same file (`100M` × 3). The official image otherwise keeps up to 10 × 1000M
 per log kind, on the data disk.
@@ -51,6 +48,19 @@ pressure.
 
 `engine` is deliberately not set. It is an alternative to `partition_by`/`ttl`, not a companion, and spelling out
 `ORDER BY` per table would pin structure that ClickHouse owns and changes between versions.
+
+## How often the disk is written
+
+On one server ClickHouse runs its own coordination service (Keeper) for the replicated tables. Every insert makes several entries
+in it, and by default Keeper waits for the disk after each one. On a quiet server that was nearly all of the disk's work: 160 write
+operations a second, 5 without the waiting. On a slow or shared disk everything else on the machine then waits too.
+
+The Compose stack therefore sets `force_sync` to `false` in
+[`openlog-cluster.xml`](../../deploy/compose/clickhouse/openlog-cluster.xml). A restart or a crash of ClickHouse loses nothing by it. When the
+machine itself loses power, what arrived in the last seconds can be missing. That was so before as well, because the tables do not wait
+for the disk either. ClickHouse starts by itself after it and moves parts that Keeper does not know to `detached`.
+
+With several Keeper servers, leave it on. The Helm chart does.
 
 ## After upgrading an existing server: drop the renamed tables
 

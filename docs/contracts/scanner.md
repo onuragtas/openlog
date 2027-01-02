@@ -117,6 +117,7 @@ They still wait for another scan of the organization that runs. A light scan tha
 **Pressure.** The scanner reads the machine's pressure stall information and does not start while the machine waits for memory, disk or processors. Three
 readings above a limit in 15 seconds stop a running scan. Without that information (`/proc/pressure`) it does not scan, unless it is told to. Processor pressure counts only while less than 15 % of the
 processors are idle, because a container at its own limit looks like pressure.
+A scan that runs already is only stopped above 90 % processor and 60 % disk pressure, when those limits are lower: it causes part of both itself.
 
 ### 4.2 Identity of findings
 

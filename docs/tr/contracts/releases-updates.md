@@ -218,7 +218,7 @@ java-agent.md §2.5; ingest sınırlar: 64 JVM) ve ingest host'un fleet ayarlar�
 4. `action=upgrade`: `target_version > current` ve `current >= compatibility.min_upgrade_from`.
 5. `action=rollback`: `target_version < current` ve `target_version >= rollback_floor`; floor **şu anda çalışan** sürümün manifest'inden alınır (kendi kurulum/güncellemesinden diskte tutulur; bilinmiyorsa → reddet).
 6. İndirilen boyut ve sha256 eşleşir. Arşiv açma mutlak yolları, `..`, symlink'leri ve beklenen dizin dışındaki dosyaları reddeder.
-7. `<new binary> -self-test -config <config>` 30 sn içinde 0 ile çıkar.
+7. `<new binary> -self-test -config <config>` 30 sn içinde 0 ile çıkar. Yapılandırma ve metrik toplayıcıları çalışmak zorundadır; 25 sn sonunda hâlâ süren envanter geçer sayılır, çünkü test çalışan ajanın CPU ve bellek sınırlarını paylaşır ve yavaş bir sunucu sürüm hakkında bir şey söylemez.
 8. `update_capable=false` (container, dev) → asla uygulama; istenirse `error="not update capable"` ile `failed` raporla. Bu kural (ve trusted-keys kontrolü) kural 5'ten hemen sonra, herhangi bir indirme veya disk yazmadan **önce** değerlendirilir.
 
 Ek ajan davranışı:

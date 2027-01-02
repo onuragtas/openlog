@@ -19,15 +19,14 @@ openlog bunlar için sınırlarla gelir:
 - Helm (`dependencies.mode: operators`): aynı XML, ClickHouseInstallation içinde `config.d/openlog-system-logs.xml` olarak.
 - Helm `external` modu: hiçbir şey uygulanmaz, aynı dosyayı kendi sunucularına koy.
 
-On iki tablo sınırlanır: `query_log`, `part_log` ve `error_log` 14 gün, `crash_log` 90 gün, hacimli olanlar (`trace_log`, `metric_log`,
-`asynchronous_metric_log`, `text_log`, `query_thread_log`, `processors_profile_log`, `query_views_log`, `query_metric_log`) 3 gün tutar.
+`query_log`, `part_log` ve `error_log` 14 gün, `crash_log` 90 gün tutar. Hacimli olanlar kapalıdır, çünkü openlog'da hiçbir şey onları okumaz:
+`trace_log`, `metric_log`, `asynchronous_metric_log`, `text_log`, `query_thread_log`, `processors_profile_log`, `query_views_log`,
+`query_metric_log`. Hata ayıklamak için birini geri istersen satırını sil ve ClickHouse'u yeniden başlat. Bu tabloların önceden tuttuğu
+veriler 3 günlük TTL'leri silene kadar kalır.
 
 `query_log` ve `part_log` bilerek daha uzundur: kullanım toplayıcısı, tenant sorgu hesaplamasını `system.query_log`'dan `usage_queries_1h` içine okur,
 `openlog-admin storage status` ise son 24 saatin başarısız part taşımalarını `system.part_log`'dan okur. Bunları toplama penceresinin altına kısaltmak
 kullanım verisini sessizce kaybettirir. `crash_log` çok küçüktür ve geçmişini isteyeceğin tek tablodur.
-
-Yalnızca ClickHouse'un varsayılan olarak açtığı tablolar listelenmiştir. Bazı log tablolarında bir config bölümünün varlığı onları *açan* şeydir (bilinen
-örnek `text_log`), bu yüzden kapalı olan birinin adını yazmak onu sınırlamak yerine hacim yaratır.
 
 Sunucu log *dosyaları* aynı dosyada sınırlanır (`100M` × 3). Resmi imaj aksi halde log türü başına 10 × 1000M'ye kadar, veri diskinde tutar.
 
@@ -41,6 +40,20 @@ Günlük partition'larla (`partition_by: event_date`) her süre dolumu bir parti
 
 `engine` bilerek ayarlanmaz. `partition_by`/`ttl`'nin eşlikçisi değil alternatifidir ve `ORDER BY`'ı tablo tablo yazmak, ClickHouse'un sahip olduğu ve
 sürümler arasında değiştirdiği yapıyı sabitlemek olurdu.
+
+## Diske ne sıklıkta yazılıyor {#how-often-the-disk-is-written}
+
+Tek sunucuda ClickHouse, replicated tablolar için kendi koordinasyon servisini (Keeper) çalıştırır. Her insert orada birkaç kayıt açar ve
+Keeper varsayılan olarak her kayıttan sonra diski bekler. Sakin bir sunucuda diskin işinin neredeyse tamamı buydu: saniyede 160 yazma
+işlemi, beklemeden 5. Yavaş ya da paylaşılan bir diskte makinedeki diğer her şey de bekler.
+
+Bu yüzden Compose kurulumu
+[`openlog-cluster.xml`](https://github.com/onuragtas/openlog/blob/master/deploy/compose/clickhouse/openlog-cluster.xml) içinde `force_sync`
+değerini `false` yapar. ClickHouse'un yeniden başlaması ya da çökmesi veri kaybettirmez. Makinenin elektriği kesilirse son saniyelerde gelenler
+eksik kalabilir. Önceden de böyleydi, çünkü tablolar da diski beklemez. ClickHouse sonrasında kendisi açılır ve Keeper'ın bilmediği part'ları
+`detached`'e taşır.
+
+Birden fazla Keeper sunucusu varsa açık bırak. Helm chart'ı öyle yapar.
 
 ## Mevcut bir sunucuyu yükselttikten sonra: yeniden adlandırılan tabloları düşür {#after-upgrading-an-existing-server-drop-the-renamed-tables}
 

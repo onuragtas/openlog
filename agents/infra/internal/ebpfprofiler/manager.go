@@ -19,6 +19,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -241,13 +242,22 @@ func (m *Manager) hold(u Unit, managed string, st *Status) string {
 	return ""
 }
 
-// ownUnit reports whether the unit file at p is the one the privileged step put there.
+// shippedUnits are the unit files of releases up to 0.1.178, whose agents wrote them to /etc without noting it. An installation that failed left
+// the file behind, and nobody on the host has made a decision with it.
+var shippedUnits = []string{
+	"66e1c69f8aa271e49fd305a0643e8eeb08887e86138ebc9fe6f13e828c1ee584",
+	"bbc72e6fb4671f8f9b89a04d671e146288633ebd381ab8a42b65eceaefa4c304",
+	"d0118b42edd497919bd8959afdfcbf3b8d24f42974b4f6bc1a68c9a87d1ac7e6",
+}
+
+// ownUnit reports whether the unit file at p is one of ours: the one the privileged step put there, or one an earlier release left, unchanged.
 func ownUnit(p string, st *Status) bool {
-	if st == nil || st.UnitSHA256 == "" {
+	b, err := update.ReadLimited(p, 1<<20)
+	if err != nil {
 		return false
 	}
-	b, err := update.ReadLimited(p, 1<<20)
-	return err == nil && sha256Hex(b) == st.UnitSHA256
+	sum := sha256Hex(b)
+	return st != nil && st.UnitSHA256 == sum || slices.Contains(shippedUnits, sum)
 }
 
 // packageVersion asks the program of the .deb or .rpm for its version ("" = there is none, or it does not say). It is asked again when the file changes.

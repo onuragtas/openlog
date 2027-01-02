@@ -53,7 +53,14 @@ func TestPressure(t *testing.T) {
 		}
 	}
 	calm()
-	write("pressure/io", line("some", 90, 90)+line("full", 31, 0))
+	write("pressure/io", line("some", 90, 90)+line("full", 36, 36))
+	if got := busy(false, 50); !strings.Contains(got, "io pressure") {
+		t.Errorf("%q", got)
+	}
+	if got := busy(true, 50); got != "" {
+		t.Errorf("a scan stops for what it may cause itself: %q", got)
+	}
+	write("pressure/io", line("some", 90, 90)+line("full", 61, 0))
 	if got := busy(true, 50); !strings.Contains(got, "io pressure") {
 		t.Errorf("%q", got)
 	}

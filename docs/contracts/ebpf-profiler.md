@@ -194,7 +194,7 @@ link belongs to the package. What runs is `/opt/openlog/ebpf-profiler/current/op
 | On the host | To have it updated again |
 |---|---|
 | the service is stopped, disabled or masked | `systemctl enable --now openlog-ebpf-profiler` (after `systemctl unmask`) |
-| a whole unit file of the host's own hides the packaged one | move the changes to a drop-in, then `systemctl revert openlog-ebpf-profiler` |
+| a whole unit file of the host's own hides the packaged one (an unchanged one that an earlier infra agent left there does not count) | move the changes to a drop-in, then `systemctl revert openlog-ebpf-profiler` |
 | `mode: manual` or `off` | change the mode |
 | `/etc/openlog-infra-agent/no-ebpf-profiler` exists (`install.sh --no-ebpf-profiler`) | delete it, or run `install.sh --with-ebpf-profiler` |
 

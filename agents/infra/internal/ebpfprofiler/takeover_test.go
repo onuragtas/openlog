@@ -377,6 +377,28 @@ func TestApplyRespectsTheHost(t *testing.T) {
 	})
 }
 
+// An agent before 0.1.179 wrote the unit, the service did not start, and the package was installed later. That file is nobody's decision.
+func TestTheUnitOfAnEarlierReleaseIsReplaced(t *testing.T) {
+	skipUnsupported(t)
+	left, err := os.ReadFile("testdata/openlog-ebpf-profiler-0.1.89.service")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, _ := packaged(t)
+	e.write(e.unitPath(), string(left))
+	if !ownUnit(e.unitPath(), nil) {
+		t.Fatal("not known")
+	}
+	e.stage("1.1.0", "")
+	if st := e.apply(ActionInstall, "1.1.0"); st.Result != ResultApplied || st.UnitSHA256 == "" {
+		t.Fatalf("%+v", st)
+	}
+	e.write(e.unitPath(), string(left)+"# changed here\n")
+	if ownUnit(e.unitPath(), nil) {
+		t.Error("a changed one belongs to the host")
+	}
+}
+
 // Copied there by hand, program and unit: there is no unit in /usr/lib to go back to.
 func TestApplyGivesAHandMadeUnitBack(t *testing.T) {
 	skipUnsupported(t)

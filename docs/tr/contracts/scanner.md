@@ -115,7 +115,7 @@ Organizasyonun süren başka bir taramasını yine beklerler. 24 saat geciken ha
 
 **Baskı.** Tarayıcı makinenin bekleme bilgisini (pressure stall information) okur ve makine bellek, disk ya da işlemci beklerken başlamaz. 15 saniye içinde sınırın üstünde üç ölçüm
 süren taramayı durdurur. Bu bilgi (`/proc/pressure`) yoksa, aksi söylenmedikçe taramaz. İşlemci baskısı yalnızca işlemcilerin %15'inden azı boştayken sayılır, çünkü kendi sınırına
-dayanan bir container da baskı gibi görünür.
+dayanan bir container da baskı gibi görünür. Süren bir tarama, bu sınırlar daha düşük olsa da ancak %90 işlemci ve %60 disk baskısının üstünde durur: ikisinin bir kısmına kendisi yol açar.
 
 ### 4.2 Bulguların kimliği {#_4-2-identity-of-findings}
 

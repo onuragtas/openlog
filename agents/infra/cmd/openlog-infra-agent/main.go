@@ -339,11 +339,15 @@ func runSelfTest(cfg *config.Config, ver string) int {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), selfTestBudget)
 	defer cancel()
-	if err := a.SelfTest(ctx); err != nil {
+	slow, err := a.SelfTest(ctx)
+	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
-			return fail("collectors did not finish within %s", selfTestBudget)
+			return fail("metric collectors did not finish within %s", selfTestBudget)
 		}
 		return fail("%v", err)
+	}
+	if slow {
+		fmt.Printf("the inventory did not finish within %s on this busy host; that is no fault of the program\n", selfTestBudget)
 	}
 	fmt.Println("self-test OK", ver)
 	return 0

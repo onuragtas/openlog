@@ -130,7 +130,7 @@ Denenmeyenler: amd64'te çalıştırma, döner disk, çok servisli host'lar.
 ### Baskı {#pressure}
 
 Makine kendi kaynaklarını beklerken tarayıcı başlamaz, çalışıyorsa durur. `/proc/pressure`'ı okur; bunun için PSI destekli bir çekirdek gerekir (Linux 4.20 ve üstü; RHEL ve türevlerinde `psi=1` çekirdek parametresini ekle).
-Yoksa tarayıcı sayfası bunu söyler ve hiçbir şey taranmaz. `OPENLOG_SCANNER_PRESSURE_REQUIRED=false` yine de tarar, ama makineyi izleyen bir şey olmaz; zaman penceresi ve container sınırları geçerli kalır. Sınırlar: [config.md](/tr/contracts/config).
+Yoksa tarayıcı sayfası bunu söyler ve hiçbir şey taranmaz. `OPENLOG_SCANNER_PRESSURE_REQUIRED=false` yine de tarar, ama makineyi izleyen bir şey olmaz; zaman penceresi ve container sınırları geçerli kalır. Sınırlar: [config.md](/tr/contracts/config). Bu sınırlar taramanın ne zaman başlayabileceğini söyler. Süren bir tarama %90 işlemci ve %60 disk baskısının üstünde durur; sınırın daha yüksekse onun üstünde.
 
 Yalnızca çalıştığı makineyi görür. openlog başka yerde çalışıyorsa openlog'un yükü onu durdurmaz.
 

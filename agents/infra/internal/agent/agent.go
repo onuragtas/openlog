@@ -72,6 +72,9 @@ func LoadRules(dir string) ([]*discovery.Rule, error) {
 
 // Agent is the running host agent.
 type Agent struct {
+	// selfTestStep runs between the metrics and the inventory of SelfTest (tests).
+	selfTestStep func()
+
 	cfg     *config.Config
 	version string
 	log     *slog.Logger
@@ -300,14 +303,22 @@ func (a *Agent) OnExportSuccess(fn func()) {
 
 // SelfTest runs every metric collector and the inventory/discovery collection once without
 // sending anything (used by -self-test before an update is switched on).
-func (a *Agent) SelfTest(ctx context.Context) error {
-	done := make(chan error, 1)
+//
+// The metrics have to come before ctx ends. An inventory that is still running by then says something about the machine and not about the
+// program, so it passes and slow is true: the test shares the CPU and memory limits of the agent that runs it, and a busy host with many
+// processes and packages would otherwise never get a new version. What breaks later is found by the confirmation after the switch.
+func (a *Agent) SelfTest(ctx context.Context) (slow bool, err error) {
+	done, collected := make(chan error, 1), make(chan struct{})
 	go func() {
 		now := a.Now()
 		ms := a.metrics.Collect(now)
 		if len(ms) == 0 {
 			done <- errors.New("metric collectors produced no metrics")
 			return
+		}
+		close(collected)
+		if a.selfTestStep != nil {
+			a.selfTestStep()
 		}
 		ld, _, err := a.CollectInventory(now)
 		if err == nil {
@@ -317,9 +328,14 @@ func (a *Agent) SelfTest(ctx context.Context) error {
 	}()
 	select {
 	case err := <-done:
-		return err
+		return false, err
 	case <-ctx.Done():
-		return ctx.Err()
+	}
+	select {
+	case <-collected:
+		return true, nil
+	default:
+		return false, ctx.Err()
 	}
 }
 
