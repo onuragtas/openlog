@@ -64,7 +64,7 @@ func NewSet(fs *hostfs.FS, cfg *config.Config, stats *selfmon.Stats, log *slog.L
 		cs = append(cs, &Memory{FS: fs.ForCollector("memory")})
 	}
 	if c.Filesystem {
-		cs = append(cs, &Filesystem{FS: fs.ForCollector("filesystem"), AgentDirs: []string{cfg.StateDir, cfg.Buffer.Dir}})
+		cs = append(cs, &Filesystem{FS: fs.ForCollector("filesystem"), AgentDirs: agentMounts(cfg)})
 	}
 	if c.Disk {
 		cs = append(cs, &Disk{FS: fs.ForCollector("disk"), BootTime: boot})

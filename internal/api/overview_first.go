@@ -172,8 +172,12 @@ func overviewItems(f overviewFacts) []overviewItemJSON {
 	}
 	disks := map[[2]string]*overviewDisk{}
 	for i := range f.disks {
-		disks[[2]string{f.disks[i].HostID, f.disks[i].Mount}] = &f.disks[i]
+		d := &f.disks[i]
+		for _, m := range append([]string{d.Mount}, d.Also...) {
+			disks[[2]string{d.HostID, m}] = d
+		}
 	}
+	known := map[*overviewDisk]bool{} // has a line already
 
 	// Sudden changes that began together are one line, the first of them. Its incident is that line too.
 	lead, covered := map[string]*overviewAnomaly{}, map[string]bool{}
@@ -229,7 +233,7 @@ func overviewItems(f overviewFacts) []overviewItemJSON {
 			key := [2]string{host, inc.Labels["system.filesystem.mountpoint"]}
 			if d := disks[key]; d != nil {
 				x.Value, x.FullAt, x.Mount = &d.Used, optTime(d.FullAt), d.Mount
-				delete(disks, key)
+				known[d] = true
 			}
 		}
 		checkKnown[inc.Labels["check.name"]], jobKnown[inc.Labels["job.name"]], sloKnown[inc.Labels["slo.id"]] = true, true, true
@@ -240,7 +244,7 @@ func overviewItems(f overviewFacts) []overviewItemJSON {
 			if a.Signal == "disk" { // the same disk again
 				for key, d := range disks {
 					if key[0] == a.Subject.ID && d.Used < diskFullNow && d.FullAt == nil {
-						delete(disks, key)
+						known[d] = true
 					}
 				}
 			}
@@ -280,7 +284,7 @@ func overviewItems(f overviewFacts) []overviewItemJSON {
 	}
 	for i := range f.disks {
 		d := &f.disks[i]
-		if disks[[2]string{d.HostID, d.Mount}] == nil {
+		if known[d] {
 			continue
 		}
 		soon := d.FullAt != nil && d.FullAt.Sub(f.now) <= diskFullSoon

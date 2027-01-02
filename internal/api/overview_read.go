@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
+	"math"
 	"net/http"
 	"net/url"
 	"slices"
@@ -161,6 +162,8 @@ type overviewDisk struct {
 	HostID, Mount string
 	Used          float64
 	FullAt        *time.Time
+	// Also are the other places the same filesystem is mounted at.
+	Also []string
 }
 
 // readDisks returns the filesystems of the hosts that reported lately, the fullest first, and when those that grow will be full.
@@ -170,23 +173,35 @@ func (o *overviewRun) readDisks(r *http.Request) ([]overviewDisk, error) {
 		return o.sc.From(query.Metrics1m).Columns(columns...).Where("metric_name = {m_fs:String}").Param("m_fs", metricFilesystemUtil).
 			Param("a_mount", "system.filesystem.mountpoint")
 	}
-	rows, err := o.sc.Query(r.Context(), minuteRange(base("host_id", mount+" AS mp", "max(value_max) AS used"), o.now.Add(-2*hostUsageWindow), o.now).
+	rows, err := o.sc.Query(r.Context(), minuteRange(base("host_id", mount+" AS mp", "max(value_max) AS used", "any(attributes[{a_device:String}]) AS device").Param("a_device", "system.device"), o.now.Add(-2*hostUsageWindow), o.now).
 		GroupBy("host_id", "mp").Having("used >= {from_share:Float64}").Param("from_share", overviewDiskFrom).
-		OrderBy("used DESC", "host_id", "mp").Limit(o.s.cfg.MaxRows))
+		OrderBy("used DESC", "host_id", "length(mp)", "mp").Limit(o.s.cfg.MaxRows))
 	if err != nil {
 		return nil, err
 	}
 	out := []overviewDisk{}
-	index := map[[2]string]int{}
+	index, devices := map[[2]string]int{}, map[[2]string]int{}
 	var hosts []string
 	for rows.Next() {
 		var d overviewDisk
-		if err := rows.Scan(&d.HostID, &d.Mount, &d.Used); err != nil {
+		var device string
+		if err := rows.Scan(&d.HostID, &d.Mount, &d.Used, &device); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		if !finite(d.Used) {
 			continue
+		}
+		// A bind mount is the same disk at another place: one line for both, with the shortest path, which is the first. Only a path names a
+		// device of its own; "overlay" and "tmpfs" are many.
+		if strings.HasPrefix(device, "/") {
+			key := [2]string{d.HostID, device}
+			if i, ok := devices[key]; ok && sameShare(out[i].Used, d.Used) {
+				out[i].Also = append(out[i].Also, d.Mount)
+				continue
+			} else if !ok {
+				devices[key] = len(out)
+			}
 		}
 		if len(out) < maxForecastDisks && !slices.Contains(hosts, d.HostID) {
 			hosts = append(hosts, d.HostID)
@@ -222,6 +237,9 @@ func (o *overviewRun) readDisks(r *http.Request) ([]overviewDisk, error) {
 	}
 	return out, rows.Err()
 }
+
+// sameShare allows for two mounts of a filesystem being read a moment apart.
+func sameShare(a, b float64) bool { return math.Abs(a-b) < 0.005 }
 
 type overviewContainers struct{ Running, Total int }
 
@@ -550,7 +568,7 @@ type overviewAnomaly struct {
 	Deployment *overviewDeployJSON `json:"deployment"`
 	Related    []string            `json:"related"`
 	raw        json.RawMessage
-	series     json.RawMessage
+	series     []overviewAnomalyPointJSON
 }
 
 type overviewAnomalies struct {
@@ -613,12 +631,18 @@ func (o *overviewRun) readAnomalies(r *http.Request) (overviewAnomalies, error) 
 				return out, nil
 			}
 			var doc struct {
-				Series json.RawMessage `json:"series"`
+				Series []anomalyPointJSON `json:"series"`
 			}
 			if _, err := o.ask(r, "/api/v1/anomalies/"+url.PathEscape(xs[i].ID), &doc); err != nil {
 				return out, err
 			}
-			xs[i].series = doc.Series
+			for _, p := range doc.Series {
+				at, err := time.Parse(time.RFC3339Nano, p.T)
+				if err != nil {
+					return out, err
+				}
+				xs[i].series = append(xs[i].series, overviewAnomalyPointJSON{T: at.UnixMilli(), Value: p.Value, NormalLow: p.NormalLow, NormalHigh: p.NormalHigh})
+			}
 		}
 	}
 	return out, nil

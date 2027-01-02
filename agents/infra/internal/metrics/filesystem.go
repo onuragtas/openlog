@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/onuragtas/openlog/agents/infra/internal/config"
 	"github.com/onuragtas/openlog/agents/infra/internal/hostfs"
 	"github.com/onuragtas/openlog/agents/infra/internal/otlputil"
 	"github.com/onuragtas/openlog/agents/infra/internal/procfs"
@@ -29,9 +30,15 @@ type Filesystem struct {
 	FS *hostfs.FS
 	// Statfs is overridable in tests; defaults to FS.Statfs.
 	Statfs func(mountpoint string) (hostfs.Statfs, error)
-	// AgentDirs are the agent's own state/buffer directories. Such a mount is
+	// AgentDirs are the places mounted for the agent itself. Such a mount is
 	// skipped when it only duplicates a device that is already reported.
 	AgentDirs []string
+}
+
+// agentMounts are the places that systemd mounts for the agent's unit alone (ReadWritePaths, PrivateTmp). Nobody else sees them, and a full
+// disk would be reported once for each. A /tmp on a disk of its own is another device and stays.
+func agentMounts(cfg *config.Config) []string {
+	return []string{cfg.StateDir, cfg.Buffer.Dir, filepath.Dir(config.DefaultPath), "/tmp", "/var/tmp"}
 }
 
 func (f *Filesystem) Name() string { return "filesystem" }

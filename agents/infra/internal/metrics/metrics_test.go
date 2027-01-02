@@ -113,6 +113,16 @@ func TestFilesystemUsage(t *testing.T) {
 	if len(mounts) != 2 || mounts[1].Device != "/dev/sdc1" {
 		t.Errorf("mounts = %+v", mounts)
 	}
+	own := agentMounts(&config.Config{StateDir: "/var/lib/openlog-infra-agent"})
+	mounts = FilesystemMounts([]procfs.Mount{
+		{MountPoint: "/", FSType: "ext4", Device: "/dev/sda1", MajorMinor: "8:1"},
+		{MountPoint: "/etc/openlog-infra-agent", FSType: "ext4", Device: "/dev/sda1", MajorMinor: "8:1"},
+		{MountPoint: "/tmp", FSType: "ext4", Device: "/dev/sda1", MajorMinor: "8:1"},
+		{MountPoint: "/var/tmp", FSType: "xfs", Device: "/dev/sdb1", MajorMinor: "8:17"},
+	}, nil, own...)
+	if len(mounts) != 2 || mounts[0].MountPoint != "/" || mounts[1].MountPoint != "/var/tmp" {
+		t.Errorf("the mounts of the agent's own unit are reported: %+v", mounts)
+	}
 }
 
 func TestSetOnFixtureHost(t *testing.T) {

@@ -80,7 +80,7 @@ func TestOverviewItemsWithoutDoubles(t *testing.T) {
 			{Service: "api", Deployment: apm.Deployment{Time: ago(3 * time.Hour), Version: "1.9.3", PreviousVersion: "1.9.2"}}},
 			hosts: map[string]map[string]bool{"api": {"h-web": true}}},
 		hosts:    []overviewHost{{"h-off", "off-1", ago(time.Hour)}, {"h-db", "db-1", ago(time.Minute)}, {"h-gone", "gone-1", ago(50 * time.Hour)}},
-		disks:    []overviewDisk{{"h-db", "/data", 0.92, &full}, {"h-db", "/", 0.6, nil}, {"h-web", "/", 0.7, &full}},
+		disks:    []overviewDisk{{"h-db", "/srv", 0.96, &full, []string{"/data"}}, {"h-db", "/", 0.6, nil, nil}, {"h-web", "/", 0.7, &full, []string{"/tmp"}}},
 		security: overviewSecurity{attacks: []security.Attack{{ID: "at1", Severity: "high", Title: "x", HostNames: []string{"web-2"}, FirstSeenAt: ago(time.Hour)}}, urgent: []security.Finding{{ID: "f1", AttackID: "at1", Severity: "critical"}, {ID: "f2", Severity: "high", Title: "due"}}, urgentN: 2},
 		checks:   []overviewItemJSON{{Kind: "check", Severity: "critical", ID: "c1", Name: "shop"}, {Kind: "job", Severity: "warning", ID: "j1", Name: "nightly", Reason: "late"}},
 	}
@@ -104,7 +104,7 @@ func TestOverviewItemsWithoutDoubles(t *testing.T) {
 	if a := byID["a1"]; a.Incident == nil || a.Incident.ID != "i-anomaly" || a.Deployment == nil || a.Deployment.Version != "1.9.4" {
 		t.Errorf("the sudden change and its incident: %+v", a)
 	}
-	if d := byID["i-disk"]; d.FullAt == nil || d.Mount != "/data" || d.Deployment != nil {
+	if d := byID["i-disk"]; d.FullAt == nil || d.Mount != "/srv" || d.Deployment != nil {
 		t.Errorf("the incident about a disk does not say when it is full: %+v", d)
 	}
 	st := overviewStatus(items, nil, false)
@@ -192,12 +192,13 @@ func TestOverviewAsksForAnomalies(t *testing.T) {
 			"subject": map[string]any{"type": "service", "name": "api"}, "a_new_field": 1}}})
 	})
 	mux.HandleFunc("GET /api/v1/anomalies/a1", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, 200, map[string]any{"series": []any{map[string]any{"t": 1, "value": 2}}})
+		v := 2.
+		writeJSON(w, 200, anomalyDetailJSON{Series: []anomalyPointJSON{{T: formatTime(time.UnixMilli(1_798_900_000_000)), Value: &v}}})
 	})
 	s.srv.Handler = mux
 	_, out := get(mux, "/api/v1/overview")
 	b, _ := json.Marshal(out)
-	for _, want := range []string{`"a_new_field":1`, `"watched":4`, `"series":[{"t":1,"value":2}]`, `"state":"attention"`} {
+	for _, want := range []string{`"a_new_field":1`, `"watched":4`, `"series":[{"normal_high":null,"normal_low":null,"t":1798900000000,"value":2}]`, `"state":"attention"`} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("%s is missing in %s", want, b)
 		}

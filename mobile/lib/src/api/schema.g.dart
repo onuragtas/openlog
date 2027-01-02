@@ -33813,6 +33813,9 @@ class OverviewAnomalyCoverage {
     required this.watched,
     required this.learning,
     this.learningUntil,
+    this.state,
+    this.skipped,
+    this.checkedAt,
   });
 
   factory OverviewAnomalyCoverage.fromJson(
@@ -33824,6 +33827,9 @@ class OverviewAnomalyCoverage {
       watched: _req(m, 'watched', path, _int),
       learning: _req(m, 'learning', path, _int),
       learningUntil: _opt(m, 'learning_until', path, _time),
+      state: _opt(m, 'state', path, _str),
+      skipped: _opt(m, 'skipped', path, _int),
+      checkedAt: _opt(m, 'checked_at', path, _time),
     );
   }
 
@@ -33832,11 +33838,17 @@ class OverviewAnomalyCoverage {
     'learning': learning,
     if (learningUntil != null)
       'learning_until': learningUntil!.toUtc().toIso8601String(),
+    'state': ?state,
+    'skipped': ?skipped,
+    if (checkedAt != null) 'checked_at': checkedAt!.toUtc().toIso8601String(),
   };
 
   final int watched;
   final int learning;
   final DateTime? learningUntil;
+  final String? state;
+  final int? skipped;
+  final DateTime? checkedAt;
 }
 
 /// `OverviewFleetChart` of the openlog API contract.
@@ -36624,6 +36636,12 @@ class OverviewAnomaly {
     required this.unit,
     required this.startedAt,
     this.endedAt,
+    this.lastSeenAt,
+    this.endReason,
+    this.incidentId,
+    this.expected,
+    this.deployment,
+    this.related,
   });
 
   factory OverviewAnomaly.fromJson(
@@ -36651,6 +36669,17 @@ class OverviewAnomaly {
       unit: _req(m, 'unit', path, _str),
       startedAt: _req(m, 'started_at', path, _time),
       endedAt: _opt(m, 'ended_at', path, _time),
+      lastSeenAt: _opt(m, 'last_seen_at', path, _time),
+      endReason: _opt(m, 'end_reason', path, _str),
+      incidentId: _opt(m, 'incident_id', path, _str),
+      expected: _opt(m, 'expected', path, _bool),
+      deployment: _opt(
+        m,
+        'deployment',
+        path,
+        (v, p) => AnomalyDeployment.fromJson(v, p),
+      ),
+      related: _opt(m, 'related', path, (v, p) => _list<String>(v, p, _str)),
     );
   }
 
@@ -36669,6 +36698,13 @@ class OverviewAnomaly {
     'unit': unit,
     'started_at': startedAt.toUtc().toIso8601String(),
     if (endedAt != null) 'ended_at': endedAt!.toUtc().toIso8601String(),
+    if (lastSeenAt != null)
+      'last_seen_at': lastSeenAt!.toUtc().toIso8601String(),
+    'end_reason': ?endReason,
+    'incident_id': ?incidentId,
+    'expected': ?expected,
+    if (deployment != null) 'deployment': deployment!.toJson(),
+    'related': ?related,
   };
 
   final String id;
@@ -36685,6 +36721,12 @@ class OverviewAnomaly {
   final String unit;
   final DateTime startedAt;
   final DateTime? endedAt;
+  final DateTime? lastSeenAt;
+  final String? endReason;
+  final String? incidentId;
+  final bool? expected;
+  final AnomalyDeployment? deployment;
+  final List<String>? related;
 }
 
 /// `OverviewDeployment` of the openlog API contract.
@@ -37014,6 +37056,7 @@ class OverviewAnomalySubject {
     required this.id,
     required this.name,
     this.environment,
+    this.namespace,
   });
 
   factory OverviewAnomalySubject.fromJson(
@@ -37026,6 +37069,7 @@ class OverviewAnomalySubject {
       id: _req(m, 'id', path, _str),
       name: _req(m, 'name', path, _str),
       environment: _opt(m, 'environment', path, _str),
+      namespace: _opt(m, 'namespace', path, _str),
     );
   }
 
@@ -37034,12 +37078,14 @@ class OverviewAnomalySubject {
     'id': id,
     'name': name,
     'environment': ?environment,
+    'namespace': ?namespace,
   };
 
   final String type;
   final String id;
   final String name;
   final String? environment;
+  final String? namespace;
 }
 
 /// `SecurityRuleRow` of the openlog API contract.

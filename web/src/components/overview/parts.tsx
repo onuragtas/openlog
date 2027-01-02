@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { Component, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Line, Target } from "@/lib/overview";
@@ -114,4 +114,23 @@ export function OverviewSkeleton() {
       ))}
     </div>
   );
+}
+
+/** Keeps a section that cannot be drawn from taking the page with it. New data is a new try. */
+export class Guard extends Component<{ data: unknown; className?: string; children: ReactNode }, { failed: unknown }> {
+  state = { failed: undefined as unknown };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidUpdate(before: { data: unknown }) {
+    if (this.state.failed && before.data !== this.props.data) this.setState({ failed: undefined });
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <section data-testid="overview-broken" className={cn("rounded-xl border bg-card p-4 shadow-xs sm:p-5", this.props.className)}>
+        <NotRead />
+      </section>
+    );
+  }
 }

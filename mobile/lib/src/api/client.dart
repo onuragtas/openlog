@@ -5050,7 +5050,7 @@ class OpenlogClient {
 
   /// The start page in one answer: [range] is 1h, 24h or 7d.
   Future<Overview> overview(String range) async =>
-      Overview.fromJson(await _send('GET', '/api/v1/overview?range=$range'));
+      readOverview(await _send('GET', '/api/v1/overview?range=$range'));
 
   /// How the signed-in person arranged it in this organization.
   Future<OverviewLayout> overviewLayout() async =>
@@ -5832,4 +5832,25 @@ List<T> _objects<T>(
     if (list is List)
       for (final x in list) fromJson(x),
   ];
+}
+
+/// The start page. The sudden changes come from another endpoint; when this
+/// version cannot read them, that section says so and the page stays.
+Overview readOverview(Object? json) {
+  if (json is Map<String, Object?> && json['anomalies'] != null) {
+    try {
+      OverviewAnomalies.fromJson(json['anomalies']);
+    } catch (_) {
+      return Overview.fromJson({
+        ...json,
+        'anomalies': {
+          'state': 'failed',
+          'total': 0,
+          'items': <Object?>[],
+          'coverage': null,
+        },
+      });
+    }
+  }
+  return Overview.fromJson(json);
 }

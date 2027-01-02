@@ -72,6 +72,7 @@ export function SuddenChanges({ data, range, now, className }: { data: Overview;
           )}
           {s.items.length === 0 && (
             <p className="text-sm text-muted-foreground">
+              {c?.state === "off" || c?.state === "starting" ? t(`anomalies.coverage.${c.state}`) : !learning && !c?.watched ? t("anomalies.coverage.starting") : ""}
               {c && c.watched > 0 ? t("overview.anomalies.none", { count: c.watched }) : ""} {learning && (c.watched > 0 ? t("overview.anomalies.learningSome", { count: c.learning, time: until }) : t("overview.anomalies.learning", { time: until }))}
             </p>
           )}

@@ -108,6 +108,10 @@ type anomalyDetailJSON struct {
 }
 
 func anomalyResponse(a *anomaly.Anomaly) anomalyJSON {
+	if a.EndedAt != nil { // the last value is a normal one again; what it was about is the peak
+		over := *a
+		over.Value, a = over.Peak, &over
+	}
 	out := anomalyJSON{ID: a.ID, Area: a.Area, Subject: anomalySubject(a.Subject, a.Namespace), Signal: a.Signal, Direction: a.Direction, State: "active", Severity: a.Severity,
 		Value: a.Value, NormalLow: a.Low, NormalHigh: a.High, Ratio: a.Ratio(), Unit: a.Unit, StartedAt: formatTime(a.StartedAt), LastSeenAt: formatTime(a.LastSeenAt),
 		EndedAt: optTime(a.EndedAt), EndReason: optString(a.EndReason), IncidentID: optString(a.IncidentID), Expected: a.Expected, Related: a.Related}

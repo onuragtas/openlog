@@ -801,6 +801,11 @@ class _Anomalies extends StatelessWidget {
           _note(
             context,
             [
+              if (cov?.state == 'off')
+                l.anomaliesOff
+              else if (cov?.state == 'starting' ||
+                  (!learning && (cov?.watched ?? 0) == 0))
+                l.anomaliesStarting,
               if (cov != null && cov.watched > 0)
                 l.overviewAnomaliesNone(cov.watched),
               if (learning)

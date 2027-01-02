@@ -75,6 +75,8 @@ Counter'lar **kümülatiftir**; kullanım değerlerini ajan iki örnek arasında
 | `system.uptime` | Gauge | `s` | — |
 | `system.process.count` | Sum, non-monotonic | `{process}` | `process.status` = `running`,`sleeping`,`disk_sleep`,`stopped`,`zombie`,`idle`,`other` |
 
+Birkaç yere mount edilmiş bir dosya sistemi başlangıç sayfasında tek disktir ve en kısa yoluyla adlandırılır. Linux agent'ı, systemd'nin yalnız kendi unit'i için mount ettiği yerleri (`/tmp`, `/var/tmp`, durum ve yapılandırma dizinleri) zaten raporlanan bir aygıttaysa göndermez.
+
 `system.memory.usage{used}` = `MemTotal − MemFree − Buffers − Cached − SReclaimable` (hepsi `/proc/meminfo`'dan).
 `SReclaimable`, `cached` içinde sayılır (`cached` = `Cached + SReclaimable`), yani dört durumun toplamı `MemTotal`'dır.
 

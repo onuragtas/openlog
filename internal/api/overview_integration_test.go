@@ -98,7 +98,7 @@ func TestOverviewOnTheDatabases(t *testing.T) {
 	}
 	metric("system.cpu.utilization", "map('cpu.mode', ['idle','user','system','iowait','nice'][se + 1])", 5, "if(se = 0, 1 - 0.02 * h - 0.0001, 0.005 * h)")
 	metric("system.memory.utilization", "map('system.memory.state', ['used','free','cached','buffered'][se + 1])", 4, "0.25")
-	metric("system.filesystem.utilization", "map('system.filesystem.mountpoint', ['/','/data'][se + 1])", 2, "if(h = 7 AND se = 1, 0.92 - 0.02 * m / 1440, 0.3)")
+	metric("system.filesystem.utilization", "map('system.filesystem.mountpoint', ['/','/data','/var/bind'][se + 1], 'system.device', ['/dev/sda1','/dev/sdb1','/dev/sdb1'][se + 1])", 3, "if(h = 7 AND se >= 1, 0.92 - 0.02 * m / 1440, 0.3)")
 	metric("system.network.io", "map('network.io.direction', ['receive','transmit'][se + 1])", 2, "(20160 - m) * 60000.")
 	// 12 services with 20 transactions a minute each; svc-3 is slow and got a new version 20 minutes before its incident.
 	ch(`INSERT INTO openlog.apm_services_local (tenant_id, service_name, service_namespace, deployment_environment, last_seen, service_version, sdk_language)
@@ -187,8 +187,15 @@ func TestOverviewOnTheDatabases(t *testing.T) {
 			t.Errorf("%s: status %+v", rng, doc.Status)
 		}
 		kinds := map[string]overviewItem{}
+		disks := 0
 		for _, x := range doc.First.Items {
 			kinds[x.Kind] = x
+			if x.Kind == "disk" {
+				disks++
+			}
+		}
+		if disks != 1 {
+			t.Errorf("%s: a disk that is mounted twice is %d lines", rng, disks)
 		}
 		if d := kinds["incident"].Deployment; d == nil || d.Version != "2.0" || d.Service != "svc-3" {
 			t.Errorf("%s: the incident does not name the deployment before it: %+v", rng, kinds["incident"])

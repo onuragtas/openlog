@@ -75,6 +75,8 @@ Counters are **cumulative**; utilization values are computed by the agent betwee
 | `system.uptime` | Gauge | `s` | — |
 | `system.process.count` | Sum, non-monotonic | `{process}` | `process.status` = `running`,`sleeping`,`disk_sleep`,`stopped`,`zombie`,`idle`,`other` |
 
+A filesystem that is mounted at several places is one disk on the start page, named by its shortest path. The Linux agent does not report the places systemd mounts for its own unit (`/tmp`, `/var/tmp`, its state and configuration directories) when they are on a device that is reported anyway.
+
 `system.memory.usage{used}` = `MemTotal − MemFree − Buffers − Cached − SReclaimable` (all from `/proc/meminfo`).
 `SReclaimable` is counted in `cached` (`cached` = `Cached + SReclaimable`), so the four states sum to `MemTotal`.
 

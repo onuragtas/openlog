@@ -7,7 +7,7 @@ import { meQuery } from "@/api/account";
 import { ApiError } from "@/api/client";
 import { SSO_ERROR_CODES, ssoLogoutStatus, type SsoErrorCode, type SsoLogoutStatus } from "@/api/sso";
 import { AppShell } from "@/components/AppShell";
-import { LoadingState } from "@/components/StateViews";
+import { ErrorState, LoadingState } from "@/components/StateViews";
 import { NotFoundPage } from "@/routes/not-found";
 import { LoginPage } from "@/routes/login";
 import type { MachinesSearch } from "@/components/machines/MachinesList";
@@ -1462,6 +1462,7 @@ export function buildRouter(queryClient: QueryClient) {
     context: { queryClient },
     defaultPreload: "intent",
     defaultPendingComponent: () => <LoadingState />,
+    defaultErrorComponent: ({ error, reset }) => <ErrorState error={error} onRetry={reset} />,
     defaultPreloadStaleTime: 0,
     scrollRestoration: true,
   });

@@ -21789,6 +21789,9 @@ components:
         watched: { type: integer }
         learning: { type: integer }
         learning_until: { type: [string, "null"], format: date-time }
+        state: { type: string, description: "As in AnomalyCoverage: off, starting, ok or behind" }
+        skipped: { type: integer }
+        checked_at: { type: [string, "null"], format: date-time }
 
     OverviewAnomalyChart:
       type: object
@@ -21824,6 +21827,12 @@ components:
         unit: { type: string }
         started_at: { type: string, format: date-time }
         ended_at: { type: [string, "null"], format: date-time }
+        last_seen_at: { type: string, format: date-time }
+        end_reason: { type: [string, "null"] }
+        incident_id: { type: [string, "null"] }
+        expected: { type: boolean }
+        deployment: { oneOf: [{ $ref: "#/components/schemas/AnomalyDeployment" }, { type: "null" }] }
+        related: { type: array, items: { type: string } }
 
     OverviewAnomalySubject:
       type: object
@@ -21833,6 +21842,7 @@ components:
         id: { type: string }
         name: { type: string }
         environment: { type: string }
+        namespace: { type: string }
 
     OverviewMachines:
       type: object
@@ -22570,7 +22580,7 @@ components:
         direction: { type: string, enum: [up, down] }
         state: { type: string, enum: [active, ended] }
         severity: { type: string, enum: [critical, warning] }
-        value: { type: number, description: The latest value while it was active }
+        value: { type: number, description: "The latest value while it is active, the highest or lowest one when it is over" }
         normal_low: { type: number }
         normal_high: { type: number }
         ratio: { type: number, description: value divided by the middle of the normal range; 0 when that is 0 }

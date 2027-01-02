@@ -141,8 +141,16 @@ func TestAnomaliesAPI(t *testing.T) {
 
 	get(viewer, "", "POST", "/"+cpu+"/expected", map[string]any{"scope": "signal"}, 403)
 	get(member, "", "POST", "/"+cpu+"/expected", map[string]any{"scope": "always"}, 400)
-	if a := get(member, "Anomaly", "POST", "/"+cpu+"/expected", map[string]any{"scope": "signal"}, 200); a["state"] != "ended" || a["end_reason"] != "expected" {
+	if a := get(member, "Anomaly", "POST", "/"+cpu+"/expected", map[string]any{"scope": "signal"}, 200); a["state"] != "ended" || a["end_reason"] != "expected" || a["value"] != 95.0 {
 		t.Errorf("%v", a)
+	}
+	// The start page draws them, an active and an ended one. Both consoles are generated from the contract and break on anything else.
+	var page map[string]any
+	rec = viewer.do("GET", "/api/v1/overview", nil)
+	must(json.Unmarshal(rec.Body.Bytes(), &page))
+	api.check(t, "Overview", map[string]any{"$ref": "/Overview"}, page)
+	if xs, _ := page["anomalies"].(map[string]any)["items"].([]any); len(xs) != 2 || len(xs[0].(map[string]any)["series"].([]any)) < 50 {
+		t.Errorf("the sudden changes of the start page: %.2000s", rec.Body.String())
 	}
 	set := get(viewer, "AnomalySettings", "GET", "/settings", nil, 200)
 	if set["enabled"] != true || set["notify"] != "all" || len(set["muted"].([]any)) != 1 {

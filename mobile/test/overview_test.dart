@@ -270,6 +270,58 @@ void main() {
     });
   }
 
+  for (final (name, anomalies, text) in [
+    (
+      'keeps the page when the sudden changes cannot be read',
+      (Map<String, Object?> o) {
+        final items = _in(o, 'anomalies')['items']! as List<Object?>;
+        final series =
+            (items.first! as Map<String, Object?>)['series']! as List<Object?>;
+        (series.first! as Map<String, Object?>)['t'] = 'not a number';
+      },
+      'This could not be read just now',
+    ),
+    (
+      'says that it is starting instead of an empty box',
+      (Map<String, Object?> o) => o['anomalies'] = {
+        'state': 'ok',
+        'total': 0,
+        'items': <Object?>[],
+        'coverage': {
+          'watched': 0,
+          'learning': 0,
+          'learning_until': null,
+          'state': 'starting',
+        },
+      },
+      'openlog is reading',
+    ),
+  ]) {
+    testWidgets(name, (tester) async {
+      final o = overviewJson();
+      anomalies(o);
+      final s = server((_) => o);
+      await showOnPhone(
+        tester,
+        s,
+        Scaffold(
+          body: OverviewBody(
+            session: s.session,
+            sections: Sections(client: s.client),
+            active: true,
+            onOpen: (_) {},
+          ),
+        ),
+      );
+      await tester.scrollUntilVisible(
+        find.textContaining(text),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.textContaining(text), findsOneWidget);
+    });
+  }
+
   testWidgets('a chart says its values under a finger and to a screen reader', (
     tester,
   ) async {

@@ -57,8 +57,15 @@ type overviewAnomaliesJSON struct {
 
 type overviewAnomalyItemJSON struct {
 	Anomaly json.RawMessage `json:"anomaly"`
-	// Series is that of GET /anomalies/{id}.
-	Series json.RawMessage `json:"series"`
+	// Series is that of GET /anomalies/{id}, with the times as numbers like in the other charts of the page.
+	Series []overviewAnomalyPointJSON `json:"series"`
+}
+
+type overviewAnomalyPointJSON struct {
+	T          int64    `json:"t"`
+	Value      *float64 `json:"value"`
+	NormalLow  *float64 `json:"normal_low"`
+	NormalHigh *float64 `json:"normal_high"`
 }
 
 type overviewLineJSON struct {

@@ -13,7 +13,7 @@ import { Arrange } from "@/components/overview/Arrange";
 import { Checks } from "@/components/overview/Checks";
 import { Changes, FirstThese } from "@/components/overview/Lists";
 import { Machines } from "@/components/overview/Machines";
-import { OverviewSkeleton } from "@/components/overview/parts";
+import { Guard, OverviewSkeleton } from "@/components/overview/parts";
 import { SecuritySection } from "@/components/overview/Security";
 import { ErrorState } from "@/components/StateViews";
 import { Button } from "@/components/ui/button";
@@ -148,7 +148,11 @@ export function OverviewPage() {
             <>
               {editing && layout.data && <Arrange layout={layout.data} onDone={() => setEditing(false)} />}
               <div className={cn("grid grid-cols-1 items-stretch gap-4 transition-opacity lg:grid-cols-2", q.isPlaceholderData && "opacity-60")} aria-busy={q.isPlaceholderData}>
-                {sections.map(section)}
+                {sections.map((s) => (
+                  <Guard key={s} data={data} className={wide.has(s) ? "lg:col-span-2" : undefined}>
+                    {section(s)}
+                  </Guard>
+                ))}
               </div>
             </>
           )}

@@ -16672,6 +16672,11 @@ export interface components {
             learning: number;
             /** Format: date-time */
             learning_until: string | null;
+            /** @description As in AnomalyCoverage: off, starting, ok or behind */
+            state?: string;
+            skipped?: number;
+            /** Format: date-time */
+            checked_at?: string | null;
         };
         OverviewAnomalyChart: {
             anomaly: components["schemas"]["OverviewAnomaly"];
@@ -16701,12 +16706,20 @@ export interface components {
             started_at: string;
             /** Format: date-time */
             ended_at?: string | null;
+            /** Format: date-time */
+            last_seen_at?: string;
+            end_reason?: string | null;
+            incident_id?: string | null;
+            expected?: boolean;
+            deployment?: components["schemas"]["AnomalyDeployment"] | null;
+            related?: string[];
         };
         OverviewAnomalySubject: {
             type: string;
             id: string;
             name: string;
             environment?: string;
+            namespace?: string;
         };
         OverviewMachines: {
             /**
@@ -17305,7 +17318,7 @@ export interface components {
             state: "active" | "ended";
             /** @enum {string} */
             severity: "critical" | "warning";
-            /** @description The latest value while it was active */
+            /** @description The latest value while it is active, the highest or lowest one when it is over */
             value: number;
             normal_low: number;
             normal_high: number;

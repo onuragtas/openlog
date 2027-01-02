@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, Outlet, RouterProvider } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { setCsrfToken } from "@/api/auth";
 import i18n from "@/i18n";
 import { mockAuth } from "@/mocks/account";
@@ -91,4 +91,29 @@ it("leaves sudden changes out on a server without them, and has the usual order 
   expect(screen.queryByTestId("overview-anomalies")).toBeNull();
   expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
   expect(screen.getByTestId("overview-checks").textContent).toContain("No check, job or objective is set up yet.");
+});
+
+it("keeps the rest of the page when a section cannot be drawn", async () => {
+  const res = await fetch("/api/v1/overview?range=24h");
+  const body = (await res.json()) as { anomalies: { items: { series: { t: unknown }[] }[] } };
+  for (const x of body.anomalies.items) for (const p of x.series) p.t = "not a time";
+  server.use(http.get("*/api/v1/overview", () => HttpResponse.json(body)));
+  // A chart is only drawn once it has a width.
+  const wide = (cb: ResizeObserverCallback) => ({ observe: () => cb([{ contentRect: { width: 400 } }] as never, {} as never), unobserve: () => undefined, disconnect: () => undefined });
+  vi.stubGlobal("ResizeObserver", vi.fn(function (cb: ResizeObserverCallback) { return wide(cb); }));
+  const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  page();
+  expect(await screen.findByTestId("overview-broken")).toBeTruthy();
+  expect(screen.getByTestId("overview-first")).toBeTruthy();
+  expect(screen.getByTestId("overview-checks")).toBeTruthy();
+  quiet.mockRestore();
+  vi.unstubAllGlobals();
+});
+
+it("says that it is starting instead of an empty box", async () => {
+  const body = (await (await fetch("/api/v1/overview?range=24h")).json()) as { anomalies: object };
+  body.anomalies = { state: "ok", total: 0, items: [], coverage: { watched: 0, learning: 0, learning_until: null, state: "starting" } };
+  server.use(http.get("*/api/v1/overview", () => HttpResponse.json(body)));
+  page();
+  expect((await screen.findByTestId("overview-anomalies")).textContent).toContain(i18n.t("anomalies.coverage.starting"));
 });
