@@ -130,9 +130,21 @@ func TestSecurityEndToEnd(t *testing.T) {
 	ok(owner, "GET", "/api/v1/security/events?host_id=h1&q=203.0.113.7", nil, 200)
 	member := &client{t: t, h: e.h, bearer: createKey(t, owner, "member", "member")}
 	ok(member, "GET", "/api/v1/security/events?host_id=h1", nil, 403)
-	if body := ok(owner, "GET", "/api/v1/security/outbound", nil, 200); !strings.Contains(body, `"program":"/opt/app"`) || !strings.Contains(body, `"alerts_enabled":true,"hosts_learned":1,"hosts_learning":0,"learned_counts":true`) {
+	if body := ok(owner, "GET", "/api/v1/security/outbound", nil, 200); !strings.Contains(body, `"program":"/opt/app"`) || !strings.Contains(body, `"alerts_enabled":true,"hosts_learned":1,"hosts_learning":0,"hosts_learning_udp":0,"learned_counts":true`) {
 		t.Fatal(body)
 	}
+	// A decision about UDP alone is one of its own, and leaves what was seen over TCP open.
+	udp := map[string]any{"rules": []any{map[string]any{"host_id": "h1", "program": "/opt/app", "destination": "203.0.113.7", "port": 443, "protocol": "udp", "decision": "allow"}}}
+	only := decode[struct {
+		Rules     []outboundRuleJSON
+		Proposals []any
+	}](t, owner.do("POST", "/api/v1/security/outbound/rules", udp))
+	if len(only.Rules) != 1 || only.Rules[0].Protocol != "udp" || only.Rules[0].Destination != "203.0.113.7" || len(only.Proposals) != 1 {
+		t.Fatalf("%+v", only)
+	}
+	ok(owner, "DELETE", "/api/v1/security/outbound/rules/"+only.Rules[0].ID, nil, 204)
+	udp["rules"].([]any)[0].(map[string]any)["protocol"] = "sctp"
+	ok(owner, "POST", "/api/v1/security/outbound/rules", udp, 400)
 	allow := map[string]any{"rules": []any{map[string]any{"host_id": "h1", "program": "/opt/app", "destination": "203.0.113.0/24", "port": 443, "decision": "allow"}}}
 	out := decode[struct {
 		Rules     []outboundRuleJSON

@@ -7538,6 +7538,16 @@ class LTr extends L {
   String get sensorVersion => 'Sürüm';
 
   @override
+  String sensorLearningUdp(String when) {
+    return 'Giden UDP $when tarihine kadar öğreniliyor';
+  }
+
+  @override
+  String sensorUdpGap(String reason) {
+    return 'Giden UDP: $reason';
+  }
+
+  @override
   String sensorLearning(String when) {
     return 'Giden bağlantıları öğreniyor, bitiş: $when';
   }
@@ -8460,6 +8470,9 @@ class LTr extends L {
   String get outboundLearning => 'Hâlâ öğrenen sunucu';
 
   @override
+  String get outboundLearningUdp => 'UDP\'yi hâlâ öğrenen sunucu';
+
+  @override
   String get outboundLearned => 'Öğrenmesi biten sunucu (7 gün)';
 
   @override
@@ -8561,6 +8574,15 @@ class LTr extends L {
 
   @override
   String get outboundPort => 'Port';
+
+  @override
+  String get outboundProtocol => 'Protokol';
+
+  @override
+  String get outboundBothProtocols => 'TCP ve UDP';
+
+  @override
+  String get outboundOnlyUdp => 'Yalnız UDP';
 
   @override
   String get outboundHost => 'Sunucu';

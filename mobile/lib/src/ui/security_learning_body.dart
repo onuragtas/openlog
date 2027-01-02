@@ -11,6 +11,7 @@ import '../roles.dart';
 import '../rule_text.dart';
 import '../security.dart';
 import '../security_learning.dart';
+import '../security_sensor.dart';
 import '../session.dart';
 import 'detail_scaffold.dart';
 import 'expected_import_screen.dart';
@@ -635,7 +636,8 @@ class _LearnedScreenState extends State<LearnedScreen> {
 
   String _text(L l, SecurityLearnedEntry e) {
     if (e.ruleId == outboundRuleId) {
-      return '${e.program} → ${e.destination}:${e.port}';
+      return '${e.program} → ${e.destination}:'
+          '${withProtocol('${e.port}', e.protocol)}';
     }
     if (e.source.isNotEmpty) {
       return e.user.isEmpty

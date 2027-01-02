@@ -140,7 +140,7 @@ function ChangedFiles({ files }: { files: SecuritySensorDetail["changed_files"] 
 
 function EventRow({ event: e }: { event: SecurityEvent }) {
   const { t } = useTranslation();
-  const remote = e.remote_ip ? remoteAddress(e.remote_ip, e.remote_port) : "";
+  const remote = e.remote_ip ? remoteAddress(e.remote_ip, e.remote_port, e.protocol) : "";
   const main = e.kind === "connection" ? [e.program, remote].filter(Boolean).join(" → ") : e.command_line || e.program;
   return (
     <TableRow data-testid="event-row" className="align-top">

@@ -12,7 +12,7 @@ import { translateOptional } from "@/i18n/dynamic";
 import { formatDateTime } from "@/lib/format";
 import { useNow } from "@/lib/hooks";
 import { timeOf } from "@/lib/list";
-import { learningUntil, sensorDocsUrl, sensorProblem } from "@/lib/security-sensor";
+import { learningUntil, sensorDocsUrl, sensorProblem, udpLearningUntil } from "@/lib/security-sensor";
 import { OutsideText, SecurityWrite } from "./parts";
 
 export function SensorDocsLink() {
@@ -45,10 +45,14 @@ export function SensorNotes({ sensor }: { sensor: SecuritySensor }) {
   const { t, i18n } = useTranslation();
   const now = useNow();
   const learning = learningUntil(sensor, now);
-  if (!learning && sensor.lost <= 0 && sensor.queue_events <= 0) return null;
+  const udp = udpLearningUntil(sensor, now);
+  const udpGap = sensor.connections ? sensor.udp_reason : undefined;
+  if (!learning && !udp && !udpGap && sensor.lost <= 0 && sensor.queue_events <= 0) return null;
   return (
     <ul className="flex flex-col gap-0.5 text-xs">
       {learning && <li>{t("security.sensors.learning", { when: formatDateTime(timeOf(learning) ?? 0, i18n.resolvedLanguage ?? "en") })}</li>}
+      {udp && <li>{t("security.sensors.learningUDP", { when: formatDateTime(timeOf(udp) ?? 0, i18n.resolvedLanguage ?? "en") })}</li>}
+      {udpGap && <li className="[overflow-wrap:anywhere]">{t("security.sensors.udpGap", { reason: udpGap })}</li>}
       {sensor.lost > 0 && <li className="text-destructive-text">{t("security.sensors.lost", { count: sensor.lost })}</li>}
       {sensor.queue_events > 0 && <li>{t("security.sensors.queue", { count: sensor.queue_events })}</li>}
     </ul>

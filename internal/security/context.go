@@ -114,8 +114,8 @@ func processContext(p *sensorevent.Process) map[string]string {
 	return c
 }
 
-func connectionContext(x *sensorevent.Connection) map[string]string {
-	c := map[string]string{CtxProcess: x.Program, CtxUser: x.User, CtxPID: number(x.PID), CtxRemoteAddress: x.RemoteIP, CtxRemotePort: strconv.Itoa(int(x.RemotePort))}
+func connectionContext(x *sensorevent.Connection, port string) map[string]string {
+	c := map[string]string{CtxProcess: x.Program, CtxUser: x.User, CtxPID: number(x.PID), CtxRemoteAddress: x.RemoteIP, CtxRemotePort: port}
 	if x.Container {
 		c[CtxContainer] = "yes"
 	}

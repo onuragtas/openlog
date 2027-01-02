@@ -42,7 +42,7 @@ function seed(): Db {
         host_id: HOST_IDS.db, host_name: "db-1.shop.internal", state: "degraded", connections: false, processes: false, reason: "the kernel has no BTF <b>6.1</b>", learning_until: null, lost: 12, queue_events: 340,
       }),
       sensor({
-        host_id: HOST_IDS.web, host_name: "web-1.shop.internal", open_findings: 2,
+        host_id: HOST_IDS.web, host_name: "web-1.shop.internal", open_findings: 2, udp: true, udp_learning_until: formatTs(now + 5 * DAY),
         categories: [
           { category: "sshd", files: 3, baseline_at: ago(30 * DAY), last_at: ago(HOUR) },
           { category: "authorized_keys", files: 4, baseline_at: ago(30 * DAY), last_at: ago(HOUR) },
@@ -66,12 +66,13 @@ function seed(): Db {
           },
         ],
       }),
-      sensor({ host_id: HOST_IDS.worker, host_name: "worker-1", state: "silent", last_contact_at: ago(2 * HOUR), learning_until: formatTs(now + 3 * DAY) }),
+      sensor({ host_id: HOST_IDS.worker, host_name: "worker-1", state: "silent", last_contact_at: ago(2 * HOUR), udp: true, udp_learning_until: formatTs(now + 3 * DAY), learning_until: formatTs(now + 3 * DAY) }),
     ],
     events: [
       event({ kind: "process", program: "/usr/bin/curl", command_line: "curl -o /tmp/x https://example.com/<script>alert(1)</script>", parent: "/bin/bash", user: "root", login_user: "alice", count: 3 }, 60_000),
       event({ kind: "connection", program: "/usr/bin/curl", remote_ip: "203.0.113.7", remote_port: 443 }, 90_000),
       event({ kind: "connection", program: "/opt/app/server", remote_ip: "2001:db8::1", remote_port: 5432, user: "app", container: true }, 20 * 60_000),
+      event({ kind: "connection", program: "/opt/app/server", remote_ip: "203.0.113.53", remote_port: 443, protocol: "udp" }, 25 * 60_000),
       event({ kind: "process", program: "/usr/bin/apt", command_line: "apt update" }, 3 * HOUR),
     ],
     outbound: {
@@ -127,8 +128,8 @@ function refuse(r: SecurityOutboundRuleInput): Response | null {
   return null;
 }
 
-const same = (a: { host_id?: string; program: string; destination: string; port: number }, b: { host_id?: string; program: string; destination: string; port: number }) =>
-  (a.host_id ?? "") === (b.host_id ?? "") && a.program === b.program && a.destination === b.destination && a.port === b.port;
+const same = (a: { host_id?: string; program: string; destination: string; port: number; protocol?: string }, b: { host_id?: string; program: string; destination: string; port: number; protocol?: string }) =>
+  (a.host_id ?? "") === (b.host_id ?? "") && a.program === b.program && a.destination === b.destination && a.port === b.port && (a.protocol ?? "") === (b.protocol ?? "");
 
 /** What the sensor wrote down about one finding; the others have nothing. */
 const evidence = (id: string) =>

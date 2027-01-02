@@ -87,12 +87,20 @@ type SensorActivity struct {
 	Count       uint32    `json:"count,omitempty"`
 }
 
+// SensorKinds are the kinds of events that people know as process and connection ("" = both).
+func SensorKinds(kind string) []string {
+	switch kind {
+	case sensorevent.KindProcess:
+		return []string{kind}
+	case sensorevent.KindConnection:
+		return []string{kind, sensorevent.KindDatagram}
+	}
+	return []string{sensorevent.KindProcess, sensorevent.KindConnection, sensorevent.KindDatagram}
+}
+
 // SensorActivities returns what the sensor of a host recorded in [from, to), the oldest first.
 func SensorActivities(ctx context.Context, sc *query.Scope, hostID string, from, to time.Time, kind, contains string, limit int) (out []SensorActivity, more bool, err error) {
-	kinds := []string{sensorevent.KindProcess, sensorevent.KindConnection}
-	if kind != "" {
-		kinds = []string{kind}
-	}
+	kinds := SensorKinds(kind)
 	q := sc.From(query.SecurityEvents).Columns("toUnixTimestamp64Nano(timestamp) AS ts", "event_id AS eid", "kind AS k", "detail AS d").
 		Where("host_id = {host_id:String}").Param("host_id", hostID).Where("kind IN {kinds:Array(String)}").Param("kinds", kinds)
 	whereTime(q, from, to)
@@ -115,6 +123,7 @@ func SensorActivities(ctx context.Context, sc *query.Scope, hostID string, from,
 			destination struct {
 				RemoteIP   string `json:"remote_ip"`
 				RemotePort int    `json:"remote_port"`
+				Protocol   string `json:"protocol"`
 			}
 		)
 		if err := rows.Scan(&ts, &id, &a.Kind, &detail); err != nil {
@@ -126,10 +135,13 @@ func SensorActivities(ctx context.Context, sc *query.Scope, hostID string, from,
 		if json.Unmarshal([]byte(detail), &d) != nil || json.Unmarshal([]byte(detail), &destination) != nil {
 			continue
 		}
+		if a.Kind == sensorevent.KindDatagram {
+			a.Kind = sensorevent.KindConnection
+		}
 		a.At, a.PID, a.ParentPID, a.Program, a.Parent = time.Unix(0, ts).UTC(), d.PID, d.PPID, d.Program, d.Parent
 		a.CommandLine, a.User, a.LoginUser, a.Container, a.Count = cutMasked(d.CommandLine, maxReviewLine), d.User, d.LoginUser, d.Container, d.Count
 		if destination.RemoteIP != "" {
-			a.Remote = netJoin(destination.RemoteIP, strconv.Itoa(destination.RemotePort))
+			a.Remote = netJoin(destination.RemoteIP, portText(destination.Protocol, destination.RemotePort))
 		}
 		out = append(out, a)
 	}

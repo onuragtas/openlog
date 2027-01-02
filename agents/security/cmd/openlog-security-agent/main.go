@@ -93,7 +93,7 @@ func test(cfg config.Config) int {
 			fmt.Printf("%-12s not watched: %v\n", part+":", err)
 		}
 		src.Close()
-		fmt.Printf("processes:   %t\nconnections: %t\n", cfg.Processes, cfg.Connections)
+		fmt.Printf("processes:   %t\nconnections: %t\nudp:         %t %s\n", cfg.Processes, cfg.Connections, src.UDP, src.UDPNote)
 	}
 	return code
 }

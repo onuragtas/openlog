@@ -32,6 +32,7 @@ import { formatNumber } from "@/lib/format";
 import { useListState } from "@/lib/list";
 import { dateInDays, SECURITY_PAGE_SIZES, SECURITY_SEVERITIES } from "@/lib/security";
 import { expectedText, expectedUntil, learningState, OUTBOUND_RULE, PORT_RULE, SSH_RULE, stillLearning } from "@/lib/security-learning";
+import { withProtocol } from "@/lib/security-sensor";
 import { ExpectedForm } from "./ExpectedForm";
 import { RuleLearningText, useEndLearning, useRuleTitle } from "./LearningStatus";
 import { KnownPorts } from "./KnownPorts";
@@ -175,7 +176,7 @@ const expectable = (e: SecurityLearnedEntry, kind: string): SecurityExpectable =
 
 function LearnedText({ entry: e }: { entry: SecurityLearnedEntry }) {
   const { t } = useTranslation();
-  if (e.rule_id === OUTBOUND_RULE) return <>{`${e.program} → ${e.destination}:${e.port}`}</>;
+  if (e.rule_id === OUTBOUND_RULE) return <>{`${e.program} → ${e.destination}:${withProtocol(e.port, e.protocol)}`}</>;
   if (e.user && e.source) return <>{`${e.user} @ ${e.source}`}</>;
   if (e.source) {
     return (

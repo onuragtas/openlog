@@ -167,6 +167,20 @@ func TestFolder(t *testing.T) {
 	}
 }
 
+// UDP and TCP to the same place are two events of two kinds.
+func TestFolderKeepsTheProtocolApart(t *testing.T) {
+	now, f := time.Now(), newFolder()
+	tcp := sensorevent.Connection{Program: "/bin/x", RemoteIP: "203.0.113.7", RemotePort: 443, Count: 1}
+	udp := tcp
+	udp.Protocol = sensorevent.ProtocolUDP
+	if !f.connection(&tcp, now) || !f.connection(&udp, now) || f.connection(&udp, now) {
+		t.Fatal("one is taken for the other")
+	}
+	if out := f.close(now.Add(f.window), false); len(out) != 1 || out[0].kind != sensorevent.KindDatagram || out[0].body.(sensorevent.Connection).Protocol != "udp" {
+		t.Fatalf("%+v", out)
+	}
+}
+
 func TestBudget(t *testing.T) {
 	now := time.Now()
 	b := &budget{cpuLimit: 2, memLimit: 100 << 20}

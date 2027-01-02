@@ -1,7 +1,7 @@
 // The same example values as mobile/test/security_sensor_test.dart.
 import { describe, expect, it } from "vitest";
 import type { SecurityOutboundProposal } from "@/api/security";
-import { attackTechniques, batches, decisionOn, hostByText, learningUntil, proposalKey, remoteAddress, sensorDocsUrl, sensorProblem, splitProposals } from "./security-sensor";
+import { attackTechniques, batches, decisionOn, hostByText, learningUntil, proposalKey, remoteAddress, sensorDocsUrl, sensorProblem, udpLearningUntil, splitProposals } from "./security-sensor";
 
 const AT = "2026-12-01T10:00:00.000000000Z";
 const proposal = (program: string, tool = "", over: Partial<SecurityOutboundProposal> = {}): SecurityOutboundProposal => ({
@@ -25,6 +25,10 @@ it("learns only while the end is ahead", () => {
   expect(learningUntil({ learning_until: "2026-12-02T10:00:00Z" }, now)).toBe("2026-12-02T10:00:00Z");
   expect(learningUntil({ learning_until: AT }, now)).toBeNull();
   expect(learningUntil({ learning_until: null }, now)).toBeNull();
+  // UDP is said only when it is the one that is still learned. Older servers say nothing of it.
+  expect(udpLearningUntil({ learning_until: AT, udp_learning_until: "2026-12-02T10:00:00Z" }, now)).toBe("2026-12-02T10:00:00Z");
+  expect(udpLearningUntil({ learning_until: "2026-12-02T10:00:00Z", udp_learning_until: "2026-12-02T10:00:00Z" }, now)).toBeNull();
+  expect(udpLearningUntil({ learning_until: AT }, now)).toBeNull();
 });
 
 describe("proposals", () => {
@@ -39,6 +43,9 @@ describe("proposals", () => {
     const p = proposal("/usr/bin/app", "", { host_id: "h1", destination: "203.0.113.0/24", port: 0, hosts: 1 });
     expect(decisionOn(p, "reject")).toEqual({ host_id: "h1", program: "/usr/bin/app", destination: "203.0.113.0/24", port: 0, decision: "reject" });
     expect(proposalKey(p)).not.toBe(proposalKey({ ...p, port: 443 }));
+    expect(proposalKey(p)).toBe(proposalKey({ ...p, protocol: "" }));
+    expect(proposalKey(p)).not.toBe(proposalKey({ ...p, protocol: "udp" }));
+    expect(decisionOn({ ...p, protocol: "udp" }, "allow")).toMatchObject({ protocol: "udp" });
   });
 
   it("are sent at most 500 at a time", () => {
@@ -59,6 +66,8 @@ it("writes an address with its port", () => {
   expect(remoteAddress("203.0.113.7", 443)).toBe("203.0.113.7:443");
   expect(remoteAddress("2001:db8::1", 443)).toBe("[2001:db8::1]:443");
   expect(remoteAddress("203.0.113.7", 0)).toBe("203.0.113.7");
+  expect(remoteAddress("203.0.113.7", 443, "")).toBe("203.0.113.7:443");
+  expect(remoteAddress("2001:db8::1", 443, "udp")).toBe("[2001:db8::1]:443/udp");
 });
 
 it("links the guide in the language of the console", () => {

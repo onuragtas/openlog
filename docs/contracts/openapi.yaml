@@ -13292,6 +13292,7 @@ components:
               program: { type: string }
               destination: { type: string, description: "An address, a network, internal or any" }
               port: { type: integer, minimum: 0, maximum: 65535, description: 0 = every port }
+              protocol: { type: string, enum: [udp, ""], description: udp = UDP alone; without it TCP and UDP }
               note: { type: string }
         ports:
           type: array
@@ -14012,6 +14013,7 @@ components:
         last_contact_at: { type: string, format: date-time }
         status_at: { type: [string, "null"], format: date-time, description: Time of the newest status report }
         learning_until: { type: [string, "null"], format: date-time, description: Until when outbound connections are only learned; null = not watched }
+        udp_learning_until: { type: [string, "null"], format: date-time, description: "The same for outgoing UDP; null = the sensor has not seen any. Missing from older servers" }
         open_findings: { type: integer }
         version: { type: string }
         kernel: { type: string }
@@ -14020,6 +14022,8 @@ components:
         processes: { type: boolean }
         connections: { type: boolean }
         reason: { type: string, description: Why something is not watched }
+        udp: { type: boolean, description: "Outgoing UDP is seen as well. Missing when it is not" }
+        udp_reason: { type: string, description: "What of outgoing UDP is not seen and why. English" }
         shedding: { type: integer, description: "0 normal; 1 repeated events are folded harder; 2 processes and connections are off for a while" }
         shedding_reason: { type: string }
         lost: { type: integer, format: int64, description: Events dropped before they could be sent since the sensor was installed }
@@ -14149,6 +14153,7 @@ components:
         login_user: { type: string, description: Who logged in at the start of the session; empty = a service }
         remote_ip: { type: string }
         remote_port: { type: integer }
+        protocol: { type: string, description: "udp; empty = TCP. Missing from older servers" }
         container: { type: boolean }
         count: { type: integer, format: int64, description: How many equal events this one stands for }
     SecurityCheckText:
@@ -14515,6 +14520,7 @@ components:
         program: { type: string, description: Connections }
         destination: { type: string }
         port: { type: integer }
+        protocol: { type: string, description: "Connections: udp; empty = TCP. Missing from older servers" }
         tool: { type: string }
         first_seen_at: { type: string, format: date-time }
         last_seen_at: { type: string, format: date-time }
@@ -14584,6 +14590,7 @@ components:
         program: { type: string, maxLength: 512, description: Path of the executable }
         destination: { type: string, description: "An address, a network such as 203.0.113.0/24, internal or any" }
         port: { type: integer, minimum: 0, maximum: 65535, description: 0 = every port }
+        protocol: { type: string, description: "udp = UDP alone; empty = TCP and UDP. Missing from older servers" }
         decision: { type: string, enum: [allow, reject] }
         note: { type: string, maxLength: 1000 }
     SecurityOutbound:
@@ -14593,6 +14600,7 @@ components:
         alerts_enabled: { type: boolean }
         hosts_learning: { type: integer }
         hosts_learned: { type: integer }
+        hosts_learning_udp: { type: integer, description: "Hosts that still learn where their programs send UDP, which has 7 days of its own. Missing from older servers" }
         learned_counts: { type: boolean, description: What was learned in the first days counts as allowed. Missing from older servers }
         rules:
           type: array
@@ -14617,6 +14625,7 @@ components:
               program: { type: string }
               destination: { type: string }
               port: { type: integer }
+              protocol: { type: string, description: "udp; empty = TCP. Missing from older servers" }
               hosts: { type: integer }
               tool: { type: string, description: "shell, interpreter or download: such a program connects to what it is told to, so decide one by one; empty = other" }
               first_seen_at: { type: string, format: date-time }

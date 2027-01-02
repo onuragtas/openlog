@@ -340,6 +340,128 @@ func TestAnUpdateReportsNoOldConnections(t *testing.T) {
 	e.want("openlog.sensor-outbound", "h1 /opt/app/server to 192.0.2.5:443 x1")
 }
 
+// The sensor of a host that has learned its connections long ago is updated and begins to see UDP. That is learned for itself, and raises nothing meanwhile.
+func TestUDPIsLearnedFromWhenItIsSeen(t *testing.T) {
+	e := newSensorEnv(t)
+	const rule = "openlog.sensor-outbound"
+	day := 24 * time.Hour
+	conn := func(program, protocol, ip string, port uint16) {
+		e.Helper()
+		c := sensorevent.Connection{Program: program, RemoteIP: ip, RemotePort: port, Protocol: protocol, Count: 1}
+		e.send("h1", c.Kind(), c)
+	}
+	status := sensorevent.Status{Files: true, Processes: true, Connections: true}
+	e.send("h1", sensorevent.KindStatus, status)
+	conn("/opt/app/server", "", "203.0.113.7", 443)
+	e.sensorTick(10 * time.Second)
+	e.sensorTick(40 * day)
+	conn("/opt/app/server", "", "192.0.2.66", 443)
+	e.sensorTick(10 * time.Second)
+	e.want(rule, "h1 /opt/app/server to 192.0.2.66:443 x1")
+
+	// The update. The first datagrams can be here before the status that announces them.
+	conn("/usr/lib/systemd/systemd-resolved", "udp", "198.51.100.53", 53)
+	conn("/opt/app/server", "udp", "203.0.113.7", 443)
+	e.sensorTick(10 * time.Second)
+	status.UDP = true
+	e.send("h1", sensorevent.KindStatus, status)
+	for i := range 300 { // a resolver that asks every name server itself, and a program that talks to others like it
+		conn("/usr/sbin/unbound", "udp", fmt.Sprintf("198.%d.%d.1", i%200, i), 53)
+		conn("/usr/bin/peers", "udp", fmt.Sprintf("192.0.2.%d", i%250+1), uint16(20000+i))
+	}
+	e.sensorTick(6 * day)
+	conn("/opt/app/server", "", "192.0.2.66", 443) // TCP is judged all the time
+	conn("/usr/bin/ntpd", "udp", "192.0.2.123", 123)
+	e.sensorTick(10 * time.Second)
+	e.want(rule, "h1 /opt/app/server to 192.0.2.66:443 x2")
+	o, err := e.s.Outbound(e.ctx, e.org)
+	e.must(err)
+	if o.Learning != 0 || o.LearnedHosts != 1 || o.LearningUDP != 1 || slices.ContainsFunc(o.Proposals, func(p OutboundProposal) bool { return p.Protocol != "" }) {
+		t.Fatalf("UDP is proposed while it is learned: %+v", o)
+	}
+	if n := e.count(`SELECT count(*) FROM security_outbound_seen WHERE org_id = $1 AND program = '/usr/bin/peers'`, e.org); n != maxDatagramRows+1 {
+		t.Fatalf("%d rows of one program", n)
+	}
+	x, _, _, err := e.s.Sensor(e.ctx, e.org, "h1")
+	e.must(err)
+	if x.UDPLearningUntil == nil || !x.UDPLearningUntil.After(e.clock()) || x.LearningUntil.After(e.clock()) {
+		t.Fatalf("%+v", x)
+	}
+
+	e.sensorTick(2 * day)
+	for _, known := range []struct {
+		program, ip string
+		port        uint16
+	}{{"/usr/lib/systemd/systemd-resolved", "198.51.100.53", 53}, {"/opt/app/server", "203.0.113.7", 443}, {"/usr/sbin/unbound", "192.0.2.200", 53},
+		{"/usr/bin/peers", "192.0.2.201", 51234}, {"/usr/bin/ntpd", "192.0.2.123", 123}} {
+		conn(known.program, "udp", known.ip, known.port)
+	}
+	e.sensorTick(10 * time.Second)
+	e.want(rule, "h1 /opt/app/server to 192.0.2.66:443 x2")
+	// Now what is new is a finding, and the address that was learned over TCP is new over UDP on another port.
+	conn("/opt/app/server", "udp", "203.0.113.7", 4444)
+	conn("/opt/app/server", "udp", "192.0.2.66", 443)
+	e.sensorTick(10 * time.Second)
+	e.want(rule, "h1 /opt/app/server to 192.0.2.66:443 x2", "h1 /opt/app/server to 192.0.2.66:443/udp x1", "h1 /opt/app/server to 203.0.113.7:4444/udp x1")
+
+	// It is expected, for UDP alone; the finding about TCP stays.
+	n, err := e.s.AllowFinding(e.ctx, e.org, e.list1(rule, "/opt/app/server to 192.0.2.66:443/udp").ID, false, "", e.actor)
+	e.must(err)
+	if n != 1 || e.list1(rule, "/opt/app/server to 192.0.2.66:443").Status != StatusOpen {
+		t.Fatalf("%d closed", n)
+	}
+	conn("/opt/app/server", "udp", "192.0.2.66", 443)
+	e.sensorTick(10 * time.Second)
+	if f := e.list1(rule, "/opt/app/server to 192.0.2.66:443/udp"); f.Status != StatusResolved {
+		t.Fatalf("expected, and %s again", f.Status)
+	}
+	// Both decisions about one address and port stand next to each other.
+	e.must(e.s.DecideOutbound(e.ctx, e.org, []OutboundRule{{Program: "/opt/app/server", Destination: "192.0.2.66", Port: 443, HostID: "h1", Decision: OutboundReject}}, e.actor))
+	o, err = e.s.Outbound(e.ctx, e.org)
+	e.must(err)
+	if len(o.Rules) != 2 || o.LearningUDP != 0 || !slices.ContainsFunc(o.Proposals, func(p OutboundProposal) bool {
+		return p.Program == "/usr/bin/peers" && p.Protocol == "udp" && p.Destination == DestinationAny && p.Port == 0
+	}) {
+		t.Fatalf("%+v", o)
+	}
+	e.must(e.s.DeleteOutbound(e.ctx, e.org, o.Rules[0].ID, e.actor))
+
+	// A new program that sends everywhere, and an address that changes all the time, are a few findings a day.
+	for d := range 3 {
+		for i := range 400 {
+			conn("/opt/new/flood", "udp", fmt.Sprintf("203.0.%d.%d", d*2+i/250, i%250+1), uint16(1024+i*7+d))
+		}
+		e.sensorTick(time.Hour)
+		for i := range 20 {
+			conn("/opt/new/flood", "udp", fmt.Sprintf("192.0.%d.77", i), 53)
+		}
+		e.sensorTick(day)
+	}
+	flood := 0
+	for _, x := range e.items(rule) {
+		if strings.Contains(x, "flood") {
+			flood++
+		}
+	}
+	if flood > maxSingleDestinations+1 {
+		t.Fatalf("%d findings about one program: %q", flood, e.items(rule))
+	}
+	f := e.list1(rule, "/opt/new/flood to many addresses:any/udp")
+	n, err = e.s.AllowFinding(e.ctx, e.org, f.ID, false, "", e.actor)
+	e.must(err)
+	if n != flood {
+		t.Fatalf("%d of %d closed", n, flood)
+	}
+	l, _, err := e.s.Learned(e.ctx, e.org, LearnedFilter{RuleID: RuleOutbound, Query: "ntpd"})
+	e.must(err)
+	if len(l) != 1 || l[0].Protocol != "udp" || l[0].Dest != "192.0.2.123" {
+		t.Fatalf("%+v", l)
+	}
+	if n, err := e.s.ForgetLearned(e.ctx, e.org, []string{l[0].ID}, e.actor); err != nil || n != 1 {
+		t.Fatal(n, err)
+	}
+}
+
 func TestASilentServerWithoutASensorIsUrgent(t *testing.T) {
 	e := newSensorEnv(t)
 	e.exec(`UPDATE ingest_liveness SET since = $1`, e.clock().Add(-24*time.Hour))

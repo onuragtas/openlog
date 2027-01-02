@@ -4132,6 +4132,22 @@
   "sensorStateDegraded": "Kısıtlı",
   "sensorLastContact": "Son bağlantı",
   "sensorVersion": "Sürüm",
+  "sensorLearningUdp": "Giden UDP {when} tarihine kadar öğreniliyor",
+  "@sensorLearningUdp": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "sensorUdpGap": "Giden UDP: {reason}",
+  "@sensorUdpGap": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "sensorLearning": "Giden bağlantıları öğreniyor, bitiş: {when}",
   "@sensorLearning": {
     "placeholders": {
@@ -4586,6 +4602,7 @@
   "outboundAlerts": "İzin listesi dışındaki bağlantılarda alarm ver",
   "outboundAlertsHint": "Açıkken, hiçbir kuralın izin vermediği bağlantı bulguya dönüşür. Hâlâ öğrenen sunucular hariç tutulur.",
   "outboundLearning": "Hâlâ öğrenen sunucu",
+  "outboundLearningUdp": "UDP'yi hâlâ öğrenen sunucu",
   "outboundLearned": "Öğrenmesi biten sunucu (7 gün)",
   "outboundProposed": "Önerilenler",
   "outboundProposedHint": "Sunucular öğrenirken görülen ve hiçbir kuralın kapsamadığı bağlantılar.",
@@ -4632,6 +4649,9 @@
   "outboundProgram": "Program",
   "outboundDestination": "Hedef",
   "outboundPort": "Port",
+  "outboundProtocol": "Protokol",
+  "outboundBothProtocols": "TCP ve UDP",
+  "outboundOnlyUdp": "Yalnız UDP",
   "outboundHost": "Sunucu",
   "outboundDecision": "Karar",
   "outboundShowMore": "Daha fazla göster",

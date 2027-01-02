@@ -4333,6 +4333,22 @@
   "sensorStateDegraded": "Degraded",
   "sensorLastContact": "Last contact",
   "sensorVersion": "Version",
+  "sensorLearningUdp": "Learning outgoing UDP until {when}",
+  "@sensorLearningUdp": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "sensorUdpGap": "Outgoing UDP: {reason}",
+  "@sensorUdpGap": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "sensorLearning": "Learning outgoing connections until {when}",
   "@sensorLearning": {
     "placeholders": {
@@ -4821,6 +4837,7 @@
   "outboundAlerts": "Alert on connections outside the allowlist",
   "outboundAlertsHint": "When this is on, a connection that no rule allows becomes a finding. Hosts that are still learning are left out.",
   "outboundLearning": "Hosts still learning",
+  "outboundLearningUdp": "Hosts still learning UDP",
   "outboundLearned": "Hosts that have learned (7 days)",
   "outboundProposed": "Proposed",
   "outboundProposedHint": "Connections seen while the hosts were learning that no rule covers.",
@@ -4867,6 +4884,9 @@
   "outboundProgram": "Program",
   "outboundDestination": "Destination",
   "outboundPort": "Port",
+  "outboundProtocol": "Protocol",
+  "outboundBothProtocols": "TCP and UDP",
+  "outboundOnlyUdp": "UDP only",
   "outboundHost": "Host",
   "outboundDecision": "Decision",
   "outboundShowMore": "Show more",

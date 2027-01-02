@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -74,7 +75,7 @@ func TestReviewOfAFinding(t *testing.T) {
 	}
 	x.insert("security_events_local (tenant_id, host_id, host_name, timestamp, inserted_at, event_id, kind, program, command_line, detail)",
 		event(x.tenant, sensorevent.KindProcess, sensorevent.Process{PID: 12, PPID: 11, Program: "/usr/bin/echo", Parent: "/usr/bin/sudo", CommandLine: "echo curl", LoginUser: "deploy"}, "/usr/bin/echo"),
-		event(x.tenant, sensorevent.KindConnection, sensorevent.Connection{PID: 13, Program: "/usr/bin/ntpd", RemoteIP: "192.0.2.123", RemotePort: 123}, "/usr/bin/ntpd"),
+		event(x.tenant, sensorevent.KindDatagram, sensorevent.Connection{PID: 13, Program: "/usr/bin/ntpd", RemoteIP: "192.0.2.123", RemotePort: 123, Protocol: "udp"}, "/usr/bin/ntpd"),
 		event("someone-else", sensorevent.KindProcess, sensorevent.Process{PID: 1, Program: "/foreign"}, "/foreign"))
 	if _, err := x.pool.Exec(ctx, `INSERT INTO security_sensors (org_id, host_id, host_name, first_contact_at, last_contact_at) VALUES ($1, 'h1', 'web-1', now(), now())`, x.orgID); err != nil {
 		t.Fatal(err)
@@ -82,6 +83,13 @@ func TestReviewOfAFinding(t *testing.T) {
 	x.insert("inventory_changes_local (tenant_id, host_id, time, previous_time, category, item_key, kind, recorded_at)",
 		[]any{x.tenant, "h1", at.Add(5 * time.Minute), at.Add(-5 * time.Minute), "user", "eve", "added", at.Add(6 * time.Minute)},
 		[]any{"someone-else", "h1", at.Add(5 * time.Minute), at.Add(-5 * time.Minute), "user", "foreign-user", "added", at})
+
+	// People know a datagram as a connection with a protocol.
+	var events struct{ Events []sensorEventJSON }
+	x.get(x.owner, fmt.Sprintf("/api/v1/security/events?host_id=h1&kind=connection&from=%d&to=%d", at.Add(-time.Minute).UnixMilli(), at.Add(time.Minute).UnixMilli()), 200, &events)
+	if len(events.Events) != 1 || events.Events[0].Kind != "connection" || events.Events[0].Protocol != "udp" || events.Events[0].RemotePort != 123 {
+		t.Fatalf("%+v", events)
+	}
 
 	// Off until an admin enters a key and agrees.
 	path := "/api/v1/security/findings/" + id + "/reviews"
@@ -137,7 +145,7 @@ func TestReviewOfAFinding(t *testing.T) {
 	if len(full.Steps) != 9 {
 		t.Fatalf("%d steps", len(full.Steps))
 	}
-	for i, want := range [][]string{{"This is the office.", "Suspicious command"}, {"login_ok", "eve", from}, {"Accepted publickey for deploy", "sshd"}, {`"parent_pid":11`, "/usr/bin/sudo", "192.0.2.123:123"},
+	for i, want := range [][]string{{"This is the office.", "Suspicious command"}, {"login_ok", "eve", from}, {"Accepted publickey for deploy", "sshd"}, {`"parent_pid":11`, "/usr/bin/sudo", "192.0.2.123:123/udp"},
 		{"eve"}, {`"host_id":"h2"`, `"host_id":"h1"`}, {"our own exercise", `"same_rule":true`}, {"scans_of_this_host", "not an address of a host"}, {"none: programs"}} {
 		if full.Steps[i].Failed {
 			t.Errorf("step %d failed: %s", i, full.Steps[i].Output)

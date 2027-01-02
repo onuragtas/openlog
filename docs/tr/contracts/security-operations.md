@@ -145,6 +145,9 @@ Sessiz kalması için:
 - programın yolundaki sayılar sayılmaz; yani yükseltme yeni bir program değildir;
 - bir programın yeni adreslerinden günde 5'i kendi bulgusunu açar. Kalanlar için tek bulgu, "many addresses" açılır.
 
+UDP de listededir (`203.0.113.7:443/udp`) ve ayrı öğrenilir: bir sunucunun sensörü onu ilk gördükten sonraki 7 gün. Sunucunun cevap olarak gönderdikleri sayılmaz. Karşı taraflar adres gibi port da değiştirdiği
+için burada 30 günde 5 yeni hedef kendi bulgusunu açar ([security-sensor.md](security-sensor.md) §5 ve §6). Protokolü yazılmamış kayıt TCP ve UDP'yi kapsar.
+
 Bir kabuğun kendisinin bağlandığı yer hiçbir zaman öğrenilmez. Kendi ağınızın içindeki bağlantılar bildirilmez.
 
 Bulgudaki **Bu bekleniyor**, bağlantıya bu sunucu ya da hepsi için izin verir. Uyarıları bu sürümden önce açmış ya da kapatmış bir organizasyonun kararı korunur; hiç karar
@@ -233,7 +236,7 @@ ATT&CK®, The MITRE Corporation'ın tescilli markasıdır.
 |---|---|
 | `exceptions` | desenli istisna (§6); sahibi içe aktaran kişidir. Bitişi olmayan ya da daha geç olan, izin verilen en uzun sürenin (§6) sonunda biter |
 | `expected` | beklenen girişler (`ssh_login`) ve sudo kullanımları (`sudo`) ([security.md](security.md) §4.1) |
-| `outbound`, `ports` | izinli bağlantılar (§8) ve beklenen portlar (§7). Bağlantılarla ilgili açık bulgular, biri kapatana kadar açık kalır |
+| `outbound`, `ports` | izinli bağlantılar (§8; yalnız UDP için `"protocol": "udp"`) ve beklenen portlar (§7). Bağlantılarla ilgili açık bulgular, biri kapatana kadar açık kalır |
 | `decoy_users` | yem hesaplara eklenir (§1) |
 | `notes` | AI incelemeleri için notlar; incelemeleri yönetme yetkisi ister |
 

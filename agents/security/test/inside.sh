@@ -125,6 +125,60 @@ load)
 		sleep 0.3
 	done
 	;;
+udp_setup) # what is sent to these networks goes nowhere, and the kernel sees it all the same
+	if dpkg_host; then apt-get install -y -qq --no-install-recommends iproute2 >/dev/null 2>&1; else dnf install -y -q iproute >/dev/null 2>&1; fi
+	ip route add blackhole 203.0.113.0/24 && ip route add blackhole 198.18.0.0/15
+	cp "$(readlink -f "$(command -v python3)")" /usr/local/bin/app # a program of its own, and not an interpreter for the sensor
+	;;
+udp_send) # address, port: once from an unconnected socket
+	PYTHONHOME=/usr app -c 'import socket, sys
+try: socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(b"x", (sys.argv[1], int(sys.argv[2])))
+except OSError: pass' "$2" "$3"
+	;;
+udp_connect) # address, port: only the question for the route, as resolvers ask it
+	PYTHONHOME=/usr app -c 'import socket, sys; socket.socket(socket.AF_INET, socket.SOCK_DGRAM).connect((sys.argv[1], int(sys.argv[2])))' "$2" "$3"
+	;;
+udp_load) # seconds: a sender as fast as it can, a server with ever new clients, and a program that talks to a thousand new addresses a second
+	me=$(hostname -i | cut -d" " -f1)
+	PYTHONHOME=/usr app -c 'import socket, sys, threading, time
+me, end = sys.argv[1], time.time() + float(sys.argv[2])
+new = lambda: socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+def sender():
+    s, n = new(), 0
+    while time.time() < end:
+        for _ in range(1000):
+            try: s.sendto(b"x" * 100, socket.MSG_DONTWAIT, (me, 7001))
+            except OSError: pass
+        n += 1000
+    print("sent", n, flush=True)
+def server():
+    s, n = new(), 0
+    s.bind(("0.0.0.0", 5301)); s.settimeout(1)
+    while time.time() < end:
+        try:
+            _, a = s.recvfrom(100); s.sendto(b"y", a); n += 1
+        except OSError: pass
+    print("answered", n, flush=True)
+def clients():
+    while time.time() < end:
+        s = new(); s.settimeout(1); s.sendto(b"q", (me, 5301))
+        try: s.recvfrom(10)
+        except OSError: pass
+        s.close()
+def crawler():
+    s, n = new(), 0
+    while time.time() < end:
+        for _ in range(100):
+            n += 1
+            try: s.sendto(b"x", ("198.%d.%d.%d" % (18 + n // 65536 % 2, n // 256 % 256, n % 256), 53))
+            except OSError: pass
+        time.sleep(0.1)
+    print("new addresses", n, flush=True)
+import os
+for f in (server, clients, crawler, sender):
+    if os.fork() == 0: f(); os._exit(0)
+for _ in range(4): os.wait()' "$me" "$2" >/tmp/udp_load.log 2>&1
+	;;
 attack_key) echo "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f attacker@example.com" >>/root/.ssh/authorized_keys ;;
 attack_suid) cp "$(readlink -f /bin/sh)" /var/tmp/.sh && chmod 4755 /var/tmp/.sh ;;
 attack_sudoers) echo 'alice ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/90-alice && chmod 440 /etc/sudoers.d/90-alice ;;

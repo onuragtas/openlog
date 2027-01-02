@@ -8850,6 +8850,11 @@ export interface components {
                 destination: string;
                 /** @description 0 = every port */
                 port?: number;
+                /**
+                 * @description udp = UDP alone; without it TCP and UDP
+                 * @enum {string}
+                 */
+                protocol?: "udp" | "";
                 note?: string;
             }[];
             /** @description Expected listening ports */
@@ -9692,6 +9697,11 @@ export interface components {
              * @description Until when outbound connections are only learned; null = not watched
              */
             learning_until: string | null;
+            /**
+             * Format: date-time
+             * @description The same for outgoing UDP; null = the sensor has not seen any. Missing from older servers
+             */
+            udp_learning_until?: string | null;
             open_findings: number;
             version: string;
             kernel?: string;
@@ -9705,6 +9715,10 @@ export interface components {
             connections: boolean;
             /** @description Why something is not watched */
             reason?: string;
+            /** @description Outgoing UDP is seen as well. Missing when it is not */
+            udp?: boolean;
+            /** @description What of outgoing UDP is not seen and why. English */
+            udp_reason?: string;
             /** @description 0 normal; 1 repeated events are folded harder; 2 processes and connections are off for a while */
             shedding: number;
             shedding_reason?: string;
@@ -9833,6 +9847,8 @@ export interface components {
             login_user: string;
             remote_ip: string;
             remote_port: number;
+            /** @description udp; empty = TCP. Missing from older servers */
+            protocol?: string;
             container: boolean;
             /**
              * Format: int64
@@ -10241,6 +10257,8 @@ export interface components {
             program: string;
             destination: string;
             port: number;
+            /** @description Connections: udp; empty = TCP. Missing from older servers */
+            protocol?: string;
             tool: string;
             /** Format: date-time */
             first_seen_at: string;
@@ -10316,6 +10334,8 @@ export interface components {
             destination: string;
             /** @description 0 = every port */
             port: number;
+            /** @description udp = UDP alone; empty = TCP and UDP. Missing from older servers */
+            protocol?: string;
             /** @enum {string} */
             decision: "allow" | "reject";
             note?: string;
@@ -10324,6 +10344,8 @@ export interface components {
             alerts_enabled: boolean;
             hosts_learning: number;
             hosts_learned: number;
+            /** @description Hosts that still learn where their programs send UDP, which has 7 days of its own. Missing from older servers */
+            hosts_learning_udp?: number;
             /** @description What was learned in the first days counts as allowed. Missing from older servers */
             learned_counts?: boolean;
             rules: (components["schemas"]["SecurityOutboundRuleInput"] & {
@@ -10341,6 +10363,8 @@ export interface components {
                 program: string;
                 destination: string;
                 port: number;
+                /** @description udp; empty = TCP. Missing from older servers */
+                protocol?: string;
                 hosts: number;
                 /** @description shell, interpreter or download: such a program connects to what it is told to, so decide one by one; empty = other */
                 tool: string;

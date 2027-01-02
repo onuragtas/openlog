@@ -76,6 +76,9 @@ type Offsets struct {
 	ModName, ModTaints                              uint32
 	// HasModules is false for a kernel that loads none.
 	HasModules bool
+	// Datagram is nil when DatagramErr says why outgoing UDP cannot be seen.
+	Datagram    *DatagramOffsets
+	DatagramErr error
 }
 
 // FindOffsets reads the offsets from a kernel's type description.
@@ -132,6 +135,9 @@ func FindOffsets(spec *btf.Spec) (Offsets, error) {
 	if err := spec.TypeByName("upid", &upid); err != nil || upid.Size != upidSize {
 		errs = append(errs, errors.New("struct upid has an unexpected size"))
 	}
+	if o.Datagram, o.DatagramErr = findDatagramOffsets(spec); o.DatagramErr != nil {
+		o.Datagram = nil
+	}
 	o.TaskLoginUID = -1
 	if off, err := offsetOf(spec, "task_struct", "loginuid"); err == nil {
 		o.TaskLoginUID = int64(off)
@@ -152,9 +158,14 @@ func offsetOf(spec *btf.Spec, typ, member string) (uint32, error) {
 
 // find looks into members without a name too: many fields of the kernel sit in such a struct or union.
 func find(members []btf.Member, name string) (uint32, bool) {
+	bits, ok := findBits(members, name)
+	return bits / 8, ok
+}
+
+func findBits(members []btf.Member, name string) (uint32, bool) {
 	for _, m := range members {
 		if m.Name == name {
-			return m.Offset.Bytes(), true
+			return uint32(m.Offset), true
 		}
 		if m.Name != "" {
 			continue
@@ -166,8 +177,8 @@ func find(members []btf.Member, name string) (uint32, bool) {
 		case *btf.Union:
 			inner = t.Members
 		}
-		if off, ok := find(inner, name); ok {
-			return m.Offset.Bytes() + off, true
+		if off, ok := findBits(inner, name); ok {
+			return uint32(m.Offset) + off, true
 		}
 	}
 	return 0, false
@@ -629,8 +640,9 @@ type Exec struct {
 	Truncated                      bool
 }
 
-// Connect is a TCP connection attempt.
+// Connect is a TCP connection attempt, or the first datagram of UDP to a destination.
 type Connect struct {
+	UDP             bool
 	PID, UID, Level uint32
 	Family          uint16
 	Port            uint16
@@ -671,7 +683,7 @@ func decode(b []byte) (any, error) {
 		}
 		return e, nil
 	case kindConnect:
-		c := &Connect{PID: u32(4), UID: u32(8), Level: u32(offLevel), Family: binary.LittleEndian.Uint16(b[16:]), Port: binary.BigEndian.Uint16(b[18:])}
+		c := &Connect{UDP: u32(offProtocol) == protocolUDP, PID: u32(4), UID: u32(8), Level: u32(offLevel), Family: binary.LittleEndian.Uint16(b[16:]), Port: binary.BigEndian.Uint16(b[18:])}
 		copy(c.Addr[:], b[40:56])
 		c.Comm = cString(b[offComm : offComm+16])
 		return c, nil

@@ -14860,6 +14860,7 @@ class SecuritySensorDetail {
     required this.lastContactAt,
     this.statusAt,
     this.learningUntil,
+    this.udpLearningUntil,
     required this.openFindings,
     required this.version,
     this.kernel,
@@ -14868,6 +14869,8 @@ class SecuritySensorDetail {
     required this.processes,
     required this.connections,
     this.reason,
+    this.udp,
+    this.udpReason,
     required this.shedding,
     this.sheddingReason,
     required this.lost,
@@ -14895,6 +14898,7 @@ class SecuritySensorDetail {
       lastContactAt: _req(m, 'last_contact_at', path, _time),
       statusAt: _opt(m, 'status_at', path, _time),
       learningUntil: _opt(m, 'learning_until', path, _time),
+      udpLearningUntil: _opt(m, 'udp_learning_until', path, _time),
       openFindings: _req(m, 'open_findings', path, _int),
       version: _req(m, 'version', path, _str),
       kernel: _opt(m, 'kernel', path, _str),
@@ -14903,6 +14907,8 @@ class SecuritySensorDetail {
       processes: _req(m, 'processes', path, _bool),
       connections: _req(m, 'connections', path, _bool),
       reason: _opt(m, 'reason', path, _str),
+      udp: _opt(m, 'udp', path, _bool),
+      udpReason: _opt(m, 'udp_reason', path, _str),
       shedding: _req(m, 'shedding', path, _int),
       sheddingReason: _opt(m, 'shedding_reason', path, _str),
       lost: _req(m, 'lost', path, _int),
@@ -14954,6 +14960,8 @@ class SecuritySensorDetail {
     if (statusAt != null) 'status_at': statusAt!.toUtc().toIso8601String(),
     if (learningUntil != null)
       'learning_until': learningUntil!.toUtc().toIso8601String(),
+    if (udpLearningUntil != null)
+      'udp_learning_until': udpLearningUntil!.toUtc().toIso8601String(),
     'open_findings': openFindings,
     'version': version,
     'kernel': ?kernel,
@@ -14962,6 +14970,8 @@ class SecuritySensorDetail {
     'processes': processes,
     'connections': connections,
     'reason': ?reason,
+    'udp': ?udp,
+    'udp_reason': ?udpReason,
     'shedding': shedding,
     'shedding_reason': ?sheddingReason,
     'lost': lost,
@@ -14983,6 +14993,7 @@ class SecuritySensorDetail {
   final DateTime lastContactAt;
   final DateTime? statusAt;
   final DateTime? learningUntil;
+  final DateTime? udpLearningUntil;
   final int openFindings;
   final String version;
   final String? kernel;
@@ -14991,6 +15002,8 @@ class SecuritySensorDetail {
   final bool processes;
   final bool connections;
   final String? reason;
+  final bool? udp;
+  final String? udpReason;
   final int shedding;
   final String? sheddingReason;
   final int lost;
@@ -15667,6 +15680,7 @@ class SecurityOutbound {
     required this.alertsEnabled,
     required this.hostsLearning,
     required this.hostsLearned,
+    this.hostsLearningUdp,
     this.learnedCounts,
     required this.rules,
     required this.proposals,
@@ -15681,6 +15695,7 @@ class SecurityOutbound {
       alertsEnabled: _req(m, 'alerts_enabled', path, _bool),
       hostsLearning: _req(m, 'hosts_learning', path, _int),
       hostsLearned: _req(m, 'hosts_learned', path, _int),
+      hostsLearningUdp: _opt(m, 'hosts_learning_udp', path, _int),
       learnedCounts: _opt(m, 'learned_counts', path, _bool),
       rules: _req(
         m,
@@ -15709,6 +15724,7 @@ class SecurityOutbound {
     'alerts_enabled': alertsEnabled,
     'hosts_learning': hostsLearning,
     'hosts_learned': hostsLearned,
+    'hosts_learning_udp': ?hostsLearningUdp,
     'learned_counts': ?learnedCounts,
     'rules': [for (final e in rules) e.toJson()],
     'proposals': [for (final e in proposals) e.toJson()],
@@ -15717,6 +15733,7 @@ class SecurityOutbound {
   final bool alertsEnabled;
   final int hostsLearning;
   final int hostsLearned;
+  final int? hostsLearningUdp;
   final bool? learnedCounts;
   final List<SecurityOutboundRulesItem> rules;
   final List<SecurityOutboundProposalsItem> proposals;
@@ -15729,6 +15746,7 @@ class SecurityOutboundRulesItem {
     required this.program,
     required this.destination,
     required this.port,
+    this.protocol,
     required this.decision,
     required this.note,
     required this.id,
@@ -15746,6 +15764,7 @@ class SecurityOutboundRulesItem {
       program: _req(m, 'program', path, _str),
       destination: _req(m, 'destination', path, _str),
       port: _req(m, 'port', path, _int),
+      protocol: _opt(m, 'protocol', path, _str),
       decision: _req(
         m,
         'decision',
@@ -15764,6 +15783,7 @@ class SecurityOutboundRulesItem {
     'program': program,
     'destination': destination,
     'port': port,
+    'protocol': ?protocol,
     'decision': decision.wire,
     'note': note,
     'id': id,
@@ -15775,6 +15795,7 @@ class SecurityOutboundRulesItem {
   final String program;
   final String destination;
   final int port;
+  final String? protocol;
   final SecurityOutboundRulesItemDecision decision;
   final String note;
   final String id;
@@ -15789,6 +15810,7 @@ class SecurityOutboundProposalsItem {
     required this.program,
     required this.destination,
     required this.port,
+    this.protocol,
     required this.hosts,
     required this.tool,
     required this.firstSeenAt,
@@ -15805,6 +15827,7 @@ class SecurityOutboundProposalsItem {
       program: _req(m, 'program', path, _str),
       destination: _req(m, 'destination', path, _str),
       port: _req(m, 'port', path, _int),
+      protocol: _opt(m, 'protocol', path, _str),
       hosts: _req(m, 'hosts', path, _int),
       tool: _req(m, 'tool', path, _str),
       firstSeenAt: _req(m, 'first_seen_at', path, _time),
@@ -15817,6 +15840,7 @@ class SecurityOutboundProposalsItem {
     'program': program,
     'destination': destination,
     'port': port,
+    'protocol': ?protocol,
     'hosts': hosts,
     'tool': tool,
     'first_seen_at': firstSeenAt.toUtc().toIso8601String(),
@@ -15827,6 +15851,7 @@ class SecurityOutboundProposalsItem {
   final String program;
   final String destination;
   final int port;
+  final String? protocol;
   final int hosts;
   final String tool;
   final DateTime firstSeenAt;
@@ -36961,6 +36986,7 @@ class SecurityLearnedEntry {
     required this.program,
     required this.destination,
     required this.port,
+    this.protocol,
     required this.tool,
     required this.firstSeenAt,
     required this.lastSeenAt,
@@ -36986,6 +37012,7 @@ class SecurityLearnedEntry {
       program: _req(m, 'program', path, _str),
       destination: _req(m, 'destination', path, _str),
       port: _req(m, 'port', path, _int),
+      protocol: _opt(m, 'protocol', path, _str),
       tool: _req(m, 'tool', path, _str),
       firstSeenAt: _req(m, 'first_seen_at', path, _time),
       lastSeenAt: _req(m, 'last_seen_at', path, _time),
@@ -37007,6 +37034,7 @@ class SecurityLearnedEntry {
     'program': program,
     'destination': destination,
     'port': port,
+    'protocol': ?protocol,
     'tool': tool,
     'first_seen_at': firstSeenAt.toUtc().toIso8601String(),
     'last_seen_at': lastSeenAt.toUtc().toIso8601String(),
@@ -37026,6 +37054,7 @@ class SecurityLearnedEntry {
   final String program;
   final String destination;
   final int port;
+  final String? protocol;
   final String tool;
   final DateTime firstSeenAt;
   final DateTime lastSeenAt;
@@ -37610,6 +37639,7 @@ class SecuritySensor {
     required this.lastContactAt,
     this.statusAt,
     this.learningUntil,
+    this.udpLearningUntil,
     required this.openFindings,
     required this.version,
     this.kernel,
@@ -37618,6 +37648,8 @@ class SecuritySensor {
     required this.processes,
     required this.connections,
     this.reason,
+    this.udp,
+    this.udpReason,
     required this.shedding,
     this.sheddingReason,
     required this.lost,
@@ -37642,6 +37674,7 @@ class SecuritySensor {
       lastContactAt: _req(m, 'last_contact_at', path, _time),
       statusAt: _opt(m, 'status_at', path, _time),
       learningUntil: _opt(m, 'learning_until', path, _time),
+      udpLearningUntil: _opt(m, 'udp_learning_until', path, _time),
       openFindings: _req(m, 'open_findings', path, _int),
       version: _req(m, 'version', path, _str),
       kernel: _opt(m, 'kernel', path, _str),
@@ -37650,6 +37683,8 @@ class SecuritySensor {
       processes: _req(m, 'processes', path, _bool),
       connections: _req(m, 'connections', path, _bool),
       reason: _opt(m, 'reason', path, _str),
+      udp: _opt(m, 'udp', path, _bool),
+      udpReason: _opt(m, 'udp_reason', path, _str),
       shedding: _req(m, 'shedding', path, _int),
       sheddingReason: _opt(m, 'shedding_reason', path, _str),
       lost: _req(m, 'lost', path, _int),
@@ -37671,6 +37706,8 @@ class SecuritySensor {
     if (statusAt != null) 'status_at': statusAt!.toUtc().toIso8601String(),
     if (learningUntil != null)
       'learning_until': learningUntil!.toUtc().toIso8601String(),
+    if (udpLearningUntil != null)
+      'udp_learning_until': udpLearningUntil!.toUtc().toIso8601String(),
     'open_findings': openFindings,
     'version': version,
     'kernel': ?kernel,
@@ -37679,6 +37716,8 @@ class SecuritySensor {
     'processes': processes,
     'connections': connections,
     'reason': ?reason,
+    'udp': ?udp,
+    'udp_reason': ?udpReason,
     'shedding': shedding,
     'shedding_reason': ?sheddingReason,
     'lost': lost,
@@ -37697,6 +37736,7 @@ class SecuritySensor {
   final DateTime lastContactAt;
   final DateTime? statusAt;
   final DateTime? learningUntil;
+  final DateTime? udpLearningUntil;
   final int openFindings;
   final String version;
   final String? kernel;
@@ -37705,6 +37745,8 @@ class SecuritySensor {
   final bool processes;
   final bool connections;
   final String? reason;
+  final bool? udp;
+  final String? udpReason;
   final int shedding;
   final String? sheddingReason;
   final int lost;
@@ -37730,6 +37772,7 @@ class SecurityEvent {
     required this.loginUser,
     required this.remoteIp,
     required this.remotePort,
+    this.protocol,
     required this.container,
     required this.count,
   });
@@ -37751,6 +37794,7 @@ class SecurityEvent {
       loginUser: _req(m, 'login_user', path, _str),
       remoteIp: _req(m, 'remote_ip', path, _str),
       remotePort: _req(m, 'remote_port', path, _int),
+      protocol: _opt(m, 'protocol', path, _str),
       container: _req(m, 'container', path, _bool),
       count: _req(m, 'count', path, _int),
     );
@@ -37768,6 +37812,7 @@ class SecurityEvent {
     'login_user': loginUser,
     'remote_ip': remoteIp,
     'remote_port': remotePort,
+    'protocol': ?protocol,
     'container': container,
     'count': count,
   };
@@ -37783,6 +37828,7 @@ class SecurityEvent {
   final String loginUser;
   final String remoteIp;
   final int remotePort;
+  final String? protocol;
   final bool container;
   final int count;
 }
