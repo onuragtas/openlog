@@ -54,6 +54,9 @@ dependencies:
   # the app needs no permission and sees only the file that was picked. From
   # the Flutter team, BSD-3-Clause.
   file_selector: ^1.1.0
+  # The QR code of a second factor, drawn on the phone: what it says is a secret
+  # and goes to no service to be turned into a picture. Pure Dart,
+  # BSD-3-Clause.
   qr: ^4.0.0
 
 dev_dependencies:

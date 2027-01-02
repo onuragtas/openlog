@@ -1687,12 +1687,6 @@ abstract class L {
   /// **'{email} signs in with the password alone until they set it up again.'**
   String twoFactorResetBody(String email);
 
-  /// No description provided for @twoFactorLeave.
-  ///
-  /// In en, this message translates to:
-  /// **'Leave without turning it on? The key is then not used.'**
-  String get twoFactorLeave;
-
   /// No description provided for @twoFactorCodesLeave.
   ///
   /// In en, this message translates to:
@@ -3829,29 +3823,11 @@ abstract class L {
   /// **'All states'**
   String get fleetHostsAllStates;
 
-  /// No description provided for @fleetHostsColumnsHost.
-  ///
-  /// In en, this message translates to:
-  /// **'Host'**
-  String get fleetHostsColumnsHost;
-
-  /// No description provided for @fleetHostsColumnsVersion.
-  ///
-  /// In en, this message translates to:
-  /// **'Version'**
-  String get fleetHostsColumnsVersion;
-
   /// No description provided for @fleetHostsColumnsInstall.
   ///
   /// In en, this message translates to:
   /// **'Install'**
   String get fleetHostsColumnsInstall;
-
-  /// No description provided for @fleetHostsColumnsUpdate.
-  ///
-  /// In en, this message translates to:
-  /// **'Last update'**
-  String get fleetHostsColumnsUpdate;
 
   /// No description provided for @fleetHostsColumnsStatus.
   ///
@@ -3870,30 +3846,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Last sync'**
   String get fleetHostsColumnsLastSync;
-
-  /// No description provided for @fleetHostsColumnsActions.
-  ///
-  /// In en, this message translates to:
-  /// **'Actions'**
-  String get fleetHostsColumnsActions;
-
-  /// No description provided for @fleetHostsColumnsPhp.
-  ///
-  /// In en, this message translates to:
-  /// **'PHP agent'**
-  String get fleetHostsColumnsPhp;
-
-  /// No description provided for @fleetHostsColumnsJava.
-  ///
-  /// In en, this message translates to:
-  /// **'Java agent'**
-  String get fleetHostsColumnsJava;
-
-  /// No description provided for @fleetHostsNoMatch.
-  ///
-  /// In en, this message translates to:
-  /// **'No agents match the filters.'**
-  String get fleetHostsNoMatch;
 
   /// No description provided for @fleetHostsNotCapable.
   ///
@@ -3961,12 +3913,6 @@ abstract class L {
   /// **'Not reported by this agent version'**
   String get fleetHostsPhpNotReported;
 
-  /// No description provided for @fleetHostsPhpRuntimes.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, one{{count} PHP runtime} other{{count} PHP runtimes}}'**
-  String fleetHostsPhpRuntimes(int count);
-
   /// No description provided for @fleetHostsPhpRuntime.
   ///
   /// In en, this message translates to:
@@ -4032,12 +3978,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Not reported by this agent version'**
   String get fleetHostsJavaNotReported;
-
-  /// No description provided for @fleetHostsJavaJvms.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, one{{count} JVM} other{{count} JVMs}}'**
-  String fleetHostsJavaJvms(int count);
 
   /// No description provided for @fleetHostsJavaNoJvms.
   ///
@@ -4542,12 +4482,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Not update-capable'**
   String get fleetSummaryNotCapable;
-
-  /// No description provided for @fleetSummaryNotCapableNone.
-  ///
-  /// In en, this message translates to:
-  /// **'All agents can update themselves'**
-  String get fleetSummaryNotCapableNone;
 
   /// No description provided for @fleetSummaryVersions.
   ///
@@ -7219,12 +7153,6 @@ abstract class L {
   /// **'The invitation for {email} was created but no e-mail could be sent; pass the link on yourself.'**
   String invitationsNotSent(String email);
 
-  /// No description provided for @invitationsTokenOnce.
-  ///
-  /// In en, this message translates to:
-  /// **'This code is shown only once.'**
-  String get invitationsTokenOnce;
-
   /// No description provided for @invitationsDone.
   ///
   /// In en, this message translates to:
@@ -7573,35 +7501,11 @@ abstract class L {
   /// **'Allowed origins'**
   String get browserKeysOriginsLabel;
 
-  /// No description provided for @browserKeysOriginsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'One per line: https://app.example.com'**
-  String get browserKeysOriginsHint;
-
   /// No description provided for @browserKeysAppIds.
   ///
   /// In en, this message translates to:
   /// **'Allowed app ids'**
   String get browserKeysAppIds;
-
-  /// No description provided for @browserKeysAppIdsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'One per line: com.example.shop'**
-  String get browserKeysAppIdsHint;
-
-  /// No description provided for @browserKeysOrigins.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} origins'**
-  String browserKeysOrigins(int count);
-
-  /// No description provided for @browserKeysApps.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} apps'**
-  String browserKeysApps(int count);
 
   /// No description provided for @browserKeysRevokeBody.
   ///
@@ -7668,12 +7572,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Visitors keeps a persistent id on each device for DAU, MAU and retention, which may need your visitors\' consent.'**
   String get browserKeysAnalyticsModeHelp;
-
-  /// No description provided for @browserKeysKind.
-  ///
-  /// In en, this message translates to:
-  /// **'Key type'**
-  String get browserKeysKind;
 
   /// No description provided for @browserKeysKindHelp.
   ///
@@ -10393,12 +10291,6 @@ abstract class L {
   /// **'next wave {when}'**
   String fleetNextWave(String when);
 
-  /// No description provided for @fleetRollbackVersion.
-  ///
-  /// In en, this message translates to:
-  /// **'Version to roll back to'**
-  String get fleetRollbackVersion;
-
   /// No description provided for @fleetPolicy.
   ///
   /// In en, this message translates to:
@@ -10663,12 +10555,6 @@ abstract class L {
   /// **'Remove window {n}'**
   String fleetPolicyRemoveWindow(String n);
 
-  /// No description provided for @fleetPolicyDays.
-  ///
-  /// In en, this message translates to:
-  /// **'Days'**
-  String get fleetPolicyDays;
-
   /// No description provided for @fleetPolicyEveryDay.
   ///
   /// In en, this message translates to:
@@ -10746,18 +10632,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Save policy'**
   String get fleetPolicySave;
-
-  /// No description provided for @fleetPolicySaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Policy saved'**
-  String get fleetPolicySaved;
-
-  /// No description provided for @fleetPolicyReset.
-  ///
-  /// In en, this message translates to:
-  /// **'Discard changes'**
-  String get fleetPolicyReset;
 
   /// No description provided for @fleetPolicyDefault.
   ///
@@ -22888,23 +22762,11 @@ abstract class L {
   /// **'Add target'**
   String get scannerTargetsAdd;
 
-  /// No description provided for @scannerTargetsTarget.
-  ///
-  /// In en, this message translates to:
-  /// **'Target'**
-  String get scannerTargetsTarget;
-
   /// No description provided for @scannerTargetsKind.
   ///
   /// In en, this message translates to:
   /// **'Kind'**
   String get scannerTargetsKind;
-
-  /// No description provided for @scannerTargetsScans.
-  ///
-  /// In en, this message translates to:
-  /// **'Scans'**
-  String get scannerTargetsScans;
 
   /// No description provided for @scannerTargetsEvery.
   ///
@@ -23002,12 +22864,6 @@ abstract class L {
   /// **'Change target'**
   String get scannerTargetsEditTitle;
 
-  /// No description provided for @scannerTargetsConfirmRemove.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm remove'**
-  String get scannerTargetsConfirmRemove;
-
   /// No description provided for @scannerAddHost.
   ///
   /// In en, this message translates to:
@@ -23025,12 +22881,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'No host has reported a private address of its own in the last 24 hours.'**
   String get scannerAddNoHosts;
-
-  /// No description provided for @scannerAddChoose.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a host'**
-  String get scannerAddChoose;
 
   /// No description provided for @scannerAddDomain.
   ///

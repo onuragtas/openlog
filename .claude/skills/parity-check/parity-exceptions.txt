@@ -134,3 +134,5 @@ POST /api/v1/auth/device/code  # A phone keeps a device token, and a browser has
 PATCH /api/v1/installation/settings  # read-only on the phone
 POST /api/v1/installation/backup/run  # read-only on the phone
 POST /api/v1/installation/heartbeat/test  # read-only on the phone
+POST /api/v1/auth/device/elevation  # Only a device session has to prove again who holds it. A browser gives the password with the requests that need one.
+DELETE /api/v1/auth/device/elevation  # As above.

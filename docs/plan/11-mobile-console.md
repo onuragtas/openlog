@@ -100,8 +100,8 @@ telefon kaybolduğunda iptal edilecek şeyin yanlış şey olması demektir.
   sorgu limitleri, disk alanı ve hesap yönetiminin tamamı kapandı. Test bunu uç nokta listesiyle değil
   **matrisin tamamı üzerinden** doğruluyor, böylece sonradan eklenen bir `UserOnly` eylem eklendiği gün
   kapsama giriyor.
-- **Yeniden doğrulama (D-181).** `UserOnly` eylemlerin `StepUp` işaretli birkaçı, kişi parolasını (ve ikinci adımını)
-  telefonda yeniden girdikten sonra 10 dakika açılır. Liste ve gerekçeleri `docs/contracts/api.md` "Step-up on a device" altında.
+- **Yeniden doğrulama (D-181, D-198).** `UserOnly` eylemler, kişi parolasını (ve ikinci adımını) telefonda yeniden
+  girdikten sonra açılır: çoğu 10 dakikalığına, on dakikadan uzun yaşayan bir şey üretenler (`Fresh`) her istekte ayrıca. Liste ve gerekçeleri `docs/contracts/api.md` "Step-up on a device" altında.
 - **Okumak ayrı bir soru.** Üye listesini ya da anahtarların adlarını ve öneklerini okumak role bağlı, o
   yüzden telefon da okuyabiliyor — aynı rolde bir API anahtarı da okuyabildiği için telefon bununla fazladan
   yetki kazanmıyor. Yasak olan, o listelerdeki şeyleri **üretmek ya da iptal etmek**.

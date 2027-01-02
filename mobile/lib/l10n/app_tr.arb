@@ -403,7 +403,6 @@
   "twoFactorNewCodesBody": "Elinizdeki kodlar artık çalışmaz.",
   "twoFactorResetTitle": "İkinci adım kaldırılsın mı?",
   "twoFactorResetBody": "{email}, yeniden kurana kadar yalnızca parolayla giriş yapar.",
-  "twoFactorLeave": "Açmadan çıkılsın mı? Anahtar kullanılmaz.",
   "twoFactorCodesLeave": "Bu kodlar yalnızca şimdi gösterilir. Kaydettiyseniz kapatın.",
   "twoFactorCode": "Uygulamadaki kod",
   "twoFactorTurnOn": "Aç",
@@ -930,17 +929,10 @@
   "fleetHostsAllVersions": "Tüm sürümler",
   "fleetHostsState": "Güncelleme durumu",
   "fleetHostsAllStates": "Tüm durumlar",
-  "fleetHostsColumnsHost": "Sunucu",
-  "fleetHostsColumnsVersion": "Sürüm",
   "fleetHostsColumnsInstall": "Kurulum",
-  "fleetHostsColumnsUpdate": "Son güncelleme",
   "fleetHostsColumnsStatus": "Sonraki güncelleme",
   "fleetHostsColumnsOverride": "İstisna",
   "fleetHostsColumnsLastSync": "Son eşitleme",
-  "fleetHostsColumnsActions": "İşlemler",
-  "fleetHostsColumnsPhp": "PHP agent",
-  "fleetHostsColumnsJava": "Java agent",
-  "fleetHostsNoMatch": "Filtrelere uyan agent yok.",
   "fleetHostsNotCapable": "Elle güncelleme",
   "fleetHostsHold": "Beklet",
   "fleetHostsPin": "Sabitle",
@@ -952,7 +944,6 @@
   "fleetHostsError": "Hata: {message}",
   "fleetHostsPhpNone": "PHP bulunamadı",
   "fleetHostsPhpNotReported": "Bu agent sürümü raporlamıyor",
-  "fleetHostsPhpRuntimes": "{count, plural, one{{count} PHP çalışma ortamı} other{{count} PHP çalışma ortamı}}",
   "fleetHostsPhpRuntime": "{bin}: PHP {version}",
   "fleetHostsPhpLoaded": "openlog yüklü",
   "fleetHostsPhpNotLoaded": "yüklü değil",
@@ -964,7 +955,6 @@
   "fleetHostsPhpForceManual": "Bu sunucuda elle",
   "fleetHostsPhpForceOff": "Bu sunucuda kapat",
   "fleetHostsJavaNotReported": "Bu agent sürümü raporlamıyor",
-  "fleetHostsJavaJvms": "{count, plural, one{{count} JVM} other{{count} JVM}}",
   "fleetHostsJavaNoJvms": "JVM yok",
   "fleetHostsJavaInstalled": "Java agent {version}",
   "fleetHostsJavaRestartPending": "{count, plural, one{{count} yeniden başlatma bekliyor} other{{count} yeniden başlatma bekliyor}}",
@@ -1049,7 +1039,6 @@
   "fleetSummaryActive": "{total} agent'tan {active} tanesi aktif",
   "fleetSummaryCapable": "{count, plural, one{{count} agent kendini güncelleyebilir} other{{count} agent kendini güncelleyebilir}}",
   "fleetSummaryNotCapable": "Kendini güncelleyemeyenler",
-  "fleetSummaryNotCapableNone": "Tüm agent'lar kendini güncelleyebilir",
   "fleetSummaryVersions": "Sürümler",
   "fleetSummaryHostsCount": "{count, plural, one{{count} agent} other{{count} agent}}",
   "fleetSummaryLatest": "en yeni",
@@ -2137,7 +2126,6 @@
       }
     }
   },
-  "invitationsTokenOnce": "Bu kod yalnızca bir kez gösterilir.",
   "invitationsDone": "Tamam",
   "invitationsExpiredAt": "bitti {when}",
   "@invitationsExpiredAt": {
@@ -2231,25 +2219,7 @@
   "browserKeysKindBrowser": "Tarayıcı",
   "browserKeysKindMobile": "Mobil",
   "browserKeysOriginsLabel": "İzinli adresler",
-  "browserKeysOriginsHint": "Her satıra bir tane: https://app.example.com",
   "browserKeysAppIds": "İzinli uygulama kimlikleri",
-  "browserKeysAppIdsHint": "Her satıra bir tane: com.example.shop",
-  "browserKeysOrigins": "{count} adres",
-  "@browserKeysOrigins": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "browserKeysApps": "{count} uygulama",
-  "@browserKeysApps": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "browserKeysRevokeBody": "Bu anahtarla veri gönderen sayfalar ve uygulamalar durur.",
   "browserKeysEnvironment": "Ortam",
   "browserKeysRateLimit": "Olay/dk",
@@ -2261,7 +2231,6 @@
   "browserKeysAnalyticsModesSessions": "Oturumlar",
   "browserKeysAnalyticsModesVisitors": "Ziyaretçiler",
   "browserKeysAnalyticsModeHelp": "Ziyaretçiler seçeneği DAU, MAU ve elde tutma için her cihazda kalıcı bir kimlik tutar; bu, ziyaretçilerinizin onayını gerektirebilir.",
-  "browserKeysKind": "Anahtar türü",
   "browserKeysKindHelp": "Tarayıcı anahtarını kökenler sınırlar; kökeni tarayıcı belirler ve sayfa onu taklit edemez. Mobil uygulamanın kökeni yoktur, bunun yerine kendi uygulama kimliğini bildirir — bu daha zayıf bir denetimdir, çünkü herhangi bir şey herhangi bir kimliği iddia edebilir.",
   "browserKeysOriginsHelp": "Tam kökenler ya da alt alan adı joker'leri, virgülle ayrılır. Boş liste reddedilir: boş bir alan güvensiz ayar olmamalı.",
   "browserKeysAppIdsHelp": "Android paket adları ve iOS paket kimlikleri, virgülle ayrılır. Bu liste kopyalanmış bir anahtarın gelişigüzel kullanımını daraltır; bir programın sizin uygulama kimliğinizi iddia etmesini engellemez.",
@@ -3231,7 +3200,6 @@
       }
     }
   },
-  "fleetRollbackVersion": "Geri alınacak sürüm",
   "fleetPolicy": "Güncelleme politikası",
   "fleetPolicyEdit": "Politikayı düzenle",
   "fleetModeOff": "Kapalı",
@@ -3311,7 +3279,6 @@
   "fleetPolicyWindowLabel": "Pencere {n}",
   "fleetPolicyAddWindow": "Pencere ekle",
   "fleetPolicyRemoveWindow": "{n}. pencereyi kaldır",
-  "fleetPolicyDays": "Günler",
   "fleetPolicyEveryDay": "Gün seçilmedi: her gün",
   "fleetPolicyStart": "Başlangıç",
   "fleetPolicyEnd": "Bitiş",
@@ -3325,8 +3292,6 @@
   "fleetPolicyWindowErrorsClock": "SS:DD biçimini kullanın (00:00–24:00).",
   "fleetPolicyWindowErrorsEqual": "Başlangıç ve bitiş farklı olmalıdır.",
   "fleetPolicySave": "Politikayı kaydet",
-  "fleetPolicySaved": "Politika kaydedildi",
-  "fleetPolicyReset": "Değişiklikleri at",
   "fleetPolicyDefault": "Varsayılan politika (henüz kaydedilmedi)",
   "fleetPolicyUpdatedBy": "Son değiştiren: {email}",
   "fleetPolicyPhpTitle": "PHP agent",
@@ -6052,9 +6017,7 @@
   "scannerTargetsDescription": "Yalnızca burada listelenenler taranır, en çok {max} hedef. Her biri her taramadan önce yeniden kontrol edilir.",
   "scannerTargetsEmpty": "Henüz hedef yok.",
   "scannerTargetsAdd": "Hedef ekle",
-  "scannerTargetsTarget": "Hedef",
   "scannerTargetsKind": "Tür",
-  "scannerTargetsScans": "Taramalar",
   "scannerTargetsEvery": "Sıklık",
   "scannerTargetsDays": "{count, plural, one{{count} gün} other{{count} gün}}",
   "scannerTargetsNext": "sıradaki",
@@ -6071,11 +6034,9 @@
   "scannerTargetsRemoveBody": "Artık taranmaz. Bulguları kalır.",
   "scannerTargetsEdit": "Düzenle",
   "scannerTargetsEditTitle": "Hedefi değiştir",
-  "scannerTargetsConfirmRemove": "Kaldırmayı onayla",
   "scannerAddHost": "Sunucu ve adres",
   "scannerAddHostHint": "Sunucunun son 24 saatte kendisinin bildirdiği ve başka hiçbir sunucuda olmayan özel adresler.",
   "scannerAddNoHosts": "Son 24 saatte hiçbir sunucu yalnız kendisine ait özel bir adres bildirmedi.",
-  "scannerAddChoose": "Sunucu seçin",
   "scannerAddDomain": "Alan adı",
   "scannerAddDomainHint": "Sonraki adımda kanıtlarsınız. Alt alan adları ayrı hedeflerdir. Tarayıcı sertifikalarını crt.sh'e sorar.",
   "scannerAddDomainExample": "example.com",

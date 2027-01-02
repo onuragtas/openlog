@@ -411,7 +411,6 @@
   "twoFactorResetTitle": "Remove the second factor?",
   "twoFactorResetBody": "{email} signs in with the password alone until they set it up again.",
   "@twoFactorResetBody": {"placeholders": {"email": {"type": "String"}}},
-  "twoFactorLeave": "Leave without turning it on? The key is then not used.",
   "twoFactorCodesLeave": "These codes are shown only now. Close only when you have saved them.",
   "twoFactorCode": "Code from the app",
   "twoFactorTurnOn": "Turn on",
@@ -1031,17 +1030,10 @@
   "fleetHostsAllVersions": "All versions",
   "fleetHostsState": "Update state",
   "fleetHostsAllStates": "All states",
-  "fleetHostsColumnsHost": "Host",
-  "fleetHostsColumnsVersion": "Version",
   "fleetHostsColumnsInstall": "Install",
-  "fleetHostsColumnsUpdate": "Last update",
   "fleetHostsColumnsStatus": "Next update",
   "fleetHostsColumnsOverride": "Exception",
   "fleetHostsColumnsLastSync": "Last sync",
-  "fleetHostsColumnsActions": "Actions",
-  "fleetHostsColumnsPhp": "PHP agent",
-  "fleetHostsColumnsJava": "Java agent",
-  "fleetHostsNoMatch": "No agents match the filters.",
   "fleetHostsNotCapable": "Manual update",
   "fleetHostsHold": "Hold",
   "fleetHostsPin": "Pin",
@@ -1055,8 +1047,6 @@
   "@fleetHostsError": {"placeholders": {"message": {"type": "String"}}},
   "fleetHostsPhpNone": "No PHP found",
   "fleetHostsPhpNotReported": "Not reported by this agent version",
-  "fleetHostsPhpRuntimes": "{count, plural, one{{count} PHP runtime} other{{count} PHP runtimes}}",
-  "@fleetHostsPhpRuntimes": {"placeholders": {"count": {"type": "int"}}},
   "fleetHostsPhpRuntime": "{bin}: PHP {version}",
   "@fleetHostsPhpRuntime": {"placeholders": {"bin": {"type": "String"}, "version": {"type": "String"}}},
   "fleetHostsPhpLoaded": "openlog loaded",
@@ -1070,8 +1060,6 @@
   "fleetHostsPhpForceManual": "Manual on this host",
   "fleetHostsPhpForceOff": "Disable on this host",
   "fleetHostsJavaNotReported": "Not reported by this agent version",
-  "fleetHostsJavaJvms": "{count, plural, one{{count} JVM} other{{count} JVMs}}",
-  "@fleetHostsJavaJvms": {"placeholders": {"count": {"type": "int"}}},
   "fleetHostsJavaNoJvms": "No JVMs",
   "fleetHostsJavaInstalled": "Java agent {version}",
   "@fleetHostsJavaInstalled": {"placeholders": {"version": {"type": "String"}}},
@@ -1163,7 +1151,6 @@
   "fleetSummaryCapable": "{count, plural, one{{count} agent can update itself} other{{count} agents can update themselves}}",
   "@fleetSummaryCapable": {"placeholders": {"count": {"type": "int"}}},
   "fleetSummaryNotCapable": "Not update-capable",
-  "fleetSummaryNotCapableNone": "All agents can update themselves",
   "fleetSummaryVersions": "Versions",
   "fleetSummaryHostsCount": "{count, plural, one{{count} agent} other{{count} agents}}",
   "@fleetSummaryHostsCount": {"placeholders": {"count": {"type": "int"}}},
@@ -2254,7 +2241,6 @@
       }
     }
   },
-  "invitationsTokenOnce": "This code is shown only once.",
   "invitationsDone": "Done",
   "invitationsExpiredAt": "ended {when}",
   "@invitationsExpiredAt": {
@@ -2353,25 +2339,7 @@
   "browserKeysKindBrowser": "Browser",
   "browserKeysKindMobile": "Mobile",
   "browserKeysOriginsLabel": "Allowed origins",
-  "browserKeysOriginsHint": "One per line: https://app.example.com",
   "browserKeysAppIds": "Allowed app ids",
-  "browserKeysAppIdsHint": "One per line: com.example.shop",
-  "browserKeysOrigins": "{count} origins",
-  "@browserKeysOrigins": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "browserKeysApps": "{count} apps",
-  "@browserKeysApps": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "browserKeysRevokeBody": "Pages and apps sending data with this key stop.",
   "browserKeysEnvironment": "Environment",
   "browserKeysRateLimit": "Events/min",
@@ -2384,7 +2352,6 @@
   "browserKeysAnalyticsModesSessions": "Sessions",
   "browserKeysAnalyticsModesVisitors": "Visitors",
   "browserKeysAnalyticsModeHelp": "Visitors keeps a persistent id on each device for DAU, MAU and retention, which may need your visitors' consent.",
-  "browserKeysKind": "Key type",
   "browserKeysKindHelp": "A browser key is scoped by origins, which the browser sets and a page cannot forge. A mobile app has no origin, so it declares its own application id instead — a weaker check, because anything can claim any id.",
   "browserKeysOriginsHelp": "Exact origins or subdomain wildcards, separated by commas. An empty list is refused: a blank field must not be the unsafe setting.",
   "browserKeysAppIdsHelp": "Android package names and iOS bundle identifiers, separated by commas. This narrows casual reuse of a copied key; it does not stop a program from claiming your app id.",
@@ -3354,7 +3321,6 @@
       }
     }
   },
-  "fleetRollbackVersion": "Version to roll back to",
   "fleetPolicy": "Update policy",
   "fleetPolicyEdit": "Edit the policy",
   "fleetModeOff": "Off",
@@ -3436,7 +3402,6 @@
   "fleetPolicyAddWindow": "Add window",
   "fleetPolicyRemoveWindow": "Remove window {n}",
   "@fleetPolicyRemoveWindow": {"placeholders": {"n": {"type": "String"}}},
-  "fleetPolicyDays": "Days",
   "fleetPolicyEveryDay": "No day selected: every day",
   "fleetPolicyStart": "Start",
   "fleetPolicyEnd": "End",
@@ -3450,8 +3415,6 @@
   "fleetPolicyWindowErrorsClock": "Use HH:MM (00:00–24:00).",
   "fleetPolicyWindowErrorsEqual": "Start and end must differ.",
   "fleetPolicySave": "Save policy",
-  "fleetPolicySaved": "Policy saved",
-  "fleetPolicyReset": "Discard changes",
   "fleetPolicyDefault": "Default policy (not saved yet)",
   "fleetPolicyUpdatedBy": "Last changed by {email}",
   "@fleetPolicyUpdatedBy": {"placeholders": {"email": {"type": "String"}}},
@@ -6435,9 +6398,7 @@
   "@scannerTargetsDescription": {"placeholders": {"max": {"type": "String"}}},
   "scannerTargetsEmpty": "No targets yet.",
   "scannerTargetsAdd": "Add target",
-  "scannerTargetsTarget": "Target",
   "scannerTargetsKind": "Kind",
-  "scannerTargetsScans": "Scans",
   "scannerTargetsEvery": "Every",
   "scannerTargetsDays": "{count, plural, one{{count} day} other{{count} days}}",
   "@scannerTargetsDays": {"placeholders": {"count": {"type": "int"}}},
@@ -6456,11 +6417,9 @@
   "scannerTargetsRemoveBody": "It is not scanned any more. Its findings stay.",
   "scannerTargetsEdit": "Edit",
   "scannerTargetsEditTitle": "Change target",
-  "scannerTargetsConfirmRemove": "Confirm remove",
   "scannerAddHost": "Host and address",
   "scannerAddHostHint": "Private addresses the host itself reported in the last 24 hours and no other host has.",
   "scannerAddNoHosts": "No host has reported a private address of its own in the last 24 hours.",
-  "scannerAddChoose": "Choose a host",
   "scannerAddDomain": "Domain",
   "scannerAddDomainHint": "You prove it in the next step. Subdomains are targets of their own. The scanner asks crt.sh about its certificates.",
   "scannerAddDomainExample": "example.com",

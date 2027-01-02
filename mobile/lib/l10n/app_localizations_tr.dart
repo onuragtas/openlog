@@ -874,9 +874,6 @@ class LTr extends L {
   }
 
   @override
-  String get twoFactorLeave => 'Açmadan çıkılsın mı? Anahtar kullanılmaz.';
-
-  @override
   String get twoFactorCodesLeave =>
       'Bu kodlar yalnızca şimdi gösterilir. Kaydettiyseniz kapatın.';
 
@@ -2072,16 +2069,7 @@ class LTr extends L {
   String get fleetHostsAllStates => 'Tüm durumlar';
 
   @override
-  String get fleetHostsColumnsHost => 'Sunucu';
-
-  @override
-  String get fleetHostsColumnsVersion => 'Sürüm';
-
-  @override
   String get fleetHostsColumnsInstall => 'Kurulum';
-
-  @override
-  String get fleetHostsColumnsUpdate => 'Son güncelleme';
 
   @override
   String get fleetHostsColumnsStatus => 'Sonraki güncelleme';
@@ -2091,18 +2079,6 @@ class LTr extends L {
 
   @override
   String get fleetHostsColumnsLastSync => 'Son eşitleme';
-
-  @override
-  String get fleetHostsColumnsActions => 'İşlemler';
-
-  @override
-  String get fleetHostsColumnsPhp => 'PHP agent';
-
-  @override
-  String get fleetHostsColumnsJava => 'Java agent';
-
-  @override
-  String get fleetHostsNoMatch => 'Filtrelere uyan agent yok.';
 
   @override
   String get fleetHostsNotCapable => 'Elle güncelleme';
@@ -2142,17 +2118,6 @@ class LTr extends L {
   String get fleetHostsPhpNotReported => 'Bu agent sürümü raporlamıyor';
 
   @override
-  String fleetHostsPhpRuntimes(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count PHP çalışma ortamı',
-      one: '$count PHP çalışma ortamı',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String fleetHostsPhpRuntime(String bin, String version) {
     return '$bin: PHP $version';
   }
@@ -2188,17 +2153,6 @@ class LTr extends L {
 
   @override
   String get fleetHostsJavaNotReported => 'Bu agent sürümü raporlamıyor';
-
-  @override
-  String fleetHostsJavaJvms(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count JVM',
-      one: '$count JVM',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get fleetHostsJavaNoJvms => 'JVM yok';
@@ -2477,10 +2431,6 @@ class LTr extends L {
 
   @override
   String get fleetSummaryNotCapable => 'Kendini güncelleyemeyenler';
-
-  @override
-  String get fleetSummaryNotCapableNone =>
-      'Tüm agent\'lar kendini güncelleyebilir';
 
   @override
   String get fleetSummaryVersions => 'Sürümler';
@@ -4043,9 +3993,6 @@ class LTr extends L {
   }
 
   @override
-  String get invitationsTokenOnce => 'Bu kod yalnızca bir kez gösterilir.';
-
-  @override
   String get invitationsDone => 'Tamam';
 
   @override
@@ -4256,24 +4203,7 @@ class LTr extends L {
   String get browserKeysOriginsLabel => 'İzinli adresler';
 
   @override
-  String get browserKeysOriginsHint =>
-      'Her satıra bir tane: https://app.example.com';
-
-  @override
   String get browserKeysAppIds => 'İzinli uygulama kimlikleri';
-
-  @override
-  String get browserKeysAppIdsHint => 'Her satıra bir tane: com.example.shop';
-
-  @override
-  String browserKeysOrigins(int count) {
-    return '$count adres';
-  }
-
-  @override
-  String browserKeysApps(int count) {
-    return '$count uygulama';
-  }
 
   @override
   String get browserKeysRevokeBody =>
@@ -4312,9 +4242,6 @@ class LTr extends L {
   @override
   String get browserKeysAnalyticsModeHelp =>
       'Ziyaretçiler seçeneği DAU, MAU ve elde tutma için her cihazda kalıcı bir kimlik tutar; bu, ziyaretçilerinizin onayını gerektirebilir.';
-
-  @override
-  String get browserKeysKind => 'Anahtar türü';
 
   @override
   String get browserKeysKindHelp =>
@@ -5854,9 +5781,6 @@ class LTr extends L {
   }
 
   @override
-  String get fleetRollbackVersion => 'Geri alınacak sürüm';
-
-  @override
   String get fleetPolicy => 'Güncelleme politikası';
 
   @override
@@ -6012,9 +5936,6 @@ class LTr extends L {
   }
 
   @override
-  String get fleetPolicyDays => 'Günler';
-
-  @override
   String get fleetPolicyEveryDay => 'Gün seçilmedi: her gün';
 
   @override
@@ -6054,12 +5975,6 @@ class LTr extends L {
 
   @override
   String get fleetPolicySave => 'Politikayı kaydet';
-
-  @override
-  String get fleetPolicySaved => 'Politika kaydedildi';
-
-  @override
-  String get fleetPolicyReset => 'Değişiklikleri at';
 
   @override
   String get fleetPolicyDefault => 'Varsayılan politika (henüz kaydedilmedi)';
@@ -13423,13 +13338,7 @@ class LTr extends L {
   String get scannerTargetsAdd => 'Hedef ekle';
 
   @override
-  String get scannerTargetsTarget => 'Hedef';
-
-  @override
   String get scannerTargetsKind => 'Tür';
-
-  @override
-  String get scannerTargetsScans => 'Taramalar';
 
   @override
   String get scannerTargetsEvery => 'Sıklık';
@@ -13492,9 +13401,6 @@ class LTr extends L {
   String get scannerTargetsEditTitle => 'Hedefi değiştir';
 
   @override
-  String get scannerTargetsConfirmRemove => 'Kaldırmayı onayla';
-
-  @override
   String get scannerAddHost => 'Sunucu ve adres';
 
   @override
@@ -13504,9 +13410,6 @@ class LTr extends L {
   @override
   String get scannerAddNoHosts =>
       'Son 24 saatte hiçbir sunucu yalnız kendisine ait özel bir adres bildirmedi.';
-
-  @override
-  String get scannerAddChoose => 'Sunucu seçin';
 
   @override
   String get scannerAddDomain => 'Alan adı';

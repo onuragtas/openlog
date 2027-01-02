@@ -873,10 +873,6 @@ class LEn extends L {
   }
 
   @override
-  String get twoFactorLeave =>
-      'Leave without turning it on? The key is then not used.';
-
-  @override
   String get twoFactorCodesLeave =>
       'These codes are shown only now. Close only when you have saved them.';
 
@@ -2078,16 +2074,7 @@ class LEn extends L {
   String get fleetHostsAllStates => 'All states';
 
   @override
-  String get fleetHostsColumnsHost => 'Host';
-
-  @override
-  String get fleetHostsColumnsVersion => 'Version';
-
-  @override
   String get fleetHostsColumnsInstall => 'Install';
-
-  @override
-  String get fleetHostsColumnsUpdate => 'Last update';
 
   @override
   String get fleetHostsColumnsStatus => 'Next update';
@@ -2097,18 +2084,6 @@ class LEn extends L {
 
   @override
   String get fleetHostsColumnsLastSync => 'Last sync';
-
-  @override
-  String get fleetHostsColumnsActions => 'Actions';
-
-  @override
-  String get fleetHostsColumnsPhp => 'PHP agent';
-
-  @override
-  String get fleetHostsColumnsJava => 'Java agent';
-
-  @override
-  String get fleetHostsNoMatch => 'No agents match the filters.';
 
   @override
   String get fleetHostsNotCapable => 'Manual update';
@@ -2148,17 +2123,6 @@ class LEn extends L {
   String get fleetHostsPhpNotReported => 'Not reported by this agent version';
 
   @override
-  String fleetHostsPhpRuntimes(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count PHP runtimes',
-      one: '$count PHP runtime',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String fleetHostsPhpRuntime(String bin, String version) {
     return '$bin: PHP $version';
   }
@@ -2194,17 +2158,6 @@ class LEn extends L {
 
   @override
   String get fleetHostsJavaNotReported => 'Not reported by this agent version';
-
-  @override
-  String fleetHostsJavaJvms(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count JVMs',
-      one: '$count JVM',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get fleetHostsJavaNoJvms => 'No JVMs';
@@ -2483,9 +2436,6 @@ class LEn extends L {
 
   @override
   String get fleetSummaryNotCapable => 'Not update-capable';
-
-  @override
-  String get fleetSummaryNotCapableNone => 'All agents can update themselves';
 
   @override
   String get fleetSummaryVersions => 'Versions';
@@ -4048,9 +3998,6 @@ class LEn extends L {
   }
 
   @override
-  String get invitationsTokenOnce => 'This code is shown only once.';
-
-  @override
   String get invitationsDone => 'Done';
 
   @override
@@ -4260,23 +4207,7 @@ class LEn extends L {
   String get browserKeysOriginsLabel => 'Allowed origins';
 
   @override
-  String get browserKeysOriginsHint => 'One per line: https://app.example.com';
-
-  @override
   String get browserKeysAppIds => 'Allowed app ids';
-
-  @override
-  String get browserKeysAppIdsHint => 'One per line: com.example.shop';
-
-  @override
-  String browserKeysOrigins(int count) {
-    return '$count origins';
-  }
-
-  @override
-  String browserKeysApps(int count) {
-    return '$count apps';
-  }
 
   @override
   String get browserKeysRevokeBody =>
@@ -4315,9 +4246,6 @@ class LEn extends L {
   @override
   String get browserKeysAnalyticsModeHelp =>
       'Visitors keeps a persistent id on each device for DAU, MAU and retention, which may need your visitors\' consent.';
-
-  @override
-  String get browserKeysKind => 'Key type';
 
   @override
   String get browserKeysKindHelp =>
@@ -5858,9 +5786,6 @@ class LEn extends L {
   }
 
   @override
-  String get fleetRollbackVersion => 'Version to roll back to';
-
-  @override
   String get fleetPolicy => 'Update policy';
 
   @override
@@ -6015,9 +5940,6 @@ class LEn extends L {
   }
 
   @override
-  String get fleetPolicyDays => 'Days';
-
-  @override
   String get fleetPolicyEveryDay => 'No day selected: every day';
 
   @override
@@ -6055,12 +5977,6 @@ class LEn extends L {
 
   @override
   String get fleetPolicySave => 'Save policy';
-
-  @override
-  String get fleetPolicySaved => 'Policy saved';
-
-  @override
-  String get fleetPolicyReset => 'Discard changes';
 
   @override
   String get fleetPolicyDefault => 'Default policy (not saved yet)';
@@ -13489,13 +13405,7 @@ class LEn extends L {
   String get scannerTargetsAdd => 'Add target';
 
   @override
-  String get scannerTargetsTarget => 'Target';
-
-  @override
   String get scannerTargetsKind => 'Kind';
-
-  @override
-  String get scannerTargetsScans => 'Scans';
 
   @override
   String get scannerTargetsEvery => 'Every';
@@ -13559,9 +13469,6 @@ class LEn extends L {
   String get scannerTargetsEditTitle => 'Change target';
 
   @override
-  String get scannerTargetsConfirmRemove => 'Confirm remove';
-
-  @override
   String get scannerAddHost => 'Host and address';
 
   @override
@@ -13571,9 +13478,6 @@ class LEn extends L {
   @override
   String get scannerAddNoHosts =>
       'No host has reported a private address of its own in the last 24 hours.';
-
-  @override
-  String get scannerAddChoose => 'Choose a host';
 
   @override
   String get scannerAddDomain => 'Domain';

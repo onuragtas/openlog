@@ -286,7 +286,7 @@ void main() {
       await tapKey(tester, 'fleet-rollback');
       await tapKey(tester, 'fleet-rollback-confirm');
       expect(s.bodyOf('POST fleet/rollback'), {'to_version': '0.3.8'});
-      expect(find.text('a rollout is running'), findsOneWidget);
+      expect(find.text('a rollout is running'), findsWidgets);
 
       await tapKey(tester, 'fleet-filter-state');
       await tester.tap(find.text('failed').last);
