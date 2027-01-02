@@ -28,6 +28,9 @@ func readOnlyPOST(method, path string) bool {
 	if method != http.MethodPost {
 		return false
 	}
+	if path == "/api/v1/security/rules/preview" {
+		return false // it goes with writing rules, which a suspended organization cannot
+	}
 	return path == "/api/v1/query" || path == "/api/v1/query/validate" || strings.HasSuffix(path, "/preview") ||
 		(strings.HasPrefix(path, "/api/v1/alerts/templates/") && strings.HasSuffix(path, "/render"))
 }

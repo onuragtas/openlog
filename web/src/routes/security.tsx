@@ -282,8 +282,9 @@ export function SecurityDmarcDomainPage() {
 export function SecurityRulesPage() {
   return (
     <div className="flex flex-col gap-4">
-      <RulesManager />
-      <ScansTable />
+      <RulesManager>
+        <ScansTable />
+      </RulesManager>
     </div>
   );
 }

@@ -1,0 +1,19 @@
+id: word-in-a-log
+name: {en: A text in a program's log, tr: Bir programın logunda geçen bir metin}
+description: {en: "Your own program writes something that should not happen.", tr: "Kendi programınız, olmaması gereken bir şey yazdığında."}
+title: {en: A payment was refused, tr: Bir ödeme reddedildi}
+finding: {en: "A payment was refused", tr: "Bir ödeme reddedildi"}
+remediation: {en: "", tr: ""}
+rule: |
+  title: x
+  id: custom.x
+  level: medium
+  logsource: {product: linux, service: shop}
+  detection:
+    selection: {message|contains: payment refused}
+    condition: selection
+  openlog:
+    finding: x
+    tests:
+      - {expect: match, program: shop, message: 'payment refused: order 17'}
+      - {expect: clean, program: shop, message: 'payment accepted: order 18'}

@@ -368,6 +368,20 @@ func (w *watchRun) keywords() []string {
 // hits matches one page against the rules.
 func (w *watchRun) hits(recs []LogRecord, rules []*Rule) []Observation {
 	var out []Observation
+	w.events(recs, func(c *Check, ev *Event, text string) {
+		for _, rule := range rules {
+			if fields, ok := rule.Match(ev); ok {
+				o := sensorObservation(rule, ev, fields, text)
+				o.Evidence[0].Attributes["watchName"] = c.Definition.Name
+				out = append(out, o)
+			}
+		}
+	})
+	return out
+}
+
+// events takes a page apart into what the watches see.
+func (w *watchRun) events(recs []LogRecord, each func(c *Check, ev *Event, text string)) {
 	for i := range recs {
 		r := &recs[i]
 		e := ParseEvent(*r)
@@ -395,19 +409,11 @@ func (w *watchRun) hits(recs []LogRecord, rules []*Rule) []Observation {
 			// Whatever the line says, the log arrives. Its database may be another one of the same server.
 			w.lastLine[c.ID] = later(w.lastLine[c.ID], r.At)
 			ev, ok := d.event(c.ID, &l, &e)
-			if !ok {
-				continue
-			}
-			for _, rule := range rules {
-				if fields, ok := rule.Match(&ev); ok {
-					o := sensorObservation(rule, &ev, fields, l.text())
-					o.Evidence[0].Attributes["watchName"] = c.Definition.Name
-					out = append(out, o)
-				}
+			if ok {
+				each(c, &ev, l.text())
 			}
 		}
 	}
-	return out
 }
 
 // databaseRules are the switched-on rules over database events, built-in and own.

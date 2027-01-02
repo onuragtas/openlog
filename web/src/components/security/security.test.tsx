@@ -277,6 +277,8 @@ describe("exceptions, rules and settings", () => {
 
   it("shows the server's reason for refusing a rule word for word", async () => {
     const reason = 'detection.selection: <b>"x|foo"</b> is not supported';
+    // A server from before the form: the plain editor is still there.
+    server.use(http.post("*/api/v1/security/rules/form", () => HttpResponse.json({ error: { code: "not_found", message: "not found" } }, { status: 405 })));
     const { user } = await open("/security/rules");
     await user.click(await screen.findByRole("button", { name: "New rule" }));
     server.use(http.post("*/api/v1/security/rules", () => HttpResponse.json({ error: { code: "invalid_argument", message: reason } }, { status: 400 }), { once: true }));
@@ -285,6 +287,7 @@ describe("exceptions, rules and settings", () => {
     expect(alert.textContent).toBe(reason);
     expect(alert.querySelector("b")).toBeNull();
     // Built-in rules can be switched but not edited, and the late scan is marked.
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
     const builtin = screen.getByText("openlog.sudo-new-user").closest("tr")!;
     expect(within(builtin).queryByRole("button", { name: "Edit" })).toBeNull();
     await user.click(within(builtin).getByRole("switch"));

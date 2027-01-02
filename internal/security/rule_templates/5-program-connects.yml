@@ -1,0 +1,20 @@
+id: program-connects
+name: {en: A program connects somewhere, tr: Bir programın bir yere bağlanması}
+description: {en: "A service that should never talk to the internet. Needs the security sensor.", tr: "İnternete hiç çıkmaması gereken bir servis. Güvenlik sensörü gerekir."}
+title: {en: The database connects to the internet, tr: Veritabanı internete bağlanıyor}
+finding: {en: "{Image} connected to {Destination}, port {DestinationPort}", tr: "{Image}, {Destination} adresine bağlandı, port {DestinationPort}"}
+remediation: {en: "Look what runs in the database at that time, and block the way out if nothing needs it.", tr: "O sırada veritabanında neyin çalıştığına bakın; kimsenin ihtiyacı yoksa dışarı çıkışı kapatın."}
+rule: |
+  title: x
+  id: custom.x
+  level: high
+  logsource: {product: linux, category: network_connection}
+  detection:
+    selection: {Image|endswith: [/postgres, /mysqld, /mariadbd], DestinationScope: external}
+    condition: selection
+  openlog:
+    finding: x
+    item: '{Image} {Destination} {DestinationPort}'
+    tests:
+      - {expect: match, event: {Image: /usr/lib/postgresql/16/bin/postgres, DestinationScope: external, Destination: 203.0.113.7, DestinationPort: '443', Protocol: tcp}}
+      - {expect: clean, event: {Image: /usr/lib/postgresql/16/bin/postgres, DestinationScope: internal, Destination: internal, DestinationPort: '5432', Protocol: tcp}}

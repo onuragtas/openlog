@@ -512,7 +512,7 @@ export const securityHandlers = [
     const text = (p.get("q") ?? "").toLowerCase();
     const rows = db.findings.filter(
       (f) => among("status", f.status) && among("severity", f.severity) && among("kind", f.kind) && among("source", f.source) && (p.get("overdue") !== "true" || f.overdue) &&
-        among("subject_type", f.subject.type) && among("subject_id", f.subject.id) &&
+        among("rule_id", f.rule_id) && among("subject_type", f.subject.type) && among("subject_id", f.subject.id) &&
         [f.title, f.item, f.rule_id, f.subject.id, f.subject.name ?? ""].some((x) => x.toLowerCase().includes(text)),
     );
     const list = pageOf(url, rows, {

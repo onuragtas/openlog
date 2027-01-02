@@ -313,15 +313,20 @@ func (s *sensorRun) read(ctx context.Context, files bool, from, to time.Time) (t
 func (s *sensorRun) match(e *Event, text string) []Observation {
 	var out []Observation
 	for _, r := range s.rules {
-		// An organization's own rule is about TCP, as it was when sensors saw nothing else, unless it asks for the protocol.
-		if e.Fields["Protocol"] == sensorevent.ProtocolUDP && !r.Builtin && !testsField(r.match, "Protocol") {
-			continue
-		}
-		if fields, ok := r.Match(e); ok {
+		if fields, ok := r.matchSensor(e); ok {
 			out = append(out, sensorObservation(r, e, fields, text))
 		}
 	}
 	return out
+}
+
+// matchSensor is Match for an event of the sensor. An organization's own rule is about TCP, as it was when sensors saw nothing else, unless it asks
+// for the protocol.
+func (r *Rule) matchSensor(e *Event) (map[string]string, bool) {
+	if e.Fields["Protocol"] == sensorevent.ProtocolUDP && !r.Builtin && !testsField(r.match, "Protocol") {
+		return nil, false
+	}
+	return r.Match(e)
 }
 
 func (s *sensorRun) observe(ctx context.Context, obs []Observation) error {
@@ -396,23 +401,9 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 			if json.Unmarshal([]byte(r.Detail), &p) != nil {
 				continue
 			}
-			known := ""
-			if p.SetUID && !p.Container {
-				set, err := s.knownSetuid(ctx, r.HostID)
-				if err != nil {
-					return nil, err
-				}
-				if set != nil {
-					known = yes(set[p.Program])
-				}
-			}
-			fields := processFields(&p, known)
-			fields["NewProgram"] = programs.field(r.EventID)
-			e := newEvent(CategoryProcess, r, fields)
-			e.context = processContext(&p)
-			text := orDefault(p.CommandLine, p.Program)
-			if p.Count > 1 {
-				text += fmt.Sprintf(" (%d times)", p.Count)
+			e, text, err := s.processEvent(ctx, r, &p, programs)
+			if err != nil {
+				return nil, err
 			}
 			obs = append(obs, s.match(&e, text)...)
 		case sensorevent.KindConnection, sensorevent.KindDatagram:
@@ -420,31 +411,14 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 			if json.Unmarshal([]byte(r.Detail), &c) != nil {
 				continue
 			}
-			protocol := ""
-			if r.Kind == sensorevent.KindDatagram {
-				protocol = sensorevent.ProtocolUDP
-			}
-			scope, dest := destination(c.RemoteIP)
-			if scope == "" {
+			e, text, seen, ok := s.connectionEvent(r, &c, listed)
+			if !ok {
 				continue
 			}
-			tool := sensorevent.Tool(c.Program)
-			if scope != ScopeLoopback && c.Program != "" && len(c.Program) <= 512 {
-				conns = append(conns, outboundSeen{HostID: r.HostID, Program: c.Program, Protocol: protocol, Destination: dest, Port: int(c.RemotePort), Tool: tool, Count: int64(c.Count), At: r.At})
+			if seen != nil {
+				conns = append(conns, *seen)
 			}
-			port := strconv.Itoa(int(c.RemotePort))
-			service := portText(protocol, int(c.RemotePort))
-			fields := map[string]string{"Image": c.Program, "User": c.User, "DestinationIp": c.RemoteIP, "DestinationPort": port, "DestinationService": service,
-				"Protocol":         orDefault(protocol, "tcp"),
-				"DestinationScope": scope, "Destination": dest, "Tool": tool, "Container": yes(c.Container),
-				"Listed":  listed(c.RemoteIP),
-				"Allowed": s.outbound.allowed(r.HostID, c.Program, protocol, scope, c.RemoteIP, int(c.RemotePort), r.At)}
-			if fields["Allowed"] == "false" {
-				fields["Destination"], fields["DestinationService"] = s.outbound.fold(r.HostID, c.Program, protocol, dest, int(c.RemotePort))
-			}
-			e := newEvent(CategoryConnection, r, fields)
-			e.context = connectionContext(&c, service)
-			obs = append(obs, s.match(&e, fmt.Sprintf("%s connected to %s", c.Program, netJoin(c.RemoteIP, service)))...)
+			obs = append(obs, s.match(&e, text)...)
 		}
 	}
 	if err := s.e.store.saveSensorEvents(ctx, s.st.OrgID, statuses, conns); err != nil {
@@ -455,6 +429,58 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 	}
 	// After the findings, as in the log: a crash in between repeats them, which changes nothing.
 	return done, s.e.store.saveBaselines(ctx, s.st.OrgID, programs.updates, nil)
+}
+
+// processEvent is what a rule sees of a started program, and how the evidence says it.
+func (s *sensorRun) processEvent(ctx context.Context, r *SensorRow, p *sensorevent.Process, programs *programsSeen) (Event, string, error) {
+	known := ""
+	if p.SetUID && !p.Container {
+		set, err := s.knownSetuid(ctx, r.HostID)
+		if err != nil {
+			return Event{}, "", err
+		}
+		if set != nil {
+			known = yes(set[p.Program])
+		}
+	}
+	fields := processFields(p, known)
+	fields["NewProgram"] = programs.field(r.EventID)
+	e := newEvent(CategoryProcess, r, fields)
+	e.context = processContext(p)
+	text := orDefault(p.CommandLine, p.Program)
+	if p.Count > 1 {
+		text += fmt.Sprintf(" (%d times)", p.Count)
+	}
+	return e, text, nil
+}
+
+// connectionEvent is the same for a connection. seen is what the allowlist remembers of it, if anything.
+func (s *sensorRun) connectionEvent(r *SensorRow, c *sensorevent.Connection, listed func(string) string) (e Event, text string, seen *outboundSeen, ok bool) {
+	protocol := ""
+	if r.Kind == sensorevent.KindDatagram {
+		protocol = sensorevent.ProtocolUDP
+	}
+	scope, dest := destination(c.RemoteIP)
+	if scope == "" {
+		return e, "", nil, false
+	}
+	tool := sensorevent.Tool(c.Program)
+	if scope != ScopeLoopback && c.Program != "" && len(c.Program) <= 512 {
+		seen = &outboundSeen{HostID: r.HostID, Program: c.Program, Protocol: protocol, Destination: dest, Port: int(c.RemotePort), Tool: tool, Count: int64(c.Count), At: r.At}
+	}
+	port := strconv.Itoa(int(c.RemotePort))
+	service := portText(protocol, int(c.RemotePort))
+	fields := map[string]string{"Image": c.Program, "User": c.User, "DestinationIp": c.RemoteIP, "DestinationPort": port, "DestinationService": service,
+		"Protocol":         orDefault(protocol, "tcp"),
+		"DestinationScope": scope, "Destination": dest, "Tool": tool, "Container": yes(c.Container),
+		"Listed":  listed(c.RemoteIP),
+		"Allowed": s.outbound.allowed(r.HostID, c.Program, protocol, scope, c.RemoteIP, int(c.RemotePort), r.At)}
+	if fields["Allowed"] == "false" {
+		fields["Destination"], fields["DestinationService"] = s.outbound.fold(r.HostID, c.Program, protocol, dest, int(c.RemotePort))
+	}
+	e = newEvent(CategoryConnection, r, fields)
+	e.context = connectionContext(c, service)
+	return e, fmt.Sprintf("%s connected to %s", c.Program, netJoin(c.RemoteIP, service)), seen, true
 }
 
 // netJoin takes a port as portText writes it.
@@ -534,20 +560,9 @@ func (s *sensorRun) fileReport(ctx context.Context, r *SensorRow, rep *sensoreve
 		return err
 	}
 	d := diffFiles(known, rep)
-	changes := d.Changes
-	var many []fileChange
-	if len(changes) > maxChangesPerReport {
-		many = []fileChange{{Path: "(" + rep.Category + ")", Change: ChangeMany,
-			Detail: fmt.Sprintf("%d files changed at once, more than are reported one by one", len(changes))}}
-		changes = changes[:maxChangesPerReport]
-	}
-	if known == nil && rep.Complete {
-		many = programBaseline(rep)
-	}
 	var obs []Observation
-	for _, c := range append(slices.Clone(changes), many...) {
-		e := newEvent(CategoryFile, r, c.fields(rep.Category), c.Path, c.Change, c.Detail, c.Account)
-		e.context = c.context()
+	for _, c := range reportedChanges(&d, rep, known == nil) {
+		e := c.event(r, rep.Category)
 		obs = append(obs, s.match(&e, c.text())...)
 	}
 	if err := s.observe(ctx, obs); err != nil {
@@ -555,6 +570,25 @@ func (s *sensorRun) fileReport(ctx context.Context, r *SensorRow, rep *sensoreve
 	}
 	delete(s.setuid, r.HostID)
 	return s.e.store.saveFiles(ctx, s.st.OrgID, r, rep, d, known == nil)
+}
+
+// reportedChanges are the changes of a report that the rules see.
+func reportedChanges(d *fileDiff, rep *sensorevent.Files, first bool) []fileChange {
+	changes := slices.Clone(d.Changes)
+	if first && rep.Complete {
+		return append(changes, programBaseline(rep)...)
+	}
+	if n := len(changes); n > maxChangesPerReport {
+		return append(changes[:maxChangesPerReport], fileChange{Path: "(" + rep.Category + ")", Change: ChangeMany,
+			Detail: fmt.Sprintf("%d files changed at once, more than are reported one by one", n)})
+	}
+	return changes
+}
+
+func (c *fileChange) event(r *SensorRow, category string) Event {
+	e := newEvent(CategoryFile, r, c.fields(category), c.Path, c.Change, c.Detail, c.Account)
+	e.context = c.context()
+	return e
 }
 
 // ---- connections ----

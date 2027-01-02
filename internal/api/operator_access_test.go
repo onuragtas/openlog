@@ -14,6 +14,7 @@ func TestSuspendedAndSupportAllowlists(t *testing.T) {
 		{http.MethodPost, "/api/v1/query/validate", true, true},
 		{http.MethodPost, "/api/v1/alerts/rules/preview", true, true},
 		{http.MethodPost, "/api/v1/alerts/templates/host-cpu/render", true, true},
+		{http.MethodPost, "/api/v1/security/rules/preview", false, false},
 		{http.MethodPut, "/api/v1/query", false, false},
 		{http.MethodPost, "/api/v1/auth/logout", false, true},
 		{http.MethodDelete, "/api/v1/sessions/abc", false, true},

@@ -105,7 +105,9 @@ type Server struct {
 	slos slo.Store
 	// security findings, rules and scanner results (security.go, D-161); nil: none (static auth mode)
 	security *security.Store
-	scanner  *scannerState // scanner.go; nil: no scanner endpoints
+	// rulePreviews tries security rules before they are stored (security_rule_form.go)
+	rulePreviews *security.RulePreviewer
+	scanner      *scannerState // scanner.go; nil: no scanner endpoints
 	// security_reviewer.go: SHA-256 of the token of openlog-reviewer (nil = there is none), and what prepares and checks its reviews
 	reviewerToken  []byte
 	reviewerRunner *aireview.Runner

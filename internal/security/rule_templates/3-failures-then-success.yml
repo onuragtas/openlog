@@ -1,0 +1,28 @@
+id: failures-then-success
+name: {en: Many failures and then a success, tr: Çok sayıda hata ve ardından başarı}
+description: {en: "Somebody guessed a password: failed SSH logins from an address, and then one that worked.", tr: "Parola tahmin edilmiş olabilir: aynı adresten başarısız SSH girişleri ve ardından başarılı bir giriş."}
+title: {en: Signed in after many failures, tr: Çok sayıda hatadan sonra giriş yapıldı}
+finding: {en: "{user} signed in from {src_ip} after many failures", tr: "{user} çok sayıda hatadan sonra giriş yaptı, adres {src_ip}"}
+remediation: {en: "If the owner of the account did not do it, change the password and close the open sessions.", tr: "Hesabın sahibi yapmadıysa parolayı değiştirin ve açık oturumları kapatın."}
+rule: |
+  title: x
+  id: custom.x
+  level: critical
+  logsource: {product: linux, service: sshd}
+  detection:
+    selection: {message|startswith: Accepted password}
+    before: {message|startswith: Failed password}
+    condition: selection
+  openlog:
+    finding: x
+    item: '{user} {src_ip}'
+    extract: ['^Accepted password for (?P<user>\S+) from (?P<src_ip>\S+) port']
+    correlate:
+      selection: before
+      extract: ['^Failed password for .* from (?P<src_ip>\S+) port']
+      same: [src_ip]
+      count: 5
+      within: 10m
+    tests:
+      - {expect: match, program: sshd, message: 'Accepted password for alice from 203.0.113.7 port 50022 ssh2', before: [{program: sshd, message: 'Failed password for alice from 203.0.113.7 port 50021 ssh2', repeat: 5}]}
+      - {expect: clean, program: sshd, message: 'Accepted password for alice from 203.0.113.7 port 50022 ssh2', before: [{program: sshd, message: 'Failed password for alice from 203.0.113.7 port 50021 ssh2', repeat: 2}]}
