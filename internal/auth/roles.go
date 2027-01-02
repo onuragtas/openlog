@@ -123,6 +123,8 @@ const (
 	ActReadAlerts   Action = "alerts.read"
 	ActWriteAlerts  Action = "alerts.write"
 	ActManageAlerts Action = "alerts.manage"
+	// ActDirectAlerts is where alerts go: channels, routing rules and calendars. Apart from ActManageAlerts, because a phone proves itself for it.
+	ActDirectAlerts Action = "alerts.direct"
 
 	// APM error inbox workflow (docs/contracts/apm.md §3.4): status, assignee, comments; managing deletes any comment.
 	ActWriteAPMErrors  Action = "apm_errors.write"
@@ -243,7 +245,8 @@ type Permission struct {
 	// SecurityReader also admits an API key with RoleSecurityReader. Without it such a key gets what a viewer key gets.
 	SecurityReader bool
 	// StepUp lets a device session do a UserOnly operation after the person has proved themselves again on it (elevation.go, D-181, D-198).
-	// Off unless it is set here: a new UserOnly action stays with the browser until somebody decides otherwise and writes the reason into
+	// Without UserOnly an API key may do the operation as before and only the device session is asked: a key was given that power on purpose, a
+	// stolen phone was not (D-203). Off unless it is set here: a new UserOnly action stays with the browser until somebody decides otherwise and writes the reason into
 	// docs/contracts/api.md "Step-up on a device".
 	StepUp bool
 	// Fresh, with StepUp: the proof is asked for every single time and not once in ten minutes. For what makes something that outlives them
@@ -273,6 +276,7 @@ var matrix = map[Action]Permission{
 	ActUpdateOrg:                 {Min: RoleAdmin},
 	ActWriteAlerts:               {Min: RoleMember},
 	ActManageAlerts:              {Min: RoleAdmin},
+	ActDirectAlerts:              {Min: RoleAdmin, StepUp: true},
 	ActWriteAPMErrors:            {Min: RoleMember},
 	ActManageAPMErrors:           {Min: RoleAdmin},
 	ActWriteDashboards:           {Min: RoleMember},
@@ -281,8 +285,8 @@ var matrix = map[Action]Permission{
 	ActManageSavedViews:          {Min: RoleAdmin},
 	ActWriteSLOs:                 {Min: RoleMember},
 	ActWriteSynthetics:           {Min: RoleMember},
-	ActManageIntegrationSettings: {Min: RoleAdmin},
-	ActManageCloudConnections:    {Min: RoleAdmin},
+	ActManageIntegrationSettings: {Min: RoleAdmin, StepUp: true},
+	ActManageCloudConnections:    {Min: RoleAdmin, StepUp: true},
 	ActExportUsage:               {Min: RoleAdmin},
 	// Not user-only: this is usually an application's backend answering a data subject request.
 	ActEraseAnalytics: {Min: RoleAdmin},
@@ -364,7 +368,7 @@ func Allow(p *Principal, perm Permission) error {
 		return unauthenticated("missing credentials")
 	}
 	var granted error // the answer once the role allows it
-	if perm.UserOnly && p.Kind != KindSession {
+	if (perm.UserOnly && p.Kind != KindSession) || (perm.StepUp && p.Kind == KindDevice) {
 		switch {
 		case p.Kind != KindDevice:
 			return denied("this operation requires a signed-in user; API keys cannot perform it")

@@ -234,6 +234,7 @@ kullanmak süresini uzatmaz. On dakika sonra kendiliğinden, çıkış yapınca,
 | `invitations.manage`, `license_keys.manage`, `api_keys.revoke`, `browser_keys.manage`, `source_maps.manage` | on dakikalık | İptal etmek yalnız erişimi alır. Tarayıcı anahtarı zaten açıktır: onu kullanan her sayfada yazar |
 | `fleet.manage`, `updates.request` | on dakikalık | Politikalar, bekletmeler ve bir sunucunun anahtarı geri alınabilir; yalnız imzalı sürümler kurulur |
 | `query_limits.manage`, `disk_space.manage`, `support_access.manage`, `org_exports.read` | on dakikalık | Owner'ın bütün organizasyon hakkındaki kararlarıdır. Geri alınabilirler, destek erişimi kendiliğinden biter |
+| `alerts.direct`, `cloud_connections.manage`, `integration_settings.manage` | on dakikalık | Kanallar, yönlendirme kuralları ve tatil takvimleri, bulut bağlantıları ve entegrasyonların parolaları: alarmların nereye gittiği ve openlog'un nereye neyle bağlandığı. API anahtarı bunları yine yapar ve ona bir şey sorulmaz, çünkü bu yetki ona bilerek verilmiştir (D-203). Kurallar, susturmalar ve olaylar olduğu gibi kalır |
 | `sso.manage` | on dakikalık | Bağlantı denemek, alan adları, bir bağlantıyı ya da SCIM token'ını kaldırmak |
 | `account.manage` | on dakikalık | Diğer oturumları kapatmak, kişisel dışa aktarım, silmeden vazgeçmek |
 | `members.manage` | her seferinde | Roller, birini çıkarmak, ikinci adımı sıfırlamak ya da zorunlu kılmak. O andan sonra kimin gireceğine karar verirler |

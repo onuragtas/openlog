@@ -49,10 +49,10 @@ func TestADeviceSessionIsRefusedEveryUserOnlyAction(t *testing.T) {
 }
 
 // A device is not a lesser role, it is a different envelope: everything its user's role allows that is not
-// UserOnly stays allowed, or the mobile console could not read the telemetry it exists to show.
+// UserOnly stays allowed, or the mobile console could not read the telemetry it exists to show. What it proves itself for is below.
 func TestADeviceSessionKeepsTheRoleItsUserHas(t *testing.T) {
 	for action, perm := range matrix {
-		if perm.UserOnly || perm.ScannerOnly { // the second is refused to the same person in a browser too
+		if perm.UserOnly || perm.StepUp || perm.ScannerOnly { // the second is refused to the same person in a browser too
 			continue
 		}
 		dev := &Principal{Kind: KindDevice, UserID: "u1", OrgID: "o1", TenantID: "t1", Role: RoleOwner}
@@ -78,6 +78,8 @@ func TestStepUpOpensOnlyWhatIsListed(t *testing.T) {
 		ActManageOwnAccount, ActOperate}
 	fresh := []Action{ActManageMembers, ActSendInvitation, ActCreateLicenseKey, ActCreateAPIKey, ActCreateWritingAPIKey, ActDeleteOrganization,
 		ActChangeSSO, ActEnforceSSO, ActCreateSCIMToken, ActProtectOwnAccount, ActDeleteOwnAccount}
+	// Open to keys as well, which are not asked (D-203).
+	withKeys := []Action{ActDirectAlerts, ActManageCloudConnections, ActManageIntegrationSettings}
 	asItIs := []Action{ActListInvitations, ActReadSSO, ActUseOwnAccount, ActConfirmTwoFactor}
 
 	until := time.Now().Add(time.Minute)
@@ -85,10 +87,27 @@ func TestStepUpOpensOnlyWhatIsListed(t *testing.T) {
 		return &Principal{Kind: KindDevice, UserID: "u1", OrgID: "o1", TenantID: "t1", Role: RoleOwner, ElevatedUntil: until, Confirmed: confirmed}
 	}
 	for action, perm := range matrix {
-		if (perm.StepUp || perm.Device) && !perm.UserOnly || perm.Fresh && !perm.StepUp || perm.Device && perm.StepUp {
+		if (perm.Fresh || perm.Device) && !perm.UserOnly || perm.Fresh && !perm.StepUp || perm.Device && perm.StepUp {
 			t.Errorf("%s: %+v does not mean anything", action, perm)
 		}
 		if !perm.UserOnly {
+			if perm.StepUp != slices.Contains(withKeys, action) {
+				t.Errorf("%s: %+v is not what the list says", action, perm)
+			}
+			if perm.StepUp {
+				key := &Principal{Kind: KindAPIKey, APIKeyID: "k1", OrgID: "o1", TenantID: "t1", Role: RoleAdmin}
+				admin := &Principal{Kind: KindSession, UserID: "u1", OrgID: "o1", TenantID: "t1", Role: RoleAdmin}
+				member := &Principal{Kind: KindDevice, UserID: "u1", OrgID: "o1", TenantID: "t1", Role: RoleMember, ElevatedUntil: until}
+				if err := Allow(owner(time.Time{}, false), perm); !errors.Is(err, ErrStepUpRequired) {
+					t.Errorf("%s: a device without proof: %v", action, err)
+				}
+				if a, b, c := Allow(owner(until, false), perm), Allow(key, perm), Allow(admin, perm); a != nil || b != nil || c != nil {
+					t.Errorf("%s: an elevated device %v, a key %v, a browser %v", action, a, b, c)
+				}
+				if err := Allow(member, perm); !errors.Is(err, ErrPermissionDenied) {
+					t.Errorf("%s: a proof is no role: %v", action, err)
+				}
+			}
 			continue
 		}
 		free, window, once := slices.Contains(asItIs, action), slices.Contains(elevated, action), slices.Contains(fresh, action)

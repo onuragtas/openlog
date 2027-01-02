@@ -8,12 +8,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/onuragtas/openlog/internal/alert"
 	"github.com/onuragtas/openlog/internal/api/query"
 	"github.com/onuragtas/openlog/internal/auth"
+	"github.com/onuragtas/openlog/internal/cloudconnect"
 	"github.com/onuragtas/openlog/internal/config"
 	"github.com/onuragtas/openlog/internal/diskspace"
 	"github.com/onuragtas/openlog/internal/fleet"
 	"github.com/onuragtas/openlog/internal/fleet/fleettest"
+	"github.com/onuragtas/openlog/internal/intsettings"
 	"github.com/onuragtas/openlog/internal/operator"
 	"github.com/onuragtas/openlog/internal/quota"
 	"github.com/onuragtas/openlog/internal/security"
@@ -30,9 +33,15 @@ type call struct {
 	body         any
 }
 
-// actionCalls is a request for every action that only people may do. An action that is added to the matrix needs one here, so that it is its
+// actionCalls is a request for every action that only people may do or that a phone proves itself for. An action that is added to the matrix needs one here, so that it is its
 // endpoint that asks a phone for the proof, and not only the matrix that would.
 var actionCalls = map[auth.Action][]call{
+	auth.ActDirectAlerts: {{"POST", "/api/v1/alerts/channels", map[string]any{}}, {"PUT", "/api/v1/alerts/channels/x", map[string]any{}}, {"DELETE", "/api/v1/alerts/channels/x", nil},
+		{"POST", "/api/v1/alerts/channels/x/test", nil}, {"POST", "/api/v1/alerts/routing-rules", map[string]any{}}, {"DELETE", "/api/v1/alerts/routing-rules/x", nil}},
+	auth.ActManageCloudConnections: {{"POST", "/api/v1/cloud/connections", map[string]any{}}, {"PUT", "/api/v1/cloud/connections/x", map[string]any{}},
+		{"DELETE", "/api/v1/cloud/connections/x", nil}, {"POST", "/api/v1/cloud/connections/test", map[string]any{}}},
+	auth.ActManageIntegrationSettings: {{"POST", "/api/v1/integrations/settings", map[string]any{}}, {"PUT", "/api/v1/integrations/settings/x", map[string]any{}},
+		{"DELETE", "/api/v1/integrations/settings/x", nil}},
 	auth.ActManageScanner: {{"PUT", "/api/v1/security/scanner/settings", map[string]any{}}, {"POST", "/api/v1/security/scanner/targets", map[string]any{}}},
 	auth.ActSetUpScanner:  {{"POST", "/api/v1/security/scanner/codes", map[string]any{}}},
 	auth.ActManageReviews: {{"PUT", "/api/v1/security/review-settings", map[string]any{}}},
@@ -117,6 +126,9 @@ func TestADeviceWithoutProofIsRefusedEverywhere(t *testing.T) {
 	s.SetTelegram(telegrambot.NewStore(nil, nil))
 	s.SetSecurityReviews(aireview.Options{BaseURL: "http://127.0.0.1:1"})
 	s.SetOperator(OperatorDeps{Store: operator.Store{}, Catalog: catalog})
+	s.SetAlerts(alert.NewManager(nil, alert.ManagerOptions{}))
+	s.SetCloudConnect(cloudconnect.NewManager(nil, cloudconnect.ManagerOptions{}))
+	s.SetIntegrationSettings(intsettings.NewManager(nil, intsettings.ManagerOptions{}))
 	env.h = s.srv.Handler
 	phone, _ := deviceLogin(t, env, "Work phone")
 
@@ -130,7 +142,7 @@ func TestADeviceWithoutProofIsRefusedEverywhere(t *testing.T) {
 	matrix := auth.Matrix()
 	for a, perm := range matrix {
 		calls := actionCalls[a]
-		if !perm.UserOnly {
+		if !perm.UserOnly && !perm.StepUp {
 			if calls != nil {
 				t.Errorf("%s is open to keys", a)
 			}

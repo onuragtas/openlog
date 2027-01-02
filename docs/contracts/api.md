@@ -238,6 +238,7 @@ does not prolong it. It ends by itself after ten minutes, and at once by signing
 | `invitations.manage`, `license_keys.manage`, `api_keys.revoke`, `browser_keys.manage`, `source_maps.manage` | ten minutes | Revoking only takes access away. A browser key is public: it is in every page that uses it |
 | `fleet.manage`, `updates.request` | ten minutes | Policies, holds and the key of a host can be changed back, and only signed releases are installed |
 | `query_limits.manage`, `disk_space.manage`, `support_access.manage`, `org_exports.read` | ten minutes | An owner's decisions about the whole organization. They can be taken back, and support access ends by itself |
+| `alerts.direct`, `cloud_connections.manage`, `integration_settings.manage` | ten minutes | Channels, routing rules and holiday calendars, cloud connections, and the passwords of integrations: where alerts go and what openlog signs in with. An API key may still do these and is asked for nothing, because it was given that power on purpose (D-203). Rules, mutes and incidents stay as they are |
 | `sso.manage` | ten minutes | Testing a connection, domains, removing a connection or a SCIM token |
 | `account.manage` | ten minutes | Signing other sessions out, personal exports, calling off a deletion |
 | `members.manage` | each time | Roles, removing somebody, resetting a second factor, requiring one. They decide who gets in from then on |

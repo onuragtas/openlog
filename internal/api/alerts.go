@@ -87,7 +87,7 @@ func (s *Server) alertRoutes(mux *http.ServeMux) {
 func alertAllowed(p *auth.Principal, access alertAccess) *apiError {
 	switch access {
 	case alertManage:
-		return authorize(p, auth.ActManageAlerts)
+		return authorize(p, auth.ActDirectAlerts)
 	case alertWrite:
 		return authorize(p, auth.ActWriteAlerts)
 	default:
