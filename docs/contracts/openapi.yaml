@@ -5231,6 +5231,26 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /api/v1/security/report:
+    get:
+      tags: [security]
+      operationId: getSecurityReport
+      description: >-
+        Findings, fix times, attacks, accepted risks, blocked addresses, compliance and coverage of a period in one answer, for a report (security.md §17). Every list is bounded and says how many
+        there are. Admin or higher, or an API key with the role security_reader. Older servers answer 404.
+      parameters:
+        - { name: days, in: query, schema: { type: integer, enum: [30, 90, 365], default: 30 }, description: The period that ends now }
+      responses:
+        "200":
+          description: Report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityReport" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "504": { $ref: "#/components/responses/Timeout" }
+
   /api/v1/security/coverage:
     get:
       tags: [security]
@@ -13148,6 +13168,139 @@ components:
         undone_at: { type: [string, "null"], format: date-time }
         undone_by_email: { type: string }
     SecurityCoverageState: { type: string, enum: ["on", waiting, "off"], description: "waiting: it needs a setting, or data that does not arrive. off: somebody switched it off" }
+    SecurityFixTimes:
+      type: object
+      description: The findings of one severity, or of all together. A finding counts as it is now, from its last opening (security.md §17)
+      required: [fix_days, opened, closed, fixed, fixed_median_seconds, fixed_with_target, fixed_in_time, handled, handled_median_seconds, open, overdue]
+      properties:
+        severity: { $ref: "#/components/schemas/SecuritySeverity" }
+        fix_days: { type: [integer, "null"], description: Fix target in days; null for info and for all together }
+        opened: { type: integer, description: Last opened in the period }
+        closed: { type: integer, description: "Closed in the period: fixed, handled, and findings that ended because openlog sees something again" }
+        fixed: { type: integer, description: Closed because openlog looked and the problem was gone }
+        fixed_median_seconds: { type: [integer, "null"], description: "Median time from the last opening to the fix; null = nothing was fixed" }
+        fixed_with_target: { type: integer, description: Fixed ones that had a fix target }
+        fixed_in_time: { type: integer, description: Those of fixed_with_target that were fixed before they were due }
+        handled: { type: integer, description: Closed by a person. openlog did not check that anything changed }
+        handled_median_seconds: { type: [integer, "null"] }
+        open: { type: integer, description: "Open or acknowledged now, whatever the period" }
+        overdue: { type: integer, description: Those of open that are past their fix target }
+    SecurityReport:
+      type: object
+      required: [generated_at, from, to, days, organization, generated_by, findings, fix_times, attacks, exceptions, exception_patterns, blocks, compliance, coverage, backup]
+      properties:
+        generated_at: { type: string, format: date-time }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        days: { type: integer }
+        organization: { type: string, description: Its name }
+        generated_by:
+          type: object
+          required: [email, api_key_name]
+          properties:
+            email: { type: string, description: Empty when an API key asked }
+            api_key_name: { type: string }
+        findings:
+          type: object
+          required: [by_status, by_severity, worst, overdue_total, overdue]
+          properties:
+            by_status: { type: object, additionalProperties: { type: integer } }
+            by_severity:
+              type: object
+              description: Open and acknowledged ones
+              additionalProperties: { type: integer }
+            worst: { type: array, description: "Open or acknowledged, most severe first, at most 15", items: { $ref: "#/components/schemas/SecurityFinding" } }
+            overdue_total: { type: integer }
+            overdue: { type: array, description: "Due for the longest time first, at most 15", items: { $ref: "#/components/schemas/SecurityFinding" } }
+        fix_times:
+          type: object
+          required: [by_severity, total]
+          properties:
+            by_severity: { type: array, description: Most severe first, items: { $ref: "#/components/schemas/SecurityFixTimes" } }
+            total: { $ref: "#/components/schemas/SecurityFixTimes" }
+        attacks:
+          type: object
+          description: Attacks that something happened in during the period
+          required: [total, open, by_severity, items]
+          properties:
+            total: { type: integer }
+            open: { type: integer, description: Open or acknowledged }
+            by_severity: { type: object, additionalProperties: { type: integer } }
+            items: { type: array, description: "Most severe first, at most 15", items: { $ref: "#/components/schemas/SecurityAttack" } }
+        exceptions:
+          type: object
+          description: Risks that are accepted now, one finding each
+          required: [total, items]
+          properties:
+            total: { type: integer }
+            items: { type: array, description: "Soonest end first, at most 50", items: { $ref: "#/components/schemas/SecurityException" } }
+        exception_patterns:
+          type: object
+          description: Risks that are accepted now for every finding that matches
+          required: [total, items]
+          properties:
+            total: { type: integer }
+            items: { type: array, description: "Soonest end first, at most 50", items: { $ref: "#/components/schemas/SecurityExceptionPattern" } }
+        blocks:
+          type: object
+          description: Addresses that are blocked now
+          required: [total, items]
+          properties:
+            total: { type: integer }
+            items: { type: array, description: "Soonest end first, at most 50", items: { $ref: "#/components/schemas/SecurityBlock" } }
+        compliance:
+          type: object
+          required: [frameworks, unmapped_open]
+          properties:
+            frameworks:
+              type: array
+              items:
+                type: object
+                required: [id, name, total, open_findings, no_open_findings, not_monitored]
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  total: { type: integer, description: How many controls the document has }
+                  open_findings: { type: integer }
+                  no_open_findings: { type: integer }
+                  not_monitored: { type: integer, description: Includes the controls the compliance view does not list }
+            unmapped_open: { type: integer, description: Open findings that belong to none of the controls }
+        coverage:
+          type: object
+          required: [areas, hosts, hosts_fully_seen, rules, rules_on]
+          properties:
+            areas: { type: array, items: { $ref: "#/components/schemas/SecurityCoverageArea" } }
+            hosts: { type: integer, description: Linux hosts, at most 2000 }
+            hosts_fully_seen: { type: integer, description: "Hosts with a sensor, a system log, files, processes and connections" }
+            rules: { type: integer }
+            rules_on: { type: integer, description: Rules that can find something now }
+        backup:
+          description: openlog's own backup. null when the reader may not see the settings of the installation, or openlog makes no backups
+          oneOf:
+            - type: object
+              required: [last_success_at, tested_at, problem]
+              properties:
+                last_success_at: { type: [string, "null"], format: date-time }
+                tested_at: { type: [string, "null"], format: date-time, description: When a backup was last restored as a test and was good; null = never }
+                problem: { type: string, description: "Why it is not known that a backup can be restored; empty when it is, or when the test is off" }
+            - { type: "null" }
+    SecurityCoverageArea:
+      type: object
+      required: [id, state, reason, "on", total, optional]
+      properties:
+        id:
+          type: string
+          description: >-
+            channels, sensors, system_log, processes, connections, ports, setup, backups, decoy_files, decoy_ssh, vulnerabilities, databases, custom_checks, scan_network,
+            scan_web, scan_github, scan_image, code_scans, outside, dmarc, program_origin, machines, review, blocking or host_identity. Others may be added
+        state: { $ref: "#/components/schemas/SecurityCoverageState" }
+        reason:
+          type: string
+          description: >-
+            Why it is not fully on, empty when it is: no_channel, no_hosts, some_hosts, not_installed, not_set, switched_off, no_data, no_scanner, no_target or observe. Others may be added
+        "on": { type: integer, description: "Hosts, channels, targets or identities that have it; only meaningful when it or total is above 0" }
+        total: { type: integer, description: "Hosts that could have it; 0 = it is not about hosts" }
+        optional: { type: boolean, description: openlog watches as well as it can without it }
     SecurityCoverage:
       type: object
       required: [areas, hosts, techniques, rules, evaluated_at]
@@ -13155,23 +13308,7 @@ components:
         areas:
           type: array
           description: In the order to show them
-          items:
-            type: object
-            required: [id, state, reason, "on", total, optional]
-            properties:
-              id:
-                type: string
-                description: >-
-                  channels, sensors, system_log, processes, connections, ports, setup, backups, decoy_files, decoy_ssh, vulnerabilities, databases, custom_checks, scan_network,
-                  scan_web, scan_github, scan_image, code_scans, outside, dmarc, program_origin, machines, review, blocking or host_identity. Others may be added
-              state: { $ref: "#/components/schemas/SecurityCoverageState" }
-              reason:
-                type: string
-                description: >-
-                  Why it is not fully on, empty when it is: no_channel, no_hosts, some_hosts, not_installed, not_set, switched_off, no_data, no_scanner, no_target or observe. Others may be added
-              "on": { type: integer, description: "Hosts, channels, targets or identities that have it; only meaningful when it or total is above 0" }
-              total: { type: integer, description: "Hosts that could have it; 0 = it is not about hosts" }
-              optional: { type: boolean, description: openlog watches as well as it can without it }
+          items: { $ref: "#/components/schemas/SecurityCoverageArea" }
         hosts:
           type: array
           description: Linux hosts, the one with the most missing first; at most 2000

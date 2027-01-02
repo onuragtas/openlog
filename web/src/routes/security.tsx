@@ -35,6 +35,7 @@ import { ReviewSettings } from "@/components/security/ReviewSettings";
 import { RulesManager } from "@/components/security/RulesManager";
 import { ScannerPanel } from "@/components/security/ScannerPanel";
 import { ScansTable } from "@/components/security/ScansTable";
+import { SecurityReportPage } from "@/components/security/SecurityReport";
 import { SensorsList } from "@/components/security/SensorsList";
 import { TelegramLinks } from "@/components/security/TelegramLinks";
 import { EmptyState, LoadingState } from "@/components/StateViews";
@@ -48,6 +49,7 @@ const exceptionsRoute = getRouteApi("/app/security/exceptions");
 const dmarcRoute = getRouteApi("/app/security/dmarc/$domain");
 const blocksRoute = getRouteApi("/app/security/blocks");
 const coverageRoute = getRouteApi("/app/security/coverage");
+const reportRoute = getRouteApi("/app/security/report");
 const learningRoute = getRouteApi("/app/security/learning");
 const sensorsRoute = getRouteApi("/app/security/sensors");
 
@@ -67,6 +69,7 @@ const GROUPS = [
     pages: [
       { to: "/security/coverage", label: "security.tabs.coverage" },
       { to: "/security/compliance", label: "security.tabs.compliance" },
+      { to: "/security/report", label: "security.tabs.report" },
     ],
   },
   {
@@ -104,8 +107,10 @@ export function SecurityLayout() {
   // Nothing below is mounted for anybody else, so nothing is asked that the server would refuse.
   const allowed = can(me.data?.role, "security.read");
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeader title={t("security.title")} subtitle={t("security.subtitle")} />
+    <div className="flex flex-col gap-4 print:block">
+      <div className="print:hidden">
+        <PageHeader title={t("security.title")} subtitle={t("security.subtitle")} />
+      </div>
       {!allowed ? (
         <EmptyState icon={<Lock className="size-5" aria-hidden="true" />}>
           <p className="font-medium text-foreground">{t("security.needsAdmin")}</p>
@@ -113,7 +118,7 @@ export function SecurityLayout() {
         </EmptyState>
       ) : (
         <>
-          <TabStrip label={t("security.tabs.sections")} className="-mt-2">
+          <TabStrip label={t("security.tabs.sections")} className="-mt-2 print:hidden">
             {GROUPS.map((g) => (
               <Link key={g.label} to={g.pages[0].to} {...(g === group ? { "data-status": "active" } : {})} className={TAB_LINK}>
                 {t(g.label)}
@@ -121,7 +126,7 @@ export function SecurityLayout() {
             ))}
           </TabStrip>
           {group && group.pages.length > 1 && (
-            <TabStrip key={group.label} label={t("security.tabs.pages", { group: t(group.label) })} className="-mt-1 gap-2 shadow-none">
+            <TabStrip key={group.label} label={t("security.tabs.pages", { group: t(group.label) })} className="-mt-1 gap-2 shadow-none print:hidden">
               {group.pages.map((p) => (
                 <Link key={p.to} to={p.to} className={PAGE_LINK}>
                   {t(p.label)}
@@ -129,7 +134,9 @@ export function SecurityLayout() {
               ))}
             </TabStrip>
           )}
-          <ReadOnlyNotice />
+          <div className="contents print:hidden">
+            <ReadOnlyNotice />
+          </div>
           <Outlet />
         </>
       )}
@@ -304,6 +311,12 @@ export function SecurityChecksPage() {
 
 export function SecurityScannerPage() {
   return <ScannerPanel />;
+}
+
+export function SecurityReportRoutePage() {
+  const { days } = reportRoute.useSearch();
+  const navigate = useNavigate({ from: "/security/report" });
+  return <SecurityReportPage days={days ?? 30} onDays={(d) => void navigate({ search: { days: d === 30 ? undefined : d }, replace: true })} />;
 }
 
 export function SecurityCompliancePage() {

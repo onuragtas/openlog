@@ -488,6 +488,9 @@ adreslerin, büyük proxy'ler ve koruduğun adresler reddedilir. Güvenlik duvar
 **Uyum**, CIS Controls v8, ISO/IEC 27001:2022 Ek A ve KVKK teknik tedbirlerinin hangi maddelerinin bir kısmını openlog'un izlediğini ve neyin açık olduğunu gösterir. Sertifika değildir; hiçbir şeyin
 izlemediği maddede "İzlenmiyor" yazar. "3 açık" o üçüne götürür.
 
+**Rapor**, son 30 günü, 90 günü ya da bir yılı denetçi veya yönetici için tek sayfada toplar: açık bulgular, ne kadar hızlı düzeltildikleri, saldırılar, kabul edilen riskler ve neyin izlenmediği. Yazdırın ya da yazdırma
+penceresinde PDF'i seçin. Kabul edilen risk ya da bir kişinin yalnızca kapattığı bulgu düzeltilmiş sayılmaz ([ne neye sayılır](/tr/contracts/security#_17-report-and-fix-times)).
+
 Her sunucuda admin ve owner için bir **Güvenlik** sekmesi vardır: sensör olsun olmasın önce açık bulgular, sonra sensör ya da nasıl kurulacağı.
 
 Linux için isteğe bağlı **[güvenlik sensörü](/tr/guide/security-sensor)** logların söylemediğini görür: değişen SSH anahtarı, sudo kuralı, PAM, hesap, cron işi, servis ve setuid programlar, hiçbir paketin olmayan yeni programlar, ağa bağlı shell'ler, öğrenip sizin onayladığınız

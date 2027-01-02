@@ -5846,5 +5846,156 @@
   "profilerBehind": "Infra agent'tan eski ({version})",
   "profilerSoon": "Infra agent onu birkaç dakika içinde günceller.",
   "profilerRolledBack": "{version} bu sunucuda çalışmadı, önceki sürüme dönüldü. Bir sonraki sürüm yeniden denenir.",
-  "profilerFailed": "{version} sürümüne güncelleme olmadı."
+  "profilerFailed": "{version} sürümüne güncelleme olmadı.",
+  "securityReportHeading": "Güvenlik raporu: {organization}",
+  "@securityReportHeading": {
+    "placeholders": {
+      "organization": {
+        "type": "String"
+      }
+    }
+  },
+  "securityReportLimits": "Bu rapor openlog'un ne gördüğünü ve openlog'da neye karar verildiğini söyler. Denetim ya da sertifika yerine geçmez. Neleri kapsamadığı en sonda yazar.",
+  "securityReportPeriod": "Dönem",
+  "securityReportPeriodsD30": "son 30 gün",
+  "securityReportPeriodsD90": "son 90 gün",
+  "securityReportPeriodsD365": "son 1 yıl",
+  "securityReportCreatedAt": "Oluşturulma",
+  "securityReportCreatedBy": "Oluşturan",
+  "securityReportByKey": "API anahtarı {name}",
+  "@securityReportByKey": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "securityReportTilesOpen": "Açık bulgu",
+  "securityReportTilesOverdue": "Gecikmiş",
+  "securityReportTilesAttacks": "Dönemdeki saldırılar",
+  "securityReportTilesMedian": "Medyan düzeltme süresi",
+  "securityReportTilesOnTime": "Zamanında düzeltilen",
+  "securityReportTilesAccepted": "Kabul edilen risk",
+  "securityReportOpen": "Açık bulgular",
+  "securityReportOpenHint": "Şu an açık ve üstlenilmiş olanlar, en önemlisi başta.",
+  "securityReportNoneOpen": "Açık bulgu yok.",
+  "securityReportOpenSince": "açılma",
+  "securityReportOverdue": "Gecikenler",
+  "securityReportOverdueHint": "Düzeltme hedefi geçmiş açık bulgular, en çok geciken başta.",
+  "securityReportNoneOverdue": "Geciken bulgu yok.",
+  "securityReportFix": "Bulgular ne kadar hızlı düzeltiliyor",
+  "securityReportFixHint": "Dönemdeki bulgular, önem derecesine göre. Süre, bulgunun son açılışından başlar.",
+  "securityReportFixColumnsTarget": "Hedef",
+  "securityReportFixColumnsOpened": "Açılan",
+  "securityReportFixColumnsClosed": "Kapanan",
+  "securityReportFixColumnsFixed": "Düzeltilen",
+  "securityReportFixColumnsMedian": "Medyan düzeltme süresi",
+  "securityReportFixColumnsOnTime": "Zamanında düzeltilen",
+  "securityReportFixColumnsHandled": "Bir kişinin kapattığı (medyan)",
+  "securityReportFixColumnsOverdue": "Şu an geciken",
+  "securityReportAll": "Tümü",
+  "securityReportFixNotesFixed": "Düzeltilen: openlog yeniden baktı ve sorun artık yoktu.",
+  "securityReportFixNotesHandled": "Bir kişinin kapattığı: biri konunun kapandığını söyledi; örneğin incelenen bir olay. openlog bunu denetlemediği için düzeltilmiş sayılmaz.",
+  "securityReportFixNotesAccepted": "Kabul edilen risk düzeltilmiş sayılmaz. Sonradan düzeltilirse kabul edildiği süre de hesaba girer.",
+  "securityReportFixNotesReopened": "Geri gelen bulgu düzeltilmiş değil, açık sayılır. Kapananlara, openlog yeniden görmeye başladığı için biten bulgular da dahildir; örneğin susmuş bir sensör.",
+  "securityReportAttacks": "Saldırılar",
+  "securityReportAttacksHint": "Birbirine ait olan ve dönem içinde hareket görülen bulgular, en önemlisi başta.",
+  "securityReportNoAttacks": "Bu dönemde saldırı görülmedi.",
+  "securityReportAccepted": "Kabul edilen riskler",
+  "securityReportAcceptedHint": "Şimdilik düzeltilmeyenler: nedeni, kimin sorumlu olduğu ve ne zamana kadar.",
+  "securityReportNoneAccepted": "Kabul edilen risk yok.",
+  "securityReportPatterns": "Uyan her şey için",
+  "securityReportEveryHost": "tüm host'lar",
+  "securityReportCovers": "{count, plural, one{{count} bulguyu kapsıyor} other{{count} bulguyu kapsıyor}}",
+  "@securityReportCovers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityReportUntil": "bitiş",
+  "securityReportBlocks": "Engelli adresler",
+  "securityReportBlocksHint": "Şu anda firewall'da engelli olan adresler.",
+  "securityReportNoBlocks": "Engelli adres yok.",
+  "securityReportCoverage": "Ne izleniyor",
+  "securityReportCoverageHint": "Bulgu olmaması iki anlama gelebilir: ya bir şey olmadı ya da bakan yok.",
+  "securityReportHostsSeen": "{total} Linux host'un {seen} tanesi tam görülüyor: sensör, sistem logu, dosyalar, programlar ve bağlantılar.",
+  "@securityReportHostsSeen": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "seen": {
+        "type": "int"
+      }
+    }
+  },
+  "securityReportRulesOn": "{total} kuralın {on} tanesi şu anda bir şey bulabilir.",
+  "@securityReportRulesOn": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "on": {
+        "type": "int"
+      }
+    }
+  },
+  "securityReportAreasTodo": "İzlenmeyen ya da kısmen izlenenler",
+  "securityReportAreasOptional": "Kullanılmayan ek koruma",
+  "securityReportAreasOn": "İzlenenler",
+  "securityReportCompliance": "Uyum",
+  "securityReportComplianceHint": "Her çerçevede openlog'un bir kısmını izlediği madde sayısı. Bu bir haritadır, değerlendirme değil.",
+  "securityReportControls": "Madde",
+  "securityReportWithOpen": "Açık bulgusu olan",
+  "securityReportWithoutOpen": "İzlenen, açık bulgusu olmayan",
+  "securityReportNotMonitored": "İzlenmeyen",
+  "securityReportBackup": "openlog'un yedeği",
+  "securityReportLastBackup": "Son yedek",
+  "securityReportLastTest": "Son geri yükleme testi",
+  "securityReportBackupProblem": "Sorun",
+  "securityReportNoBackup": "Burada bilinmiyor: openlog bu sunucuda yedek almıyor ya da hesabınızın sunucu ayarlarını görme yetkisi yok.",
+  "securityReportNotCovered": "Bu raporun kapsamadıkları",
+  "securityReportNotCoveredItemsWatched": "Yukarıda izlenmediği yazan her şey ve openlog'un hiç bilmediği sistemler.",
+  "securityReportNotCoveredItemsAssessment": "Süreçler, sözleşmeler ve eğitimler. openlog bunları göremez; buradaki hiçbir sayı bir gereksinimin karşılandığını söylemez.",
+  "securityReportNotCoveredItemsNow": "Geçmişteki durum. Açık bulgular, önem dereceleri, düzeltme hedefleri ve kapsam, raporun oluşturulduğu andakilerdir. Çözülen bulgular 400 gün sonra silinir.",
+  "securityReportNotCoveredItemsDelay": "Düzeltmenin tam anı. openlog bunu bir sonraki bakışında fark eder; bir taramada bu günler sonra olabilir.",
+  "securityReportNotCoveredItemsGone": "Sorunun çözüldüğü mü, ortadan kalktığı mı. Artık çalışmayan bir image düzeltilmiş sayılır.",
+  "securityReportNotCoveredItemsBackups": "Kendi sistemlerinizin yedekleri. Yalnız openlog'un kendi yedeği gösterilir.",
+  "securityReportMore": "{count, plural, one{{count} tanesi daha var, burada gösterilmiyor.} other{{count} tanesi daha var, burada gösterilmiyor.}}",
+  "@securityReportMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityTabReport": "Rapor",
+  "securityReportPrint": "Web'de yazdır ya da PDF olarak kaydet",
+  "securityReportMinutes": "{count, plural, one{{count} dakika} other{{count} dakika}}",
+  "@securityReportMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityReportHours": "{count, plural, one{{count} saat} other{{count} saat}}",
+  "@securityReportHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityReportOneDay": "1 gün",
+  "securityReportDays": "{value} gün",
+  "@securityReportDays": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -16,15 +16,15 @@ import 'step_up.dart';
 /// what is a bonus, and last what is there.
 enum AreaGroup { todo, optional, on }
 
-AreaGroup areaGroupOf(SecurityCoverageAreasItem a) =>
+AreaGroup areaGroupOf(SecurityCoverageArea a) =>
     a.state == SecurityCoverageState.on && a.reason.isEmpty
     ? AreaGroup.on
     : a.optional
     ? AreaGroup.optional
     : AreaGroup.todo;
 
-List<(AreaGroup, List<SecurityCoverageAreasItem>)> areaGroups(
-  List<SecurityCoverageAreasItem> areas,
+List<(AreaGroup, List<SecurityCoverageArea>)> areaGroups(
+  List<SecurityCoverageArea> areas,
 ) => [
   for (final g in AreaGroup.values)
     if (areas.any((a) => areaGroupOf(a) == g))
@@ -116,6 +116,41 @@ class SecurityCoverageController extends SetupController<SecurityCoverage> {
   @override
   Future<SecurityCoverage> fetch() => client.securityCoverage();
 }
+
+/// The periods a report can cover (internal/security/report.go).
+const reportDays = [30, 90, 365];
+
+/// The report (docs/contracts/security.md §17, D-195).
+class SecurityReportController extends SetupController<SecurityReport> {
+  SecurityReportController(super.client);
+
+  int days = reportDays.first;
+
+  /// Loads the report of another period. What is on screen goes first, so that
+  /// no number stands under the wrong period.
+  Future<void> show(int next) {
+    days = next;
+    value = null;
+    loaded = false;
+    return refresh();
+  }
+
+  @override
+  Future<SecurityReport> fetch() async {
+    SecurityReport report;
+    int asked;
+    do {
+      asked = days;
+      report = await client.securityReport(asked);
+    } while (asked != days); // another period was chosen meanwhile
+    return report;
+  }
+}
+
+/// The share of the fixed findings that were fixed before they were due; null
+/// when none had a target.
+double? onTimeShare(SecurityFixTimes x) =>
+    x.fixedWithTarget == 0 ? null : x.fixedInTime / x.fixedWithTarget;
 
 /// A list with one change per row, which an older server does not have.
 abstract class OperationsList<T> extends PagedListController<T>

@@ -12804,4 +12804,313 @@ class LEn extends L {
   String profilerFailed(String version) {
     return 'The update to $version did not work.';
   }
+
+  @override
+  String securityReportHeading(String organization) {
+    return 'Security report: $organization';
+  }
+
+  @override
+  String get securityReportLimits =>
+      'This report says what openlog saw and what was decided in it. It is no audit and no certification. What it does not cover is at the end.';
+
+  @override
+  String get securityReportPeriod => 'Period';
+
+  @override
+  String get securityReportPeriodsD30 => 'last 30 days';
+
+  @override
+  String get securityReportPeriodsD90 => 'last 90 days';
+
+  @override
+  String get securityReportPeriodsD365 => 'last year';
+
+  @override
+  String get securityReportCreatedAt => 'Created at';
+
+  @override
+  String get securityReportCreatedBy => 'Created by';
+
+  @override
+  String securityReportByKey(String name) {
+    return 'API key $name';
+  }
+
+  @override
+  String get securityReportTilesOpen => 'Open findings';
+
+  @override
+  String get securityReportTilesOverdue => 'Overdue';
+
+  @override
+  String get securityReportTilesAttacks => 'Attacks in the period';
+
+  @override
+  String get securityReportTilesMedian => 'Median time to fix';
+
+  @override
+  String get securityReportTilesOnTime => 'Fixed on time';
+
+  @override
+  String get securityReportTilesAccepted => 'Accepted risks';
+
+  @override
+  String get securityReportOpen => 'Open findings';
+
+  @override
+  String get securityReportOpenHint =>
+      'Open and acknowledged ones as of now, the most severe first.';
+
+  @override
+  String get securityReportNoneOpen => 'No finding is open.';
+
+  @override
+  String get securityReportOpenSince => 'open since';
+
+  @override
+  String get securityReportOverdue => 'Overdue';
+
+  @override
+  String get securityReportOverdueHint =>
+      'Open findings that are past their fix target, the longest overdue first.';
+
+  @override
+  String get securityReportNoneOverdue => 'Nothing is overdue.';
+
+  @override
+  String get securityReportFix => 'How fast findings are fixed';
+
+  @override
+  String get securityReportFixHint =>
+      'Findings of the period by severity. The time runs from when a finding last became open.';
+
+  @override
+  String get securityReportFixColumnsTarget => 'Target';
+
+  @override
+  String get securityReportFixColumnsOpened => 'Opened';
+
+  @override
+  String get securityReportFixColumnsClosed => 'Closed';
+
+  @override
+  String get securityReportFixColumnsFixed => 'Fixed';
+
+  @override
+  String get securityReportFixColumnsMedian => 'Median time to fix';
+
+  @override
+  String get securityReportFixColumnsOnTime => 'Fixed on time';
+
+  @override
+  String get securityReportFixColumnsHandled => 'Closed by a person (median)';
+
+  @override
+  String get securityReportFixColumnsOverdue => 'Overdue now';
+
+  @override
+  String get securityReportAll => 'All';
+
+  @override
+  String get securityReportFixNotesFixed =>
+      'Fixed: openlog looked again and the problem was gone.';
+
+  @override
+  String get securityReportFixNotesHandled =>
+      'Closed by a person: somebody said it is settled, such as an event that was looked into. openlog did not check that, so it does not count as fixed.';
+
+  @override
+  String get securityReportFixNotesAccepted =>
+      'An accepted risk is not fixed. If it is fixed later, the time during which it was accepted counts too.';
+
+  @override
+  String get securityReportFixNotesReopened =>
+      'A finding that came back counts as open and not as fixed. Closed also includes findings that ended because openlog sees something again, such as a sensor that was silent.';
+
+  @override
+  String get securityReportAttacks => 'Attacks';
+
+  @override
+  String get securityReportAttacksHint =>
+      'Findings that belong together, with activity in the period. The most severe first.';
+
+  @override
+  String get securityReportNoAttacks => 'No attack was seen in the period.';
+
+  @override
+  String get securityReportAccepted => 'Accepted risks';
+
+  @override
+  String get securityReportAcceptedHint =>
+      'What is not being fixed for now, why, who answers for it and until when.';
+
+  @override
+  String get securityReportNoneAccepted => 'No risk is accepted.';
+
+  @override
+  String get securityReportPatterns => 'For everything that matches';
+
+  @override
+  String get securityReportEveryHost => 'every host';
+
+  @override
+  String securityReportCovers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'covers $count findings',
+      one: 'covers $count finding',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityReportUntil => 'until';
+
+  @override
+  String get securityReportBlocks => 'Blocked addresses';
+
+  @override
+  String get securityReportBlocksHint =>
+      'Addresses that are blocked at the firewall now.';
+
+  @override
+  String get securityReportNoBlocks => 'No address is blocked.';
+
+  @override
+  String get securityReportCoverage => 'What is watched';
+
+  @override
+  String get securityReportCoverageHint =>
+      'No finding can mean that nothing happened or that nobody looked.';
+
+  @override
+  String securityReportHostsSeen(int seen, int total) {
+    return '$seen of $total Linux hosts are seen in full: sensor, system log, files, programs and connections.';
+  }
+
+  @override
+  String securityReportRulesOn(int on, int total) {
+    return '$on of $total rules can find something now.';
+  }
+
+  @override
+  String get securityReportAreasTodo => 'Not watched, or only in part';
+
+  @override
+  String get securityReportAreasOptional =>
+      'Extra protection that is not in use';
+
+  @override
+  String get securityReportAreasOn => 'Watched';
+
+  @override
+  String get securityReportCompliance => 'Compliance';
+
+  @override
+  String get securityReportComplianceHint =>
+      'How many controls of each framework openlog watches a part of. This is a map and not an assessment.';
+
+  @override
+  String get securityReportControls => 'Controls';
+
+  @override
+  String get securityReportWithOpen => 'With open findings';
+
+  @override
+  String get securityReportWithoutOpen => 'Watched, nothing open';
+
+  @override
+  String get securityReportNotMonitored => 'Not monitored';
+
+  @override
+  String get securityReportBackup => 'Backup of openlog';
+
+  @override
+  String get securityReportLastBackup => 'Last backup';
+
+  @override
+  String get securityReportLastTest => 'Last restored as a test';
+
+  @override
+  String get securityReportBackupProblem => 'Problem';
+
+  @override
+  String get securityReportNoBackup =>
+      'Not known here: openlog makes no backups on this server, or your account may not see the settings of the server.';
+
+  @override
+  String get securityReportNotCovered => 'What this report does not cover';
+
+  @override
+  String get securityReportNotCoveredItemsWatched =>
+      'Everything that is listed above as not watched, and systems openlog knows nothing of.';
+
+  @override
+  String get securityReportNotCoveredItemsAssessment =>
+      'Processes, contracts and training. openlog cannot see them, and no number here says that a requirement is met.';
+
+  @override
+  String get securityReportNotCoveredItemsNow =>
+      'How things looked in the past. Open findings, severities, fix targets and coverage are those of the moment the report was made. Resolved findings are deleted after 400 days.';
+
+  @override
+  String get securityReportNotCoveredItemsDelay =>
+      'The exact moment of a fix. openlog notices it with its next look, which for a scan can be days later.';
+
+  @override
+  String get securityReportNotCoveredItemsGone =>
+      'Whether a problem was solved or went away. An image that no longer runs counts as fixed.';
+
+  @override
+  String get securityReportNotCoveredItemsBackups =>
+      'Backups of your own systems. Only the backup of openlog itself is shown.';
+
+  @override
+  String securityReportMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more are not shown here.',
+      one: '$count more is not shown here.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityTabReport => 'Report';
+
+  @override
+  String get securityReportPrint => 'Print or save as PDF on the web';
+
+  @override
+  String securityReportMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '$count minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String securityReportHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '$count hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityReportOneDay => '1 day';
+
+  @override
+  String securityReportDays(String value) {
+    return '$value days';
+  }
 }

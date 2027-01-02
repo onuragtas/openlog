@@ -6233,5 +6233,156 @@
         "type": "String"
       }
     }
+  },
+  "securityReportHeading": "Security report: {organization}",
+  "@securityReportHeading": {
+    "placeholders": {
+      "organization": {
+        "type": "String"
+      }
+    }
+  },
+  "securityReportLimits": "This report says what openlog saw and what was decided in it. It is no audit and no certification. What it does not cover is at the end.",
+  "securityReportPeriod": "Period",
+  "securityReportPeriodsD30": "last 30 days",
+  "securityReportPeriodsD90": "last 90 days",
+  "securityReportPeriodsD365": "last year",
+  "securityReportCreatedAt": "Created at",
+  "securityReportCreatedBy": "Created by",
+  "securityReportByKey": "API key {name}",
+  "@securityReportByKey": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "securityReportTilesOpen": "Open findings",
+  "securityReportTilesOverdue": "Overdue",
+  "securityReportTilesAttacks": "Attacks in the period",
+  "securityReportTilesMedian": "Median time to fix",
+  "securityReportTilesOnTime": "Fixed on time",
+  "securityReportTilesAccepted": "Accepted risks",
+  "securityReportOpen": "Open findings",
+  "securityReportOpenHint": "Open and acknowledged ones as of now, the most severe first.",
+  "securityReportNoneOpen": "No finding is open.",
+  "securityReportOpenSince": "open since",
+  "securityReportOverdue": "Overdue",
+  "securityReportOverdueHint": "Open findings that are past their fix target, the longest overdue first.",
+  "securityReportNoneOverdue": "Nothing is overdue.",
+  "securityReportFix": "How fast findings are fixed",
+  "securityReportFixHint": "Findings of the period by severity. The time runs from when a finding last became open.",
+  "securityReportFixColumnsTarget": "Target",
+  "securityReportFixColumnsOpened": "Opened",
+  "securityReportFixColumnsClosed": "Closed",
+  "securityReportFixColumnsFixed": "Fixed",
+  "securityReportFixColumnsMedian": "Median time to fix",
+  "securityReportFixColumnsOnTime": "Fixed on time",
+  "securityReportFixColumnsHandled": "Closed by a person (median)",
+  "securityReportFixColumnsOverdue": "Overdue now",
+  "securityReportAll": "All",
+  "securityReportFixNotesFixed": "Fixed: openlog looked again and the problem was gone.",
+  "securityReportFixNotesHandled": "Closed by a person: somebody said it is settled, such as an event that was looked into. openlog did not check that, so it does not count as fixed.",
+  "securityReportFixNotesAccepted": "An accepted risk is not fixed. If it is fixed later, the time during which it was accepted counts too.",
+  "securityReportFixNotesReopened": "A finding that came back counts as open and not as fixed. Closed also includes findings that ended because openlog sees something again, such as a sensor that was silent.",
+  "securityReportAttacks": "Attacks",
+  "securityReportAttacksHint": "Findings that belong together, with activity in the period. The most severe first.",
+  "securityReportNoAttacks": "No attack was seen in the period.",
+  "securityReportAccepted": "Accepted risks",
+  "securityReportAcceptedHint": "What is not being fixed for now, why, who answers for it and until when.",
+  "securityReportNoneAccepted": "No risk is accepted.",
+  "securityReportPatterns": "For everything that matches",
+  "securityReportEveryHost": "every host",
+  "securityReportCovers": "{count, plural, one{covers {count} finding} other{covers {count} findings}}",
+  "@securityReportCovers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityReportUntil": "until",
+  "securityReportBlocks": "Blocked addresses",
+  "securityReportBlocksHint": "Addresses that are blocked at the firewall now.",
+  "securityReportNoBlocks": "No address is blocked.",
+  "securityReportCoverage": "What is watched",
+  "securityReportCoverageHint": "No finding can mean that nothing happened or that nobody looked.",
+  "securityReportHostsSeen": "{seen} of {total} Linux hosts are seen in full: sensor, system log, files, programs and connections.",
+  "@securityReportHostsSeen": {
+    "placeholders": {
+      "seen": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "securityReportRulesOn": "{on} of {total} rules can find something now.",
+  "@securityReportRulesOn": {
+    "placeholders": {
+      "on": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "securityReportAreasTodo": "Not watched, or only in part",
+  "securityReportAreasOptional": "Extra protection that is not in use",
+  "securityReportAreasOn": "Watched",
+  "securityReportCompliance": "Compliance",
+  "securityReportComplianceHint": "How many controls of each framework openlog watches a part of. This is a map and not an assessment.",
+  "securityReportControls": "Controls",
+  "securityReportWithOpen": "With open findings",
+  "securityReportWithoutOpen": "Watched, nothing open",
+  "securityReportNotMonitored": "Not monitored",
+  "securityReportBackup": "Backup of openlog",
+  "securityReportLastBackup": "Last backup",
+  "securityReportLastTest": "Last restored as a test",
+  "securityReportBackupProblem": "Problem",
+  "securityReportNoBackup": "Not known here: openlog makes no backups on this server, or your account may not see the settings of the server.",
+  "securityReportNotCovered": "What this report does not cover",
+  "securityReportNotCoveredItemsWatched": "Everything that is listed above as not watched, and systems openlog knows nothing of.",
+  "securityReportNotCoveredItemsAssessment": "Processes, contracts and training. openlog cannot see them, and no number here says that a requirement is met.",
+  "securityReportNotCoveredItemsNow": "How things looked in the past. Open findings, severities, fix targets and coverage are those of the moment the report was made. Resolved findings are deleted after 400 days.",
+  "securityReportNotCoveredItemsDelay": "The exact moment of a fix. openlog notices it with its next look, which for a scan can be days later.",
+  "securityReportNotCoveredItemsGone": "Whether a problem was solved or went away. An image that no longer runs counts as fixed.",
+  "securityReportNotCoveredItemsBackups": "Backups of your own systems. Only the backup of openlog itself is shown.",
+  "securityReportMore": "{count, plural, one{{count} more is not shown here.} other{{count} more are not shown here.}}",
+  "@securityReportMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityTabReport": "Report",
+  "securityReportPrint": "Print or save as PDF on the web",
+  "securityReportMinutes": "{count, plural, one{{count} minute} other{{count} minutes}}",
+  "@securityReportMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityReportHours": "{count, plural, one{{count} hour} other{{count} hours}}",
+  "@securityReportHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "securityReportOneDay": "1 day",
+  "securityReportDays": "{value} days",
+  "@securityReportDays": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
   }
 }

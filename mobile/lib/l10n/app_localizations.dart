@@ -21657,6 +21657,498 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The update to {version} did not work.'**
   String profilerFailed(String version);
+
+  /// No description provided for @securityReportHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Security report: {organization}'**
+  String securityReportHeading(String organization);
+
+  /// No description provided for @securityReportLimits.
+  ///
+  /// In en, this message translates to:
+  /// **'This report says what openlog saw and what was decided in it. It is no audit and no certification. What it does not cover is at the end.'**
+  String get securityReportLimits;
+
+  /// No description provided for @securityReportPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get securityReportPeriod;
+
+  /// No description provided for @securityReportPeriodsD30.
+  ///
+  /// In en, this message translates to:
+  /// **'last 30 days'**
+  String get securityReportPeriodsD30;
+
+  /// No description provided for @securityReportPeriodsD90.
+  ///
+  /// In en, this message translates to:
+  /// **'last 90 days'**
+  String get securityReportPeriodsD90;
+
+  /// No description provided for @securityReportPeriodsD365.
+  ///
+  /// In en, this message translates to:
+  /// **'last year'**
+  String get securityReportPeriodsD365;
+
+  /// No description provided for @securityReportCreatedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Created at'**
+  String get securityReportCreatedAt;
+
+  /// No description provided for @securityReportCreatedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Created by'**
+  String get securityReportCreatedBy;
+
+  /// No description provided for @securityReportByKey.
+  ///
+  /// In en, this message translates to:
+  /// **'API key {name}'**
+  String securityReportByKey(String name);
+
+  /// No description provided for @securityReportTilesOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open findings'**
+  String get securityReportTilesOpen;
+
+  /// No description provided for @securityReportTilesOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get securityReportTilesOverdue;
+
+  /// No description provided for @securityReportTilesAttacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Attacks in the period'**
+  String get securityReportTilesAttacks;
+
+  /// No description provided for @securityReportTilesMedian.
+  ///
+  /// In en, this message translates to:
+  /// **'Median time to fix'**
+  String get securityReportTilesMedian;
+
+  /// No description provided for @securityReportTilesOnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed on time'**
+  String get securityReportTilesOnTime;
+
+  /// No description provided for @securityReportTilesAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted risks'**
+  String get securityReportTilesAccepted;
+
+  /// No description provided for @securityReportOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open findings'**
+  String get securityReportOpen;
+
+  /// No description provided for @securityReportOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open and acknowledged ones as of now, the most severe first.'**
+  String get securityReportOpenHint;
+
+  /// No description provided for @securityReportNoneOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'No finding is open.'**
+  String get securityReportNoneOpen;
+
+  /// No description provided for @securityReportOpenSince.
+  ///
+  /// In en, this message translates to:
+  /// **'open since'**
+  String get securityReportOpenSince;
+
+  /// No description provided for @securityReportOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get securityReportOverdue;
+
+  /// No description provided for @securityReportOverdueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open findings that are past their fix target, the longest overdue first.'**
+  String get securityReportOverdueHint;
+
+  /// No description provided for @securityReportNoneOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is overdue.'**
+  String get securityReportNoneOverdue;
+
+  /// No description provided for @securityReportFix.
+  ///
+  /// In en, this message translates to:
+  /// **'How fast findings are fixed'**
+  String get securityReportFix;
+
+  /// No description provided for @securityReportFixHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Findings of the period by severity. The time runs from when a finding last became open.'**
+  String get securityReportFixHint;
+
+  /// No description provided for @securityReportFixColumnsTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get securityReportFixColumnsTarget;
+
+  /// No description provided for @securityReportFixColumnsOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened'**
+  String get securityReportFixColumnsOpened;
+
+  /// No description provided for @securityReportFixColumnsClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get securityReportFixColumnsClosed;
+
+  /// No description provided for @securityReportFixColumnsFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed'**
+  String get securityReportFixColumnsFixed;
+
+  /// No description provided for @securityReportFixColumnsMedian.
+  ///
+  /// In en, this message translates to:
+  /// **'Median time to fix'**
+  String get securityReportFixColumnsMedian;
+
+  /// No description provided for @securityReportFixColumnsOnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed on time'**
+  String get securityReportFixColumnsOnTime;
+
+  /// No description provided for @securityReportFixColumnsHandled.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed by a person (median)'**
+  String get securityReportFixColumnsHandled;
+
+  /// No description provided for @securityReportFixColumnsOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue now'**
+  String get securityReportFixColumnsOverdue;
+
+  /// No description provided for @securityReportAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get securityReportAll;
+
+  /// No description provided for @securityReportFixNotesFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed: openlog looked again and the problem was gone.'**
+  String get securityReportFixNotesFixed;
+
+  /// No description provided for @securityReportFixNotesHandled.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed by a person: somebody said it is settled, such as an event that was looked into. openlog did not check that, so it does not count as fixed.'**
+  String get securityReportFixNotesHandled;
+
+  /// No description provided for @securityReportFixNotesAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'An accepted risk is not fixed. If it is fixed later, the time during which it was accepted counts too.'**
+  String get securityReportFixNotesAccepted;
+
+  /// No description provided for @securityReportFixNotesReopened.
+  ///
+  /// In en, this message translates to:
+  /// **'A finding that came back counts as open and not as fixed. Closed also includes findings that ended because openlog sees something again, such as a sensor that was silent.'**
+  String get securityReportFixNotesReopened;
+
+  /// No description provided for @securityReportAttacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Attacks'**
+  String get securityReportAttacks;
+
+  /// No description provided for @securityReportAttacksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Findings that belong together, with activity in the period. The most severe first.'**
+  String get securityReportAttacksHint;
+
+  /// No description provided for @securityReportNoAttacks.
+  ///
+  /// In en, this message translates to:
+  /// **'No attack was seen in the period.'**
+  String get securityReportNoAttacks;
+
+  /// No description provided for @securityReportAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted risks'**
+  String get securityReportAccepted;
+
+  /// No description provided for @securityReportAcceptedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What is not being fixed for now, why, who answers for it and until when.'**
+  String get securityReportAcceptedHint;
+
+  /// No description provided for @securityReportNoneAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'No risk is accepted.'**
+  String get securityReportNoneAccepted;
+
+  /// No description provided for @securityReportPatterns.
+  ///
+  /// In en, this message translates to:
+  /// **'For everything that matches'**
+  String get securityReportPatterns;
+
+  /// No description provided for @securityReportEveryHost.
+  ///
+  /// In en, this message translates to:
+  /// **'every host'**
+  String get securityReportEveryHost;
+
+  /// No description provided for @securityReportCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{covers {count} finding} other{covers {count} findings}}'**
+  String securityReportCovers(int count);
+
+  /// No description provided for @securityReportUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'until'**
+  String get securityReportUntil;
+
+  /// No description provided for @securityReportBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked addresses'**
+  String get securityReportBlocks;
+
+  /// No description provided for @securityReportBlocksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses that are blocked at the firewall now.'**
+  String get securityReportBlocksHint;
+
+  /// No description provided for @securityReportNoBlocks.
+  ///
+  /// In en, this message translates to:
+  /// **'No address is blocked.'**
+  String get securityReportNoBlocks;
+
+  /// No description provided for @securityReportCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'What is watched'**
+  String get securityReportCoverage;
+
+  /// No description provided for @securityReportCoverageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No finding can mean that nothing happened or that nobody looked.'**
+  String get securityReportCoverageHint;
+
+  /// No description provided for @securityReportHostsSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'{seen} of {total} Linux hosts are seen in full: sensor, system log, files, programs and connections.'**
+  String securityReportHostsSeen(int seen, int total);
+
+  /// No description provided for @securityReportRulesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{on} of {total} rules can find something now.'**
+  String securityReportRulesOn(int on, int total);
+
+  /// No description provided for @securityReportAreasTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not watched, or only in part'**
+  String get securityReportAreasTodo;
+
+  /// No description provided for @securityReportAreasOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra protection that is not in use'**
+  String get securityReportAreasOptional;
+
+  /// No description provided for @securityReportAreasOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched'**
+  String get securityReportAreasOn;
+
+  /// No description provided for @securityReportCompliance.
+  ///
+  /// In en, this message translates to:
+  /// **'Compliance'**
+  String get securityReportCompliance;
+
+  /// No description provided for @securityReportComplianceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How many controls of each framework openlog watches a part of. This is a map and not an assessment.'**
+  String get securityReportComplianceHint;
+
+  /// No description provided for @securityReportControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Controls'**
+  String get securityReportControls;
+
+  /// No description provided for @securityReportWithOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'With open findings'**
+  String get securityReportWithOpen;
+
+  /// No description provided for @securityReportWithoutOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched, nothing open'**
+  String get securityReportWithoutOpen;
+
+  /// No description provided for @securityReportNotMonitored.
+  ///
+  /// In en, this message translates to:
+  /// **'Not monitored'**
+  String get securityReportNotMonitored;
+
+  /// No description provided for @securityReportBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup of openlog'**
+  String get securityReportBackup;
+
+  /// No description provided for @securityReportLastBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup'**
+  String get securityReportLastBackup;
+
+  /// No description provided for @securityReportLastTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Last restored as a test'**
+  String get securityReportLastTest;
+
+  /// No description provided for @securityReportBackupProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Problem'**
+  String get securityReportBackupProblem;
+
+  /// No description provided for @securityReportNoBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Not known here: openlog makes no backups on this server, or your account may not see the settings of the server.'**
+  String get securityReportNoBackup;
+
+  /// No description provided for @securityReportNotCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'What this report does not cover'**
+  String get securityReportNotCovered;
+
+  /// No description provided for @securityReportNotCoveredItemsWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything that is listed above as not watched, and systems openlog knows nothing of.'**
+  String get securityReportNotCoveredItemsWatched;
+
+  /// No description provided for @securityReportNotCoveredItemsAssessment.
+  ///
+  /// In en, this message translates to:
+  /// **'Processes, contracts and training. openlog cannot see them, and no number here says that a requirement is met.'**
+  String get securityReportNotCoveredItemsAssessment;
+
+  /// No description provided for @securityReportNotCoveredItemsNow.
+  ///
+  /// In en, this message translates to:
+  /// **'How things looked in the past. Open findings, severities, fix targets and coverage are those of the moment the report was made. Resolved findings are deleted after 400 days.'**
+  String get securityReportNotCoveredItemsNow;
+
+  /// No description provided for @securityReportNotCoveredItemsDelay.
+  ///
+  /// In en, this message translates to:
+  /// **'The exact moment of a fix. openlog notices it with its next look, which for a scan can be days later.'**
+  String get securityReportNotCoveredItemsDelay;
+
+  /// No description provided for @securityReportNotCoveredItemsGone.
+  ///
+  /// In en, this message translates to:
+  /// **'Whether a problem was solved or went away. An image that no longer runs counts as fixed.'**
+  String get securityReportNotCoveredItemsGone;
+
+  /// No description provided for @securityReportNotCoveredItemsBackups.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups of your own systems. Only the backup of openlog itself is shown.'**
+  String get securityReportNotCoveredItemsBackups;
+
+  /// No description provided for @securityReportMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} more is not shown here.} other{{count} more are not shown here.}}'**
+  String securityReportMore(int count);
+
+  /// No description provided for @securityTabReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get securityTabReport;
+
+  /// No description provided for @securityReportPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Print or save as PDF on the web'**
+  String get securityReportPrint;
+
+  /// No description provided for @securityReportMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} minute} other{{count} minutes}}'**
+  String securityReportMinutes(int count);
+
+  /// No description provided for @securityReportHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} hour} other{{count} hours}}'**
+  String securityReportHours(int count);
+
+  /// No description provided for @securityReportOneDay.
+  ///
+  /// In en, this message translates to:
+  /// **'1 day'**
+  String get securityReportOneDay;
+
+  /// No description provided for @securityReportDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} days'**
+  String securityReportDays(String value);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -3982,6 +3982,12 @@ class OpenlogClient {
         await _send('GET', '/api/v1/security/coverage'),
       );
 
+  /// The report about the last [days] days: 30, 90 or 365.
+  Future<SecurityReport> securityReport(int days) async =>
+      SecurityReport.fromJson(
+        await _send('GET', '/api/v1/security/report?days=$days'),
+      );
+
   /// Changes that weakened the protection, newest first.
   Future<SecurityProtectionPage> securityProtectionChanges({
     int limit = 20,

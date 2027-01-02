@@ -12732,4 +12732,313 @@ class LTr extends L {
   String profilerFailed(String version) {
     return '$version sürümüne güncelleme olmadı.';
   }
+
+  @override
+  String securityReportHeading(String organization) {
+    return 'Güvenlik raporu: $organization';
+  }
+
+  @override
+  String get securityReportLimits =>
+      'Bu rapor openlog\'un ne gördüğünü ve openlog\'da neye karar verildiğini söyler. Denetim ya da sertifika yerine geçmez. Neleri kapsamadığı en sonda yazar.';
+
+  @override
+  String get securityReportPeriod => 'Dönem';
+
+  @override
+  String get securityReportPeriodsD30 => 'son 30 gün';
+
+  @override
+  String get securityReportPeriodsD90 => 'son 90 gün';
+
+  @override
+  String get securityReportPeriodsD365 => 'son 1 yıl';
+
+  @override
+  String get securityReportCreatedAt => 'Oluşturulma';
+
+  @override
+  String get securityReportCreatedBy => 'Oluşturan';
+
+  @override
+  String securityReportByKey(String name) {
+    return 'API anahtarı $name';
+  }
+
+  @override
+  String get securityReportTilesOpen => 'Açık bulgu';
+
+  @override
+  String get securityReportTilesOverdue => 'Gecikmiş';
+
+  @override
+  String get securityReportTilesAttacks => 'Dönemdeki saldırılar';
+
+  @override
+  String get securityReportTilesMedian => 'Medyan düzeltme süresi';
+
+  @override
+  String get securityReportTilesOnTime => 'Zamanında düzeltilen';
+
+  @override
+  String get securityReportTilesAccepted => 'Kabul edilen risk';
+
+  @override
+  String get securityReportOpen => 'Açık bulgular';
+
+  @override
+  String get securityReportOpenHint =>
+      'Şu an açık ve üstlenilmiş olanlar, en önemlisi başta.';
+
+  @override
+  String get securityReportNoneOpen => 'Açık bulgu yok.';
+
+  @override
+  String get securityReportOpenSince => 'açılma';
+
+  @override
+  String get securityReportOverdue => 'Gecikenler';
+
+  @override
+  String get securityReportOverdueHint =>
+      'Düzeltme hedefi geçmiş açık bulgular, en çok geciken başta.';
+
+  @override
+  String get securityReportNoneOverdue => 'Geciken bulgu yok.';
+
+  @override
+  String get securityReportFix => 'Bulgular ne kadar hızlı düzeltiliyor';
+
+  @override
+  String get securityReportFixHint =>
+      'Dönemdeki bulgular, önem derecesine göre. Süre, bulgunun son açılışından başlar.';
+
+  @override
+  String get securityReportFixColumnsTarget => 'Hedef';
+
+  @override
+  String get securityReportFixColumnsOpened => 'Açılan';
+
+  @override
+  String get securityReportFixColumnsClosed => 'Kapanan';
+
+  @override
+  String get securityReportFixColumnsFixed => 'Düzeltilen';
+
+  @override
+  String get securityReportFixColumnsMedian => 'Medyan düzeltme süresi';
+
+  @override
+  String get securityReportFixColumnsOnTime => 'Zamanında düzeltilen';
+
+  @override
+  String get securityReportFixColumnsHandled =>
+      'Bir kişinin kapattığı (medyan)';
+
+  @override
+  String get securityReportFixColumnsOverdue => 'Şu an geciken';
+
+  @override
+  String get securityReportAll => 'Tümü';
+
+  @override
+  String get securityReportFixNotesFixed =>
+      'Düzeltilen: openlog yeniden baktı ve sorun artık yoktu.';
+
+  @override
+  String get securityReportFixNotesHandled =>
+      'Bir kişinin kapattığı: biri konunun kapandığını söyledi; örneğin incelenen bir olay. openlog bunu denetlemediği için düzeltilmiş sayılmaz.';
+
+  @override
+  String get securityReportFixNotesAccepted =>
+      'Kabul edilen risk düzeltilmiş sayılmaz. Sonradan düzeltilirse kabul edildiği süre de hesaba girer.';
+
+  @override
+  String get securityReportFixNotesReopened =>
+      'Geri gelen bulgu düzeltilmiş değil, açık sayılır. Kapananlara, openlog yeniden görmeye başladığı için biten bulgular da dahildir; örneğin susmuş bir sensör.';
+
+  @override
+  String get securityReportAttacks => 'Saldırılar';
+
+  @override
+  String get securityReportAttacksHint =>
+      'Birbirine ait olan ve dönem içinde hareket görülen bulgular, en önemlisi başta.';
+
+  @override
+  String get securityReportNoAttacks => 'Bu dönemde saldırı görülmedi.';
+
+  @override
+  String get securityReportAccepted => 'Kabul edilen riskler';
+
+  @override
+  String get securityReportAcceptedHint =>
+      'Şimdilik düzeltilmeyenler: nedeni, kimin sorumlu olduğu ve ne zamana kadar.';
+
+  @override
+  String get securityReportNoneAccepted => 'Kabul edilen risk yok.';
+
+  @override
+  String get securityReportPatterns => 'Uyan her şey için';
+
+  @override
+  String get securityReportEveryHost => 'tüm host\'lar';
+
+  @override
+  String securityReportCovers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bulguyu kapsıyor',
+      one: '$count bulguyu kapsıyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityReportUntil => 'bitiş';
+
+  @override
+  String get securityReportBlocks => 'Engelli adresler';
+
+  @override
+  String get securityReportBlocksHint =>
+      'Şu anda firewall\'da engelli olan adresler.';
+
+  @override
+  String get securityReportNoBlocks => 'Engelli adres yok.';
+
+  @override
+  String get securityReportCoverage => 'Ne izleniyor';
+
+  @override
+  String get securityReportCoverageHint =>
+      'Bulgu olmaması iki anlama gelebilir: ya bir şey olmadı ya da bakan yok.';
+
+  @override
+  String securityReportHostsSeen(int seen, int total) {
+    return '$total Linux host\'un $seen tanesi tam görülüyor: sensör, sistem logu, dosyalar, programlar ve bağlantılar.';
+  }
+
+  @override
+  String securityReportRulesOn(int on, int total) {
+    return '$total kuralın $on tanesi şu anda bir şey bulabilir.';
+  }
+
+  @override
+  String get securityReportAreasTodo => 'İzlenmeyen ya da kısmen izlenenler';
+
+  @override
+  String get securityReportAreasOptional => 'Kullanılmayan ek koruma';
+
+  @override
+  String get securityReportAreasOn => 'İzlenenler';
+
+  @override
+  String get securityReportCompliance => 'Uyum';
+
+  @override
+  String get securityReportComplianceHint =>
+      'Her çerçevede openlog\'un bir kısmını izlediği madde sayısı. Bu bir haritadır, değerlendirme değil.';
+
+  @override
+  String get securityReportControls => 'Madde';
+
+  @override
+  String get securityReportWithOpen => 'Açık bulgusu olan';
+
+  @override
+  String get securityReportWithoutOpen => 'İzlenen, açık bulgusu olmayan';
+
+  @override
+  String get securityReportNotMonitored => 'İzlenmeyen';
+
+  @override
+  String get securityReportBackup => 'openlog\'un yedeği';
+
+  @override
+  String get securityReportLastBackup => 'Son yedek';
+
+  @override
+  String get securityReportLastTest => 'Son geri yükleme testi';
+
+  @override
+  String get securityReportBackupProblem => 'Sorun';
+
+  @override
+  String get securityReportNoBackup =>
+      'Burada bilinmiyor: openlog bu sunucuda yedek almıyor ya da hesabınızın sunucu ayarlarını görme yetkisi yok.';
+
+  @override
+  String get securityReportNotCovered => 'Bu raporun kapsamadıkları';
+
+  @override
+  String get securityReportNotCoveredItemsWatched =>
+      'Yukarıda izlenmediği yazan her şey ve openlog\'un hiç bilmediği sistemler.';
+
+  @override
+  String get securityReportNotCoveredItemsAssessment =>
+      'Süreçler, sözleşmeler ve eğitimler. openlog bunları göremez; buradaki hiçbir sayı bir gereksinimin karşılandığını söylemez.';
+
+  @override
+  String get securityReportNotCoveredItemsNow =>
+      'Geçmişteki durum. Açık bulgular, önem dereceleri, düzeltme hedefleri ve kapsam, raporun oluşturulduğu andakilerdir. Çözülen bulgular 400 gün sonra silinir.';
+
+  @override
+  String get securityReportNotCoveredItemsDelay =>
+      'Düzeltmenin tam anı. openlog bunu bir sonraki bakışında fark eder; bir taramada bu günler sonra olabilir.';
+
+  @override
+  String get securityReportNotCoveredItemsGone =>
+      'Sorunun çözüldüğü mü, ortadan kalktığı mı. Artık çalışmayan bir image düzeltilmiş sayılır.';
+
+  @override
+  String get securityReportNotCoveredItemsBackups =>
+      'Kendi sistemlerinizin yedekleri. Yalnız openlog\'un kendi yedeği gösterilir.';
+
+  @override
+  String securityReportMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tanesi daha var, burada gösterilmiyor.',
+      one: '$count tanesi daha var, burada gösterilmiyor.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityTabReport => 'Rapor';
+
+  @override
+  String get securityReportPrint => 'Web\'de yazdır ya da PDF olarak kaydet';
+
+  @override
+  String securityReportMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dakika',
+      one: '$count dakika',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String securityReportHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saat',
+      one: '$count saat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get securityReportOneDay => '1 gün';
+
+  @override
+  String securityReportDays(String value) {
+    return '$value gün';
+  }
 }

@@ -9,6 +9,7 @@ const _groupOf = {
   'blocks': 'findings',
   'coverage': 'overview',
   'compliance': 'overview',
+  'report': 'overview',
   'sensors': 'watching',
   'log': 'watching',
   'outbound': 'watching',

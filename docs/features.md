@@ -526,6 +526,9 @@ addresses, big proxies and what you protect are refused. Off until you set up a 
 **Compliance** shows which controls of CIS Controls v8, ISO/IEC 27001:2022 Annex A and the technical measures of KVKK openlog watches a part of, and what is open. It is no certification, and a control that
 nothing watches says "Not monitored". "3 open" leads to the three.
 
+**Report** puts the last 30 days, 90 days or year on one page for an auditor or a manager: open findings, how fast they are fixed, attacks, accepted risks, and what is not watched. Print it, or choose PDF in the print
+window. An accepted risk or a finding that somebody only closed does not count as fixed ([what counts](contracts/security.md#_17-report-and-fix-times)).
+
 Every host has a **Security** tab for admins and owners: its open findings first, whether a sensor runs there or not, then the sensor or how to install it.
 
 An optional **[security sensor](guide/security-sensor.md)** for Linux sees what logs do not say: changed SSH keys, sudo rules, PAM, accounts, cron jobs, services and setuid programs, new programs that no package owns, shells connected to the network, and connections outside an

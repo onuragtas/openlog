@@ -158,11 +158,11 @@ export function AppShell() {
   const showRange = usesTimeRange(pathname, tab);
 
   return (
-    <div className="flex h-full min-h-0">
-      <a href="#main" className="sr-only z-50 rounded bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:absolute focus:top-2 focus:left-2">
+    <div className="flex h-full min-h-0 print:block print:h-auto">
+      <a href="#main" className="print:hidden sr-only z-50 rounded bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:absolute focus:top-2 focus:left-2">
         {t("app.skipToContent")}
       </a>
-      <aside className="hidden w-56 shrink-0 flex-col border-r bg-sidebar lg:flex">
+      <aside className="hidden w-56 shrink-0 flex-col border-r bg-sidebar lg:flex print:hidden">
         <SidebarContent />
       </aside>
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
@@ -177,8 +177,8 @@ export function AppShell() {
           />
         </SheetContent>
       </Sheet>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-1.5 border-b px-2 sm:gap-2 sm:px-4">
+      <div className="flex min-w-0 flex-1 flex-col print:block">
+        <header className="flex print:hidden h-14 shrink-0 items-center gap-1.5 border-b px-2 sm:gap-2 sm:px-4">
           <Button
             variant="ghost"
             size="icon"
@@ -201,13 +201,15 @@ export function AppShell() {
           <MoreMenu />
         </header>
         <UserLanguageSync />
-        <UpdateBanner />
-        <EmailVerificationBanner />
-        <TwoFactorBanner />
-        <UsageBanner />
-        <StorageBanner />
-        <SaaSBanner />
-        <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-auto p-4 md:p-6">
+        <div className="contents print:hidden">
+          <UpdateBanner />
+          <EmailVerificationBanner />
+          <TwoFactorBanner />
+          <UsageBanner />
+          <StorageBanner />
+          <SaaSBanner />
+        </div>
+        <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-auto p-4 md:p-6 print:overflow-visible print:p-0">
           {needsTwoFactorSetup(me) ? <TwoFactorGate /> : <Outlet />}
         </main>
       </div>

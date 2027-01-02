@@ -383,6 +383,11 @@ void main() {
     await show(tester, section(sections));
     await tester.pumpAndSettle();
     expect(requests.where((r) => r.url.path.endsWith('/compliance')), isEmpty);
+    await openSecurityPage(tester, 'report');
+    expect(
+      requests.where((r) => r.url.path.endsWith('/security/report')),
+      hasLength(1),
+    );
     await openSecurityPage(tester, 'compliance');
     expect(find.text('Watched, nothing open'), findsOneWidget);
     expect(find.text('3 open'), findsOneWidget);

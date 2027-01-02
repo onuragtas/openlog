@@ -3,12 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openlog_mobile/src/api/schema.g.dart';
 import 'package:openlog_mobile/src/security_operations.dart';
 
-SecurityCoverageAreasItem area(
+SecurityCoverageArea area(
   String id,
   String state, [
   String reason = '',
   bool optional = false,
-]) => SecurityCoverageAreasItem.fromJson({
+]) => SecurityCoverageArea.fromJson({
   'id': id,
   'state': state,
   'reason': reason,

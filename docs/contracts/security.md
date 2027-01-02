@@ -590,3 +590,29 @@ A host knows what it listens on, and not what the firewalls in front of it let t
 - **Silence closes nothing.** When the index does not answer, the last answer counts for 7 days, and then the findings stay as they are. After three failures in a row it is left alone for an hour. An address leaves when its host reports again without it; one of a silent host stays for 30 days.
 
 **Switching it off.** Security → Settings → Ports that the internet reaches, per organization (`PUT /security/exposure`, audit event `security.exposure.settings.update`). For the whole server `OPENLOG_SECURITY_EXPOSURE_URL=off`, or `OPENLOG_SECURITY_ADDRESS_LOOKUPS=false`.
+
+## 17. Report and fix times
+
+`GET /api/v1/security/report?days=30|90|365` (`security.read`) puts a period on one page for an auditor or a manager (D-195): open findings with the worst ones, what is overdue, fix times, attacks, accepted risks with reason, owner and end, blocked addresses, what is watched (§13 of [security-operations.md](security-operations.md)), the number of controls per framework (§11), and when openlog's own backup was last restored as a test. The console shows it under **Security → Overview → Report** and prints it with the browser, which also saves it as a PDF. The app shows the same and opens the web page for printing.
+
+The report is made when it is asked for and not stored. It is not in the audit log, because the lists it is made of are not; opening a single finding from it is.
+
+**What counts as what.** A finding counts as it is now and from its last opening (`opened_at`), so each one counts once.
+
+| Number | What it counts |
+|---|---|
+| `opened` | findings that last opened in the period |
+| `fixed` | state findings that openlog itself closed in the period, because it looked and the problem was gone. `fixed_median_seconds` is the median from the last opening to that moment |
+| `fixed_in_time` of `fixed_with_target` | fixed ones that had a fix target (§2), and those of them that were fixed before it |
+| `handled` | findings that a person closed, events and states. openlog did not check that anything changed, so they are not fixes. Also what was marked as expected |
+| `closed` | `fixed`, `handled`, and findings about what openlog sees |
+| `open`, `overdue` | those of now, whatever the period |
+
+- **An accepted risk is not fixed.** When it is fixed later, the time during which it was accepted counts too: the problem was there.
+- **One that came back is not fixed.** It counts as open, and when it is fixed again, from its last opening.
+- **Findings about what openlog sees are not fixes:** a silent or degraded sensor, a host or log that stopped, a failed or overdue scan, a mailbox or a CI that is silent, and everything else that can be accepted for 7 days only (§2). They also end when a host is forgotten. The list is `notAFix` in `internal/security/report.go`.
+- **Removing a scan target fixes nothing.** Its findings stay open, and who closes them by hand has handled them.
+- Gone is not always solved: an image that no longer runs counts as fixed. And a fix is noticed with the next look, so the time includes the wait for the next scan.
+- Severities and targets are those of today. Resolved findings are deleted after 400 days, so a year is complete.
+
+Every list is bounded (15 findings, overdue ones and attacks, 50 accepted risks, patterns and blocks) and comes with its total. `backup` is `null` when openlog makes no backups, or when the reader may not see the settings of the installation; an API key never may. If one part cannot be read the whole request fails: a report must not leave something out without saying so.

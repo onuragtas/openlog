@@ -59,7 +59,7 @@ export function setMockTelegram(next: Partial<SecurityTelegram>): void {
   state.telegram = { ...state.telegram, ...next };
 }
 
-function attack(): SecurityAttackDetail {
+export function attack(): SecurityAttackDetail {
   const findings = mockFindings().filter((f) => f.attack_id === MOCK_ATTACK_ID).sort((a, b) => a.first_seen_at.localeCompare(b.first_seen_at));
   const has = (s: string) => findings.some((f) => f.status === s);
   const summary: SecurityAttack = {

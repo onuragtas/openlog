@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"strconv"
@@ -281,15 +282,7 @@ func (s *Server) securityCoverage(w http.ResponseWriter, r *http.Request, sc *qu
 		return ae
 	}
 	now := time.Now()
-	states, _, err := s.checkStates(r.Context(), sc, p.OrgID, now)
-	if err != nil {
-		return err
-	}
-	logs, err := security.SystemLogSenders(r.Context(), sc, now.Add(-24*time.Hour))
-	if err != nil {
-		return err
-	}
-	c, err := s.security.Coverage(r.Context(), p.OrgID, security.CoverageInput{States: states, SystemLog: logs})
+	c, _, _, err := s.coverage(r.Context(), sc, p.OrgID, now)
 	if err != nil {
 		return err
 	}
@@ -298,6 +291,20 @@ func (s *Server) securityCoverage(w http.ResponseWriter, r *http.Request, sc *qu
 		EvaluatedAt string `json:"evaluated_at"`
 	}{c, formatTime(now)})
 	return nil
+}
+
+// coverage also returns what it stands on: the state of every check and the open findings that belong to none.
+func (s *Server) coverage(ctx context.Context, sc *query.Scope, orgID string, now time.Time) (*security.Coverage, map[string]security.CheckState, int, error) {
+	states, unmapped, err := s.checkStates(ctx, sc, orgID, now)
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	logs, err := security.SystemLogSenders(ctx, sc, now.Add(-24*time.Hour))
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	c, err := s.security.Coverage(ctx, orgID, security.CoverageInput{States: states, SystemLog: logs})
+	return c, states, unmapped, err
 }
 
 const maxImportBody = 2 << 20

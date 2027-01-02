@@ -2266,6 +2266,7 @@ request and response shapes in `openapi.yaml`.
 | `POST /security/checks` · `PUT`, `DELETE …/{id}` · `POST …/{id}/restore` · `PUT …/{id}/enabled` | write a check; go back to an old version; switch it on or off |
 | `POST /security/checks/tests` · `GET …/tests/{test_id}` | run a query once on a host, without a finding |
 | `GET /security/compliance` | controls of CIS Controls v8, ISO/IEC 27001:2022 Annex A and the technical measures of KVKK with what watches them and what is open; [security.md](security.md) §11 |
+| `GET /security/report` | a period on one page, with how fast findings were fixed: `days` is 30, 90 or 365; [security.md](security.md) §17 |
 | `GET /security/blocks` · `POST` · `POST …/check` · `POST …/{id}/unblock` | blocked addresses (`state=active\|ended`, `limit`, `offset`); block one (password needed); may it be blocked; end a block; [blocking.md](blocking.md) |
 | `GET /security/firewalls` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/check` · `POST`, `DELETE …/{id}/token` · `PUT …/protected` | where addresses are blocked; test the connection; the address of a fetched list; addresses that are never blocked |
 | `GET /public/blocklists/{token}` | the blocked addresses as text, for a firewall; no login |

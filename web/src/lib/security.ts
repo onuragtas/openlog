@@ -79,6 +79,21 @@ export function securitySeverityVariant(severity: string): "destructive" | "warn
   }
 }
 
+/** The periods of the report (internal/security/report.go). */
+export const REPORT_DAYS = [30, 90, 365] as const;
+export type ReportDays = (typeof REPORT_DAYS)[number];
+export const parseReportDays = (v: unknown): ReportDays | undefined => REPORT_DAYS.find((d) => String(d) === String(v) && d !== 30);
+
+/** How long a fix took, in the one unit that says enough: "40 minutes", "26 hours", "2.5 days". */
+export function formatFixTime(seconds: number | null, locale: string): string {
+  if (seconds === null) return "–";
+  const [value, unit] = seconds < 3600 ? [Math.max(1, Math.round(seconds / 60)), "minute"] : seconds < 48 * 3600 && seconds % 86_400 !== 0 ? [Math.round(seconds / 3600), "hour"] : [seconds / 86_400, "day"];
+  return new Intl.NumberFormat(locale, { style: "unit", unit: unit as string, unitDisplay: "long", maximumFractionDigits: 1 }).format(value as number);
+}
+
+/** The share of the fixed findings that were fixed before they were due; null = none had a target. */
+export const onTimeShare = (x: { fixed_with_target: number; fixed_in_time: number }) => (x.fixed_with_target === 0 ? null : x.fixed_in_time / x.fixed_with_target);
+
 /** "web-1" for a host, "image: acme/shop:1.2" for anything else a scanner looks at. */
 export function subjectText(s: SecuritySubject): string {
   const name = s.name || s.id;

@@ -1,7 +1,13 @@
 @import "tailwindcss";
 @import "uplot/dist/uPlot.min.css";
 
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark {
+  @media not print {
+    &:where(.dark, .dark *) {
+      @slot;
+    }
+  }
+}
 
 :root {
   --radius: 0.5rem;
@@ -33,32 +39,34 @@
   --chart-axis: oklch(0.5 0.015 260);
 }
 
-.dark {
-  --background: oklch(0.17 0.008 260);
-  --foreground: oklch(0.94 0.005 260);
-  --card: oklch(0.205 0.01 260);
-  --card-foreground: oklch(0.94 0.005 260);
-  --muted: oklch(0.25 0.01 260);
-  --muted-foreground: oklch(0.7 0.012 260);
-  --border: oklch(0.3 0.012 260);
-  --input: oklch(0.34 0.012 260);
-  --ring: oklch(0.7 0.1 185);
-  --primary: oklch(0.72 0.11 185);
-  --primary-foreground: oklch(0.18 0.02 185);
-  --secondary: oklch(0.27 0.01 260);
-  --secondary-foreground: oklch(0.94 0.005 260);
-  --accent: oklch(0.3 0.03 185);
-  --accent-foreground: oklch(0.94 0.02 185);
-  --destructive: oklch(0.65 0.2 27);
-  --destructive-foreground: oklch(0.98 0 0);
-  --success: oklch(0.7 0.14 150);
-  --warning: oklch(0.8 0.14 80);
-  --success-text: oklch(0.82 0.13 150);
-  --warning-text: oklch(0.85 0.12 80);
-  --destructive-text: oklch(0.8 0.12 27);
-  --sidebar: oklch(0.19 0.009 260);
-  --chart-grid: oklch(0.28 0.01 260);
-  --chart-axis: oklch(0.68 0.012 260);
+@media not print {
+  .dark {
+    --background: oklch(0.17 0.008 260);
+    --foreground: oklch(0.94 0.005 260);
+    --card: oklch(0.205 0.01 260);
+    --card-foreground: oklch(0.94 0.005 260);
+    --muted: oklch(0.25 0.01 260);
+    --muted-foreground: oklch(0.7 0.012 260);
+    --border: oklch(0.3 0.012 260);
+    --input: oklch(0.34 0.012 260);
+    --ring: oklch(0.7 0.1 185);
+    --primary: oklch(0.72 0.11 185);
+    --primary-foreground: oklch(0.18 0.02 185);
+    --secondary: oklch(0.27 0.01 260);
+    --secondary-foreground: oklch(0.94 0.005 260);
+    --accent: oklch(0.3 0.03 185);
+    --accent-foreground: oklch(0.94 0.02 185);
+    --destructive: oklch(0.65 0.2 27);
+    --destructive-foreground: oklch(0.98 0 0);
+    --success: oklch(0.7 0.14 150);
+    --warning: oklch(0.8 0.14 80);
+    --success-text: oklch(0.82 0.13 150);
+    --warning-text: oklch(0.85 0.12 80);
+    --destructive-text: oklch(0.8 0.12 27);
+    --sidebar: oklch(0.19 0.009 260);
+    --chart-grid: oklch(0.28 0.01 260);
+    --chart-axis: oklch(0.68 0.012 260);
+  }
 }
 
 @theme inline {
@@ -124,6 +132,24 @@
 }
 .uplot .u-select {
   background: color-mix(in oklch, var(--primary) 18%, transparent);
+}
+
+/* Paper: the page is as long as what is on it and has the light colors whatever the theme (the dark ones are for the screen only, see the top). */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html,
+  body,
+  #root {
+    height: auto;
+  }
+  [data-slot="table-container"] {
+    overflow: visible;
+  }
+  tr {
+    break-inside: avoid;
+  }
 }
 
 /* Responsive */
