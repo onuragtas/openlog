@@ -12,6 +12,7 @@
 #   agents/security/test/run.sh posture IMAGE      a wrong setting and a decoy file that is opened become findings; put right, the setting's finding closes
 #   agents/security/test/run.sh programs IMAGE     what the services of a host run, compared with what a CI said it built (docs/contracts/program-origin.md)
 #   agents/security/test/run.sh udp IMAGE [CPU]    outgoing UDP: learned for itself, then a finding, no word about a mere connect(); then 5 minutes of load
+#   agents/security/test/run.sh people IMAGE       attaching to another process, the account of a CI, and the first program of a person; and what of it is ordinary
 #   agents/security/test/run.sh down               remove everything this script started
 #
 # Needs Docker and Go. The containers are --privileged, because the sensor loads eBPF programs, and have a PID namespace of their own: the sensor in them reports
@@ -37,6 +38,7 @@ build() { # NOBUILD=1: use what the last run built, so that several can run at o
 	[ "${NOBUILD:-}" != 1 ] || return 0
 	(cd "$root/agents/security" && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -o "$work/openlog-security-agent" ./cmd/openlog-security-agent)
 	(cd "$root/agents/security" && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -o "$work/idle" ./test/idle)
+	(cd "$root/agents/security" && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -o "$work/attach" ./test/attach)
 	(cd "$root/agents/infra" && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -o "$work/openlog-infra-agent" ./cmd/openlog-infra-agent)
 }
 
@@ -327,6 +329,33 @@ udp() {
 	[ "${KEEP:-}" = 1 ] || docker rm -fv "$c" >/dev/null
 }
 
+people() {
+	local c id from
+	ready "$1"
+	wait_sql 60 "SELECT 1 FROM security_sensors WHERE host_id = '$id' AND (status->>'attach')::bool AND (status->>'sessions')::bool" || die "the sensor does not say that it sees this"
+	docker exec "$c" sh /test/inside.sh person_setup
+	docker exec "$c" sh /test/inside.sh ordinary
+	docker exec "$c" sh /test/inside.sh session sshd /usr/local/lib/one
+	wait_sql 60 "SELECT 1 FROM security_baselines WHERE host_id = '$id' AND value = 'alice: /usr/local/lib/one'" || die "what a person runs was not learned"
+	sleep 15
+	[ "$(sql "SELECT count(*) FROM security_findings WHERE subject_id = '$id' AND rule_id ~ 'ptrace|ci-account|new-program'")" = 0 ] || { findings "$id"; die "something ordinary is a finding"; }
+	echo "ok    strace of an own program, ps, a build and a person who is learned: no finding"
+	sql "UPDATE security_learning SET since = now() - interval '15 days' WHERE host_id = '$id' AND rule_id = 'openlog.sensor-new-program'"
+	docker exec "$c" sh /test/inside.sh session cron /usr/local/lib/cronjob
+	for what in attack_ptrace:openlog.sensor-ptrace attack_ci:openlog.sensor-ci-account-command 'session sshd /usr/local/lib/one /usr/local/lib/two /usr/local/lib/three:openlog.sensor-new-program'; do
+		from=$(date +%s)
+		# shellcheck disable=SC2086 # words on purpose
+		docker exec "$c" sh /test/inside.sh ${what%:*}
+		wait_sql 60 "SELECT 1 FROM security_findings WHERE subject_id = '$id' AND rule_id = '${what##*:}'" || die "${what%:*} is no finding"
+		echo "ok    $(($(date +%s) - from))s  ${what%:*} -> ${what##*:}"
+	done
+	sleep 15
+	findings "$id" | grep -E 'ptrace|ci-account|new-program'
+	[ "$(sql "SELECT count(*) FROM security_findings WHERE subject_id = '$id' AND rule_id ~ 'ptrace|ci-account|new-program'")" = 3 ] || die "not one finding each"
+	[ "$(sql "SELECT count(*) FROM security_baselines WHERE host_id = '$id' AND value LIKE '%cronjob' OR host_id = '$id' AND reported AND value LIKE '%/one'")" = 0 ] || die "a job of cron, or a known program, was taken for something new of a person"
+	[ "${KEEP:-}" = 1 ] || docker rm -fv "$c" >/dev/null
+}
+
 unit() {
 	build
 	local c id from pkg
@@ -426,6 +455,7 @@ outage) outage "${2:?image}" ;;
 posture) posture "${2:?image}" ;;
 load) CPU=${3:-} load "${2:?image}" ;;
 udp) CPU=${3:-} udp "${2:?image}" ;;
+people) people "${2:?image}" ;;
 unit) unit "${2:?image}" "${3:?package}" ;;
 programs) programs "${2:?image}" ;;
 findings) sql "SELECT subject_name, severity, rule_id, item, title, status FROM security_findings ORDER BY first_seen_at" ;;

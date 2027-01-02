@@ -26,7 +26,7 @@ const (
 )
 
 // builtinCategories are evaluated by the built-in rules only.
-var builtinCategories = []string{CategoryHostState, CategorySignIn, CategoryDMARC, CategoryOrigin, CategoryCheckState, CategoryPosture, CategoryInstallation, CategoryScanChange, CategoryExposure, CategoryImage, CategoryInbound}
+var builtinCategories = []string{CategoryHostState, CategorySignIn, CategoryDMARC, CategoryOrigin, CategoryCheckState, CategoryPosture, CategoryInstallation, CategoryScanChange, CategoryExposure, CategoryImage, CategoryInbound, CategoryAttach}
 
 // Changes of a file (field Change).
 const (
@@ -74,7 +74,10 @@ const (
 // sensorFields are the fields of each category. false: it differs from one event to the next, so it cannot be part of an item.
 var sensorFields = map[string]map[string]bool{
 	CategoryProcess: {"Image": true, "CommandLine": false, "ParentImage": true, "User": true, "LogonUser": true, "Tool": true, "Root": true,
-		"Setuid": true, "SetuidKnown": true, "Deleted": true, "Socket": true, "Gained": true, "Container": true, "ProcessId": false},
+		"Setuid": true, "SetuidKnown": true, "Deleted": true, "Socket": true, "Gained": true, "Container": true, "ProcessId": false,
+		"CurrentDirectory": false, "StartedBy": true, "NewProgram": true, "BuildAccount": true, "OutsideWorkspace": true},
+	CategoryAttach: {"SourceImage": true, "TargetImage": true, "SourceUser": true, "TargetUser": true, "LogonUser": true, "CommandLine": false, "SameImage": true, "SameUser": true,
+		"SameSession": true, "Container": true, "TargetContainer": true},
 	CategoryConnection: {"Image": true, "User": true, "DestinationIp": true, "DestinationPort": true, "DestinationService": true, "Protocol": true, "DestinationScope": true, "Destination": true,
 		"Tool": true, "Container": true, "Allowed": true, "Listed": true, "ProcessId": false},
 	CategoryFile: {"TargetFilename": true, "FileCategory": true, "Change": true, "Detail": true, "Package": true, "Owner": true, "Mode": true, "User": true,
@@ -130,9 +133,15 @@ func yes(v bool) string {
 }
 
 func processFields(p *sensorevent.Process, setuidKnown string) map[string]string {
+	// Of a CI only what its own agent started: somebody else who works as its account logged in as themselves.
+	ci := sensorevent.CI(p.User)
+	if p.LoginUser != "" && p.LoginUser != p.User {
+		ci = ""
+	}
 	return map[string]string{"Image": p.Program, "CommandLine": p.CommandLine, "ParentImage": p.Parent, "User": p.User, "LogonUser": p.LoginUser,
 		"Tool": sensorevent.Tool(p.Program), "Root": yes(p.EUID == 0), "Setuid": yes(p.SetUID), "SetuidKnown": setuidKnown, "Deleted": yes(p.Deleted),
-		"Socket": yes(p.Socket), "Gained": yes(p.Gained), "Container": yes(p.Container)}
+		"Socket": yes(p.Socket), "Gained": yes(p.Gained), "Container": yes(p.Container), "CurrentDirectory": p.Directory, "StartedBy": p.StartedBy,
+		"BuildAccount": ci, "OutsideWorkspace": yes(p.OutsideWorkspace())}
 }
 
 // sensorObservation makes the finding of a sensor event that a rule matched. text is what the evidence says.
@@ -143,9 +152,13 @@ func sensorObservation(r *Rule, e *Event, fields map[string]string, text string)
 			attrs[strings.ToLower(k[:1])+k[1:]] = v
 		}
 	}
+	links := eventLinks(r.Category, e.HostID, e.context)
+	if r.ID == RuleNewProgram {
+		links = nil // somebody who logs in and does something new is no attack, and would be one with every other finding about them
+	}
 	return Observation{Source: SourceRules, RuleID: r.ID, Kind: KindEvent, Severity: r.Severity, Title: fill(r.FindingTitle, fields),
 		Description: r.Description, Remediation: r.Remediation, References: r.References,
 		Subject: Subject{Type: SubjectHost, ID: e.HostID, Name: e.HostName}, Item: Clean(fill(r.Item, fields), 1000), ObservedAt: e.At, EventKey: e.key,
 		HostVerified: e.Verified, Evidence: []Evidence{{At: e.At, Text: text, Attributes: attrs}}, Context: e.context,
-		Links: eventLinks(r.Category, e.HostID, e.context), Phase: r.phase(fields)}
+		Links: links, Phase: r.phase(fields)}
 }

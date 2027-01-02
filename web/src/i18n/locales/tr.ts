@@ -5465,7 +5465,7 @@ export const tr: Messages = {
       learns_one: "Normalin ne olduğunu {{count}} gün boyunca öğrenir; her açıldığında öğrenmeye yeniden başlar.",
       learns_other: "Normalin ne olduğunu {{count}} gün boyunca öğrenir; her açıldığında öğrenmeye yeniden başlar.",
       reads: "Okuduğu veri: {{what}}",
-      categories: { process_creation: "sensör, süreçler", network_connection: "sensör, bağlantılar", file_event: "sensör, dosyalar", posture: "sensör, sunucunun ayarları", inbound_connection: "sensör, internetten bağlantılar", host_state: "sunucunun kendisi", sign_in: "openlog girişi", database_activity: "izlenen veritabanının logu", check_state: "özel kontrollerin kendisi" },
+      categories: { process_creation: "sensör, süreçler", network_connection: "sensör, bağlantılar", file_event: "sensör, dosyalar", posture: "sensör, sunucunun ayarları", inbound_connection: "sensör, internetten bağlantılar", process_access: "sensör, süreçlere erişim", host_state: "sunucunun kendisi", sign_in: "openlog girişi", database_activity: "izlenen veritabanının logu", check_state: "özel kontrollerin kendisi" },
       technique: "MITRE ATT&CK tekniği",
       falsePositives: "Bilinen yanlış alarmlar",
       columns: { rule: "Kural", origin: "Köken", openFindings: "Açık bulgu", enabled: "Etkin" },

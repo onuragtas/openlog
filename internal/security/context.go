@@ -217,7 +217,7 @@ var accessFiles = []string{sensorevent.CategoryAuthorizedKeys, sensorevent.Categ
 
 func (r *Rule) phase(fields map[string]string) string {
 	switch r.Category {
-	case CategoryProcess:
+	case CategoryProcess, CategoryAttach:
 		return PhaseExecution
 	case CategoryConnection, CategoryInbound:
 		return PhaseNetwork

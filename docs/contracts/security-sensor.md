@@ -40,6 +40,7 @@ Events are OTLP log records on `POST /v1/logs` with `event.name` `openlog.securi
 | `status` | every 60 seconds and when something about the sensor changes: version, what it watches, lost events, queue, CPU and memory. It goes past the queue |
 | `files` | complete reports of every category at the start and every 6 hours; changes at once |
 | `process`, `connection`, `datagram` | a `datagram` is a `connection` over UDP (`protocol` is `udp`; without it TCP). The first of several equal ones at once; the others of the next 5 minutes as one event with a `count` |
+| `attach` | a process attached to another one or got at its memory (§5). Folded like the line above |
 | `posture` | the result of one check of §10: when it changed, and every 6 hours |
 | `decoy` | a decoy file was opened (§10); at most one a minute and file |
 | `notice` | something the sensor itself could judge: a guarded file was opened, a log got smaller, a kernel module from outside was loaded (§10) |
@@ -99,8 +100,9 @@ offsets taken from the running kernel's type description.
 neither reads nor changes audit's rules, and works the same whether `auditd` runs or not.
 
 - Needs kernel 5.8 or newer with BTF (`/sys/kernel/btf/vmlinux`) and no lockdown. Without them files are still watched, and the sensor is shown as degraded (`openlog.sensor-degraded`) with the reason.
-- Of a process: program, masked command line, parent, user, who logged in at the start of the session, whether it has the setuid bit, has no file, talks to the network with its input or output, became root without a way to, runs in a container.
-- A process that ends within about a millisecond is reported with what the kernel said about it; its parent's path and its sockets may be missing.
+- Of a process: program, masked command line, parent, user, who logged in at the start of the session, whether it has the setuid bit, has no file, talks to the network with its input or output, became root without a way to, runs in a container, the directory it was started in (masked like the command line, at most 512 bytes), and in a login session what started it: a person, a job of cron, or a package manager.
+  The last one is what the way up through its parents comes to first: `sshd`, `login` or `tmux`, `cron` or `systemd`, `apt`, `dpkg` or `dnf`. When the way is broken it is empty.
+- A process that ends within about a millisecond is reported with what the kernel said about it; its parent's path, its sockets and its directory may be missing.
 - `Image` of a script is its interpreter, as the kernel sees it; the script is in the command line.
 - Connections to the host itself are left out.
 - **Outgoing UDP** is reported when a datagram is handed over to be sent, and never for a mere `connect()`: Go and glibc connect a UDP socket to port 53 or 9 of every address of a name, only to learn the route, and close it. Multicast and broadcast are left out.
@@ -110,6 +112,10 @@ neither reads nor changes audit's rules, and works the same whether `auditd` run
     (`udp_reason`). Where neither works, `udp` is missing in the status with the reason; TCP goes on and the sensor does not count as degraded.
   - **Not seen:** a program that an outside address spoke to first on a port it chose, and that then sends its data there; of one process more than 60 new destinations in 5 minutes; raw sockets, and programs that write packets past the kernel. A server that was answering when the sensor
     started, or that answers from another process or port than it was asked on (TFTP), can be reported once.
+- **Attaching to another process** (`PTRACE_ATTACH`, `PTRACE_SEIZE`, `process_vm_readv`, `process_vm_writev`) is seen where the kernel decides about it, at `security_ptrace_access_check`, and reported when it was allowed. The kernel itself leaves out a process that traces what was started up to four generations below it
+  (`strace prog`, `gdb prog`), whoever only reads `/proc` like `ps`, and `pidfd_getfd`, which takes an open file and no memory. The same two processes are reported again after an hour. Reading `/proc` costs about 0.07 µs more per look.
+  - **Kernels.** With `fexit` as described. Elsewhere a kprobe sees the question and not the answer, so attempts that were refused are reported as well, and the status says so (`attach_reason`). Where neither works, `attach` is missing in the status with the reason; the rest goes on and the sensor does not count as degraded.
+  - **Not seen:** reading `/proc/PID/mem` as a file, which the kernel does not tell apart from harmless files of `/proc`; a program that is started under a tracer from the beginning; what a root user does to the kernel.
 - **Connections from the internet** are counted in the kernel by address and port, when a TCP connection was accepted; no packet and no payload is looked at. Every 5 minutes they become one event for each program and port, with at most 500 addresses (of IPv6 the /64). When there are more, those that
   came least often are kept: a proxy comes all the time, and who goes around it does not. In the kernel there is room for 8192 pairs of address and port between two looks (20 seconds). Private addresses are left out. Of a container the port is the one inside it.
 - **Kernel modules** that are unsigned or not part of the kernel are reported the moment they are loaded, unless a package, or DKMS from one, brought them.
@@ -127,9 +133,10 @@ Rules are [Sigma rules](security.md#4-rules) with a `logsource.category`:
 
 | Category | Fields |
 |---|---|
-| `process_creation` | `Image`, `CommandLine`, `ParentImage`, `User`, `LogonUser`, `Tool` (`shell`, `interpreter`, `download`), `Root`, `Setuid`, `SetuidKnown`, `Deleted`, `Socket`, `Gained`, `Container` |
+| `process_creation` | `Image`, `CommandLine`, `ParentImage`, `User`, `LogonUser`, `Tool` (`shell`, `interpreter`, `download`), `Root`, `Setuid`, `SetuidKnown`, `Deleted`, `Socket`, `Gained`, `Container`, `CurrentDirectory`, `StartedBy` (`person`, `job`, `package`; empty without a login or when it is not known), `NewProgram`, `BuildAccount` (the CI whose account it is), `OutsideWorkspace` |
 | `network_connection` | `Image`, `User`, `DestinationIp`, `DestinationPort`, `Protocol` (`tcp`, `udp`), `DestinationService` (`443`, `443/udp`), `DestinationScope` (`internal`, `external`), `Destination`, `Tool`, `Container`, `Allowed`, `Listed` (`c2`, `hijacked` or `tor` for an address on a public list; [security.md](security.md) §13) |
 | `file_event` | `TargetFilename`, `FileCategory`, `Change` (`added`, `modified`, `removed`, `key_added`, `key_changed`, `key_removed`, `account_shell`, `account_group`, `baseline`, `many`), `Detail` (of `account_group` the group), `Package`, `Owner`, `Mode`, `User`, `Account`, `Tool` (of `accounts`: the tool that ran, `none` or `unknown`) |
+| `process_access` | `SourceImage`, `TargetImage`, `SourceUser`, `TargetUser`, `LogonUser`, `CommandLine`, `SameImage`, `SameUser`, `SameSession`, `Container`, `TargetContainer`; built-in rules only |
 | `inbound_connection` | `Image`, `Port`, `Container`; built-in rules only |
 | `host_state` | `State`, `Reason`, `Detail`; built-in rules only |
 | `posture` | `Check`, `State`, `Object`, `Reason`; built-in rules only (§10) |
@@ -155,6 +162,9 @@ Yes and no are `'true'` and `'false'`. `extract`, `learn` and `correlate` are no
 | `openlog.sensor-defences-off` firewall, SELinux or AppArmor turned off | T1562.004 | high |
 | `openlog.sensor-history-cleared` shell history deleted or turned off | T1070.003 | high |
 | `openlog.sensor-service-download` a service, not a person or cron, starts curl, wget or netcat on the host | T1105 | medium |
+| `openlog.sensor-ptrace` a program attached to a process it did not start | T1003.007, T1055.008 | high |
+| `openlog.sensor-ci-account-command` the account of a CI runs curl, wget, netcat, Python, Perl or an interactive shell outside its workspace | T1059.004, T1105, T1677 | high |
+| `openlog.sensor-new-program` somebody ran a program they had never run on this host | T1078, T1059 | low |
 | `openlog.sensor-fileless` program without a file | T1620 | critical |
 | `openlog.sensor-privilege-gain` root without sudo, su or setuid | T1068 | critical |
 | `openlog.sensor-temp-program` program in `/tmp`, `/dev/shm` | T1059, T1036.005 | medium |
@@ -193,6 +203,21 @@ entries from before; `protocol: udp` covers UDP alone and comes first when both 
 - of one program on a host 200 destinations are kept. Further ones are one entry, any address on any port.
 
 An openlog that does not know the kind `datagram` keeps these events and makes nothing of them.
+
+**Attaching.** Not reported by `openlog.sensor-ptrace`, besides what the sensor leaves out (§5): `systemd-coredump` and other handlers of crashes, container runtimes, CRIU and openlog's own programs, each only from a directory for installed programs; a program that attaches to another process of the same program and user; and a
+debugger (gdb, strace, dlv, py-spy…) used on something from the same login session, unless that holds passwords or keys, such as `sshd`, `sudo` or `ssh-agent`. An administrator who looks at a running service with strace is a finding: nothing tells them from somebody else.
+
+**First program of a person.** A host learns for 14 days, from when its sensor first says who started a program, so an update raises nothing. After that a program that the person who logged in had never run on this host is new, also when they ran it with `sudo`.
+
+- Everything new of one person on one host is **one finding**, of low severity, which comes with the daily digest. It is no part of an attack ([security.md](security.md) §14), because it would be one with every other finding about that person.
+- A program is its path without numbers, hashes and UUIDs, so a new version is the same program. Left out are jobs of cron, what a package manager starts, containers, accounts of a CI, and programs in `/run` and in `/tmp`, `/var/tmp` and `/dev/shm`, which `openlog.sensor-temp-program` reports.
+- Of one person on a host 500 programs are kept. Who runs more is remembered as running any program, and not reported any more. What was not run for 180 days is forgotten.
+- What is known is on the learning page and can be removed there ([security.md](security.md) §4.1). An account that several people share is one person.
+
+**Accounts of a CI** are known by their name: `jenkins`, `gitlab-runner`, `actions-runner`, `github-runner`, `buildkite-agent`, `teamcity` and close variants. `OutsideWorkspace` is true when no part of the directory is one in which that CI builds: `workspace` for Jenkins, `builds` for GitLab, `_work` or `actions-runner` for GitHub,
+`builds` or `buildkite-agent` for Buildkite, `work` or `buildAgent` for TeamCity. The home of Jenkins is outside on purpose: what somebody runs in the script console starts there. Who gives such a directory to their own command (`cd` into a workspace first) is not seen, and neither is a program that ended before its directory could be read, or a CI that runs in a container, whose accounts the host does not know.
+
+An older sensor does not send any of this: the three rules stay silent there and count as not watching on the coverage page. An older server keeps events of the kind `attach` and makes nothing of them.
 
 **Inbound.** Nothing is a finding until an administrator switches the alerts on (Security → Settings) and says who is expected, such as the networks of a CDN: openlog cannot know which hosts are meant to be public. An entry is `ADDRESS [PORT] [HOST]`, with `any` for every address; at most 500. All unexpected
 addresses of one program and port are one finding. The settings page shows what connected in the last 24 hours and what of it is not expected.
@@ -259,6 +284,10 @@ minute, 1.4% during the hourly walk, and at most 33 MB. The first 2 minutes took
 **UDP** (`run.sh udp` and `run.sh kernel` with `COST=1`, 2027-01-02, Debian 12, arm64, kernel 7.3). A new destination was a finding after 7 s, `connect()` alone was not reported, and a host that had learned TCP long ago raised nothing. Under 585 000 datagrams a second to one place, 89 000 answers a second of a
 server to ever new clients and a program with 1000 new addresses a second, all for 5 minutes, the sensor used 0.1% of a CPU and 27 MB, lost and shed nothing, and sent 64 events. The sending program pays in the kernel: about 0.1 µs for a datagram and 0.45 µs for a question with its answer, where
 the same took 0.75 and 2.4 µs without the sensor; with a kprobe 0.2 to 0.25 µs for a datagram. Both ways to attach were tested, also with the capabilities of §2 alone.
+
+**Attaching, people and a CI** (`run.sh people` and `run.sh kernel`, 2027-01-02, arm64, kernel 7.3): on Debian 12 and Rocky Linux 9 a program that attached to sshd, a command of the account `jenkins` in its home and three new programs of a person were one finding each after 4 to 10 s. `strace -f` of a program, `ps`, the same command in
+the workspace, a job of cron and a known program were none. In the kernel `PTRACE_ATTACH`, `PTRACE_SEIZE` and 1000 times `process_vm_readv` were one event each, and a child of its own, `pidfd_getfd` and reading `/proc` none; the same with a kprobe. The login was made by writing the login id, not by a real SSH session.
+At 280 programs a second the sensor used 1.7% of a CPU where it had used 1.0%. 0.7 of it is being woken for every program inside a PID namespace of its own, as in these containers, where it used to read up to a second late; on an ordinary host it always was woken. The new fields cost less than 0.1.
 
 **Not proven by this:** other kernels, above all 5.8 to 6.x and the distributions' own (the containers share the kernel of the machine they ran on), and amd64, for which it is built and not run; a host next to an `auditd` with rules loaded; a real boot; a large host with
 millions of files; a first installation through `security_agent.mode: auto` (updates are tested under systemd by `agents/infra/test/update/component.sh`). The exploit behind `openlog.sensor-privilege-gain` was only simulated in a unit test.

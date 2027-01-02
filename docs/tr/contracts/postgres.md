@@ -547,7 +547,8 @@ token'ın özetidir) tablolarını ekler. Bkz. [alerting.md](/tr/contracts/alert
 `security_sensors`, `openlog-security-agent` çalışan her host için bir satırdır; `last_contact_at` alanını ingest doğrudan yazar, `ingest_liveness` ise bir ingest'in ne zamandır yazabildiğini
 söyler. `security_file_heads` ve `security_files` openlog'un her host'un dosyaları hakkında bildiğidir; `security_outbound_seen` programların nereye bağlandığı (90 gün), `security_outbound_rules` yöneticinin bu konudaki
 kararı, `security_sensor_streams` olayları kimin okuduğu ve nereye geldiğidir. `security_settings.outbound_alerts` izin listesi kuralını açar.
-`0163_security_outbound_udp` (D-190) `security_sensors.udp_learning_since` kolonunu ekler. UDP hedefinin önünde iki tabloda da `udp:` vardır; böylece anahtarları ve TCP satırları olduğu gibi kalır. Açıklaması
+`0163_security_outbound_udp` (D-190) `security_sensors.udp_learning_since` kolonunu ekler. UDP hedefinin önünde iki tabloda da `udp:` vardır; böylece anahtarları ve TCP satırları olduğu gibi kalır.
+Kişilerin bir sunucuda çalıştırdıkları (D-193) `security_baselines` içinde `openlog.sensor-new-program` kuralıyla ve `kişi: program` değeriyle, host'un ne zamandır öğrendiği ise `security_learning` içinde o kural ve host ile durur. Açıklaması
 [security-sensor.md](/tr/contracts/security-sensor) §4 ve §6'dadır.
 
 ## DMARC raporları (`0144_security_dmarc`) {#dmarc-reports-0144-security-dmarc}

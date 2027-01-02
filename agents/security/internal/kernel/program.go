@@ -33,6 +33,7 @@ const (
 	kindConnect = 2
 	kindOpen    = 3
 	kindModule  = 4
+	kindAccess  = 5
 
 	sizeInterp = 256
 	sizeArgs   = 1024
@@ -64,6 +65,7 @@ const (
 type Offsets struct {
 	TaskMM, TaskParent, TaskTgid, TaskCred, TaskPid uint32
 	TaskLoginUID                                    int64 // -1: a kernel built without audit
+	TaskSession                                     int64 // the same; the number of the login session
 	CredUID, CredEUID                               uint32
 	MMArgStart, MMArgEnd, MMExeFile                 uint32
 	FileInode, InodeMode, InodeUID, InodeNlink      uint32
@@ -141,6 +143,10 @@ func FindOffsets(spec *btf.Spec) (Offsets, error) {
 	o.TaskLoginUID = -1
 	if off, err := offsetOf(spec, "task_struct", "loginuid"); err == nil {
 		o.TaskLoginUID = int64(off)
+	}
+	o.TaskSession = -1
+	if off, err := offsetOf(spec, "task_struct", "sessionid"); err == nil {
+		o.TaskSession = int64(off)
 	}
 	return o, errors.Join(errs...)
 }
@@ -296,11 +302,16 @@ func reserve(kind, size, head int32) asm.Instructions {
 		asm.StoreMem(asm.R7, 4, asm.R0, asm.Word))
 }
 
-// finish hands the record over, and counts the ones there was no room for.
-func finish() asm.Instructions {
+// finish hands the record over, and counts the ones there was no room for. The kernel wakes the sensor only when it has read everything before the record. What ownNamespace
+// discards without waking it stays unread, and would make it find the next record up to a second later, when a short program is gone. So there it is woken each time.
+func finish(ns Namespace) asm.Instructions {
+	wake := int32(0)
+	if ns.Level > 0 {
+		wake = 2 // BPF_RB_FORCE_WAKEUP
+	}
 	return asm.Instructions{
 		asm.Mov.Reg(asm.R1, asm.R7),
-		asm.Mov.Imm(asm.R2, 0),
+		asm.Mov.Imm(asm.R2, wake),
 		asm.FnRingbufSubmit.Call(),
 		asm.Ja.Label("out"),
 
@@ -382,7 +393,7 @@ func execProgram(o Offsets, ns Namespace) *ebpf.ProgramSpec {
 			asm.StoreMem(asm.R7, 44, asm.R6, asm.Word),
 			asm.Mov.Imm(asm.R0, 0).WithSymbol("submit"),
 		},
-		finish())}
+		finish(ns))}
 }
 
 // connectProgram runs when a TCP socket changes its state: inet_sock_set_state(sk, old, new). The change to SYN_SENT happens inside
@@ -420,7 +431,7 @@ func connectProgram(o Offsets, ns Namespace) *ebpf.ProgramSpec {
 			asm.Mov.Imm(asm.R2, 16),
 			asm.FnGetCurrentComm.Call(),
 		},
-		finish())}
+		finish(ns))}
 }
 
 // stack places of inboundProgram and openProgram, below those above.
@@ -534,7 +545,7 @@ func openProgram(o Offsets, ns Namespace) *ebpf.ProgramSpec {
 			asm.Mov.Imm(asm.R2, 16),
 			asm.FnGetCurrentComm.Call(),
 		},
-		finish())}
+		finish(ns))}
 }
 
 // who writes the user and the namespace of the current process.
@@ -552,7 +563,7 @@ func who(o Offsets, ns Namespace) asm.Instructions {
 }
 
 // moduleProgram runs when a kernel module has been put in place and before it does anything: module_load(mod). Modules that are part of the kernel and signed are left out.
-func moduleProgram(o Offsets) *ebpf.ProgramSpec {
+func moduleProgram(o Offsets, ns Namespace) *ebpf.ProgramSpec {
 	return &ebpf.ProgramSpec{Name: "ol_sec_module", Type: ebpf.RawTracepoint, License: "GPL", Instructions: join(
 		asm.Instructions{asm.LoadMem(asm.R6, asm.R1, 0, asm.DWord)},
 		readPointer(asm.R8, asm.R6, o.ModTaints),
@@ -574,7 +585,7 @@ func moduleProgram(o Offsets) *ebpf.ProgramSpec {
 			asm.Mov.Imm(asm.R2, 16),
 			asm.FnGetCurrentComm.Call(),
 		},
-		finish())}
+		finish(ns))}
 }
 
 // What a module does to the trust in the kernel.
@@ -652,7 +663,7 @@ type Connect struct {
 
 var errShort = errors.New("kernel: short record")
 
-// decode reads one record of the ring: *Exec, *Connect, *Opened or *Module.
+// decode reads one record of the ring: *Exec, *Connect, *Opened, *Access or *Module.
 func decode(b []byte) (any, error) {
 	if len(b) < sizeConn {
 		return nil, errShort
@@ -689,6 +700,9 @@ func decode(b []byte) (any, error) {
 		return c, nil
 	case kindOpen:
 		return &Opened{PID: u32(4), UID: u32(8), Level: u32(offLevel), Inode: binary.LittleEndian.Uint64(b[16:]), Dev: u32(24), Comm: cString(b[offComm : offComm+16])}, nil
+	case kindAccess:
+		return &Access{PID: u32(4), UID: u32(8), EUID: u32(offEUID), LoginUID: u32(offLoginUID), Session: u32(offSession), Level: u32(offLevel), TargetPID: u32(offTargetPID),
+			TargetEUID: u32(offTargetEUID), TargetLogin: u32(offTargetLogin), TargetSess: u32(offTargetSession), TargetLevel: u32(offTargetLevel), Comm: cString(b[offComm : offComm+16])}, nil
 	case kindModule:
 		if len(b) < sizeModule {
 			return nil, errShort

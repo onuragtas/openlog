@@ -1,0 +1,49 @@
+title: Process attached to another one
+id: openlog.sensor-ptrace
+status: stable
+description: >-
+  A program attached to a running process that it did not start, or read or wrote its memory. That is how passwords are taken out of sshd and how code is
+  put into a program that is trusted. What traces its own children (strace prog, gdb prog), crash handlers, container tools, a program that works together
+  with its own kind, and a debugger somebody uses on what they started in the same login are left out.
+level: high
+tags: [attack.credential_access, attack.defense_evasion, attack.privilege_escalation, attack.t1003.007, attack.t1055.008]
+logsource: {product: linux, category: process_access}
+detection:
+  selection: {SourceImage|re: '.'}
+  # Only where a package or an administrator puts programs: the name alone says nothing.
+  tools:
+    SourceImage|re: '^/(usr/(local/)?)?(s?bin|lib|lib64|libexec)/([^/]+/)*(systemd|systemd-coredump|apport|abrt-hook-ccpp|criu|runc|crun|runsc|conmon|podman|dockerd|containerd|containerd-shim[a-z0-9-]*|lxc-[a-z]+|lxd|incusd)$'
+  own: {SourceImage|re: '^/(usr|opt|var/lib)/([^/]+/)*openlog-[a-z-]+$'}
+  crash_handler:
+    SourceImage|re: '/(chrome_)?crashpad_handler$'
+    SameUser: 'true'
+  siblings:
+    SameImage: 'true'
+    SameUser: 'true'
+  debugger:
+    SourceImage|re: '/(gdb|gdbserver|lldb|lldb-server[0-9.-]*|strace|ltrace|dlv|rr|py-spy|rbspy|phpspy|eu-stack|pstack)$'
+    SameSession: 'true'
+  # What holds passwords and keys is not something somebody debugs, and in the same login it is still somebody else's.
+  secrets: {TargetImage|re: '/(sshd|sshd-session|sshd-auth|ssh-agent|gpg-agent|gnome-keyring-daemon|sudo|sudo-rs|su|login|passwd|polkitd|systemd|systemd-logind)$'}
+  condition: selection and not tools and not own and not crash_handler and not siblings and not (debugger and not secrets)
+falsepositives:
+  - An administrator who looks at a running service with strace or gdb. Accept it with a pattern for this rule and program.
+  - A tool that patches or watches programs from outside, such as live patching of libraries.
+openlog:
+  finding: '{SourceImage} attached to {TargetImage}'
+  item: '{SourceUser}: {SourceImage} to {TargetImage}'
+  remediation: >-
+    Ask who did it and why. If nobody did, treat the host as taken over: whatever the other process had in memory is known, so change the passwords of those who
+    logged in since and the keys it holds. Setting kernel.yama.ptrace_scope to 1 or higher makes this harder.
+  tests:
+    - {expect: match, event: {SourceImage: /usr/bin/python3.12, TargetImage: /usr/sbin/sshd, SourceUser: root, TargetUser: root, SameImage: 'false', SameUser: 'true', SameSession: 'false'}}
+    - {expect: match, event: {SourceImage: /usr/bin/gdb, TargetImage: /usr/sbin/sshd, SourceUser: root, TargetUser: root, LogonUser: alice, SameImage: 'false', SameUser: 'true', SameSession: 'true'}}
+    - {expect: match, event: {SourceImage: /usr/bin/strace, TargetImage: /usr/sbin/nginx, SourceUser: root, TargetUser: www-data, LogonUser: alice, SameImage: 'false', SameUser: 'false', SameSession: 'false'}}
+    - {expect: match, event: {SourceImage: /home/alice/runc, TargetImage: /usr/bin/bash, SourceUser: alice, TargetUser: alice, SameImage: 'false', SameUser: 'true', SameSession: 'false'}}
+    - {expect: match, event: {SourceImage: /var/tmp/openlog-agent, TargetImage: /usr/bin/bash, SourceUser: alice, TargetUser: alice, SameImage: 'false', SameUser: 'true', SameSession: 'true'}}
+    - {expect: clean, event: {SourceImage: /usr/bin/gdb, TargetImage: /home/alice/shop/server, SourceUser: alice, TargetUser: alice, LogonUser: alice, SameImage: 'false', SameUser: 'true', SameSession: 'true'}}
+    - {expect: clean, event: {SourceImage: /usr/lib/systemd/systemd-coredump, TargetImage: /opt/shop/server, SourceUser: root, TargetUser: shop, SameImage: 'false', SameUser: 'false', SameSession: 'false'}}
+    - {expect: clean, event: {SourceImage: /usr/sbin/runc, TargetImage: /usr/bin/app, SourceUser: root, TargetUser: root, SameImage: 'false', SameUser: 'true', SameSession: 'false'}}
+    - {expect: clean, event: {SourceImage: /usr/bin/openlog-infra-agent, TargetImage: /usr/bin/app, SourceUser: root, TargetUser: app, SameImage: 'false', SameUser: 'false', SameSession: 'false'}}
+    - {expect: clean, event: {SourceImage: /opt/google/chrome/chrome_crashpad_handler, TargetImage: /opt/google/chrome/chrome, SourceUser: alice, TargetUser: alice, SameImage: 'false', SameUser: 'true', SameSession: 'false'}}
+    - {expect: clean, event: {SourceImage: /opt/hpc/solver, TargetImage: /opt/hpc/solver, SourceUser: hpc, TargetUser: hpc, SameImage: 'true', SameUser: 'true', SameSession: 'false'}}

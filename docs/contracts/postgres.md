@@ -549,7 +549,8 @@ hash of the token). See [alerting.md](alerting.md) §5.3.
 `security_sensors` is a row per host with `openlog-security-agent`; ingest writes its `last_contact_at` directly, and `ingest_liveness` says since when an ingest process has been
 able to. `security_file_heads` and `security_files` are what openlog knows of each host's files, `security_outbound_seen` what programs connected to (90 days), `security_outbound_rules` what
 an administrator decided about it, `security_sensor_streams` who reads the events and how far. `security_settings.outbound_alerts` switches the allowlist rule on.
-`0163_security_outbound_udp` (D-190) adds `security_sensors.udp_learning_since`. A destination of UDP has `udp:` in front in both tables, so that their keys and the rows about TCP stay as they are. Explained in
+`0163_security_outbound_udp` (D-190) adds `security_sensors.udp_learning_since`. A destination of UDP has `udp:` in front in both tables, so that their keys and the rows about TCP stay as they are.
+What people run on a host (D-193) is in `security_baselines` with the rule `openlog.sensor-new-program` and `person: program` as value, and since when the host learns it in `security_learning` with that rule and the host. Explained in
 [security-sensor.md](security-sensor.md) §4 and §6.
 
 ## DMARC reports (`0144_security_dmarc`)

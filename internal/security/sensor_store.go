@@ -469,6 +469,8 @@ func (s *Store) ForgetSensor(ctx context.Context, orgID, host string, a Actor) e
 		`DELETE FROM security_files WHERE org_id = $1 AND host_id = $2`,
 		`DELETE FROM security_posture WHERE org_id = $1 AND host_id = $2`,
 		`DELETE FROM security_outbound_seen WHERE org_id = $1 AND host_id = $2`,
+		`DELETE FROM security_learning WHERE org_id = $1 AND host_id = $2 AND rule_id = '` + RuleNewProgram + `'`,
+		`DELETE FROM security_baselines WHERE org_id = $1 AND host_id = $2 AND rule_id = '` + RuleNewProgram + `'`,
 		`DELETE FROM security_origin_items WHERE org_id = $1 AND host_id = $2 AND kind = 'program'`,
 		`DELETE FROM security_origin_hosts WHERE org_id = $1 AND host_id = $2 AND kind = 'program'`})
 }

@@ -233,6 +233,9 @@ func (s *Store) Learned(ctx context.Context, orgID string, f LearnedFilter) ([]L
 		if x.RuleID == RuleOutbound {
 			x.Protocol, x.Dest = splitStored(x.Dest)
 		}
+		if user, program, ok := strings.Cut(x.Value, ": "); x.RuleID == RuleNewProgram && ok {
+			x.User, x.Program = user, program
+		}
 		if x.RuleID == RuleNewPort {
 			x.Value = knownPort{protocol: x.Dest, port: x.Port}.label(x.Program)
 			x.Program, x.Dest, x.Port = "", "", 0
@@ -436,12 +439,14 @@ func (s *Store) Learning(ctx context.Context, orgID, hostID string) (*Learning, 
 		r := v.Rule
 		switch {
 		case r == nil || !v.Enabled:
-		case r.Learn != nil || r.ID == RuleOutbound || r.ID == RuleNewPort:
+		case r.Learn != nil || learnsFromSensor(r.ID):
 			x := LearningRule{RuleID: v.ID, Title: r.Title, Severity: r.Severity, Days: int(OutboundLearning / (24 * time.Hour)), Strict: v.StrictSince != nil, Reports: true}
 			if r.Learn != nil {
 				x.Days = r.Learn.Days
 			} else if r.ID == RuleOutbound {
 				x.Reports = policy.alerts
+			} else if r.ID == RuleNewProgram {
+				x.Days = int(programLearning / (24 * time.Hour))
 			}
 			if r.Expected != nil {
 				x.ExpectedKind = r.Expected.Kind
@@ -457,7 +462,7 @@ func (s *Store) Learning(ctx context.Context, orgID, hostID string) (*Learning, 
 	slices.SortStableFunc(out.Immediate, func(a, b RuleView) int { return severityRank(a.Rule.Severity) - severityRank(b.Rule.Severity) })
 
 	ruleSince, hosts := map[string]time.Time{}, map[string]*LearningHost{}
-	logSince := map[string]time.Time{}
+	logSince, programSince := map[string]time.Time{}, map[string]time.Time{}
 	rows, err := s.pool.Query(ctx, `SELECT x.rule_id, x.host_id, coalesce(h.host_name, ''), x.since FROM security_learning x`+hostNameJoin+`
 		WHERE x.org_id = $1 AND (x.host_id = '' OR $2 = '' OR x.host_id = $2)`, orgID, hostID)
 	if err != nil {
@@ -470,9 +475,17 @@ func (s *Store) Learning(ctx context.Context, orgID, hostID string) (*Learning, 
 	if _, err := pgx.ForEachRow(rows, []any{&rule, &host, &name, &since}, func() error {
 		if host == "" {
 			ruleSince[rule] = since
-		} else if rule == "" {
-			logSince[host], hosts[host] = since, &LearningHost{HostID: host, HostName: name}
+			return nil
 		}
+		switch rule {
+		case "":
+			logSince[host] = since
+		case RuleNewProgram:
+			programSince[host] = since
+		default:
+			return nil
+		}
+		hosts[host] = &LearningHost{HostID: host, HostName: name}
 		return nil
 	}); err != nil {
 		return nil, err
@@ -517,10 +530,12 @@ func (s *Store) Learning(ctx context.Context, orgID, hostID string) (*Learning, 
 			begun = sensorSince
 		case RuleNewPort:
 			begun = portSince
+		case RuleNewProgram:
+			begun = programSince
 		}
 		for _, id := range sortedKeys(begun) {
 			at := begun[id]
-			if x.RuleID != RuleOutbound && x.RuleID != RuleNewPort {
+			if !learnsFromSensor(x.RuleID) {
 				on, ok := ruleSince[x.RuleID]
 				if !ok {
 					continue // not evaluated yet
@@ -579,7 +594,7 @@ func (s *Store) EndLearning(ctx context.Context, orgID, rule, host string, a Act
 			return err
 		}
 		if !slices.ContainsFunc(list, func(v RuleView) bool {
-			return v.ID == rule && v.Rule != nil && (v.Rule.Learn != nil || rule == RuleOutbound || rule == RuleNewPort)
+			return v.ID == rule && v.Rule != nil && (v.Rule.Learn != nil || learnsFromSensor(rule))
 		}) {
 			return invalid("rule_id", "no rule with this id learns")
 		}

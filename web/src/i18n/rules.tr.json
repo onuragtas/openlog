@@ -877,6 +877,37 @@
       "Betiği bir şey indiren bir servis ya da zamanlayıcı. Bu kural ve program için desenli bir istisna tanımlayın."
     ]
   },
+  "openlog.sensor-ptrace": {
+    "title": "Bir süreç başka birine bağlandı",
+    "finding_en": "{SourceImage} attached to {TargetImage}",
+    "finding": "{SourceImage}, {TargetImage} sürecine bağlandı",
+    "description": "Bir program, kendisinin başlatmadığı çalışan bir sürece bağlandı ya da belleğini okudu veya yazdı. sshd'nin belleğinden parola böyle alınır, güvenilen bir programa kod böyle sokulur. Kendi başlattığını izleyenler (strace prog, gdb prog), çökme yakalayıcılar, container araçları, kendi türüyle birlikte çalışan programlar ve birinin aynı oturumda başlattığı şeyde kullandığı hata ayıklayıcı dışarıda bırakılır.",
+    "remediation": "Kimin, neden yaptığını sorun. Kimse yapmadıysa sunucuyu ele geçirilmiş sayın: öteki sürecin belleğindeki her şey biliniyor demektir. O zamandan beri oturum açanların parolalarını ve sürecin tuttuğu anahtarları değiştirin. kernel.yama.ptrace_scope değerini 1 ya da üstü yapmak bunu zorlaştırır.",
+    "false_positives": [
+      "Çalışan bir servise strace ya da gdb ile bakan bir yönetici. Bu kural ve program için desenli bir istisna tanımlayın.",
+      "Programları dışarıdan yamalayan ya da izleyen bir araç, örneğin kütüphanelerin canlı yamalanması."
+    ]
+  },
+  "openlog.sensor-new-program": {
+    "title": "Bir kişi ilk kez bir program çalıştırdı",
+    "finding_en": "{LogonUser} ran programs for the first time on this host",
+    "finding": "{LogonUser} bu sunucuda ilk kez bazı programlar çalıştırdı",
+    "description": "Oturum açmış biri bu sunucuda daha önce çalıştırmadığı bir program çalıştırdı. Herkesin ilk 14 günde çalıştırdıkları öğrenilir. Bir kişinin bir sunucudaki bütün yeni programları, kaç tane olursa olsun tek bulgudur. cron işleri, paket yöneticisinin başlattıkları, container'lar, CI hesapları ve geçici dizinlerdeki programlar dışarıda bırakılır; bir programın yeni sürümü aynı programdır.",
+    "remediation": "Kanıttaki programlara bakın ve kişiye kendisinin yapıp yapmadığını sorun. Yapmadıysa oturumlarını sonlandırın, anahtarlarını ve parolasını değiştirin, girişin nereden geldiğine bakın.",
+    "false_positives": [
+      "Bir şeyi ilk kez yapan biri. Bulguyu kapatın; programlar bundan sonra bilinir."
+    ]
+  },
+  "openlog.sensor-ci-account-command": {
+    "title": "CI hesabı çalışma alanının dışında komut çalıştırdı",
+    "finding_en": "{User} ran {Image} outside the workspace",
+    "finding": "{User}, çalışma alanının dışında {Image} çalıştırdı",
+    "description": "Bir CI'ın hesabı (Jenkins, GitLab Runner, GitHub Actions runner, Buildkite, TeamCity), build yaptığı bir dizinde değilken indirme aracı, yorumlayıcı ya da etkileşimli kabuk başlattı. Build adımları çalışma alanında çalışır; Jenkins'in script konsolundan, bir açığından ya da ele geçirilmiş bir eklentiden çalıştırılan ise kendi ev dizininde başlar. cron işleri, container'lar, kendi girişinden sonra bu hesaba geçen kişiler ve dizini bilinmeyen başlatmalar dışarıda bırakılır.",
+    "remediation": "Komuta, dizine ve süreç zincirine, o sırada CI'da kimin oturumu olduğuna bakın. Bunu yapan bir iş yoksa CI'ı yayından alın ve tuttuğu bütün parola ve anahtarları değiştirin: bu hesapla komut çalıştıran onları okuyabilir.",
+    "false_positives": [
+      "Çalışma alanının dışında kendi dizini olan bir iş, örneğin pipeline'da dir('/opt/deploy'). Bu kural ve program için desenli bir istisna tanımlayın."
+    ]
+  },
   "openlog.sensor-defences-off": {
     "title": "Güvenlik duvarı ya da erişim denetimi kapatıldı",
     "finding_en": "{User} turned off a protection of the host",
