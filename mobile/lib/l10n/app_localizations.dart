@@ -2005,10 +2005,142 @@ abstract class L {
   /// **'I have set it up'**
   String get twoFactorRetry;
 
+  /// No description provided for @twoFactorDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'After the password, openlog asks for a code of an authenticator app on your phone. A guessed or leaked password is then not enough to sign in.'**
+  String get twoFactorDescription;
+
+  /// No description provided for @twoFactorSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up two-factor sign-in'**
+  String get twoFactorSetUp;
+
+  /// No description provided for @twoFactorUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available for this account. It needs a password (with single sign-on, the identity provider asks for the second factor) and OPENLOG_SECRETS_KEY on the server.'**
+  String get twoFactorUnavailable;
+
+  /// No description provided for @twoFactorScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this code with your authenticator app, then enter the six digits it shows.'**
+  String get twoFactorScan;
+
+  /// No description provided for @twoFactorQrLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code for the authenticator app'**
+  String get twoFactorQrLabel;
+
+  /// No description provided for @twoFactorManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Or type this key into the app:'**
+  String get twoFactorManual;
+
+  /// No description provided for @twoFactorOpenApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open an authenticator app on this phone'**
+  String get twoFactorOpenApp;
+
+  /// No description provided for @twoFactorNoApp.
+  ///
+  /// In en, this message translates to:
+  /// **'No app on this phone takes the key. Type it into your authenticator app.'**
+  String get twoFactorNoApp;
+
+  /// No description provided for @twoFactorTurnOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A password alone signs you in after that.'**
+  String get twoFactorTurnOffBody;
+
+  /// No description provided for @twoFactorNewCodesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The codes you have now stop working.'**
+  String get twoFactorNewCodesBody;
+
+  /// No description provided for @twoFactorResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the second factor?'**
+  String get twoFactorResetTitle;
+
+  /// No description provided for @twoFactorResetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{email} signs in with the password alone until they set it up again.'**
+  String twoFactorResetBody(String email);
+
+  /// No description provided for @twoFactorCodesLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'These codes are shown only now. Close only when you have saved them.'**
+  String get twoFactorCodesLeave;
+
+  /// No description provided for @twoFactorCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code from the app'**
+  String get twoFactorCode;
+
+  /// No description provided for @twoFactorTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get twoFactorTurnOn;
+
+  /// No description provided for @twoFactorTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get twoFactorTurnOff;
+
+  /// No description provided for @twoFactorNewCodes.
+  ///
+  /// In en, this message translates to:
+  /// **'New recovery codes'**
+  String get twoFactorNewCodes;
+
+  /// No description provided for @twoFactorCodesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} recovery code left} other{{count} recovery codes left}}'**
+  String twoFactorCodesLeft(int count);
+
+  /// No description provided for @twoFactorRecoveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recovery codes'**
+  String get twoFactorRecoveryTitle;
+
+  /// No description provided for @twoFactorRecoveryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Each signs you in once if you lose your phone. They are shown only now: keep them somewhere safe, but not on that phone.'**
+  String get twoFactorRecoveryNote;
+
+  /// No description provided for @twoFactorSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'I have saved them'**
+  String get twoFactorSaved;
+
+  /// No description provided for @twoFactorReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get twoFactorReset;
+
   /// No description provided for @twoFactorGate.
   ///
   /// In en, this message translates to:
-  /// **'{org} requires two-factor sign-in. Set it up in a browser at {url}, under Settings → Security, then come back.'**
+  /// **'{org} requires two-factor sign-in. Set it up here, or in a browser at {url} under Settings → Security, then come back.'**
   String twoFactorGate(String org, String url);
 
   /// No description provided for @signInRateLimited.
@@ -3652,7 +3784,7 @@ abstract class L {
   /// No description provided for @identityPasswordsWithheld.
   ///
   /// In en, this message translates to:
-  /// **'Integration passwords are not sent to this host until an admin approves it in the web console.'**
+  /// **'Not sent: somebody has to approve this host first. Run sudo openlog-infra-agent -identity on the machine and compare the fingerprint.'**
   String get identityPasswordsWithheld;
 
   /// No description provided for @identityUnenrolled.
@@ -3666,6 +3798,168 @@ abstract class L {
   /// In en, this message translates to:
   /// **'All'**
   String get identityAll;
+
+  /// No description provided for @identityDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Each infra agent signs what it sends with a key that never leaves the machine. openlog binds a host to the first key it sees, so a stolen license key is not enough to speak for it.'**
+  String get identityDescription;
+
+  /// No description provided for @identityMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode'**
+  String get identityMode;
+
+  /// No description provided for @identityModesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get identityModesOff;
+
+  /// No description provided for @identityModesObserve.
+  ///
+  /// In en, this message translates to:
+  /// **'Observe'**
+  String get identityModesObserve;
+
+  /// No description provided for @identityModesEnforce.
+  ///
+  /// In en, this message translates to:
+  /// **'Enforce'**
+  String get identityModesEnforce;
+
+  /// No description provided for @identityModeHelpOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Signatures are not checked and new hosts get no key.'**
+  String get identityModeHelpOff;
+
+  /// No description provided for @identityModeHelpObserve.
+  ///
+  /// In en, this message translates to:
+  /// **'Signatures are checked and problems are counted below. Nothing is refused.'**
+  String get identityModeHelpObserve;
+
+  /// No description provided for @identityModeHelpEnforce.
+  ///
+  /// In en, this message translates to:
+  /// **'Host metrics, inventory and logs of a host with a key are accepted only with its signature. Application traces, metrics and logs are not affected.'**
+  String get identityModeHelpEnforce;
+
+  /// No description provided for @identitySaveMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Change mode'**
+  String get identitySaveMode;
+
+  /// No description provided for @identitySaveModeConfirmOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it off'**
+  String get identitySaveModeConfirmOff;
+
+  /// No description provided for @identitySaveModeConfirmObserve.
+  ///
+  /// In en, this message translates to:
+  /// **'Observe'**
+  String get identitySaveModeConfirmObserve;
+
+  /// No description provided for @identitySaveModeConfirmEnforce.
+  ///
+  /// In en, this message translates to:
+  /// **'Enforce now'**
+  String get identitySaveModeConfirmEnforce;
+
+  /// No description provided for @identityEnforceWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts with a failed check in the last 24 hours: {failing}. Hosts with a key waiting for a decision: {pending}. Data like theirs is refused from the moment you enforce; look at them first.'**
+  String identityEnforceWarning(String failing, String pending);
+
+  /// No description provided for @identityBound.
+  ///
+  /// In en, this message translates to:
+  /// **'Bound'**
+  String get identityBound;
+
+  /// No description provided for @identityFirstUse.
+  ///
+  /// In en, this message translates to:
+  /// **'on first use'**
+  String get identityFirstUse;
+
+  /// No description provided for @identityApprovedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'approved by {email}'**
+  String identityApprovedBy(String email);
+
+  /// No description provided for @identityRevokedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked'**
+  String get identityRevokedAt;
+
+  /// No description provided for @identityOtherKeysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On the machine, run sudo openlog-infra-agent -identity and compare the fingerprint. Approve only a match.'**
+  String get identityOtherKeysHint;
+
+  /// No description provided for @identityApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get identityApprove;
+
+  /// No description provided for @identityApproveHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve host'**
+  String get identityApproveHost;
+
+  /// No description provided for @identityApproveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Fingerprint matches, approve'**
+  String get identityApproveConfirm;
+
+  /// No description provided for @identityReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get identityReject;
+
+  /// No description provided for @identityRejectConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject this key'**
+  String get identityRejectConfirm;
+
+  /// No description provided for @identityRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke key'**
+  String get identityRevoke;
+
+  /// No description provided for @identityRevokeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop accepting this key'**
+  String get identityRevokeConfirm;
+
+  /// No description provided for @identityForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget host'**
+  String get identityForget;
+
+  /// No description provided for @identityForgetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget: the next key is bound'**
+  String get identityForgetConfirm;
 
   /// No description provided for @identityEmpty.
   ///
@@ -3742,7 +4036,7 @@ abstract class L {
   /// No description provided for @identityExplainPending.
   ///
   /// In en, this message translates to:
-  /// **'Another key signs for this host id: a reinstalled machine, a clone, or somebody else. Compare the fingerprint and decide in the web console, under Fleet.'**
+  /// **'Another key signs for this host id. That is a reinstalled machine, a clone, or somebody else: compare the fingerprint before you approve it.'**
   String get identityExplainPending;
 
   /// No description provided for @identityExplainRevoked.
@@ -3936,6 +4230,822 @@ abstract class L {
   /// In en, this message translates to:
   /// **'rolled back'**
   String get fleetStateRolledBack;
+
+  /// No description provided for @fleetHostsVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get fleetHostsVersion;
+
+  /// No description provided for @fleetHostsAllVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'All versions'**
+  String get fleetHostsAllVersions;
+
+  /// No description provided for @fleetHostsState.
+  ///
+  /// In en, this message translates to:
+  /// **'Update state'**
+  String get fleetHostsState;
+
+  /// No description provided for @fleetHostsAllStates.
+  ///
+  /// In en, this message translates to:
+  /// **'All states'**
+  String get fleetHostsAllStates;
+
+  /// No description provided for @fleetHostsColumnsInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get fleetHostsColumnsInstall;
+
+  /// No description provided for @fleetHostsColumnsStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Next update'**
+  String get fleetHostsColumnsStatus;
+
+  /// No description provided for @fleetHostsColumnsOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Exception'**
+  String get fleetHostsColumnsOverride;
+
+  /// No description provided for @fleetHostsColumnsLastSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sync'**
+  String get fleetHostsColumnsLastSync;
+
+  /// No description provided for @fleetHostsNotCapable.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual update'**
+  String get fleetHostsNotCapable;
+
+  /// No description provided for @fleetHostsHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold'**
+  String get fleetHostsHold;
+
+  /// No description provided for @fleetHostsPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get fleetHostsPin;
+
+  /// No description provided for @fleetPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Version to pin this host to'**
+  String get fleetPinTitle;
+
+  /// No description provided for @fleetHostsPinSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get fleetHostsPinSave;
+
+  /// No description provided for @fleetHostsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove exception'**
+  String get fleetHostsClear;
+
+  /// No description provided for @fleetHostsHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Held'**
+  String get fleetHostsHeld;
+
+  /// No description provided for @fleetHostsPinnedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned to {version}'**
+  String fleetHostsPinnedTo(String version);
+
+  /// No description provided for @fleetHostsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {message}'**
+  String fleetHostsError(String message);
+
+  /// No description provided for @fleetHostsPhpNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No PHP found'**
+  String get fleetHostsPhpNone;
+
+  /// No description provided for @fleetHostsPhpNotReported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not reported by this agent version'**
+  String get fleetHostsPhpNotReported;
+
+  /// No description provided for @fleetHostsPhpRuntime.
+  ///
+  /// In en, this message translates to:
+  /// **'{bin}: PHP {version}'**
+  String fleetHostsPhpRuntime(String bin, String version);
+
+  /// No description provided for @fleetHostsPhpLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog loaded'**
+  String get fleetHostsPhpLoaded;
+
+  /// No description provided for @fleetHostsPhpNotLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'not loaded'**
+  String get fleetHostsPhpNotLoaded;
+
+  /// No description provided for @fleetHostsPhpUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'no module'**
+  String get fleetHostsPhpUnsupported;
+
+  /// No description provided for @fleetHostsPhpExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'excluded'**
+  String get fleetHostsPhpExcluded;
+
+  /// No description provided for @fleetHostsPhpInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'PHP agent {version}'**
+  String fleetHostsPhpInstalled(String version);
+
+  /// No description provided for @fleetHostsPhpFollowPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the policy'**
+  String get fleetHostsPhpFollowPolicy;
+
+  /// No description provided for @fleetHostsPhpForceAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable on this host'**
+  String get fleetHostsPhpForceAuto;
+
+  /// No description provided for @fleetHostsPhpForceManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual on this host'**
+  String get fleetHostsPhpForceManual;
+
+  /// No description provided for @fleetHostsPhpForceOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable on this host'**
+  String get fleetHostsPhpForceOff;
+
+  /// No description provided for @fleetHostsJavaNotReported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not reported by this agent version'**
+  String get fleetHostsJavaNotReported;
+
+  /// No description provided for @fleetHostsJavaNoJvms.
+  ///
+  /// In en, this message translates to:
+  /// **'No JVMs'**
+  String get fleetHostsJavaNoJvms;
+
+  /// No description provided for @fleetHostsJavaInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Java agent {version}'**
+  String fleetHostsJavaInstalled(String version);
+
+  /// No description provided for @fleetHostsJavaRestartPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} restart pending} other{{count} restarts pending}}'**
+  String fleetHostsJavaRestartPending(int count);
+
+  /// No description provided for @fleetHostsJavaFollowPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the policy'**
+  String get fleetHostsJavaFollowPolicy;
+
+  /// No description provided for @fleetHostsJavaForceAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Update on this host'**
+  String get fleetHostsJavaForceAuto;
+
+  /// No description provided for @fleetHostsJavaForceManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual on this host'**
+  String get fleetHostsJavaForceManual;
+
+  /// No description provided for @fleetHostsJavaForceOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove on this host'**
+  String get fleetHostsJavaForceOff;
+
+  /// No description provided for @fleetPhpStatusOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing {version}'**
+  String fleetPhpStatusOffer(String version);
+
+  /// No description provided for @fleetPhpStatusUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date'**
+  String get fleetPhpStatusUpToDate;
+
+  /// No description provided for @fleetPhpStatusModeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get fleetPhpStatusModeOff;
+
+  /// No description provided for @fleetPhpStatusManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get fleetPhpStatusManual;
+
+  /// No description provided for @fleetPhpStatusNotReported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not reported'**
+  String get fleetPhpStatusNotReported;
+
+  /// No description provided for @fleetPhpStatusNotCapable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot install'**
+  String get fleetPhpStatusNotCapable;
+
+  /// No description provided for @fleetPhpStatusManagedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed by a package'**
+  String get fleetPhpStatusManagedElsewhere;
+
+  /// No description provided for @fleetPhpStatusNoPhp.
+  ///
+  /// In en, this message translates to:
+  /// **'No supported PHP'**
+  String get fleetPhpStatusNoPhp;
+
+  /// No description provided for @fleetPhpStatusInvalidVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown agent version'**
+  String get fleetPhpStatusInvalidVersion;
+
+  /// No description provided for @fleetPhpStatusNoCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'No release catalog'**
+  String get fleetPhpStatusNoCatalog;
+
+  /// No description provided for @fleetPhpStatusTargetUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Version unavailable'**
+  String get fleetPhpStatusTargetUnavailable;
+
+  /// No description provided for @fleetPhpStatusNoArtifact.
+  ///
+  /// In en, this message translates to:
+  /// **'No build for platform'**
+  String get fleetPhpStatusNoArtifact;
+
+  /// No description provided for @fleetPhpStatusAlreadyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Rolled back'**
+  String get fleetPhpStatusAlreadyFailed;
+
+  /// No description provided for @fleetPhpStatusNotInWave.
+  ///
+  /// In en, this message translates to:
+  /// **'Later wave'**
+  String get fleetPhpStatusNotInWave;
+
+  /// No description provided for @fleetPhpStatusOutsideWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside maintenance window'**
+  String get fleetPhpStatusOutsideWindow;
+
+  /// No description provided for @fleetPhpStateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get fleetPhpStateDownloading;
+
+  /// No description provided for @fleetPhpStateRestarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing'**
+  String get fleetPhpStateRestarting;
+
+  /// No description provided for @fleetPhpStateConfirming.
+  ///
+  /// In en, this message translates to:
+  /// **'Health check'**
+  String get fleetPhpStateConfirming;
+
+  /// No description provided for @fleetPhpStateApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get fleetPhpStateApplied;
+
+  /// No description provided for @fleetPhpStateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get fleetPhpStateFailed;
+
+  /// No description provided for @fleetPhpStateRolledBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Rolled back'**
+  String get fleetPhpStateRolledBack;
+
+  /// No description provided for @fleetPhpStateUninstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get fleetPhpStateUninstalled;
+
+  /// No description provided for @fleetJavaStatusOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing {version}'**
+  String fleetJavaStatusOffer(String version);
+
+  /// No description provided for @fleetJavaStatusUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date'**
+  String get fleetJavaStatusUpToDate;
+
+  /// No description provided for @fleetJavaStatusModeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get fleetJavaStatusModeOff;
+
+  /// No description provided for @fleetJavaStatusManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get fleetJavaStatusManual;
+
+  /// No description provided for @fleetJavaStatusNotReported.
+  ///
+  /// In en, this message translates to:
+  /// **'Not reported'**
+  String get fleetJavaStatusNotReported;
+
+  /// No description provided for @fleetJavaStatusNotCapable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot install'**
+  String get fleetJavaStatusNotCapable;
+
+  /// No description provided for @fleetJavaStatusInvalidVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown agent version'**
+  String get fleetJavaStatusInvalidVersion;
+
+  /// No description provided for @fleetJavaStatusNoCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'No release catalog'**
+  String get fleetJavaStatusNoCatalog;
+
+  /// No description provided for @fleetJavaStatusTargetUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Version unavailable'**
+  String get fleetJavaStatusTargetUnavailable;
+
+  /// No description provided for @fleetJavaStatusNoArtifact.
+  ///
+  /// In en, this message translates to:
+  /// **'No jar in the release'**
+  String get fleetJavaStatusNoArtifact;
+
+  /// No description provided for @fleetJavaStatusAlreadyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Rolled back'**
+  String get fleetJavaStatusAlreadyFailed;
+
+  /// No description provided for @fleetJavaStatusNotInWave.
+  ///
+  /// In en, this message translates to:
+  /// **'Later wave'**
+  String get fleetJavaStatusNotInWave;
+
+  /// No description provided for @fleetJavaStatusOutsideWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside maintenance window'**
+  String get fleetJavaStatusOutsideWindow;
+
+  /// No description provided for @fleetJavaStateInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get fleetJavaStateInstalled;
+
+  /// No description provided for @fleetJavaStateStaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing'**
+  String get fleetJavaStateStaged;
+
+  /// No description provided for @fleetJavaStateRestartPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart pending'**
+  String get fleetJavaStateRestartPending;
+
+  /// No description provided for @fleetJavaStateUnmanaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Not managed'**
+  String get fleetJavaStateUnmanaged;
+
+  /// No description provided for @fleetJavaStateError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get fleetJavaStateError;
+
+  /// No description provided for @fleetJavaStateNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get fleetJavaStateNotFound;
+
+  /// No description provided for @fleetStatusOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Update offered'**
+  String get fleetStatusOffer;
+
+  /// No description provided for @fleetStatusNoCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'No release catalog'**
+  String get fleetStatusNoCatalog;
+
+  /// No description provided for @fleetStatusModeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates off'**
+  String get fleetStatusModeOff;
+
+  /// No description provided for @fleetStatusNotifyOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify only'**
+  String get fleetStatusNotifyOnly;
+
+  /// No description provided for @fleetStatusInvalidVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown version'**
+  String get fleetStatusInvalidVersion;
+
+  /// No description provided for @fleetStatusHold.
+  ///
+  /// In en, this message translates to:
+  /// **'On hold'**
+  String get fleetStatusHold;
+
+  /// No description provided for @fleetStatusNotCapable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot self-update'**
+  String get fleetStatusNotCapable;
+
+  /// No description provided for @fleetStatusNoRollout.
+  ///
+  /// In en, this message translates to:
+  /// **'No rollout'**
+  String get fleetStatusNoRollout;
+
+  /// No description provided for @fleetStatusRolloutPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Rollout paused'**
+  String get fleetStatusRolloutPaused;
+
+  /// No description provided for @fleetStatusRolloutHalted.
+  ///
+  /// In en, this message translates to:
+  /// **'Rollout halted'**
+  String get fleetStatusRolloutHalted;
+
+  /// No description provided for @fleetStatusRolloutOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a new rollout'**
+  String get fleetStatusRolloutOutdated;
+
+  /// No description provided for @fleetStatusNotInRollout.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in rollout'**
+  String get fleetStatusNotInRollout;
+
+  /// No description provided for @fleetStatusUpToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date'**
+  String get fleetStatusUpToDate;
+
+  /// No description provided for @fleetStatusNotInWave.
+  ///
+  /// In en, this message translates to:
+  /// **'Later wave'**
+  String get fleetStatusNotInWave;
+
+  /// No description provided for @fleetStatusTargetUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Target unavailable'**
+  String get fleetStatusTargetUnavailable;
+
+  /// No description provided for @fleetStatusIncompatible.
+  ///
+  /// In en, this message translates to:
+  /// **'No upgrade path'**
+  String get fleetStatusIncompatible;
+
+  /// No description provided for @fleetStatusAlreadyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Update failed'**
+  String get fleetStatusAlreadyFailed;
+
+  /// No description provided for @fleetStatusNoArtifact.
+  ///
+  /// In en, this message translates to:
+  /// **'No build for platform'**
+  String get fleetStatusNoArtifact;
+
+  /// No description provided for @fleetStatusOutsideWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside maintenance window'**
+  String get fleetStatusOutsideWindow;
+
+  /// No description provided for @fleetInstallMethodsTarball.
+  ///
+  /// In en, this message translates to:
+  /// **'Tarball'**
+  String get fleetInstallMethodsTarball;
+
+  /// No description provided for @fleetInstallMethodsDeb.
+  ///
+  /// In en, this message translates to:
+  /// **'deb package'**
+  String get fleetInstallMethodsDeb;
+
+  /// No description provided for @fleetInstallMethodsRpm.
+  ///
+  /// In en, this message translates to:
+  /// **'rpm package'**
+  String get fleetInstallMethodsRpm;
+
+  /// No description provided for @fleetInstallMethodsContainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Container'**
+  String get fleetInstallMethodsContainer;
+
+  /// No description provided for @fleetInstallMethodsDev.
+  ///
+  /// In en, this message translates to:
+  /// **'Development build'**
+  String get fleetInstallMethodsDev;
+
+  /// No description provided for @fleetInstallMethodsZip.
+  ///
+  /// In en, this message translates to:
+  /// **'Zip archive (install.ps1)'**
+  String get fleetInstallMethodsZip;
+
+  /// No description provided for @fleetInstallMethodsMsi.
+  ///
+  /// In en, this message translates to:
+  /// **'MSI package'**
+  String get fleetInstallMethodsMsi;
+
+  /// No description provided for @fleetInstallMethodsUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get fleetInstallMethodsUnknown;
+
+  /// No description provided for @fleetJavaRestartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart these applications to load Java agent {version}. The infra agent never restarts them; until then they keep running the version they started with.'**
+  String fleetJavaRestartHint(String version);
+
+  /// No description provided for @fleetJavaContainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Container'**
+  String get fleetJavaContainer;
+
+  /// No description provided for @fleetJavaNotManaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Not managed'**
+  String get fleetJavaNotManaged;
+
+  /// No description provided for @fleetJavaRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart pending'**
+  String get fleetJavaRestart;
+
+  /// No description provided for @fleetJavaCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get fleetJavaCurrent;
+
+  /// No description provided for @fleetJavaUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get fleetJavaUnknown;
+
+  /// No description provided for @fleetSummaryActive.
+  ///
+  /// In en, this message translates to:
+  /// **'{active} active of {total}'**
+  String fleetSummaryActive(String active, String total);
+
+  /// No description provided for @fleetSummaryCapable.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} agent can update itself} other{{count} agents can update themselves}}'**
+  String fleetSummaryCapable(int count);
+
+  /// No description provided for @fleetSummaryNotCapable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not update-capable'**
+  String get fleetSummaryNotCapable;
+
+  /// No description provided for @fleetSummaryVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'Versions'**
+  String get fleetSummaryVersions;
+
+  /// No description provided for @fleetSummaryHostsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} agent} other{{count} agents}}'**
+  String fleetSummaryHostsCount(int count);
+
+  /// No description provided for @fleetSummaryLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'latest'**
+  String get fleetSummaryLatest;
+
+  /// No description provided for @fleetSummaryOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'outdated'**
+  String get fleetSummaryOutdated;
+
+  /// No description provided for @fleetSummaryUnsupportedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported'**
+  String get fleetSummaryUnsupportedCount;
+
+  /// No description provided for @fleetSummaryHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'On hold'**
+  String get fleetSummaryHeld;
+
+  /// No description provided for @fleetSummaryPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get fleetSummaryPinned;
+
+  /// No description provided for @fleetSummaryReleases.
+  ///
+  /// In en, this message translates to:
+  /// **'Releases'**
+  String get fleetSummaryReleases;
+
+  /// No description provided for @fleetSummaryStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Stable'**
+  String get fleetSummaryStable;
+
+  /// No description provided for @fleetSummaryBeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Beta'**
+  String get fleetSummaryBeta;
+
+  /// No description provided for @fleetSummaryNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No release'**
+  String get fleetSummaryNone;
+
+  /// No description provided for @fleetSummaryTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Policy target'**
+  String get fleetSummaryTarget;
+
+  /// No description provided for @fleetSummaryTargetPatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest patch per minor'**
+  String get fleetSummaryTargetPatch;
+
+  /// No description provided for @fleetSummaryNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get fleetSummaryNotes;
+
+  /// No description provided for @fleetSummaryCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Release catalog'**
+  String get fleetSummaryCatalog;
+
+  /// No description provided for @fleetSummaryCatalogStatusOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get fleetSummaryCatalogStatusOk;
+
+  /// No description provided for @fleetSummaryCatalogStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get fleetSummaryCatalogStatusPending;
+
+  /// No description provided for @fleetSummaryCatalogStatusError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get fleetSummaryCatalogStatusError;
+
+  /// No description provided for @fleetSummaryCatalogStatusDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get fleetSummaryCatalogStatusDisabled;
+
+  /// No description provided for @fleetSummaryOldestSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest supported agent: {version}'**
+  String fleetSummaryOldestSupported(String version);
+
+  /// No description provided for @fleetSummaryUpdateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Update available: {count} agents are behind {version}.'**
+  String fleetSummaryUpdateAvailable(String count, String version);
+
+  /// No description provided for @fleetSummaryUpdateAvailableNotify.
+  ///
+  /// In en, this message translates to:
+  /// **'The policy only notifies; choose Automatic to roll it out.'**
+  String get fleetSummaryUpdateAvailableNotify;
 
   /// No description provided for @navIntegrations.
   ///
@@ -8485,6 +9595,18 @@ abstract class L {
   /// **'New password'**
   String get securityNewPassword;
 
+  /// No description provided for @securityConfirmPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat new password'**
+  String get securityConfirmPassword;
+
+  /// No description provided for @securityMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The new passwords do not match.'**
+  String get securityMismatch;
+
   /// No description provided for @securityMinLength.
   ///
   /// In en, this message translates to:
@@ -8647,12 +9769,6 @@ abstract class L {
   /// **'The invitation for {email} was created but no e-mail could be sent; pass the link on yourself.'**
   String invitationsNotSent(String email);
 
-  /// No description provided for @invitationsTokenOnce.
-  ///
-  /// In en, this message translates to:
-  /// **'This code is shown only once.'**
-  String get invitationsTokenOnce;
-
   /// No description provided for @invitationsDone.
   ///
   /// In en, this message translates to:
@@ -8664,6 +9780,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'ended {when}'**
   String invitationsExpiredAt(String when);
+
+  /// No description provided for @invitationsBy.
+  ///
+  /// In en, this message translates to:
+  /// **'by {email}'**
+  String invitationsBy(String email);
+
+  /// No description provided for @invitationsSentAt.
+  ///
+  /// In en, this message translates to:
+  /// **'e-mail sent {when}'**
+  String invitationsSentAt(String when);
+
+  /// No description provided for @invitationsNotMailed.
+  ///
+  /// In en, this message translates to:
+  /// **'no e-mail sent'**
+  String get invitationsNotMailed;
+
+  /// No description provided for @invitationsRevokeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The link that {email} got stops working.'**
+  String invitationsRevokeBody(String email);
+
+  /// No description provided for @invitationsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitations are not emailed yet: send the link to the person you invite. It expires after 7 days.'**
+  String get invitationsDescription;
+
+  /// No description provided for @invitationsDescriptionEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'The invited person gets an e-mail with a link to join. Links expire after 7 days; resend to renew.'**
+  String get invitationsDescriptionEmail;
+
+  /// No description provided for @invitationsLinkNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with this link can join with the invited role until it expires. It is shown only once.'**
+  String get invitationsLinkNote;
 
   /// No description provided for @settingsLicenseKeys.
   ///
@@ -8694,6 +9852,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Create'**
   String get keysCreate;
+
+  /// No description provided for @keysSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get keysSave;
 
   /// No description provided for @keysCreated.
   ///
@@ -8749,6 +9913,18 @@ abstract class L {
   /// **'expires {when}'**
   String keysExpires(String when);
 
+  /// No description provided for @keysExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'expired'**
+  String get keysExpired;
+
+  /// No description provided for @keysCreatedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'created by {email}'**
+  String keysCreatedBy(String email);
+
   /// No description provided for @keysForbidden.
   ///
   /// In en, this message translates to:
@@ -8773,6 +9949,48 @@ abstract class L {
   /// **'Agents sending data with this key stop. The server may keep accepting it for a short while, until its auth cache expires.'**
   String get licenseKeysRevokeBody;
 
+  /// No description provided for @licenseKeysUseOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Use my own key value'**
+  String get licenseKeysUseOwn;
+
+  /// No description provided for @licenseKeysValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Key value'**
+  String get licenseKeysValue;
+
+  /// No description provided for @licenseKeysValueHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this to keep an existing key from another backend; the value is stored only as a hash and can\'t be shown again.'**
+  String get licenseKeysValueHelp;
+
+  /// No description provided for @licenseKeysValueChars.
+  ///
+  /// In en, this message translates to:
+  /// **'Use printable ASCII characters only — no spaces, quotes or backslashes.'**
+  String get licenseKeysValueChars;
+
+  /// No description provided for @licenseKeysValueLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Must be {min}–{max} characters ({count} now).'**
+  String licenseKeysValueLength(String min, String max, String count);
+
+  /// No description provided for @licenseKeysCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'custom'**
+  String get licenseKeysCustom;
+
+  /// No description provided for @licenseKeysUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it as the openlog-license-key header (or Authorization: Bearer). It is shown only once.'**
+  String get licenseKeysUsage;
+
   /// No description provided for @apiKeysEmpty.
   ///
   /// In en, this message translates to:
@@ -8796,6 +10014,72 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Scripts using this key stop working immediately.'**
   String get apiKeysRevokeBody;
+
+  /// No description provided for @apiKeysExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires'**
+  String get apiKeysExpiry;
+
+  /// No description provided for @apiKeysExpiryOptionsNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get apiKeysExpiryOptionsNever;
+
+  /// No description provided for @apiKeysExpiryOptionsD30.
+  ///
+  /// In en, this message translates to:
+  /// **'In 30 days'**
+  String get apiKeysExpiryOptionsD30;
+
+  /// No description provided for @apiKeysExpiryOptionsD90.
+  ///
+  /// In en, this message translates to:
+  /// **'In 90 days'**
+  String get apiKeysExpiryOptionsD90;
+
+  /// No description provided for @apiKeysExpiryOptionsD365.
+  ///
+  /// In en, this message translates to:
+  /// **'In 1 year'**
+  String get apiKeysExpiryOptionsD365;
+
+  /// No description provided for @apiKeysUsageRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it as Authorization: Bearer <key>. It can only read data and is shown only once.'**
+  String get apiKeysUsageRead;
+
+  /// No description provided for @apiKeysUsageWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it as Authorization: Bearer <key>. It can read data and change configuration, and is shown only once.'**
+  String get apiKeysUsageWriting;
+
+  /// No description provided for @apiKeysUsageFindings.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it as Authorization: Bearer <key>. It can only send scanner results and read nothing, and is shown only once.'**
+  String get apiKeysUsageFindings;
+
+  /// No description provided for @apiKeysUsageScanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Set it as OPENLOG_SCANNER_API_KEY of openlog-scanner. It can only take the scan that is due and send its results, and is shown only once.'**
+  String get apiKeysUsageScanner;
+
+  /// No description provided for @apiKeysUsageSecurityReader.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it as Authorization: Bearer <key>, or set it as OPENLOG_MCP_API_KEY of openlog-mcp. It reads what a viewer reads and the security findings, changes nothing, and is shown only once.'**
+  String get apiKeysUsageSecurityReader;
+
+  /// No description provided for @apiKeysUsageBuilds.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it as Authorization: Bearer <key> from your CI. It can only say what was built and read nothing, and is shown only once.'**
+  String get apiKeysUsageBuilds;
 
   /// No description provided for @browserKeysEmpty.
   ///
@@ -8833,41 +10117,119 @@ abstract class L {
   /// **'Allowed origins'**
   String get browserKeysOriginsLabel;
 
-  /// No description provided for @browserKeysOriginsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'One per line: https://app.example.com'**
-  String get browserKeysOriginsHint;
-
   /// No description provided for @browserKeysAppIds.
   ///
   /// In en, this message translates to:
   /// **'Allowed app ids'**
   String get browserKeysAppIds;
 
-  /// No description provided for @browserKeysAppIdsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'One per line: com.example.shop'**
-  String get browserKeysAppIdsHint;
-
-  /// No description provided for @browserKeysOrigins.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} origins'**
-  String browserKeysOrigins(int count);
-
-  /// No description provided for @browserKeysApps.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} apps'**
-  String browserKeysApps(int count);
-
   /// No description provided for @browserKeysRevokeBody.
   ///
   /// In en, this message translates to:
   /// **'Pages and apps sending data with this key stop.'**
   String get browserKeysRevokeBody;
+
+  /// No description provided for @browserKeysEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment'**
+  String get browserKeysEnvironment;
+
+  /// No description provided for @browserKeysRateLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Events/min'**
+  String get browserKeysRateLimit;
+
+  /// No description provided for @browserKeysRateLimitHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Between {min} and {max} events per minute.'**
+  String browserKeysRateLimitHelp(String min, String max);
+
+  /// No description provided for @browserKeysSampleRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sampling'**
+  String get browserKeysSampleRate;
+
+  /// No description provided for @browserKeysSampleRateHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A fraction above 0 and at most 1 (1 keeps every event).'**
+  String get browserKeysSampleRateHelp;
+
+  /// No description provided for @browserKeysAnalyticsMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Analytics'**
+  String get browserKeysAnalyticsMode;
+
+  /// No description provided for @browserKeysAnalyticsModesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get browserKeysAnalyticsModesOff;
+
+  /// No description provided for @browserKeysAnalyticsModesSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get browserKeysAnalyticsModesSessions;
+
+  /// No description provided for @browserKeysAnalyticsModesVisitors.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitors'**
+  String get browserKeysAnalyticsModesVisitors;
+
+  /// No description provided for @browserKeysAnalyticsModeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitors keeps a persistent id on each device for DAU, MAU and retention, which may need your visitors\' consent.'**
+  String get browserKeysAnalyticsModeHelp;
+
+  /// No description provided for @browserKeysKindHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'A browser key is scoped by origins, which the browser sets and a page cannot forge. A mobile app has no origin, so it declares its own application id instead — a weaker check, because anything can claim any id.'**
+  String get browserKeysKindHelp;
+
+  /// No description provided for @browserKeysOriginsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact origins or subdomain wildcards, separated by commas. An empty list is refused: a blank field must not be the unsafe setting.'**
+  String get browserKeysOriginsHelp;
+
+  /// No description provided for @browserKeysAppIdsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Android package names and iOS bundle identifiers, separated by commas. This narrows casual reuse of a copied key; it does not stop a program from claiming your app id.'**
+  String get browserKeysAppIdsHelp;
+
+  /// No description provided for @browserKeysEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change key'**
+  String get browserKeysEditTitle;
+
+  /// No description provided for @browserKeysEditDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Origins, sampling and the rate limit take effect on the next cache refresh, without touching the site.'**
+  String get browserKeysEditDescription;
+
+  /// No description provided for @browserKeysEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get browserKeysEdit;
+
+  /// No description provided for @browserKeysUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Give this value to the SDK in the page or app. A lost key is replaced, not looked up.'**
+  String get browserKeysUsage;
 
   /// No description provided for @settingsSourceMaps.
   ///
@@ -11971,6 +13333,12 @@ abstract class L {
   /// **'Update policy'**
   String get fleetPolicy;
 
+  /// No description provided for @fleetPolicyEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the policy'**
+  String get fleetPolicyEdit;
+
   /// No description provided for @fleetModeOff.
   ///
   /// In en, this message translates to:
@@ -12019,11 +13387,479 @@ abstract class L {
   /// **'{count} maintenance windows'**
   String fleetWindows(int count);
 
-  /// No description provided for @fleetPolicyOnWeb.
+  /// No description provided for @fleetPolicyDescription.
   ///
   /// In en, this message translates to:
-  /// **'Waves, windows and agent versions are edited on the web.'**
-  String get fleetPolicyOnWeb;
+  /// **'Applies to every agent of this organization. Agents pick up changes on their next sync.'**
+  String get fleetPolicyDescription;
+
+  /// No description provided for @fleetPolicyMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode'**
+  String get fleetPolicyMode;
+
+  /// No description provided for @fleetPolicyModesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get fleetPolicyModesOff;
+
+  /// No description provided for @fleetPolicyModesNotify.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify only'**
+  String get fleetPolicyModesNotify;
+
+  /// No description provided for @fleetPolicyModesAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get fleetPolicyModesAuto;
+
+  /// No description provided for @fleetPolicyModeHelpOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents are never updated.'**
+  String get fleetPolicyModeHelpOff;
+
+  /// No description provided for @fleetPolicyModeHelpNotify.
+  ///
+  /// In en, this message translates to:
+  /// **'Show available updates, change nothing.'**
+  String get fleetPolicyModeHelpNotify;
+
+  /// No description provided for @fleetPolicyModeHelpAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll out new versions in waves.'**
+  String get fleetPolicyModeHelpAuto;
+
+  /// No description provided for @fleetPolicyChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel'**
+  String get fleetPolicyChannel;
+
+  /// No description provided for @fleetPolicyChannelsStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Stable'**
+  String get fleetPolicyChannelsStable;
+
+  /// No description provided for @fleetPolicyChannelsBeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Beta (includes stable)'**
+  String get fleetPolicyChannelsBeta;
+
+  /// No description provided for @fleetPolicyTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target'**
+  String get fleetPolicyTarget;
+
+  /// No description provided for @fleetPolicyTargetsLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest release'**
+  String get fleetPolicyTargetsLatest;
+
+  /// No description provided for @fleetPolicyTargetsPatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest patch of the running minor'**
+  String get fleetPolicyTargetsPatch;
+
+  /// No description provided for @fleetPolicyTargetsPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned version'**
+  String get fleetPolicyTargetsPinned;
+
+  /// No description provided for @fleetPolicyPinnedVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned version'**
+  String get fleetPolicyPinnedVersion;
+
+  /// No description provided for @fleetPolicyPinnedError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a version such as 0.4.0.'**
+  String get fleetPolicyPinnedError;
+
+  /// No description provided for @fleetPolicyWaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Waves (%)'**
+  String get fleetPolicyWaves;
+
+  /// No description provided for @fleetPolicyWavesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Share of agents per wave, e.g. 10, 50, 100.'**
+  String get fleetPolicyWavesHelp;
+
+  /// No description provided for @fleetPolicyWavesErrorsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least one wave.'**
+  String get fleetPolicyWavesErrorsEmpty;
+
+  /// No description provided for @fleetPolicyWavesErrorsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Waves are whole percentages from 1 to 100 (at most 20).'**
+  String get fleetPolicyWavesErrorsInvalid;
+
+  /// No description provided for @fleetPolicyWavesErrorsOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Each wave must be larger than the previous one.'**
+  String get fleetPolicyWavesErrorsOrder;
+
+  /// No description provided for @fleetPolicyWavesErrorsLast.
+  ///
+  /// In en, this message translates to:
+  /// **'The last wave must be 100.'**
+  String get fleetPolicyWavesErrorsLast;
+
+  /// No description provided for @fleetPolicySoak.
+  ///
+  /// In en, this message translates to:
+  /// **'Wave soak time (minutes)'**
+  String get fleetPolicySoak;
+
+  /// No description provided for @fleetPolicySoakHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How long a wave runs before the next one may start.'**
+  String get fleetPolicySoakHelp;
+
+  /// No description provided for @fleetPolicySoakError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter minutes from 0 to 43200.'**
+  String get fleetPolicySoakError;
+
+  /// No description provided for @fleetPolicyHaltRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Halt at failure rate (%)'**
+  String get fleetPolicyHaltRate;
+
+  /// No description provided for @fleetPolicyHaltRateHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops the rollout when this share of attempted updates fails (evaluated after 3 attempts; before that, only when every attempt failed).'**
+  String get fleetPolicyHaltRateHelp;
+
+  /// No description provided for @fleetPolicyHaltRateError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a percentage from 0 to 100.'**
+  String get fleetPolicyHaltRateError;
+
+  /// No description provided for @fleetPolicyWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance windows (UTC)'**
+  String get fleetPolicyWindows;
+
+  /// No description provided for @fleetPolicyWindowsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates start only inside a window. No window means any time.'**
+  String get fleetPolicyWindowsHelp;
+
+  /// No description provided for @fleetPolicyWindowLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Window {n}'**
+  String fleetPolicyWindowLabel(String n);
+
+  /// No description provided for @fleetPolicyAddWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Add window'**
+  String get fleetPolicyAddWindow;
+
+  /// No description provided for @fleetPolicyRemoveWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove window {n}'**
+  String fleetPolicyRemoveWindow(String n);
+
+  /// No description provided for @fleetPolicyEveryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No day selected: every day'**
+  String get fleetPolicyEveryDay;
+
+  /// No description provided for @fleetPolicyStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get fleetPolicyStart;
+
+  /// No description provided for @fleetPolicyEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get fleetPolicyEnd;
+
+  /// No description provided for @fleetPolicyWeekdaysMon.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon'**
+  String get fleetPolicyWeekdaysMon;
+
+  /// No description provided for @fleetPolicyWeekdaysTue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue'**
+  String get fleetPolicyWeekdaysTue;
+
+  /// No description provided for @fleetPolicyWeekdaysWed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wed'**
+  String get fleetPolicyWeekdaysWed;
+
+  /// No description provided for @fleetPolicyWeekdaysThu.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get fleetPolicyWeekdaysThu;
+
+  /// No description provided for @fleetPolicyWeekdaysFri.
+  ///
+  /// In en, this message translates to:
+  /// **'Fri'**
+  String get fleetPolicyWeekdaysFri;
+
+  /// No description provided for @fleetPolicyWeekdaysSat.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat'**
+  String get fleetPolicyWeekdaysSat;
+
+  /// No description provided for @fleetPolicyWeekdaysSun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get fleetPolicyWeekdaysSun;
+
+  /// No description provided for @fleetPolicyWindowErrorsClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Use HH:MM (00:00–24:00).'**
+  String get fleetPolicyWindowErrorsClock;
+
+  /// No description provided for @fleetPolicyWindowErrorsEqual.
+  ///
+  /// In en, this message translates to:
+  /// **'Start and end must differ.'**
+  String get fleetPolicyWindowErrorsEqual;
+
+  /// No description provided for @fleetPolicySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save policy'**
+  String get fleetPolicySave;
+
+  /// No description provided for @fleetPolicyDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default policy (not saved yet)'**
+  String get fleetPolicyDefault;
+
+  /// No description provided for @fleetPolicyUpdatedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Last changed by {email}'**
+  String fleetPolicyUpdatedBy(String email);
+
+  /// No description provided for @fleetPolicyPhpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PHP agent'**
+  String get fleetPolicyPhpTitle;
+
+  /// No description provided for @fleetPolicyPhpDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The infra agent installs, upgrades and removes the PHP agent on hosts that run PHP (PHP-FPM, Apache mod_php, CLI). Installations from packages or by hand are never changed.'**
+  String get fleetPolicyPhpDescription;
+
+  /// No description provided for @fleetPolicyPhpMode.
+  ///
+  /// In en, this message translates to:
+  /// **'PHP agent mode'**
+  String get fleetPolicyPhpMode;
+
+  /// No description provided for @fleetPolicyPhpModesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get fleetPolicyPhpModesOff;
+
+  /// No description provided for @fleetPolicyPhpModesManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get fleetPolicyPhpModesManual;
+
+  /// No description provided for @fleetPolicyPhpModesAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get fleetPolicyPhpModesAuto;
+
+  /// No description provided for @fleetPolicyPhpModeHelpOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove installations made by the fleet.'**
+  String get fleetPolicyPhpModeHelpOff;
+
+  /// No description provided for @fleetPolicyPhpModeHelpManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Only report PHP runtimes.'**
+  String get fleetPolicyPhpModeHelpManual;
+
+  /// No description provided for @fleetPolicyPhpModeHelpAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Install where a supported PHP runtime is found, in the waves above.'**
+  String get fleetPolicyPhpModeHelpAuto;
+
+  /// No description provided for @fleetPolicyPhpVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'PHP agent version'**
+  String get fleetPolicyPhpVersion;
+
+  /// No description provided for @fleetPolicyPhpVersionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'agent = the version of each host\'s infra agent, or a version such as 0.9.1.'**
+  String get fleetPolicyPhpVersionHelp;
+
+  /// No description provided for @fleetPolicyPhpVersionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter agent or a version such as 0.9.1.'**
+  String get fleetPolicyPhpVersionError;
+
+  /// No description provided for @fleetPolicyPhpReload.
+  ///
+  /// In en, this message translates to:
+  /// **'After a change'**
+  String get fleetPolicyPhpReload;
+
+  /// No description provided for @fleetPolicyPhpReloadsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No reload (PHP-FPM loads it at its next reload)'**
+  String get fleetPolicyPhpReloadsNone;
+
+  /// No description provided for @fleetPolicyPhpReloadsGraceful.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload PHP-FPM and Apache gracefully'**
+  String get fleetPolicyPhpReloadsGraceful;
+
+  /// No description provided for @fleetPolicyPhpExcludeBins.
+  ///
+  /// In en, this message translates to:
+  /// **'Excluded PHP binaries'**
+  String get fleetPolicyPhpExcludeBins;
+
+  /// No description provided for @fleetPolicyPhpExcludeBinsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'One glob per line, e.g. /usr/bin/php7.4. These binaries are never enabled.'**
+  String get fleetPolicyPhpExcludeBinsHelp;
+
+  /// No description provided for @fleetPolicyPhpExcludeBinsError.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 50 globs.'**
+  String get fleetPolicyPhpExcludeBinsError;
+
+  /// No description provided for @fleetPolicyJavaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Java agent'**
+  String get fleetPolicyJavaTitle;
+
+  /// No description provided for @fleetPolicyJavaDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The infra agent keeps /opt/openlog/openlog-javaagent.jar current for applications started with -javaagent:/opt/openlog/openlog-javaagent.jar. Running applications keep their version until they are restarted; a jar copied there by hand is never changed.'**
+  String get fleetPolicyJavaDescription;
+
+  /// No description provided for @fleetPolicyJavaMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Java agent mode'**
+  String get fleetPolicyJavaMode;
+
+  /// No description provided for @fleetPolicyJavaModesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get fleetPolicyJavaModesOff;
+
+  /// No description provided for @fleetPolicyJavaModesManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get fleetPolicyJavaModesManual;
+
+  /// No description provided for @fleetPolicyJavaModesAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get fleetPolicyJavaModesAuto;
+
+  /// No description provided for @fleetPolicyJavaModeHelpOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the managed jar once no application uses it.'**
+  String get fleetPolicyJavaModeHelpOff;
+
+  /// No description provided for @fleetPolicyJavaModeHelpManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Only report JVMs.'**
+  String get fleetPolicyJavaModeHelpManual;
+
+  /// No description provided for @fleetPolicyJavaModeHelpAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Install and upgrade the jar, in the waves above.'**
+  String get fleetPolicyJavaModeHelpAuto;
+
+  /// No description provided for @fleetPolicyJavaVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Java agent version'**
+  String get fleetPolicyJavaVersion;
+
+  /// No description provided for @fleetPolicyJavaVersionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'agent = the version of each host\'s infra agent, or a version such as 0.9.1 (an older version rolls back).'**
+  String get fleetPolicyJavaVersionHelp;
+
+  /// No description provided for @fleetPolicyJavaVersionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter agent or a version such as 0.9.1.'**
+  String get fleetPolicyJavaVersionError;
 
   /// No description provided for @fleetForbidden.
   ///
@@ -15262,24 +17098,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Seconds'**
   String get dashboardsUnitsS;
-
-  /// No description provided for @dashboardsUnsavedBody.
-  ///
-  /// In en, this message translates to:
-  /// **'What you changed here is not saved yet.'**
-  String get dashboardsUnsavedBody;
-
-  /// No description provided for @dashboardsUnsavedDiscard.
-  ///
-  /// In en, this message translates to:
-  /// **'Discard'**
-  String get dashboardsUnsavedDiscard;
-
-  /// No description provided for @dashboardsUnsavedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Discard your changes?'**
-  String get dashboardsUnsavedTitle;
 
   /// No description provided for @dashboardsValidationName.
   ///
@@ -21455,6 +23273,24 @@ abstract class L {
   /// **'You have changes that are not saved.'**
   String get settingsUnsaved;
 
+  /// No description provided for @unsavedLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving?'**
+  String get unsavedLeaveTitle;
+
+  /// No description provided for @unsavedLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you changed here is lost.'**
+  String get unsavedLeaveBody;
+
+  /// No description provided for @unsavedLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get unsavedLeave;
+
   /// No description provided for @findingSettingsTitle.
   ///
   /// In en, this message translates to:
@@ -21956,7 +23792,7 @@ abstract class L {
   /// No description provided for @securityScannerOff.
   ///
   /// In en, this message translates to:
-  /// **'Scanning is switched off. What is scanned and when is chosen in the web console.'**
+  /// **'Scanning is switched off. Switch it on and add targets under Settings.'**
   String get securityScannerOff;
 
   /// No description provided for @securityScannerNone.
@@ -22058,7 +23894,7 @@ abstract class L {
   /// No description provided for @securityScannerNoTargets.
   ///
   /// In en, this message translates to:
-  /// **'No targets yet. Add them in the web console.'**
+  /// **'No targets yet. Add them under Settings.'**
   String get securityScannerNoTargets;
 
   /// No description provided for @securityScannerUnproven.
@@ -25544,6 +27380,444 @@ abstract class L {
   /// **'Remove'**
   String get scannerStatusRemove;
 
+  /// No description provided for @scannerSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When scans run'**
+  String get scannerSettingsTitle;
+
+  /// No description provided for @scannerSettingsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'One target is scanned at a time, inside this time window. A scan that the window or the limit ends counts as partial and closes no finding.'**
+  String get scannerSettingsDescription;
+
+  /// No description provided for @scannerSettingsEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the targets below'**
+  String get scannerSettingsEnabled;
+
+  /// No description provided for @scannerSettingsStart.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get scannerSettingsStart;
+
+  /// No description provided for @scannerSettingsEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Until'**
+  String get scannerSettingsEnd;
+
+  /// No description provided for @scannerSettingsNextDay.
+  ///
+  /// In en, this message translates to:
+  /// **'On the next day'**
+  String get scannerSettingsNextDay;
+
+  /// No description provided for @scannerSettingsDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days on which the window starts'**
+  String get scannerSettingsDays;
+
+  /// No description provided for @scannerSettingsTimezone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone'**
+  String get scannerSettingsTimezone;
+
+  /// No description provided for @scannerSettingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get scannerSettingsSaved;
+
+  /// No description provided for @scannerSettingsMaxMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest scan (minutes)'**
+  String get scannerSettingsMaxMinutes;
+
+  /// No description provided for @scannerSettingsMinQod.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality of detection (%)'**
+  String get scannerSettingsMinQod;
+
+  /// No description provided for @scannerSettingsMinQodHint.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenVAS results below this are left out. 70 hides what was only guessed from a version number.'**
+  String get scannerSettingsMinQodHint;
+
+  /// No description provided for @scannerSettingsSources.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanner addresses'**
+  String get scannerSettingsSources;
+
+  /// No description provided for @scannerSettingsSourcesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The addresses your hosts see the scanner come from, at most 4. Its failed logins during a scan are then recorded with the scan and not reported.'**
+  String get scannerSettingsSourcesHint;
+
+  /// No description provided for @scannerConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What a scan does to a target'**
+  String get scannerConsentTitle;
+
+  /// No description provided for @scannerConsentCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks can run commands on the target. To prove a hole, a check uses it, for example to run the program id.'**
+  String get scannerConsentCommands;
+
+  /// No description provided for @scannerConsentTraffic.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks send thousands of requests, many of which look like an attack, and connect to every port.'**
+  String get scannerConsentTraffic;
+
+  /// No description provided for @scannerConsentLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'A weak or old service can become slow, or stop. Checks that are meant to stop a service, and password guessing, are off.'**
+  String get scannerConsentLoad;
+
+  /// No description provided for @scannerConsentLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs and other security tools on the target will show the scan.'**
+  String get scannerConsentLogs;
+
+  /// No description provided for @scannerConsentAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand this and am allowed to have these systems scanned.'**
+  String get scannerConsentAgree;
+
+  /// No description provided for @scannerConsentGiven.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed by {email},'**
+  String scannerConsentGiven(String email);
+
+  /// No description provided for @scannerProofIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Prove that the domain is yours: publish the value in one of the two places, then check.'**
+  String get scannerProofIntro;
+
+  /// No description provided for @scannerProofDns.
+  ///
+  /// In en, this message translates to:
+  /// **'TXT record:'**
+  String get scannerProofDns;
+
+  /// No description provided for @scannerProofWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Or a page with nothing else:'**
+  String get scannerProofWeb;
+
+  /// No description provided for @scannerProofValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value:'**
+  String get scannerProofValue;
+
+  /// No description provided for @scannerProofCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check proof'**
+  String get scannerProofCheck;
+
+  /// No description provided for @scannerTargetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Targets'**
+  String get scannerTargetsTitle;
+
+  /// No description provided for @scannerTargetsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Only what is listed here is scanned, at most {max} targets. Each is checked again before every scan.'**
+  String scannerTargetsDescription(String max);
+
+  /// No description provided for @scannerTargetsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No targets yet.'**
+  String get scannerTargetsEmpty;
+
+  /// No description provided for @scannerTargetsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add target'**
+  String get scannerTargetsAdd;
+
+  /// No description provided for @scannerTargetsKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind'**
+  String get scannerTargetsKind;
+
+  /// No description provided for @scannerTargetsEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Every'**
+  String get scannerTargetsEvery;
+
+  /// No description provided for @scannerTargetsDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} day} other{{count} days}}'**
+  String scannerTargetsDays(int count);
+
+  /// No description provided for @scannerTargetsNext.
+  ///
+  /// In en, this message translates to:
+  /// **'due'**
+  String get scannerTargetsNext;
+
+  /// No description provided for @scannerTargetsRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'starts next'**
+  String get scannerTargetsRequested;
+
+  /// No description provided for @scannerTargetsSixHours.
+  ///
+  /// In en, this message translates to:
+  /// **'every 6 hours'**
+  String get scannerTargetsSixHours;
+
+  /// No description provided for @scannerTargetsSixHoursDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'The records and certificates of the domain are read every 6 hours.'**
+  String get scannerTargetsSixHoursDomain;
+
+  /// No description provided for @scannerTargetsNoEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'cannot start: no connected scanner can do this. See Scanners above; OpenVAS is installed separately.'**
+  String get scannerTargetsNoEngine;
+
+  /// No description provided for @scannerTargetsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get scannerTargetsOff;
+
+  /// No description provided for @scannerTargetsRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan now'**
+  String get scannerTargetsRun;
+
+  /// No description provided for @scannerTargetsEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch on'**
+  String get scannerTargetsEnable;
+
+  /// No description provided for @scannerTargetsDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch off'**
+  String get scannerTargetsDisable;
+
+  /// No description provided for @scannerTargetsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get scannerTargetsRemove;
+
+  /// No description provided for @scannerTargetsRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String scannerTargetsRemoveTitle(String name);
+
+  /// No description provided for @scannerTargetsRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not scanned any more. Its findings stay.'**
+  String get scannerTargetsRemoveBody;
+
+  /// No description provided for @scannerTargetsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get scannerTargetsEdit;
+
+  /// No description provided for @scannerTargetsEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change target'**
+  String get scannerTargetsEditTitle;
+
+  /// No description provided for @scannerAddHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host and address'**
+  String get scannerAddHost;
+
+  /// No description provided for @scannerAddHostHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Private addresses the host itself reported in the last 24 hours and no other host has.'**
+  String get scannerAddHostHint;
+
+  /// No description provided for @scannerAddNoHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'No host has reported a private address of its own in the last 24 hours.'**
+  String get scannerAddNoHosts;
+
+  /// No description provided for @scannerAddDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain'**
+  String get scannerAddDomain;
+
+  /// No description provided for @scannerAddDomainHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You prove it in the next step. Subdomains are targets of their own. The scanner asks crt.sh about its certificates.'**
+  String get scannerAddDomainHint;
+
+  /// No description provided for @scannerAddDomainExample.
+  ///
+  /// In en, this message translates to:
+  /// **'example.com'**
+  String get scannerAddDomainExample;
+
+  /// No description provided for @scannerAddImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get scannerAddImage;
+
+  /// No description provided for @scannerAddImageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Read from its registry without a login.'**
+  String get scannerAddImageHint;
+
+  /// No description provided for @scannerAddImageExample.
+  ///
+  /// In en, this message translates to:
+  /// **'ghcr.io/acme/shop:1.4'**
+  String get scannerAddImageExample;
+
+  /// No description provided for @scannerAddGithub.
+  ///
+  /// In en, this message translates to:
+  /// **'Account or repository'**
+  String get scannerAddGithub;
+
+  /// No description provided for @scannerAddGithubHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With the read-only token the scanner was given.'**
+  String get scannerAddGithubHint;
+
+  /// No description provided for @scannerAddGithubExample.
+  ///
+  /// In en, this message translates to:
+  /// **'acme or acme/shop'**
+  String get scannerAddGithubExample;
+
+  /// No description provided for @scannerAddNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get scannerAddNetwork;
+
+  /// No description provided for @scannerAddNetworkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks for machines without an agent, and for no holes. A private network of at most /22 that one of your hosts is in.'**
+  String get scannerAddNetworkHint;
+
+  /// No description provided for @scannerAddNetworkExample.
+  ///
+  /// In en, this message translates to:
+  /// **'10.0.4.0/24'**
+  String get scannerAddNetworkExample;
+
+  /// No description provided for @scannerAddNetworkHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} host} other{{count} hosts}}'**
+  String scannerAddNetworkHosts(int count);
+
+  /// No description provided for @scannerAddDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan every (days)'**
+  String get scannerAddDays;
+
+  /// No description provided for @scannerAddIssuers.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected certificate authorities'**
+  String get scannerAddIssuers;
+
+  /// No description provided for @scannerAddIssuersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Separated by commas. Certificates of others are then reported as high.'**
+  String get scannerAddIssuersHint;
+
+  /// No description provided for @scannerAddDkim.
+  ///
+  /// In en, this message translates to:
+  /// **'DKIM selectors'**
+  String get scannerAddDkim;
+
+  /// No description provided for @scannerAddDkimHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Separated by commas. They have to exist; common ones are looked up anyway.'**
+  String get scannerAddDkimHint;
+
+  /// No description provided for @scannerKindsHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get scannerKindsHost;
+
+  /// No description provided for @scannerKindsDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain'**
+  String get scannerKindsDomain;
+
+  /// No description provided for @scannerKindsImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Container image'**
+  String get scannerKindsImage;
+
+  /// No description provided for @scannerKindsGithub.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub account'**
+  String get scannerKindsGithub;
+
+  /// No description provided for @scannerKindsNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Private network'**
+  String get scannerKindsNetwork;
+
   /// No description provided for @checksIntro.
   ///
   /// In en, this message translates to:
@@ -26054,6 +28328,18 @@ abstract class L {
   /// **'This change needs your password again. After that it works for 10 minutes, on this device and in this organization only.'**
   String get stepUpBody;
 
+  /// No description provided for @stepUpOnceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm this change'**
+  String get stepUpOnceTitle;
+
+  /// No description provided for @stepUpOnceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays in force after today, so your password is asked for every time, also while sensitive changes are open. You get an e-mail about it if the server sends any.'**
+  String get stepUpOnceBody;
+
   /// No description provided for @stepUpCodeHint.
   ///
   /// In en, this message translates to:
@@ -26195,7 +28481,7 @@ abstract class L {
   /// No description provided for @scannerConnected.
   ///
   /// In en, this message translates to:
-  /// **'{name} is connected. Now switch scanning on and add targets in the web console.'**
+  /// **'{name} is connected. Now switch scanning on and add targets below.'**
   String scannerConnected(String name);
 
   /// No description provided for @scannerLoopback.

@@ -1,0 +1,12 @@
+{{define "subject"}}[openlog] A change was made on {{.Device}}{{end}}
+
+{{define "text"}}
+{{.Change}}
+
+It was done on the device "{{.Device}}"{{if .OrgName}} in the organization "{{.OrgName}}"{{end}} on {{date .At}}{{if .IP}} from {{.IP}}{{end}}, after the password was entered again.
+
+If this was not you, change your password in the web console now. That signs every device out. Then undo the change. If you can no longer sign in, ask an administrator of your organization or the operator of this server.
+{{with .Link}}
+{{.}}
+{{end}}
+{{end}}

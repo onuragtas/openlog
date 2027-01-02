@@ -12,8 +12,11 @@ import '../members.dart';
 import '../roles.dart';
 import '../session.dart';
 import 'failure_text.dart';
+import 'form_parts.dart';
 import 'list_scaffold.dart';
+import 'security_labels.dart' show confirmSecurity;
 import 'severity.dart';
+import 'step_up_sheet.dart';
 
 class MembersTab extends StatefulWidget {
   const MembersTab({super.key, required this.session, required this.members});
@@ -69,7 +72,37 @@ class _MembersTabState extends State<MembersTab> {
         ],
       ),
     );
-    if (ok ?? false) await widget.members.remove(m.userId);
+    if (!(ok ?? false)) return;
+    await widget.members.remove(m.userId);
+    // Somebody who left goes on in the organization they have next.
+    if (self && widget.members.failure == null) {
+      widget.session.client?.orgId = null;
+      await widget.session.reloadMe();
+    }
+  }
+
+  Future<void> _confirmReset(Member m) async {
+    final l = L.of(context);
+    if (await confirmSecurity(
+      context,
+      title: l.twoFactorResetTitle,
+      body: l.twoFactorResetBody(m.email),
+      action: l.twoFactorReset,
+    )) {
+      await widget.members.resetTwoFactor(m.userId);
+    }
+  }
+
+  Future<void> _confirmRevoke(Invitation i) async {
+    final l = L.of(context);
+    if (await confirmSecurity(
+      context,
+      title: '${l.invitationsRevoke}?',
+      body: l.invitationsRevokeBody(i.email),
+      action: l.keysRevoke,
+    )) {
+      await widget.members.revoke(i.id);
+    }
   }
 
   @override
@@ -79,7 +112,12 @@ class _MembersTabState extends State<MembersTab> {
     final c = widget.members;
     final myRole = widget.session.me?.role;
     final myId = widget.session.me?.user?.id;
-    final manage = can(myRole, 'members.manage');
+    // An account without a password cannot prove itself to the server, which
+    // every change here takes.
+    final proof = canStepUp(widget.session);
+    final manage = can(myRole, 'members.manage') && proof;
+    final invite = can(myRole, 'invitations.manage') && proof;
+    final mail = widget.session.authConfig?.emailEnabled ?? false;
 
     return ListenableBuilder(
       listenable: c,
@@ -92,6 +130,8 @@ class _MembersTabState extends State<MembersTab> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              if (can(myRole, 'members.manage'))
+                StepUpNote(session: widget.session),
               FailureBanner(
                 failure: c.failure,
                 baseUrl: widget.session.baseUrl ?? '',
@@ -112,7 +152,7 @@ class _MembersTabState extends State<MembersTab> {
                   // Only owners hand out owner, and nobody changes their own
                   // role: the server refuses both, so the screen does not
                   // offer them.
-                  roles: m.userId == myId
+                  roles: m.userId == myId || !manage
                       ? const []
                       : assignableRoles(myRole, m.role),
                   busy: c.busy == m.userId,
@@ -120,9 +160,19 @@ class _MembersTabState extends State<MembersTab> {
                   roleName: (r) => roleName(l, r),
                   onRole: (r) => c.setRole(m.userId, r),
                   // Any member may leave; removing somebody else takes an
-                  // admin.
-                  onRemove: manage || m.userId == myId
+                  // admin, and removing an owner another one.
+                  onRemove:
+                      m.userId == myId ||
+                          (manage &&
+                              (m.role != Role.owner || myRole == Role.owner))
                       ? () => _confirmRemove(m)
+                      : null,
+                  onResetFactor:
+                      manage &&
+                          m.userId != myId &&
+                          (m.twoFactor ?? false) &&
+                          (m.role != Role.owner || myRole == Role.owner)
+                      ? () => _confirmReset(m)
                       : null,
                 ),
               const SizedBox(height: 18),
@@ -144,11 +194,12 @@ class _MembersTabState extends State<MembersTab> {
                     invitation: i,
                     roleName: (r) => roleName(l, r),
                     busy: c.busy == i.id,
-                    manage: can(myRole, 'invitations.manage'),
+                    manage: invite,
+                    mail: mail,
                     onResend: () => c.resend(i.id),
-                    onRevoke: () => c.revoke(i.id),
+                    onRevoke: () => _confirmRevoke(i),
                   ),
-              if (can(myRole, 'invitations.manage')) ...[
+              if (invite) ...[
                 const SizedBox(height: 14),
                 Card(
                   child: Padding(
@@ -159,6 +210,15 @@ class _MembersTabState extends State<MembersTab> {
                         Text(
                           l.invitationsNew,
                           style: theme.textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          mail
+                              ? l.invitationsDescriptionEmail
+                              : l.invitationsDescription,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                         const SizedBox(height: 10),
                         TextField(
@@ -238,48 +298,16 @@ class _Created extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final theme = Theme.of(context);
     final created = controller.created!;
-
-    return Card(
+    return OnceBox(
       key: const Key('invitation-created'),
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              created.emailSent
-                  ? l.invitationsSentTo(created.invitation.email)
-                  : l.invitationsNotSent(created.invitation.email),
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 6),
-            SelectableText(
-              created.token,
-              key: const Key('invitation-token'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-            Text(
-              l.invitationsTokenOnce,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                key: const Key('invitation-dismiss'),
-                onPressed: controller.dismissCreated,
-                child: Text(l.invitationsDone),
-              ),
-            ),
-          ],
-        ),
-      ),
+      intro: created.emailSent
+          ? l.invitationsSentTo(created.invitation.email)
+          : l.invitationsNotSent(created.invitation.email),
+      text: controller.createdLink!,
+      after: l.invitationsLinkNote,
+      share: true,
+      onClose: controller.dismissCreated,
     );
   }
 }
@@ -293,6 +321,7 @@ class _MemberRow extends StatelessWidget {
     required this.roleName,
     required this.onRole,
     required this.onRemove,
+    this.onResetFactor,
   });
 
   final Member member;
@@ -302,6 +331,7 @@ class _MemberRow extends StatelessWidget {
   final String Function(Role) roleName;
   final ValueChanged<Role> onRole;
   final VoidCallback? onRemove;
+  final VoidCallback? onResetFactor;
 
   @override
   Widget build(BuildContext context) {
@@ -344,8 +374,7 @@ class _MemberRow extends StatelessWidget {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                // Only sent to those who manage members. Resetting it is for
-                // a browser session, like every change to an account.
+                // Only sent to those who manage members.
                 if (member.twoFactor case final on?)
                   Text(
                     on ? l.twoFactorOn : l.twoFactorOff,
@@ -353,6 +382,13 @@ class _MemberRow extends StatelessWidget {
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
+                  ),
+                if (onResetFactor != null)
+                  TextButton(
+                    key: Key('member-two-factor-reset-${member.userId}'),
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                    onPressed: busy ? null : onResetFactor,
+                    child: Text('${l.twoFactorTitle}: ${l.twoFactorReset}'),
                   ),
               ],
             ),
@@ -404,6 +440,7 @@ class _InvitationRow extends StatelessWidget {
     required this.roleName,
     required this.busy,
     required this.manage,
+    required this.mail,
     required this.onResend,
     required this.onRevoke,
   });
@@ -412,6 +449,9 @@ class _InvitationRow extends StatelessWidget {
   final String Function(Role) roleName;
   final bool busy;
   final bool manage;
+
+  /// Whether the server sends e-mail at all.
+  final bool mail;
   final VoidCallback onResend;
   final VoidCallback onRevoke;
 
@@ -453,6 +493,20 @@ class _InvitationRow extends StatelessWidget {
                   // days ago" is not a thing anybody says.
                   '${roleName(invitation.role)} · '
                   '${invitation.expired ? l.invitationsExpiredAt(relativeTimeOf(l, invitation.expiresAt)) : l.invitationsExpires(relativeTimeOf(l, invitation.expiresAt))}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                Text(
+                  [
+                    if (invitation.invitedByEmail.isNotEmpty)
+                      l.invitationsBy(invitation.invitedByEmail),
+                    if (mail)
+                      switch (invitation.lastSentAt) {
+                        final at? => l.invitationsSentAt(relativeTimeOf(l, at)),
+                        null => l.invitationsNotMailed,
+                      },
+                  ].join(' · '),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),

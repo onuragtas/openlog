@@ -10,7 +10,6 @@ import 'failure_text.dart';
 import 'form_parts.dart';
 import 'markdown_view.dart';
 import 'oql_view.dart';
-import 'security_labels.dart' show confirmSecurity;
 
 /// What a widget shows: its text, or the answer to its query.
 class DashboardWidgetBody extends StatelessWidget {
@@ -160,32 +159,6 @@ class SizeFields extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Asks before a page with changes is left.
-class UnsavedGuard extends StatelessWidget {
-  const UnsavedGuard({super.key, required this.changed, required this.child});
-
-  final bool changed;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !changed,
-    onPopInvokedWithResult: (popped, _) async {
-      if (popped) return;
-      final l = L.of(context);
-      final navigator = Navigator.of(context);
-      final leave = await confirmSecurity(
-        context,
-        title: l.dashboardsUnsavedTitle,
-        body: l.dashboardsUnsavedBody,
-        action: l.dashboardsUnsavedDiscard,
-      );
-      if (leave) navigator.pop();
-    },
-    child: child,
-  );
 }
 
 /// Why a form could not be saved. Where somebody else has changed the

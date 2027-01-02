@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/onuragtas/openlog/internal/auth"
 	"github.com/onuragtas/openlog/internal/fleet/catalog"
 	"github.com/onuragtas/openlog/internal/version"
 	lib "github.com/onuragtas/openlog/libs/release"
@@ -31,6 +32,9 @@ type Actor struct {
 	IP         string
 	APIKeyID   string
 	APIKeyName string
+	// Device and Elevated are those of auth.Actor.
+	Device   string
+	Elevated bool
 }
 
 // ManagerOptions configure Manager.
@@ -79,7 +83,7 @@ func (m *Manager) CatalogStatus() catalog.Status {
 func (m *Manager) audit(ctx context.Context, orgID string, a Actor, action, targetType, targetID string, details map[string]any) {
 	e := AuditEntry{OrgID: orgID, ActorUserID: a.UserID, ActorEmail: a.Email,
 		ActorAPIKeyID: a.APIKeyID, ActorAPIKeyName: a.APIKeyName, Action: action, TargetType: targetType,
-		TargetID: targetID, Details: details, IP: a.IP, At: m.o.Now()}
+		TargetID: targetID, Details: auth.WithDevice(details, a.Device, a.Elevated), IP: a.IP, At: m.o.Now()}
 	if err := m.store.AddAudit(context.WithoutCancel(ctx), e); err != nil {
 		m.o.Log.Error("cannot write audit log", "action", action, "org_id", orgID, "err", err)
 	}

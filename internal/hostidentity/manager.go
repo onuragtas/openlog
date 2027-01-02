@@ -81,6 +81,8 @@ type HostFilter struct {
 type Actor struct {
 	UserID, Email, IP    string
 	APIKeyID, APIKeyName string
+	Device               string // this and Elevated are those of auth.Actor
+	Elevated             bool
 }
 
 // ManagerStore is the persistence of Manager (PGStore). Every change writes its audit_log entry in the same transaction.

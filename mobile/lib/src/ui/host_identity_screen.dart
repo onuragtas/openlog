@@ -1,8 +1,6 @@
-// Host identity: whether a machine's data is proven to come from it.
-//
-// Read only. Which key speaks for a machine is decided in the web console:
-// the server takes that decision from a browser session only, so that a
-// stolen phone cannot make it (host-identity.md).
+// Host identity: whether a machine's data is proven to come from it, and the
+// decisions about it: which key speaks for a machine, and what happens to data
+// without its signature (host-identity.md).
 //
 // Names, ids and addresses come from the machines themselves, so they are
 // shown as plain text.
@@ -12,11 +10,15 @@ import '../../l10n/app_localizations.dart';
 import '../api/client.dart';
 import '../api/schema.g.dart';
 import '../host_identity.dart';
+import '../roles.dart';
 import '../session.dart';
 import 'detail_scaffold.dart';
+import 'form_parts.dart';
 import 'list_scaffold.dart';
 import 'sections_screen.dart';
+import 'security_labels.dart' show confirmSecurity;
 import 'severity.dart';
+import 'step_up_sheet.dart';
 
 String hostIdentityLabel(L l, HostIdentityVerdict v) => switch (v) {
   HostIdentityVerdict.off => l.identityVerdictOff,
@@ -100,10 +102,43 @@ class HostIdentityMark extends StatelessWidget {
 /// One host's identity: the verdict in words, its key, the other keys that
 /// signed for it and the requests that failed a check.
 class HostIdentityView extends StatelessWidget {
-  const HostIdentityView({super.key, required this.mode, required this.host});
+  const HostIdentityView({
+    super.key,
+    required this.mode,
+    required this.host,
+    this.decide,
+  });
 
   final HostIdentityMode mode;
   final HostIdentityHost? host;
+
+  /// Carries a decision out, and is null where none may be taken.
+  final Future<void> Function(Future<void> Function(OpenlogClient client) what)?
+  decide;
+
+  /// A decision about one key, which the button names. The question says what
+  /// it does: none of them is undone by tapping again.
+  Widget _button(
+    BuildContext context,
+    String key,
+    String label,
+    String confirm,
+    String about,
+    Future<void> Function(OpenlogClient client) what,
+  ) => OutlinedButton(
+    key: Key('identity-$key'),
+    onPressed: () async {
+      if (await confirmSecurity(
+        context,
+        title: '$label?',
+        body: about,
+        action: confirm,
+      )) {
+        await decide!(what);
+      }
+    },
+    child: Text(label),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -132,6 +167,21 @@ class HostIdentityView extends StatelessWidget {
           Text(l.identityFingerprint, style: muted),
           SelectableText(groupFingerprint(h.fingerprint), style: mono),
           const SizedBox(height: 4),
+          Text(
+            [
+              '${l.identityBound} ${relativeTimeOf(l, h.enrolledAt)}',
+              h.approvedAt == null
+                  ? l.identityFirstUse
+                  : l.identityApprovedBy(h.approvedByEmail ?? '–'),
+              if (h.enrolledFrom.isNotEmpty) h.enrolledFrom,
+            ].join(' · '),
+            style: muted,
+          ),
+          if (h.revokedAt case final at?)
+            Text(
+              '${l.identityRevokedAt} ${relativeTimeOf(l, at)}',
+              style: muted,
+            ),
           Text(switch (h.lastVerifiedAt) {
             final at? => l.identityLastVerified(relativeTimeOf(l, at)),
             null => l.identityNeverVerified,
@@ -148,6 +198,8 @@ class HostIdentityView extends StatelessWidget {
           if (h.otherKeys.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(l.identityOtherKeys, style: theme.textTheme.titleSmall),
+            if (h.otherKeys.any((k) => k.status == 'pending'))
+              Text(l.identityOtherKeysHint, style: muted),
             for (final k in h.otherKeys) ...[
               const SizedBox(height: 8),
               Tag(
@@ -159,6 +211,29 @@ class HostIdentityView extends StatelessWidget {
               const SizedBox(height: 4),
               SelectableText(groupFingerprint(k.fingerprint), style: mono),
               Text(seen(k.requests, k.lastSeenAt, k.lastAddress), style: muted),
+              if (decide != null)
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    _button(
+                      context,
+                      'approve-${k.fingerprint}',
+                      l.identityApprove,
+                      l.identityApproveConfirm,
+                      '${l.identityOtherKeysHint}\n\n${groupFingerprint(k.fingerprint)}',
+                      (c) => c.approveHostKey(h.hostId, k.fingerprint),
+                    ),
+                    if (k.status == 'pending')
+                      _button(
+                        context,
+                        'reject-${k.fingerprint}',
+                        l.identityReject,
+                        l.identityRejectConfirm,
+                        groupFingerprint(k.fingerprint),
+                        (c) => c.rejectHostKey(h.hostId, k.fingerprint),
+                      ),
+                  ],
+                ),
             ],
           ],
           if (h.failures.isNotEmpty) ...[
@@ -169,6 +244,40 @@ class HostIdentityView extends StatelessWidget {
               Text(_reason(l, f.reason), style: theme.textTheme.bodySmall),
               Text(seen(f.requests, f.lastAt, f.lastAddress), style: muted),
             ],
+          ],
+          if (decide != null) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              children: [
+                if (h.status == 'active' && h.passwordsAllowed == false)
+                  _button(
+                    context,
+                    'approve-host',
+                    l.identityApproveHost,
+                    l.identityApproveConfirm,
+                    '${l.identityPasswordsWithheld}\n\n${groupFingerprint(h.fingerprint)}',
+                    (c) => c.approveHostKey(h.hostId, h.fingerprint),
+                  ),
+                if (h.status == 'active')
+                  _button(
+                    context,
+                    'revoke',
+                    l.identityRevoke,
+                    l.identityRevokeConfirm,
+                    '${l.identityExplainRevoked}\n\n${groupFingerprint(h.fingerprint)}',
+                    (c) => c.revokeHostKey(h.hostId, h.fingerprint),
+                  ),
+                _button(
+                  context,
+                  'forget',
+                  l.identityForget,
+                  l.identityForgetConfirm,
+                  h.hostName.isEmpty ? h.hostId : h.hostName,
+                  (c) => c.forgetHostIdentity(h.hostId),
+                ),
+              ],
+            ),
           ],
         ],
       ],
@@ -217,6 +326,13 @@ String _mode(L l, HostIdentityMode mode) => switch (mode) {
   HostIdentityMode.unknown => '',
 };
 
+String _modeHelp(L l, HostIdentityMode mode) => switch (mode) {
+  HostIdentityMode.off => l.identityModeHelpOff,
+  HostIdentityMode.observe => l.identityModeHelpObserve,
+  HostIdentityMode.enforce => l.identityModeHelpEnforce,
+  HostIdentityMode.unknown => '',
+};
+
 Future<void> openHostIdentities(
   BuildContext context, {
   required SessionController session,
@@ -247,7 +363,78 @@ class HostIdentitiesScreen extends StatefulWidget {
   State<HostIdentitiesScreen> createState() => _HostIdentitiesScreenState();
 }
 
-class _HostIdentitiesScreenState extends State<HostIdentitiesScreen> {
+class _HostIdentitiesScreenState extends State<HostIdentitiesScreen>
+    with Changes<HostIdentitiesScreen> {
+  /// The mode that was picked and not saved yet.
+  HostIdentityMode? _draft;
+
+  Future<void> _decide(Future<void> Function(OpenlogClient) what) async {
+    if (await run<void>(() => what(widget.controller.client)) != null) {
+      await widget.controller.refresh();
+    }
+  }
+
+  Future<void> _saveMode(HostIdentityMode mode) async {
+    final l = L.of(context);
+    if (!await confirmSecurity(
+      context,
+      title: l.identitySaveMode,
+      body: _modeHelp(l, mode),
+      action: switch (mode) {
+        HostIdentityMode.off => l.identitySaveModeConfirmOff,
+        HostIdentityMode.observe => l.identitySaveModeConfirmObserve,
+        _ => l.identitySaveModeConfirmEnforce,
+      },
+    )) {
+      return;
+    }
+    await _decide((c) => c.setHostIdentityMode(mode.wire));
+    if (mounted && failure == null) setState(() => _draft = null);
+  }
+
+  List<Widget> _modes(L l, HostIdentityOverview o) {
+    final next = _draft ?? o.mode;
+    final counts = o.counts;
+    return [
+      ChoiceField<HostIdentityMode>(
+        key: const Key('identity-mode'),
+        label: l.identityMode,
+        helper: _modeHelp(l, next),
+        value: next,
+        options: [
+          (HostIdentityMode.off, l.identityModesOff),
+          (HostIdentityMode.observe, l.identityModesObserve),
+          (HostIdentityMode.enforce, l.identityModesEnforce),
+        ],
+        onChanged: busy ? null : (m) => setState(() => _draft = m),
+      ),
+      // What enforce would refuse today, before it does.
+      if (next == HostIdentityMode.enforce &&
+          o.mode != HostIdentityMode.enforce &&
+          counts.failing + counts.pending > 0)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: NoteBox(
+            key: const Key('identity-enforce-warning'),
+            warning: true,
+            text: l.identityEnforceWarning(
+              '${counts.failing}',
+              '${counts.pending}',
+            ),
+          ),
+        ),
+      if (next != o.mode)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: FilledButton(
+            key: const Key('identity-mode-save'),
+            onPressed: busy ? null : () => _saveMode(next),
+            child: Text(l.identitySaveMode),
+          ),
+        ),
+    ];
+  }
+
   @override
   void dispose() {
     widget.controller.dispose();
@@ -266,6 +453,8 @@ class _HostIdentitiesScreenState extends State<HostIdentitiesScreen> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final c = widget.controller;
+    final manager = can(widget.session.me?.role, 'fleet.manage');
+    final manages = manager && canStepUp(widget.session);
     return Scaffold(
       appBar: AppBar(title: Text(l.identityTitle)),
       body: SectionBody<HostIdentityHost>(
@@ -281,8 +470,12 @@ class _HostIdentitiesScreenState extends State<HostIdentitiesScreen> {
           builder: (context, _) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text(l.identityDescription, style: mutedText(context)),
+              const SizedBox(height: 12),
+              if (manager) StepUpNote(session: widget.session),
+              ChangeFailure(failure: failure, session: widget.session),
               if (c.overview case final o?) ...[
-                Text(_mode(l, o.mode)),
+                if (manages) ..._modes(l, o) else Text(_mode(l, o.mode)),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 20,
@@ -340,6 +533,7 @@ class _HostIdentitiesScreenState extends State<HostIdentitiesScreen> {
               HostIdentityView(
                 mode: c.overview?.mode ?? HostIdentityMode.unknown,
                 host: h,
+                decide: manages && !busy ? _decide : null,
               ),
             ],
           ),

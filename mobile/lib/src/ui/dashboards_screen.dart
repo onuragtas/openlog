@@ -551,7 +551,7 @@ class _DashboardViewScreenState extends State<DashboardViewScreen>
             TextButton(
               key: const Key('dashboard-save-discard'),
               onPressed: _c.discard,
-              child: Text(l.dashboardsUnsavedDiscard),
+              child: Text(l.unsavedLeave),
             ),
           ],
         ),

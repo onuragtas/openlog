@@ -226,7 +226,7 @@ func (s *Server) updateRequestsInfo(ctx context.Context, p *auth.Principal) *upd
 		return nil
 	}
 	_, denied := s.updateAllowed(p)
-	out := &updateRequestsJSON{CanRequest: denied == nil}
+	out := &updateRequestsJSON{CanRequest: denied == nil || denied.code == string(auth.CodeStepUpRequired)}
 	lctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	if latest, err := s.updates.Latest(lctx); err == nil {

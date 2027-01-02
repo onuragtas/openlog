@@ -133,18 +133,14 @@ void main() {
     );
     addTearDown(c.dispose);
 
-    await c.add(
-      name: 'shop',
-      serviceName: 'shop-web',
-      kind: 'browser',
-      allowlist: const ['https://shop.example.com'],
-    );
-    await c.add(
-      name: 'app',
-      serviceName: 'shop-app',
-      kind: 'mobile',
-      allowlist: const ['com.example.shop'],
-    );
+    final draft = BrowserKeyDraft()
+      ..name = 'shop'
+      ..serviceName = 'shop-web'
+      ..origins = 'https://shop.example.com'
+      ..appIds = 'com.example.shop';
+    expect(draft.complete, isTrue);
+    await c.add(draft);
+    await c.add(draft..mobile = true);
 
     // Exactly one allowlist goes with the kind; sending the other, or
     // both, is a 400.
@@ -152,6 +148,38 @@ void main() {
     expect(bodies.first.containsKey('app_ids'), isFalse);
     expect(bodies.last['app_ids'], ['com.example.shop']);
     expect(bodies.last.containsKey('origins'), isFalse);
+  });
+
+  test('a browser key outside the limits of the server is not sent', () {
+    BrowserKeyDraft d() => BrowserKeyDraft()
+      ..name = 'a'
+      ..serviceName = 'b'
+      ..origins = 'https://x.example.com';
+    expect(d().complete, isTrue);
+    for (final bad in [
+      d()..origins = ' ',
+      d()..rateLimit = '59',
+      d()..rateLimit = '10000001',
+      d()..sampleRate = '0',
+      d()..sampleRate = '1.1',
+      d()..name = ' ',
+    ]) {
+      expect(bad.complete, isFalse);
+    }
+    expect((d()..sampleRate = '0,5').toJson()['sample_rate'], 0.5);
+  });
+
+  test('the value of a license key of one\'s own', () {
+    expect(customKeyProblem('a' * 15), CustomKeyProblem.length);
+    expect(customKeyProblem('a' * 16), isNull);
+    expect(customKeyProblem('a' * 257), CustomKeyProblem.length);
+    for (final bad in [
+      'with space 12345',
+      'quote"1234567890',
+      r'back\slash12345',
+    ]) {
+      expect(customKeyProblem(bad), CustomKeyProblem.chars);
+    }
   });
 
   test('the allowlist is parsed from lines or commas, blanks dropped', () {

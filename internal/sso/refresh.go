@@ -115,6 +115,9 @@ func (s *Service) RunRefresh(ctx context.Context) {
 
 // RefreshNow refreshes a connection's IdP documents immediately (admin+).
 func (s *Service) RefreshNow(ctx context.Context, p *auth.Principal, id string, meta auth.ClientMeta) (Connection, error) {
+	if err := s.gate(p, auth.ActManageSSO); err != nil {
+		return Connection{}, err
+	}
 	c, err := s.GetConnection(ctx, p, id)
 	if err != nil {
 		return Connection{}, err

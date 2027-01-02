@@ -1,7 +1,7 @@
 // openlog-scanner on the phone: whether it is there, what it may look at and
-// what it did last (docs/contracts/scanner.md, D-162, D-170). Setting one up
-// is in scanner_setup_screen.dart; adding targets and switching scanning on
-// stays on the web, because the server wants a browser session for that. What a scanner or a host wrote is drawn as text.
+// what it did last (docs/contracts/scanner.md, D-162, D-170). Setting one up,
+// its targets and when it scans are in scanner_setup_screen.dart. What a
+// scanner or a host wrote is drawn as text.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -177,7 +177,7 @@ class ScannerStatus extends StatelessWidget {
     ];
   }
 
-  /// What was chosen in the web console; nothing on an older server.
+  /// What was chosen under Settings; nothing on an older server.
   List<Widget> _options(BuildContext context, L l, SecurityScanner s) {
     final theme = Theme.of(context);
     final style = theme.textTheme.bodySmall;

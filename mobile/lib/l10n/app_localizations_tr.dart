@@ -1047,8 +1047,91 @@ class LTr extends L {
   String get twoFactorRetry => 'Kurdum';
 
   @override
+  String get twoFactorDescription =>
+      'openlog paroladan sonra telefonunuzdaki kimlik doğrulama uygulamasından bir kod ister. Tahmin edilen ya da sızan bir parola giriş için yetmez.';
+
+  @override
+  String get twoFactorSetUp => 'İki adımlı girişi kur';
+
+  @override
+  String get twoFactorUnavailable =>
+      'Bu hesap için kullanılamıyor. Bir parola (tek oturum açmada ikinci adımı kimlik sağlayıcı ister) ve sunucuda OPENLOG_SECRETS_KEY gerekir.';
+
+  @override
+  String get twoFactorScan =>
+      'Bu kodu kimlik doğrulama uygulamanızla tarayın, sonra gösterdiği altı rakamı girin.';
+
+  @override
+  String get twoFactorQrLabel => 'Kimlik doğrulama uygulaması için QR kodu';
+
+  @override
+  String get twoFactorManual => 'Ya da bu anahtarı uygulamaya yazın:';
+
+  @override
+  String get twoFactorOpenApp => 'Bu telefondaki doğrulama uygulamasını aç';
+
+  @override
+  String get twoFactorNoApp =>
+      'Bu telefonda anahtarı alan bir uygulama yok. Anahtarı doğrulama uygulamanıza elle yazın.';
+
+  @override
+  String get twoFactorTurnOffBody =>
+      'Bundan sonra yalnızca parolayla giriş yapılır.';
+
+  @override
+  String get twoFactorNewCodesBody => 'Elinizdeki kodlar artık çalışmaz.';
+
+  @override
+  String get twoFactorResetTitle => 'İkinci adım kaldırılsın mı?';
+
+  @override
+  String twoFactorResetBody(String email) {
+    return '$email, yeniden kurana kadar yalnızca parolayla giriş yapar.';
+  }
+
+  @override
+  String get twoFactorCodesLeave =>
+      'Bu kodlar yalnızca şimdi gösterilir. Kaydettiyseniz kapatın.';
+
+  @override
+  String get twoFactorCode => 'Uygulamadaki kod';
+
+  @override
+  String get twoFactorTurnOn => 'Aç';
+
+  @override
+  String get twoFactorTurnOff => 'Kapat';
+
+  @override
+  String get twoFactorNewCodes => 'Yeni kurtarma kodları';
+
+  @override
+  String twoFactorCodesLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kurtarma kodu kaldı',
+      one: '$count kurtarma kodu kaldı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get twoFactorRecoveryTitle => 'Kurtarma kodlarınız';
+
+  @override
+  String get twoFactorRecoveryNote =>
+      'Telefonunuzu kaybederseniz her biri bir kez giriş yapmanızı sağlar. Yalnızca şimdi gösterilir: güvenli bir yerde saklayın, ama o telefonda değil.';
+
+  @override
+  String get twoFactorSaved => 'Sakladım';
+
+  @override
+  String get twoFactorReset => 'Sıfırla';
+
+  @override
   String twoFactorGate(String org, String url) {
-    return '$org iki adımlı giriş istiyor. Tarayıcıda $url adresinde, Ayarlar → Güvenlik altında kur, sonra geri gel.';
+    return '$org iki adımlı giriş istiyor. Burada ya da tarayıcıda $url adresinde Ayarlar → Güvenlik altında kurup geri dönün.';
   }
 
   @override
@@ -1958,13 +2041,103 @@ class LTr extends L {
 
   @override
   String get identityPasswordsWithheld =>
-      'Bir yönetici web konsolunda onaylayana kadar bu sunucuya entegrasyon parolası gönderilmez.';
+      'Gönderilmiyor: önce birinin bu sunucuyu onaylaması gerekiyor. Makinede sudo openlog-infra-agent -identity çalıştırıp parmak izini karşılaştırın.';
 
   @override
   String get identityUnenrolled => 'Anahtarsız';
 
   @override
   String get identityAll => 'Tümü';
+
+  @override
+  String get identityDescription =>
+      'Her infra agent gönderdiğini makineden hiç çıkmayan bir anahtarla imzalar. openlog sunucuyu gördüğü ilk anahtara bağlar; çalınmış bir lisans anahtarı o sunucu adına konuşmaya yetmez.';
+
+  @override
+  String get identityMode => 'Mod';
+
+  @override
+  String get identityModesOff => 'Kapalı';
+
+  @override
+  String get identityModesObserve => 'Gözlem';
+
+  @override
+  String get identityModesEnforce => 'Zorunlu';
+
+  @override
+  String get identityModeHelpOff =>
+      'İmzalar denetlenmez, yeni sunuculara anahtar bağlanmaz.';
+
+  @override
+  String get identityModeHelpObserve =>
+      'İmzalar denetlenir ve sorunlar aşağıda sayılır. Hiçbir veri reddedilmez.';
+
+  @override
+  String get identityModeHelpEnforce =>
+      'Anahtarı olan bir sunucunun metrikleri, envanteri ve logları yalnızca kendi imzasıyla kabul edilir. Uygulama trace\'leri, metrikleri ve logları etkilenmez.';
+
+  @override
+  String get identitySaveMode => 'Modu değiştir';
+
+  @override
+  String get identitySaveModeConfirmOff => 'Kapat';
+
+  @override
+  String get identitySaveModeConfirmObserve => 'Gözleme al';
+
+  @override
+  String get identitySaveModeConfirmEnforce => 'Şimdi zorunlu yap';
+
+  @override
+  String identityEnforceWarning(String failing, String pending) {
+    return 'Son 24 saatte denetimi geçemeyen sunucu: $failing. Anahtarı karar bekleyen sunucu: $pending. Zorunlu moda geçtiğiniz anda bu tür veri reddedilir; önce bunlara bakın.';
+  }
+
+  @override
+  String get identityBound => 'Bağlandı';
+
+  @override
+  String get identityFirstUse => 'ilk kullanımda';
+
+  @override
+  String identityApprovedBy(String email) {
+    return '$email onayladı';
+  }
+
+  @override
+  String get identityRevokedAt => 'İptal edildi';
+
+  @override
+  String get identityOtherKeysHint =>
+      'Makinede sudo openlog-infra-agent -identity çalıştırıp parmak izini karşılaştırın. Yalnızca aynıysa onaylayın.';
+
+  @override
+  String get identityApprove => 'Onayla';
+
+  @override
+  String get identityApproveHost => 'Sunucuyu onayla';
+
+  @override
+  String get identityApproveConfirm => 'Parmak izi aynı, onayla';
+
+  @override
+  String get identityReject => 'Reddet';
+
+  @override
+  String get identityRejectConfirm => 'Bu anahtarı reddet';
+
+  @override
+  String get identityRevoke => 'Anahtarı iptal et';
+
+  @override
+  String get identityRevokeConfirm => 'Bu anahtarı artık kabul etme';
+
+  @override
+  String get identityForget => 'Sunucuyu unut';
+
+  @override
+  String get identityForgetConfirm => 'Unut: sonraki anahtar bağlanır';
 
   @override
   String get identityEmpty => 'Eşleşen sunucu yok.';
@@ -2005,7 +2178,7 @@ class LTr extends L {
 
   @override
   String get identityExplainPending =>
-      'Bu host id\'si için başka bir anahtar imza atıyor: yeniden kurulmuş bir makine, bir klon ya da başka biri. Parmak izini karşılaştırıp kararı web konsolunda, Agent\'lar sayfasında verin.';
+      'Bu host id\'si için başka bir anahtar imza atıyor. Yeniden kurulmuş bir makine, bir klon ya da başka biri olabilir: onaylamadan önce parmak izini karşılaştırın.';
 
   @override
   String get identityExplainRevoked =>
@@ -2121,6 +2294,461 @@ class LTr extends L {
 
   @override
   String get fleetStateRolledBack => 'geri alındı';
+
+  @override
+  String get fleetHostsVersion => 'Sürüm';
+
+  @override
+  String get fleetHostsAllVersions => 'Tüm sürümler';
+
+  @override
+  String get fleetHostsState => 'Güncelleme durumu';
+
+  @override
+  String get fleetHostsAllStates => 'Tüm durumlar';
+
+  @override
+  String get fleetHostsColumnsInstall => 'Kurulum';
+
+  @override
+  String get fleetHostsColumnsStatus => 'Sonraki güncelleme';
+
+  @override
+  String get fleetHostsColumnsOverride => 'İstisna';
+
+  @override
+  String get fleetHostsColumnsLastSync => 'Son eşitleme';
+
+  @override
+  String get fleetHostsNotCapable => 'Elle güncelleme';
+
+  @override
+  String get fleetHostsHold => 'Beklet';
+
+  @override
+  String get fleetHostsPin => 'Sabitle';
+
+  @override
+  String get fleetPinTitle => 'Bu sunucunun sabitleneceği sürüm';
+
+  @override
+  String get fleetHostsPinSave => 'Sabitle';
+
+  @override
+  String get fleetHostsClear => 'İstisnayı kaldır';
+
+  @override
+  String get fleetHostsHeld => 'Bekletiliyor';
+
+  @override
+  String fleetHostsPinnedTo(String version) {
+    return '$version sürümüne sabit';
+  }
+
+  @override
+  String fleetHostsError(String message) {
+    return 'Hata: $message';
+  }
+
+  @override
+  String get fleetHostsPhpNone => 'PHP bulunamadı';
+
+  @override
+  String get fleetHostsPhpNotReported => 'Bu agent sürümü raporlamıyor';
+
+  @override
+  String fleetHostsPhpRuntime(String bin, String version) {
+    return '$bin: PHP $version';
+  }
+
+  @override
+  String get fleetHostsPhpLoaded => 'openlog yüklü';
+
+  @override
+  String get fleetHostsPhpNotLoaded => 'yüklü değil';
+
+  @override
+  String get fleetHostsPhpUnsupported => 'modül yok';
+
+  @override
+  String get fleetHostsPhpExcluded => 'hariç';
+
+  @override
+  String fleetHostsPhpInstalled(String version) {
+    return 'PHP agent $version';
+  }
+
+  @override
+  String get fleetHostsPhpFollowPolicy => 'Politikayı izle';
+
+  @override
+  String get fleetHostsPhpForceAuto => 'Bu sunucuda etkinleştir';
+
+  @override
+  String get fleetHostsPhpForceManual => 'Bu sunucuda elle';
+
+  @override
+  String get fleetHostsPhpForceOff => 'Bu sunucuda kapat';
+
+  @override
+  String get fleetHostsJavaNotReported => 'Bu agent sürümü raporlamıyor';
+
+  @override
+  String get fleetHostsJavaNoJvms => 'JVM yok';
+
+  @override
+  String fleetHostsJavaInstalled(String version) {
+    return 'Java agent $version';
+  }
+
+  @override
+  String fleetHostsJavaRestartPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count yeniden başlatma bekliyor',
+      one: '$count yeniden başlatma bekliyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fleetHostsJavaFollowPolicy => 'Politikayı izle';
+
+  @override
+  String get fleetHostsJavaForceAuto => 'Bu sunucuda güncelle';
+
+  @override
+  String get fleetHostsJavaForceManual => 'Bu sunucuda elle';
+
+  @override
+  String get fleetHostsJavaForceOff => 'Bu sunucuda kaldır';
+
+  @override
+  String fleetPhpStatusOffer(String version) {
+    return '$version kuruluyor';
+  }
+
+  @override
+  String get fleetPhpStatusUpToDate => 'Güncel';
+
+  @override
+  String get fleetPhpStatusModeOff => 'Kapalı';
+
+  @override
+  String get fleetPhpStatusManual => 'Elle';
+
+  @override
+  String get fleetPhpStatusNotReported => 'Raporlanmıyor';
+
+  @override
+  String get fleetPhpStatusNotCapable => 'Kurulamaz';
+
+  @override
+  String get fleetPhpStatusManagedElsewhere => 'Paketle kurulmuş';
+
+  @override
+  String get fleetPhpStatusNoPhp => 'Desteklenen PHP yok';
+
+  @override
+  String get fleetPhpStatusInvalidVersion => 'Bilinmeyen agent sürümü';
+
+  @override
+  String get fleetPhpStatusNoCatalog => 'Sürüm kataloğu yok';
+
+  @override
+  String get fleetPhpStatusTargetUnavailable => 'Sürüm bulunamadı';
+
+  @override
+  String get fleetPhpStatusNoArtifact => 'Platform için derleme yok';
+
+  @override
+  String get fleetPhpStatusAlreadyFailed => 'Geri döndü';
+
+  @override
+  String get fleetPhpStatusNotInWave => 'Sonraki dalgada';
+
+  @override
+  String get fleetPhpStatusOutsideWindow => 'Bakım penceresi dışında';
+
+  @override
+  String get fleetPhpStateDownloading => 'İndiriliyor';
+
+  @override
+  String get fleetPhpStateRestarting => 'Kuruluyor';
+
+  @override
+  String get fleetPhpStateConfirming => 'Sağlık kontrolü';
+
+  @override
+  String get fleetPhpStateApplied => 'Kuruldu';
+
+  @override
+  String get fleetPhpStateFailed => 'Başarısız';
+
+  @override
+  String get fleetPhpStateRolledBack => 'Geri döndü';
+
+  @override
+  String get fleetPhpStateUninstalled => 'Kaldırıldı';
+
+  @override
+  String fleetJavaStatusOffer(String version) {
+    return '$version kuruluyor';
+  }
+
+  @override
+  String get fleetJavaStatusUpToDate => 'Güncel';
+
+  @override
+  String get fleetJavaStatusModeOff => 'Kapalı';
+
+  @override
+  String get fleetJavaStatusManual => 'Elle';
+
+  @override
+  String get fleetJavaStatusNotReported => 'Raporlanmıyor';
+
+  @override
+  String get fleetJavaStatusNotCapable => 'Kurulamaz';
+
+  @override
+  String get fleetJavaStatusInvalidVersion => 'Bilinmeyen agent sürümü';
+
+  @override
+  String get fleetJavaStatusNoCatalog => 'Sürüm kataloğu yok';
+
+  @override
+  String get fleetJavaStatusTargetUnavailable => 'Sürüm bulunamadı';
+
+  @override
+  String get fleetJavaStatusNoArtifact => 'Sürümde jar yok';
+
+  @override
+  String get fleetJavaStatusAlreadyFailed => 'Geri döndü';
+
+  @override
+  String get fleetJavaStatusNotInWave => 'Sonraki dalgada';
+
+  @override
+  String get fleetJavaStatusOutsideWindow => 'Bakım penceresi dışında';
+
+  @override
+  String get fleetJavaStateInstalled => 'Kurulu';
+
+  @override
+  String get fleetJavaStateStaged => 'Kuruluyor';
+
+  @override
+  String get fleetJavaStateRestartPending => 'Yeniden başlatma bekliyor';
+
+  @override
+  String get fleetJavaStateUnmanaged => 'Yönetilmiyor';
+
+  @override
+  String get fleetJavaStateError => 'Hata';
+
+  @override
+  String get fleetJavaStateNotFound => 'Kurulu değil';
+
+  @override
+  String get fleetStatusOffer => 'Güncelleme sunuldu';
+
+  @override
+  String get fleetStatusNoCatalog => 'Sürüm kataloğu yok';
+
+  @override
+  String get fleetStatusModeOff => 'Güncellemeler kapalı';
+
+  @override
+  String get fleetStatusNotifyOnly => 'Yalnızca bildirim';
+
+  @override
+  String get fleetStatusInvalidVersion => 'Bilinmeyen sürüm';
+
+  @override
+  String get fleetStatusHold => 'Beklemede';
+
+  @override
+  String get fleetStatusNotCapable => 'Kendini güncelleyemez';
+
+  @override
+  String get fleetStatusNoRollout => 'Rollout yok';
+
+  @override
+  String get fleetStatusRolloutPaused => 'Rollout duraklatıldı';
+
+  @override
+  String get fleetStatusRolloutHalted => 'Rollout durduruldu';
+
+  @override
+  String get fleetStatusRolloutOutdated => 'Yeni rollout bekleniyor';
+
+  @override
+  String get fleetStatusNotInRollout => 'Rollout\'ta değil';
+
+  @override
+  String get fleetStatusUpToDate => 'Güncel';
+
+  @override
+  String get fleetStatusNotInWave => 'Sonraki dalgada';
+
+  @override
+  String get fleetStatusTargetUnavailable => 'Hedef sürüm yok';
+
+  @override
+  String get fleetStatusIncompatible => 'Yükseltme yolu yok';
+
+  @override
+  String get fleetStatusAlreadyFailed => 'Güncelleme başarısız';
+
+  @override
+  String get fleetStatusNoArtifact => 'Platform için derleme yok';
+
+  @override
+  String get fleetStatusOutsideWindow => 'Bakım penceresi dışında';
+
+  @override
+  String get fleetInstallMethodsTarball => 'Tarball';
+
+  @override
+  String get fleetInstallMethodsDeb => 'deb paketi';
+
+  @override
+  String get fleetInstallMethodsRpm => 'rpm paketi';
+
+  @override
+  String get fleetInstallMethodsContainer => 'Container';
+
+  @override
+  String get fleetInstallMethodsDev => 'Geliştirme derlemesi';
+
+  @override
+  String get fleetInstallMethodsZip => 'Zip arşivi (install.ps1)';
+
+  @override
+  String get fleetInstallMethodsMsi => 'MSI paketi';
+
+  @override
+  String get fleetInstallMethodsUnknown => 'Bilinmiyor';
+
+  @override
+  String fleetJavaRestartHint(String version) {
+    return 'Java agent $version sürümünü yüklemek için bu uygulamaları yeniden başlatın. Infra agent onları asla yeniden başlatmaz; o zamana kadar başladıkları sürümle çalışırlar.';
+  }
+
+  @override
+  String get fleetJavaContainer => 'Container';
+
+  @override
+  String get fleetJavaNotManaged => 'Yönetilmiyor';
+
+  @override
+  String get fleetJavaRestart => 'Yeniden başlatma bekliyor';
+
+  @override
+  String get fleetJavaCurrent => 'Güncel';
+
+  @override
+  String get fleetJavaUnknown => 'Bilinmiyor';
+
+  @override
+  String fleetSummaryActive(String active, String total) {
+    return '$total agent\'tan $active tanesi aktif';
+  }
+
+  @override
+  String fleetSummaryCapable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count agent kendini güncelleyebilir',
+      one: '$count agent kendini güncelleyebilir',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fleetSummaryNotCapable => 'Kendini güncelleyemeyenler';
+
+  @override
+  String get fleetSummaryVersions => 'Sürümler';
+
+  @override
+  String fleetSummaryHostsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count agent',
+      one: '$count agent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fleetSummaryLatest => 'en yeni';
+
+  @override
+  String get fleetSummaryOutdated => 'eski';
+
+  @override
+  String get fleetSummaryUnsupportedCount => 'Desteklenmeyen';
+
+  @override
+  String get fleetSummaryHeld => 'Beklemede';
+
+  @override
+  String get fleetSummaryPinned => 'Sabitlenmiş';
+
+  @override
+  String get fleetSummaryReleases => 'Sürümler (release)';
+
+  @override
+  String get fleetSummaryStable => 'Kararlı';
+
+  @override
+  String get fleetSummaryBeta => 'Beta';
+
+  @override
+  String get fleetSummaryNone => 'Sürüm yok';
+
+  @override
+  String get fleetSummaryTarget => 'Politika hedefi';
+
+  @override
+  String get fleetSummaryTargetPatch => 'Her minor sürümün en yeni yaması';
+
+  @override
+  String get fleetSummaryNotes => 'Notlar';
+
+  @override
+  String get fleetSummaryCatalog => 'Sürüm kataloğu';
+
+  @override
+  String get fleetSummaryCatalogStatusOk => 'Doğrulandı';
+
+  @override
+  String get fleetSummaryCatalogStatusPending => 'Yükleniyor';
+
+  @override
+  String get fleetSummaryCatalogStatusError => 'Hata';
+
+  @override
+  String get fleetSummaryCatalogStatusDisabled => 'Kapalı';
+
+  @override
+  String fleetSummaryOldestSupported(String version) {
+    return 'Desteklenen en eski agent: $version';
+  }
+
+  @override
+  String fleetSummaryUpdateAvailable(String count, String version) {
+    return 'Güncelleme var: $count agent $version sürümünün gerisinde.';
+  }
+
+  @override
+  String get fleetSummaryUpdateAvailableNotify =>
+      'Politika yalnızca bildiriyor; göndermek için Otomatik\'i seçin.';
 
   @override
   String get navIntegrations => 'Entegrasyonlar';
@@ -4719,6 +5347,12 @@ class LTr extends L {
   String get securityNewPassword => 'Yeni parola';
 
   @override
+  String get securityConfirmPassword => 'Yeni parolayı tekrarlayın';
+
+  @override
+  String get securityMismatch => 'Yeni parolalar eşleşmiyor.';
+
+  @override
   String securityMinLength(int count) {
     return 'En az $count karakter.';
   }
@@ -4817,15 +5451,42 @@ class LTr extends L {
   }
 
   @override
-  String get invitationsTokenOnce => 'Bu kod yalnızca bir kez gösterilir.';
-
-  @override
   String get invitationsDone => 'Tamam';
 
   @override
   String invitationsExpiredAt(String when) {
     return 'bitti $when';
   }
+
+  @override
+  String invitationsBy(String email) {
+    return 'davet eden $email';
+  }
+
+  @override
+  String invitationsSentAt(String when) {
+    return 'e-posta $when gönderildi';
+  }
+
+  @override
+  String get invitationsNotMailed => 'e-posta gönderilmedi';
+
+  @override
+  String invitationsRevokeBody(String email) {
+    return '$email adresine giden bağlantı artık çalışmaz.';
+  }
+
+  @override
+  String get invitationsDescription =>
+      'Davetler henüz e-postayla gönderilmiyor: bağlantıyı davet ettiğiniz kişiye iletin. Bağlantı 7 gün sonra geçersiz olur.';
+
+  @override
+  String get invitationsDescriptionEmail =>
+      'Davet edilen kişiye katılma bağlantısı içeren bir e-posta gönderilir. Bağlantılar 7 gün sonra geçersiz olur; yenilemek için yeniden gönderin.';
+
+  @override
+  String get invitationsLinkNote =>
+      'Bu bağlantıya sahip herkes süresi dolana kadar davet edilen rolle katılabilir. Yalnızca bir kez gösterilir.';
 
   @override
   String get settingsLicenseKeys => 'Lisans anahtarları';
@@ -4841,6 +5502,9 @@ class LTr extends L {
 
   @override
   String get keysCreate => 'Oluştur';
+
+  @override
+  String get keysSave => 'Kaydet';
 
   @override
   String keysCreated(String name) {
@@ -4879,6 +5543,14 @@ class LTr extends L {
   }
 
   @override
+  String get keysExpired => 'süresi doldu';
+
+  @override
+  String keysCreatedBy(String email) {
+    return 'oluşturan $email';
+  }
+
+  @override
   String get keysForbidden => 'Rolünüz bu anahtarları yönetmeye yetmiyor.';
 
   @override
@@ -4890,6 +5562,32 @@ class LTr extends L {
   @override
   String get licenseKeysRevokeBody =>
       'Bu anahtarla veri gönderen agent\'lar durur. Sunucu, yetki önbelleği dolana kadar kısa bir süre kabul etmeye devam edebilir.';
+
+  @override
+  String get licenseKeysUseOwn => 'Kendi anahtar değerimi kullan';
+
+  @override
+  String get licenseKeysValue => 'Anahtar değeri';
+
+  @override
+  String get licenseKeysValueHelp =>
+      'Başka bir backend\'den gelen mevcut bir anahtarı korumak için kullanın; değer yalnızca hash olarak saklanır ve tekrar gösterilemez.';
+
+  @override
+  String get licenseKeysValueChars =>
+      'Yalnızca yazdırılabilir ASCII karakterler kullanın — boşluk, tırnak veya ters eğik çizgi olmadan.';
+
+  @override
+  String licenseKeysValueLength(String min, String max, String count) {
+    return '$min–$max karakter olmalı (şu an $count).';
+  }
+
+  @override
+  String get licenseKeysCustom => 'özel';
+
+  @override
+  String get licenseKeysUsage =>
+      'openlog-license-key başlığıyla (ya da Authorization: Bearer) gönderin. Yalnızca bir kez gösterilir.';
 
   @override
   String get apiKeysEmpty => 'API anahtarı yok.';
@@ -4904,6 +5602,45 @@ class LTr extends L {
   @override
   String get apiKeysRevokeBody =>
       'Bu anahtarı kullanan betikler hemen çalışmaz olur.';
+
+  @override
+  String get apiKeysExpiry => 'Bitiş';
+
+  @override
+  String get apiKeysExpiryOptionsNever => 'Süresiz';
+
+  @override
+  String get apiKeysExpiryOptionsD30 => '30 gün sonra';
+
+  @override
+  String get apiKeysExpiryOptionsD90 => '90 gün sonra';
+
+  @override
+  String get apiKeysExpiryOptionsD365 => '1 yıl sonra';
+
+  @override
+  String get apiKeysUsageRead =>
+      'Authorization: Bearer <anahtar> olarak gönderin. Yalnızca veri okuyabilir ve yalnızca bir kez gösterilir.';
+
+  @override
+  String get apiKeysUsageWriting =>
+      'Authorization: Bearer <anahtar> olarak gönderin. Veri okuyabilir ve yapılandırmayı değiştirebilir; yalnızca bir kez gösterilir.';
+
+  @override
+  String get apiKeysUsageFindings =>
+      'Authorization: Bearer <anahtar> olarak gönderin. Yalnızca tarayıcı sonuçlarını gönderebilir, hiçbir şey okuyamaz; yalnızca bir kez gösterilir.';
+
+  @override
+  String get apiKeysUsageScanner =>
+      'openlog-scanner için OPENLOG_SCANNER_API_KEY olarak tanımlayın. Yalnızca sırası gelen taramayı alıp sonucunu gönderebilir; yalnızca bir kez gösterilir.';
+
+  @override
+  String get apiKeysUsageSecurityReader =>
+      'Authorization: Bearer <anahtar> olarak gönderin ya da openlog-mcp için OPENLOG_MCP_API_KEY olarak tanımlayın. Viewer\'ın okuduklarını ve güvenlik bulgularını okur, hiçbir şeyi değiştirmez; yalnızca bir kez gösterilir.';
+
+  @override
+  String get apiKeysUsageBuilds =>
+      'CI\'ınızdan Authorization: Bearer <anahtar> olarak gönderin. Yalnızca ne üretildiğini bildirebilir, hiçbir şey okuyamaz; yalnızca bir kez gösterilir.';
 
   @override
   String get browserKeysEmpty => 'Tarayıcı anahtarı yok.';
@@ -4924,28 +5661,71 @@ class LTr extends L {
   String get browserKeysOriginsLabel => 'İzinli adresler';
 
   @override
-  String get browserKeysOriginsHint =>
-      'Her satıra bir tane: https://app.example.com';
-
-  @override
   String get browserKeysAppIds => 'İzinli uygulama kimlikleri';
-
-  @override
-  String get browserKeysAppIdsHint => 'Her satıra bir tane: com.example.shop';
-
-  @override
-  String browserKeysOrigins(int count) {
-    return '$count adres';
-  }
-
-  @override
-  String browserKeysApps(int count) {
-    return '$count uygulama';
-  }
 
   @override
   String get browserKeysRevokeBody =>
       'Bu anahtarla veri gönderen sayfalar ve uygulamalar durur.';
+
+  @override
+  String get browserKeysEnvironment => 'Ortam';
+
+  @override
+  String get browserKeysRateLimit => 'Olay/dk';
+
+  @override
+  String browserKeysRateLimitHelp(String min, String max) {
+    return 'Dakikada $min ile $max olay arasında olmalı.';
+  }
+
+  @override
+  String get browserKeysSampleRate => 'Örnekleme';
+
+  @override
+  String get browserKeysSampleRateHelp =>
+      '0\'dan büyük, en fazla 1 olmalı (1 = her olay gönderilir).';
+
+  @override
+  String get browserKeysAnalyticsMode => 'Analitik';
+
+  @override
+  String get browserKeysAnalyticsModesOff => 'Kapalı';
+
+  @override
+  String get browserKeysAnalyticsModesSessions => 'Oturumlar';
+
+  @override
+  String get browserKeysAnalyticsModesVisitors => 'Ziyaretçiler';
+
+  @override
+  String get browserKeysAnalyticsModeHelp =>
+      'Ziyaretçiler seçeneği DAU, MAU ve elde tutma için her cihazda kalıcı bir kimlik tutar; bu, ziyaretçilerinizin onayını gerektirebilir.';
+
+  @override
+  String get browserKeysKindHelp =>
+      'Tarayıcı anahtarını kökenler sınırlar; kökeni tarayıcı belirler ve sayfa onu taklit edemez. Mobil uygulamanın kökeni yoktur, bunun yerine kendi uygulama kimliğini bildirir — bu daha zayıf bir denetimdir, çünkü herhangi bir şey herhangi bir kimliği iddia edebilir.';
+
+  @override
+  String get browserKeysOriginsHelp =>
+      'Tam kökenler ya da alt alan adı joker\'leri, virgülle ayrılır. Boş liste reddedilir: boş bir alan güvensiz ayar olmamalı.';
+
+  @override
+  String get browserKeysAppIdsHelp =>
+      'Android paket adları ve iOS paket kimlikleri, virgülle ayrılır. Bu liste kopyalanmış bir anahtarın gelişigüzel kullanımını daraltır; bir programın sizin uygulama kimliğinizi iddia etmesini engellemez.';
+
+  @override
+  String get browserKeysEditTitle => 'Anahtarı değiştir';
+
+  @override
+  String get browserKeysEditDescription =>
+      'Kökenler, örnekleme ve hız sınırı bir sonraki önbellek yenilemesinde, siteye dokunmadan geçerli olur.';
+
+  @override
+  String get browserKeysEdit => 'Düzenle';
+
+  @override
+  String get browserKeysUsage =>
+      'Bu değeri sayfadaki ya da uygulamadaki SDK\'ya verin. Kaybolan anahtarın yerine yenisi oluşturulur.';
 
   @override
   String get settingsSourceMaps => 'Source map\'ler';
@@ -6684,6 +7464,9 @@ class LTr extends L {
   String get fleetPolicy => 'Güncelleme politikası';
 
   @override
+  String get fleetPolicyEdit => 'Politikayı düzenle';
+
+  @override
   String get fleetModeOff => 'Kapalı';
 
   @override
@@ -6718,8 +7501,272 @@ class LTr extends L {
   }
 
   @override
-  String get fleetPolicyOnWeb =>
-      'Dalgalar, pencereler ve agent sürümleri webde düzenlenir.';
+  String get fleetPolicyDescription =>
+      'Bu organizasyonun tüm agent\'larına uygulanır. Agent\'lar değişikliği bir sonraki eşitlemede alır.';
+
+  @override
+  String get fleetPolicyMode => 'Mod';
+
+  @override
+  String get fleetPolicyModesOff => 'Kapalı';
+
+  @override
+  String get fleetPolicyModesNotify => 'Yalnızca bildir';
+
+  @override
+  String get fleetPolicyModesAuto => 'Otomatik';
+
+  @override
+  String get fleetPolicyModeHelpOff => 'Agent\'lar hiç güncellenmez.';
+
+  @override
+  String get fleetPolicyModeHelpNotify =>
+      'Mevcut güncellemeleri gösterir, hiçbir şeyi değiştirmez.';
+
+  @override
+  String get fleetPolicyModeHelpAuto =>
+      'Yeni sürümleri dalgalar halinde gönderir.';
+
+  @override
+  String get fleetPolicyChannel => 'Kanal';
+
+  @override
+  String get fleetPolicyChannelsStable => 'Kararlı';
+
+  @override
+  String get fleetPolicyChannelsBeta => 'Beta (kararlıyı da içerir)';
+
+  @override
+  String get fleetPolicyTarget => 'Hedef';
+
+  @override
+  String get fleetPolicyTargetsLatest => 'En yeni sürüm';
+
+  @override
+  String get fleetPolicyTargetsPatch => 'Çalışan minor sürümün en yeni yaması';
+
+  @override
+  String get fleetPolicyTargetsPinned => 'Sabit sürüm';
+
+  @override
+  String get fleetPolicyPinnedVersion => 'Sabit sürüm';
+
+  @override
+  String get fleetPolicyPinnedError => '0.4.0 gibi bir sürüm girin.';
+
+  @override
+  String get fleetPolicyWaves => 'Dalgalar (%)';
+
+  @override
+  String get fleetPolicyWavesHelp =>
+      'Her dalgadaki agent oranı, ör. 10, 50, 100.';
+
+  @override
+  String get fleetPolicyWavesErrorsEmpty => 'En az bir dalga girin.';
+
+  @override
+  String get fleetPolicyWavesErrorsInvalid =>
+      'Dalgalar 1 ile 100 arasında tam yüzdelerdir (en fazla 20).';
+
+  @override
+  String get fleetPolicyWavesErrorsOrder =>
+      'Her dalga bir öncekinden büyük olmalıdır.';
+
+  @override
+  String get fleetPolicyWavesErrorsLast => 'Son dalga 100 olmalıdır.';
+
+  @override
+  String get fleetPolicySoak => 'Dalga bekleme süresi (dakika)';
+
+  @override
+  String get fleetPolicySoakHelp =>
+      'Bir sonraki dalga başlamadan önce dalganın ne kadar süreceği.';
+
+  @override
+  String get fleetPolicySoakError => '0 ile 43200 arasında dakika girin.';
+
+  @override
+  String get fleetPolicyHaltRate => 'Başarısızlık oranında durdur (%)';
+
+  @override
+  String get fleetPolicyHaltRateHelp =>
+      'Denenen güncellemelerin bu kadarı başarısız olursa rollout\'u durdurur (3 denemeden sonra değerlendirilir; öncesinde yalnızca bütün denemeler başarısızsa).';
+
+  @override
+  String get fleetPolicyHaltRateError => '0 ile 100 arasında bir yüzde girin.';
+
+  @override
+  String get fleetPolicyWindows => 'Bakım pencereleri (UTC)';
+
+  @override
+  String get fleetPolicyWindowsHelp =>
+      'Güncellemeler yalnızca bir pencere içinde başlar. Pencere yoksa her zaman.';
+
+  @override
+  String fleetPolicyWindowLabel(String n) {
+    return 'Pencere $n';
+  }
+
+  @override
+  String get fleetPolicyAddWindow => 'Pencere ekle';
+
+  @override
+  String fleetPolicyRemoveWindow(String n) {
+    return '$n. pencereyi kaldır';
+  }
+
+  @override
+  String get fleetPolicyEveryDay => 'Gün seçilmedi: her gün';
+
+  @override
+  String get fleetPolicyStart => 'Başlangıç';
+
+  @override
+  String get fleetPolicyEnd => 'Bitiş';
+
+  @override
+  String get fleetPolicyWeekdaysMon => 'Pzt';
+
+  @override
+  String get fleetPolicyWeekdaysTue => 'Sal';
+
+  @override
+  String get fleetPolicyWeekdaysWed => 'Çar';
+
+  @override
+  String get fleetPolicyWeekdaysThu => 'Per';
+
+  @override
+  String get fleetPolicyWeekdaysFri => 'Cum';
+
+  @override
+  String get fleetPolicyWeekdaysSat => 'Cmt';
+
+  @override
+  String get fleetPolicyWeekdaysSun => 'Paz';
+
+  @override
+  String get fleetPolicyWindowErrorsClock =>
+      'SS:DD biçimini kullanın (00:00–24:00).';
+
+  @override
+  String get fleetPolicyWindowErrorsEqual =>
+      'Başlangıç ve bitiş farklı olmalıdır.';
+
+  @override
+  String get fleetPolicySave => 'Politikayı kaydet';
+
+  @override
+  String get fleetPolicyDefault => 'Varsayılan politika (henüz kaydedilmedi)';
+
+  @override
+  String fleetPolicyUpdatedBy(String email) {
+    return 'Son değiştiren: $email';
+  }
+
+  @override
+  String get fleetPolicyPhpTitle => 'PHP agent';
+
+  @override
+  String get fleetPolicyPhpDescription =>
+      'Infra agent, PHP çalıştıran sunuculara (PHP-FPM, Apache mod_php, CLI) PHP agent\'ı kurar, günceller ve kaldırır. Paketle veya elle yapılmış kurulumlara hiç dokunulmaz.';
+
+  @override
+  String get fleetPolicyPhpMode => 'PHP agent modu';
+
+  @override
+  String get fleetPolicyPhpModesOff => 'Kapalı';
+
+  @override
+  String get fleetPolicyPhpModesManual => 'Elle';
+
+  @override
+  String get fleetPolicyPhpModesAuto => 'Otomatik';
+
+  @override
+  String get fleetPolicyPhpModeHelpOff =>
+      'openlog\'un yaptığı kurulumlar kaldırılır.';
+
+  @override
+  String get fleetPolicyPhpModeHelpManual =>
+      'Yalnızca PHP çalışma ortamlarını raporla.';
+
+  @override
+  String get fleetPolicyPhpModeHelpAuto =>
+      'Desteklenen PHP bulunan sunuculara yukarıdaki dalgalarla kurulur.';
+
+  @override
+  String get fleetPolicyPhpVersion => 'PHP agent sürümü';
+
+  @override
+  String get fleetPolicyPhpVersionHelp =>
+      'agent = her sunucunun infra agent sürümü, ya da 0.9.1 gibi bir sürüm.';
+
+  @override
+  String get fleetPolicyPhpVersionError =>
+      'agent ya da 0.9.1 gibi bir sürüm girin.';
+
+  @override
+  String get fleetPolicyPhpReload => 'Değişiklikten sonra';
+
+  @override
+  String get fleetPolicyPhpReloadsNone =>
+      'Yeniden yükleme yok (PHP-FPM bir sonraki reload\'da yükler)';
+
+  @override
+  String get fleetPolicyPhpReloadsGraceful =>
+      'PHP-FPM ve Apache\'yi nazikçe yeniden yükle';
+
+  @override
+  String get fleetPolicyPhpExcludeBins => 'Hariç tutulan PHP ikilileri';
+
+  @override
+  String get fleetPolicyPhpExcludeBinsHelp =>
+      'Her satıra bir glob, örn. /usr/bin/php7.4. Bu ikililer hiç etkinleştirilmez.';
+
+  @override
+  String get fleetPolicyPhpExcludeBinsError => 'En fazla 50 glob.';
+
+  @override
+  String get fleetPolicyJavaTitle => 'Java agent';
+
+  @override
+  String get fleetPolicyJavaDescription =>
+      'Infra agent, -javaagent:/opt/openlog/openlog-javaagent.jar ile başlatılan uygulamalar için /opt/openlog/openlog-javaagent.jar dosyasını güncel tutar. Çalışan uygulamalar yeniden başlatılana kadar kendi sürümlerini korur; oraya elle kopyalanmış bir jar\'a hiç dokunulmaz.';
+
+  @override
+  String get fleetPolicyJavaMode => 'Java agent modu';
+
+  @override
+  String get fleetPolicyJavaModesOff => 'Kapalı';
+
+  @override
+  String get fleetPolicyJavaModesManual => 'Elle';
+
+  @override
+  String get fleetPolicyJavaModesAuto => 'Otomatik';
+
+  @override
+  String get fleetPolicyJavaModeHelpOff =>
+      'Hiçbir uygulama kullanmadığında yönetilen jar kaldırılır.';
+
+  @override
+  String get fleetPolicyJavaModeHelpManual => 'Yalnızca JVM\'leri raporla.';
+
+  @override
+  String get fleetPolicyJavaModeHelpAuto =>
+      'Jar yukarıdaki dalgalarla kurulur ve güncellenir.';
+
+  @override
+  String get fleetPolicyJavaVersion => 'Java agent sürümü';
+
+  @override
+  String get fleetPolicyJavaVersionHelp =>
+      'agent = her sunucunun infra agent sürümü, ya da 0.9.1 gibi bir sürüm (daha eski bir sürüm geri döndürür).';
+
+  @override
+  String get fleetPolicyJavaVersionError =>
+      'agent ya da 0.9.1 gibi bir sürüm girin.';
 
   @override
   String get fleetForbidden =>
@@ -8597,16 +9644,6 @@ class LTr extends L {
 
   @override
   String get dashboardsUnitsS => 'Saniye';
-
-  @override
-  String get dashboardsUnsavedBody =>
-      'Burada değiştirdikleriniz henüz kaydedilmedi.';
-
-  @override
-  String get dashboardsUnsavedDiscard => 'At';
-
-  @override
-  String get dashboardsUnsavedTitle => 'Değişiklikler atılsın mı?';
 
   @override
   String get dashboardsValidationName => 'Bir ad girin (1–200 karakter).';
@@ -12397,6 +13434,15 @@ class LTr extends L {
   String get settingsUnsaved => 'Kaydedilmemiş değişiklikler var.';
 
   @override
+  String get unsavedLeaveTitle => 'Kaydetmeden çıkılsın mı?';
+
+  @override
+  String get unsavedLeaveBody => 'Burada yaptığınız değişiklikler kaybolur.';
+
+  @override
+  String get unsavedLeave => 'Çık';
+
+  @override
   String get findingSettingsTitle => 'Mesajlar ve süreler';
 
   @override
@@ -12729,7 +13775,7 @@ class LTr extends L {
 
   @override
   String get securityScannerOff =>
-      'Tarama kapalı. Neyin ne zaman taranacağı web konsolundan seçilir.';
+      'Tarama kapalı. Ayarlar altında açıp hedef ekleyebilirsiniz.';
 
   @override
   String get securityScannerNone =>
@@ -12797,7 +13843,7 @@ class LTr extends L {
 
   @override
   String get securityScannerNoTargets =>
-      'Henüz hedef yok. Web konsolundan ekleyin.';
+      'Henüz hedef yok. Ayarlar altında ekleyebilirsiniz.';
 
   @override
   String get securityScannerUnproven => 'Alan adı kanıtlanmadı';
@@ -14936,6 +15982,265 @@ class LTr extends L {
   String get scannerStatusRemove => 'Kaldır';
 
   @override
+  String get scannerSettingsTitle => 'Taramalar ne zaman çalışır';
+
+  @override
+  String get scannerSettingsDescription =>
+      'Her seferinde tek hedef, bu zaman penceresinin içinde taranır. Pencerenin ya da süre sınırının bitirdiği tarama yarım sayılır ve hiçbir bulguyu kapatmaz.';
+
+  @override
+  String get scannerSettingsEnabled => 'Aşağıdaki hedefleri tara';
+
+  @override
+  String get scannerSettingsStart => 'Başlangıç';
+
+  @override
+  String get scannerSettingsEnd => 'Bitiş';
+
+  @override
+  String get scannerSettingsNextDay => 'Ertesi gün';
+
+  @override
+  String get scannerSettingsDays => 'Pencerenin başladığı günler';
+
+  @override
+  String get scannerSettingsTimezone => 'Saat dilimi';
+
+  @override
+  String get scannerSettingsSaved => 'Kaydedildi.';
+
+  @override
+  String get scannerSettingsMaxMinutes => 'En uzun tarama (dakika)';
+
+  @override
+  String get scannerSettingsMinQod => 'Tespit kalitesi (%)';
+
+  @override
+  String get scannerSettingsMinQodHint =>
+      'Bunun altındaki OpenVAS sonuçları gösterilmez. 70, yalnızca sürüm numarasından tahmin edilenleri gizler.';
+
+  @override
+  String get scannerSettingsSources => 'Tarayıcının adresleri';
+
+  @override
+  String get scannerSettingsSourcesHint =>
+      'Sunucuların tarayıcıyı gördüğü adresler, en çok 4. Tarama sırasındaki başarısız girişleri o zaman taramayla birlikte kaydedilir, bulgu olmaz.';
+
+  @override
+  String get scannerConsentTitle => 'Tarama hedefe ne yapar';
+
+  @override
+  String get scannerConsentCommands =>
+      'Testler hedefte komut çalıştırabilir. Bir açığı kanıtlamak için test onu kullanır, örneğin id programını çalıştırır.';
+
+  @override
+  String get scannerConsentTraffic =>
+      'Testler çoğu saldırıya benzeyen binlerce istek gönderir ve bütün portlara bağlanır.';
+
+  @override
+  String get scannerConsentLoad =>
+      'Zayıf ya da eski bir servis yavaşlayabilir veya durabilir. Servisi durdurmayı amaçlayan testler ve parola denemeleri kapalıdır.';
+
+  @override
+  String get scannerConsentLogs =>
+      'Hedefteki loglar ve başka güvenlik araçları taramayı gösterir.';
+
+  @override
+  String get scannerConsentAgree =>
+      'Bunu anladım ve bu sistemleri taratmaya yetkiliyim.';
+
+  @override
+  String scannerConsentGiven(String email) {
+    return 'Onaylayan: $email,';
+  }
+
+  @override
+  String get scannerProofIntro =>
+      'Alan adının size ait olduğunu kanıtlayın: değeri iki yerden birinde yayınlayın, sonra kontrol edin.';
+
+  @override
+  String get scannerProofDns => 'TXT kaydı:';
+
+  @override
+  String get scannerProofWeb => 'Ya da içinde başka bir şey olmayan bir sayfa:';
+
+  @override
+  String get scannerProofValue => 'Değer:';
+
+  @override
+  String get scannerProofCheck => 'Kanıtı kontrol et';
+
+  @override
+  String get scannerTargetsTitle => 'Hedefler';
+
+  @override
+  String scannerTargetsDescription(String max) {
+    return 'Yalnızca burada listelenenler taranır, en çok $max hedef. Her biri her taramadan önce yeniden kontrol edilir.';
+  }
+
+  @override
+  String get scannerTargetsEmpty => 'Henüz hedef yok.';
+
+  @override
+  String get scannerTargetsAdd => 'Hedef ekle';
+
+  @override
+  String get scannerTargetsKind => 'Tür';
+
+  @override
+  String get scannerTargetsEvery => 'Sıklık';
+
+  @override
+  String scannerTargetsDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gün',
+      one: '$count gün',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scannerTargetsNext => 'sıradaki';
+
+  @override
+  String get scannerTargetsRequested => 'sırada ilk';
+
+  @override
+  String get scannerTargetsSixHours => '6 saatte bir';
+
+  @override
+  String get scannerTargetsSixHoursDomain =>
+      'Alan adının kayıtlarına ve sertifikalarına 6 saatte bir bakılır.';
+
+  @override
+  String get scannerTargetsNoEngine =>
+      'başlayamaz: bağlı tarayıcıların hiçbiri bunu yapamıyor. Yukarıdaki tarayıcılara bakın; OpenVAS ayrıca kurulur.';
+
+  @override
+  String get scannerTargetsOff => 'Kapalı';
+
+  @override
+  String get scannerTargetsRun => 'Şimdi tara';
+
+  @override
+  String get scannerTargetsEnable => 'Aç';
+
+  @override
+  String get scannerTargetsDisable => 'Kapat';
+
+  @override
+  String get scannerTargetsRemove => 'Kaldır';
+
+  @override
+  String scannerTargetsRemoveTitle(String name) {
+    return '$name kaldırılsın mı?';
+  }
+
+  @override
+  String get scannerTargetsRemoveBody => 'Artık taranmaz. Bulguları kalır.';
+
+  @override
+  String get scannerTargetsEdit => 'Düzenle';
+
+  @override
+  String get scannerTargetsEditTitle => 'Hedefi değiştir';
+
+  @override
+  String get scannerAddHost => 'Sunucu ve adres';
+
+  @override
+  String get scannerAddHostHint =>
+      'Sunucunun son 24 saatte kendisinin bildirdiği ve başka hiçbir sunucuda olmayan özel adresler.';
+
+  @override
+  String get scannerAddNoHosts =>
+      'Son 24 saatte hiçbir sunucu yalnız kendisine ait özel bir adres bildirmedi.';
+
+  @override
+  String get scannerAddDomain => 'Alan adı';
+
+  @override
+  String get scannerAddDomainHint =>
+      'Sonraki adımda kanıtlarsınız. Alt alan adları ayrı hedeflerdir. Tarayıcı sertifikalarını crt.sh\'e sorar.';
+
+  @override
+  String get scannerAddDomainExample => 'example.com';
+
+  @override
+  String get scannerAddImage => 'Image';
+
+  @override
+  String get scannerAddImageHint => 'Registry\'sinden, oturum açmadan okunur.';
+
+  @override
+  String get scannerAddImageExample => 'ghcr.io/acme/shop:1.4';
+
+  @override
+  String get scannerAddGithub => 'Hesap ya da repo';
+
+  @override
+  String get scannerAddGithubHint =>
+      'Tarayıcıya verilen salt okunur token ile.';
+
+  @override
+  String get scannerAddGithubExample => 'acme ya da acme/shop';
+
+  @override
+  String get scannerAddNetwork => 'Ağ';
+
+  @override
+  String get scannerAddNetworkHint =>
+      'Agent\'ı olmayan makineleri arar, açık aramaz. Sunucularınızdan birinin içinde olduğu, en çok /22 büyüklüğünde özel bir ağ.';
+
+  @override
+  String get scannerAddNetworkExample => '10.0.4.0/24';
+
+  @override
+  String scannerAddNetworkHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sunucu',
+      one: '$count sunucu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scannerAddDays => 'Kaç günde bir';
+
+  @override
+  String get scannerAddIssuers => 'Beklenen sertifika otoriteleri';
+
+  @override
+  String get scannerAddIssuersHint =>
+      'Virgülle ayırın. Diğerlerinin sertifikaları o zaman yüksek önemde bildirilir.';
+
+  @override
+  String get scannerAddDkim => 'DKIM selector\'ları';
+
+  @override
+  String get scannerAddDkimHint =>
+      'Virgülle ayırın. Var olmaları gerekir; yaygın olanlara zaten bakılır.';
+
+  @override
+  String get scannerKindsHost => 'Sunucu';
+
+  @override
+  String get scannerKindsDomain => 'Alan adı';
+
+  @override
+  String get scannerKindsImage => 'Container image\'ı';
+
+  @override
+  String get scannerKindsGithub => 'GitHub hesabı';
+
+  @override
+  String get scannerKindsNetwork => 'Özel ağ';
+
+  @override
   String get checksIntro =>
       'Kendi veriniz hakkında kendi kurallarınız: bir sunucunun kendi veritabanında çalıştırdığı bir sorgu ya da bir veritabanını kimin kullandığının izlenmesi. openlog hiçbir veritabanını değiştirmez. Bir sorgunun neyi okuyabileceğini sunucunun ayarı ve veritabanı hesabının yetkileri belirler.';
 
@@ -15228,6 +16533,13 @@ class LTr extends L {
       'Bu değişiklik parolanızı yeniden ister. Ardından 10 dakika boyunca, yalnızca bu cihazda ve bu organizasyonda çalışır.';
 
   @override
+  String get stepUpOnceTitle => 'Bu değişikliği doğrulayın';
+
+  @override
+  String get stepUpOnceBody =>
+      'Kalıcı bir değişiklik olduğu için parolanız her seferinde sorulur, hassas değişiklikler açıkken de. Sunucu e-posta gönderiyorsa size bir e-posta gelir.';
+
+  @override
   String get stepUpCodeHint =>
       'Kimlik doğrulama uygulamanızdaki kod ya da bir kurtarma kodu. Bir kod bir kez çalışır.';
 
@@ -15311,7 +16623,7 @@ class LTr extends L {
 
   @override
   String scannerConnected(String name) {
-    return '$name bağlandı. Şimdi web konsolunda taramayı açın ve hedef ekleyin.';
+    return '$name bağlandı. Şimdi aşağıda taramayı açın ve hedef ekleyin.';
   }
 
   @override

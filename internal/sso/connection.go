@@ -91,7 +91,7 @@ var errNoConnection = notFound("single sign-on is not configured")
 
 // ListConnections returns the organization's connections, the default connection first (admin+).
 func (s *Service) ListConnections(ctx context.Context, p *auth.Principal) ([]Connection, error) {
-	if err := s.gate(p, auth.RoleAdmin); err != nil {
+	if err := s.gate(p, auth.ActReadSSO); err != nil {
 		return nil, err
 	}
 	cs, err := s.store.ListConnections(ctx, p.OrgID)
@@ -104,7 +104,7 @@ func (s *Service) ListConnections(ctx context.Context, p *auth.Principal) ([]Con
 // GetConnection returns connection id of the organization, id "" = the default connection (admin+);
 // auth.ErrNotFound when there is none.
 func (s *Service) GetConnection(ctx context.Context, p *auth.Principal, id string) (Connection, error) {
-	if err := s.gate(p, auth.RoleAdmin); err != nil {
+	if err := s.gate(p, auth.ActReadSSO); err != nil {
 		return Connection{}, err
 	}
 	c, err := s.store.GetConnection(ctx, p.OrgID, id)
@@ -120,7 +120,7 @@ func (s *Service) GetConnection(ctx context.Context, p *auth.Principal, id strin
 // SaveConnection updates the organization's default connection, or creates it when there is none (admin+; the
 // single-connection API PUT /api/v1/sso/connection).
 func (s *Service) SaveConnection(ctx context.Context, p *auth.Principal, in ConnectionInput, meta auth.ClientMeta) (Connection, error) {
-	if err := s.gate(p, auth.RoleAdmin); err != nil {
+	if err := s.gate(p, auth.ActChangeSSO); err != nil {
 		return Connection{}, err
 	}
 	existing, err := s.store.GetConnection(ctx, p.OrgID, "")
@@ -135,7 +135,7 @@ func (s *Service) SaveConnection(ctx context.Context, p *auth.Principal, in Conn
 
 // CreateConnection adds a connection to the organization (admin+, at most 10).
 func (s *Service) CreateConnection(ctx context.Context, p *auth.Principal, in ConnectionInput, meta auth.ClientMeta) (Connection, error) {
-	if err := s.gate(p, auth.RoleAdmin); err != nil {
+	if err := s.gate(p, auth.ActChangeSSO); err != nil {
 		return Connection{}, err
 	}
 	if !s.Available() {
@@ -165,6 +165,9 @@ func (s *Service) CreateConnection(ctx context.Context, p *auth.Principal, in Co
 // UpdateConnection replaces the settings of a connection (admin+). Every save increases the configuration version,
 // so enforcement needs a new successful test after a change.
 func (s *Service) UpdateConnection(ctx context.Context, p *auth.Principal, id string, in ConnectionInput, meta auth.ClientMeta) (Connection, error) {
+	if err := s.gate(p, auth.ActChangeSSO); err != nil {
+		return Connection{}, err
+	}
 	existing, err := s.GetConnection(ctx, p, id)
 	if err != nil {
 		return Connection{}, err
@@ -387,6 +390,9 @@ func (s *Service) applySAML(ctx context.Context, c *Connection, existing Connect
 // DeleteConnection removes a connection (admin+). Its sessions end (sessions.sso_connection_id cascades; the
 // session policy refuses them as well); its domains route to the default connection again.
 func (s *Service) DeleteConnection(ctx context.Context, p *auth.Principal, id string, meta auth.ClientMeta) error {
+	if err := s.gate(p, auth.ActManageSSO); err != nil {
+		return err
+	}
 	c, err := s.GetConnection(ctx, p, id)
 	if err != nil {
 		return err
@@ -418,6 +424,9 @@ func (s *Service) DeleteConnection(ctx context.Context, p *auth.Principal, id st
 
 // TestConnection runs the server-side checks of a connection (admin+): discovery/JWKS or metadata/certificates.
 func (s *Service) TestConnection(ctx context.Context, p *auth.Principal, id string, meta auth.ClientMeta) ([]Check, error) {
+	if err := s.gate(p, auth.ActManageSSO); err != nil {
+		return nil, err
+	}
 	c, err := s.GetConnection(ctx, p, id)
 	if err != nil {
 		return nil, err
@@ -440,6 +449,9 @@ func (s *Service) TestConnection(ctx context.Context, p *auth.Principal, id stri
 // StartTest starts a test sign-in of a connection's current settings (admin+; also for a disabled connection).
 // The result is stored on the connection; no user, membership or session is created.
 func (s *Service) StartTest(ctx context.Context, p *auth.Principal, id string, meta auth.ClientMeta) (Start, error) {
+	if err := s.gate(p, auth.ActManageSSO); err != nil {
+		return Start{}, err
+	}
 	c, err := s.GetConnection(ctx, p, id)
 	if err != nil {
 		return Start{}, err
@@ -471,7 +483,7 @@ func routesTo(d Domain, conns []Connection, connID string) bool {
 // verified domain routes to it, at least one break-glass owner is named (all must be owners), and the caller keeps
 // access (is a break-glass owner or uses an SSO session of this connection).
 func (s *Service) UpdateEnforcement(ctx context.Context, p *auth.Principal, id string, enforce bool, breakGlass []string, meta auth.ClientMeta) (Connection, error) {
-	if err := s.gate(p, auth.RoleOwner); err != nil {
+	if err := s.gate(p, auth.ActEnforceSSO); err != nil {
 		return Connection{}, err
 	}
 	c, err := s.store.GetConnection(ctx, p.OrgID, id)
@@ -562,7 +574,7 @@ func (s *Service) checkMappingScope(ctx context.Context, p *auth.Principal, conn
 
 // ListRoleMappings returns the group → role mappings of a connection, connectionID "" = organization-wide (admin+).
 func (s *Service) ListRoleMappings(ctx context.Context, p *auth.Principal, connectionID string) ([]RoleMapping, error) {
-	if err := s.gate(p, auth.RoleAdmin); err != nil {
+	if err := s.gate(p, auth.ActReadSSO); err != nil {
 		return nil, err
 	}
 	if err := s.checkMappingScope(ctx, p, connectionID); err != nil {
@@ -579,7 +591,7 @@ func (s *Service) ListRoleMappings(ctx context.Context, p *auth.Principal, conne
 // (admin+). A connection with own mappings uses only those at sign-in; SCIM uses the organization-wide mappings, and
 // the roles of SCIM-provisioned members are recomputed when they change.
 func (s *Service) ReplaceRoleMappings(ctx context.Context, p *auth.Principal, connectionID string, in []RoleMapping, meta auth.ClientMeta) ([]RoleMapping, error) {
-	if err := s.gate(p, auth.RoleAdmin); err != nil {
+	if err := s.gate(p, auth.ActChangeSSO); err != nil {
 		return nil, err
 	}
 	if err := s.checkMappingScope(ctx, p, connectionID); err != nil {

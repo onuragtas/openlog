@@ -7634,11 +7634,11 @@ paths:
         (docs/plan/11-mobile-console.md §3.2). The token is returned here and nowhere else.
 
         It authenticates as `Authorization: Bearer olm_...` and acts as the signed-in person with their
-        membership role, **except** that every operation marked user-only is refused whatever that role is:
-        members, invitations, license/API/browser keys, source maps, the fleet, backend updates and
-        own-account management. Signing out (`POST /api/v1/auth/logout`) is allowed, because it only removes
-        access. It needs no `X-CSRF-Token`. Some operations open for ten minutes after
-        `POST /api/v1/auth/device/elevation`; without it they answer `403 step_up_required`.
+        membership role, **except** that a user-only operation (members, invitations, license/API/browser keys,
+        source maps, the fleet, backend updates, own-account management and more) takes a proof of the person
+        first, `POST /api/v1/auth/device/elevation`. It answers `403 step_up_required` where the proof is good for
+        ten minutes, and `403 confirmation_required` where each request takes one of its own. Signing out
+        (`POST /api/v1/auth/logout`) is allowed, because it only removes access. It needs no `X-CSRF-Token`.
 
         Its lifetime is `OPENLOG_DEVICE_SESSION_TTL` with `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT`, both longer
         than the browser session's. The session appears in `GET /api/v1/sessions` with `kind: device` and is
@@ -7719,12 +7719,17 @@ paths:
     post:
       tags: [auth]
       operationId: elevateDevice
-      summary: Prove again who holds this device (step-up, D-181)
+      summary: Prove again who holds this device (step-up, D-181, D-198)
       description: |
         Lets this device session do, for ten minutes and in the organization of the request, the operations that answer it with
         `403 step_up_required`. Takes the password and, with two-factor sign-in on, a code. Only for device sessions. Using it does not
         prolong it; signing out, revoking the device and a change of the password or the second factor end it. Older servers have no such
         endpoint and refuse those operations to every device.
+
+        An operation that answers `403 confirmation_required` takes a proof of its own each time. `request` names it, and the answer has a
+        `confirmation` for the header `X-Openlog-Confirmation` of that request, in the same organization. It is good for two minutes and is
+        used up by the request, whatever its answer is. Somebody without the second factor that the organization requires gets
+        `403 permission_denied`, except for a request under `/api/v1/auth/`, which is how they set one up: then `elevated_until` is null.
 
         `403 wrong_password`, `403 two_factor_code_required`, `403 two_factor_code_wrong` (the session itself goes on), `409` for an account
         without a password, `429` after too many wrong passwords or codes. Audit events device.elevate, device.elevation_failed.
@@ -7738,6 +7743,7 @@ paths:
               properties:
                 password: { type: string, format: password }
                 code: { type: string, description: The six digits of the authenticator app or a recovery code. Each works once. }
+                request: { type: string, maxLength: 512, example: POST /api/v1/api-keys, description: "Method and path (without the query) of the one request to confirm. Older servers ignore it" }
       responses:
         "200":
           description: Elevated
@@ -7851,7 +7857,7 @@ paths:
       tags: [auth]
       operationId: startTwoFactor
       description: >-
-        Creates the secret for an authenticator app. It is not asked for before `confirm` has seen a code made with it. Needs a browser session and the password;
+        Creates the secret for an authenticator app. It is not asked for before `confirm` has seen a code made with it. Needs the password; a device confirms the request instead (POST /auth/device/elevation) and leaves it out;
         409 when it is on already, the account has no password (single sign-on) or the server has no OPENLOG_SECRETS_KEY.
       requestBody:
         required: true
@@ -7859,20 +7865,14 @@ paths:
           application/json:
             schema:
               type: object
-              required: [password]
               properties:
-                password: { type: string }
+                password: { type: string, description: Needed from a browser. A device confirms the request instead (POST /auth/device/elevation) and leaves it out }
       responses:
         "200":
           description: The secret, shown only here
           content:
             application/json:
-              schema:
-                type: object
-                required: [secret, otpauth_uri]
-                properties:
-                  secret: { type: string, description: Base32, to type into an app }
-                  otpauth_uri: { type: string, description: What the QR code says }
+              schema: { $ref: "#/components/schemas/TwoFactorSetup" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
@@ -9014,7 +9014,7 @@ paths:
       tags: [organization]
       operationId: resetMemberTwoFactor
       description: >-
-        Removes the second factor of a member who lost it (admin or owner, of an owner only an owner; signed-in browser session). Refused (409) for
+        Removes the second factor of a member who lost it (admin or owner, of an owner only an owner; signed in, a device confirms the request). Refused (409) for
         somebody who is also a member of another organization.
       responses:
         "204": { description: Removed }
@@ -16040,7 +16040,7 @@ components:
           properties:
             code:
               type: string
-              enum: [invalid_argument, unauthenticated, permission_denied, not_found, already_exists, failed_precondition, resource_exhausted, internal, unavailable, storage_unavailable, timeout, two_factor_required, two_factor_code_required, two_factor_code_wrong, step_up_required, wrong_password]
+              enum: [invalid_argument, unauthenticated, permission_denied, not_found, already_exists, failed_precondition, resource_exhausted, internal, unavailable, storage_unavailable, timeout, two_factor_required, two_factor_code_required, two_factor_code_wrong, step_up_required, confirmation_required, wrong_password]
             message: { type: string }
             retryable:
               type: boolean
@@ -19905,9 +19905,9 @@ components:
 
     PasswordChangeRequest:
       type: object
-      required: [current_password, new_password]
+      required: [new_password]
       properties:
-        current_password: { type: string }
+        current_password: { type: string, description: Needed from a browser. A device confirms the request instead (POST /auth/device/elevation) and leaves it out }
         new_password: { type: string, minLength: 8 }
         code: { type: string, description: With two-factor sign-in on; without it the answer is 403 two_factor_code_required }
 
@@ -20234,6 +20234,13 @@ components:
             pending_token: { type: string, description: Only with two_factor_required }
             expires_at: { type: string, format: date-time, description: Only with two_factor_required }
 
+    TwoFactorSetup:
+      type: object
+      required: [secret, otpauth_uri]
+      properties:
+        secret: { type: string, description: "Base32, to type into an app" }
+        otpauth_uri: { type: string, description: What the QR code says }
+
     RecoveryCodes:
       type: object
       required: [recovery_codes]
@@ -20244,7 +20251,7 @@ components:
 
     PasswordAndCode:
       type: object
-      required: [password, code]
+      description: Needed from a browser. A device confirms the request instead (POST /auth/device/elevation) and leaves it out
       properties:
         password: { type: string }
         code: { type: string, description: The six digits of the authenticator app or a recovery code }
@@ -20259,6 +20266,7 @@ components:
           oneOf:
             - { $ref: "#/components/schemas/Timestamp" }
             - { type: "null" }
+        confirmation: { type: string, description: "For the header X-Openlog-Confirmation of the named request. Only in the answer to a proof with request" }
 
     Me:
       type: object

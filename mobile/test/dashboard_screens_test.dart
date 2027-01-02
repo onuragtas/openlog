@@ -577,7 +577,7 @@ void main() {
         await tester.pumpAndSettle();
         if (entry == l.dashboardsSettingsTitle) {
           // It was changed, so leaving it is asked about.
-          await tester.tap(find.text(l.dashboardsUnsavedDiscard));
+          await tester.tap(find.text(l.unsavedLeave));
           await tester.pumpAndSettle();
         }
       }

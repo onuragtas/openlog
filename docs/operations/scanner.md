@@ -9,7 +9,7 @@ Read this first: **checks can run commands on the machines they scan.** To prove
 
 **If this installation is open to others** (open sign-up or SaaS mode), the scanner page first says that scanning is not switched on. An operator (`OPENLOG_SUPERADMIN_EMAILS`) opens **Operator → your organization → Allow scanning** once.
 
-1. In the console, open **Security → Scanner** and press **Set up a scanner**. Admins and owners can. In the mobile app it is under **Security → Settings → Scanner**, where the command can be shared; the app asks for your password. Targets are added in a browser.
+1. In the console, open **Security → Scanner** and press **Set up a scanner**. Admins and owners can. In the mobile app it is under **Security → Settings → Scanner**, where the command can be shared; the app asks for your password.
 2. Choose where it runs and copy the command. It looks like this:
 
    ```sh

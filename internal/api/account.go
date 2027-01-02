@@ -451,7 +451,7 @@ func (s *Server) listMembers(w http.ResponseWriter, r *http.Request, p *auth.Pri
 		return err
 	}
 	out := make([]memberJSON, 0, len(ms))
-	manages := authorize(p, auth.ActManageMembers) == nil
+	manages := allowedWithStepUp(p, auth.ActManageMembers)
 	for _, m := range ms {
 		j := memberJSON{UserID: m.UserID, Email: m.Email, Name: m.Name, Role: string(m.Role), JoinedAt: formatTime(m.JoinedAt)}
 		if manages {

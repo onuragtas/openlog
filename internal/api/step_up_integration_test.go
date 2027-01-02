@@ -4,6 +4,7 @@ package api
 
 import (
 	"encoding/json"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -48,25 +49,42 @@ var stepUpOperations = []operation{
 	{"PUT", "/api/v1/security/checks/" + noID, map[string]any{}},
 	{"DELETE", "/api/v1/security/checks/" + noID, nil},
 	{"POST", "/api/v1/security/checks/" + noID + "/restore", map[string]any{}},
+	{"PUT", "/api/v1/security/scanner/settings", map[string]any{"enabled": true}},
+	{"GET", "/api/v1/security/scanner/candidates", nil},
+	{"POST", "/api/v1/security/scanner/targets", map[string]any{}},
+	{"PUT", "/api/v1/security/scanner/targets/" + noID, map[string]any{}},
+	{"DELETE", "/api/v1/security/scanner/targets/" + noID, nil},
+	{"POST", "/api/v1/security/scanner/targets/" + noID + "/verify", nil},
+	{"POST", "/api/v1/security/scanner/targets/" + noID + "/run", nil},
+	{"DELETE", "/api/v1/api-keys/" + noID, nil},
+	{"DELETE", "/api/v1/license-keys/" + noID, nil},
+	{"POST", "/api/v1/browser-keys", map[string]any{"name": "x", "service_name": "shop", "origins": []string{"https://shop.example.com"}}},
+	{"PUT", "/api/v1/browser-keys/" + noID, map[string]any{"name": "x", "service_name": "shop", "origins": []string{"https://shop.example.com"}}},
+	{"DELETE", "/api/v1/browser-keys/" + noID, nil},
+	{"DELETE", "/api/v1/invitations/" + noID, nil},
+	{"DELETE", "/api/v1/sessions/" + noID, nil},
 	{"GET", "/api/v1/operator/orgs", nil},
+	{"GET", "/api/v1/operator/orgs/" + noID, nil},
+	{"POST", "/api/v1/operator/orgs/" + noID + "/suspend", map[string]any{"reason": "asked for it"}},
 	{"POST", "/api/v1/operator/orgs/" + noID + "/allow-scanner", map[string]any{"reason": "asked for it"}},
 	{"POST", "/api/v1/operator/orgs/" + noID + "/deny-scanner", map[string]any{"reason": "asked for it"}},
 	{"POST", "/api/v1/operator/orgs/" + noID + "/allow-reviewer", map[string]any{"reason": "asked for it"}},
 	{"POST", "/api/v1/operator/orgs/" + noID + "/deny-reviewer", map[string]any{"reason": "asked for it"}},
 }
 
-// browserOnly is a sample of what stays with the browser whatever the phone proved. TestStepUpOpensOnlyWhatIsListed has the whole matrix.
-var browserOnly = []operation{
-	{"POST", "/api/v1/api-keys", map[string]any{"name": "x"}},
-	{"POST", "/api/v1/license-keys", map[string]any{"name": "x"}},
-	{"POST", "/api/v1/invitations", map[string]any{"email": "x@example.com", "role": "member"}},
-	{"POST", "/api/v1/auth/password", map[string]any{"current_password": ownerPassword, "new_password": "another long password"}},
-	{"GET", "/api/v1/sessions", nil},
-	{"PUT", "/api/v1/security/scanner/settings", map[string]any{}},
-	{"POST", "/api/v1/security/scanner/targets", map[string]any{}},
-	{"GET", "/api/v1/security/scanner/candidates", nil},
-	{"POST", "/api/v1/operator/orgs/" + noID + "/suspend", map[string]any{"reason": "asked for it"}},
-	{"GET", "/api/v1/operator/orgs/" + noID, nil},
+// freshOperations is every operation here that takes a confirmation of its own each time.
+var freshOperations = []operation{
+	{"POST", "/api/v1/api-keys", map[string]any{}},
+	{"POST", "/api/v1/api-keys", map[string]any{"role": "admin"}},
+	{"POST", "/api/v1/license-keys", map[string]any{}},
+	{"POST", "/api/v1/invitations", map[string]any{"email": "x"}},
+	{"POST", "/api/v1/invitations/" + noID + "/resend", nil},
+	{"PATCH", "/api/v1/members/" + noID, map[string]any{"role": "x"}},
+	{"DELETE", "/api/v1/members/" + noID + "/two-factor", nil},
+	{"POST", "/api/v1/auth/password", map[string]any{"new_password": "short"}},
+	{"POST", "/api/v1/auth/two-factor", map[string]any{}},
+	{"POST", "/api/v1/auth/two-factor/disable", map[string]any{}},
+	{"POST", "/api/v1/auth/two-factor/recovery-codes", map[string]any{}},
 }
 
 func errorCode(b []byte) string {
@@ -106,6 +124,18 @@ func (e *stepUpEnv) elevate(c *client) {
 	}
 }
 
+// confirmed sends one request after the proof for it.
+func (e *stepUpEnv) confirmed(c *client, x operation) *httptest.ResponseRecorder {
+	e.Helper()
+	got := read[stepUpJSON](e.setupEnv, e.call(c, "POST", elevationPath, map[string]any{"password": ownerPassword, "request": x.method + " " + x.path}, 200))
+	if got.Confirmation == "" {
+		e.Fatal("no confirmation")
+	}
+	one := *c
+	one.confirmation = got.Confirmation
+	return one.do(x.method, x.path, x.body)
+}
+
 // refused checks that c is asked for a step-up for every operation.
 func (e *stepUpEnv) refused(what string, c *client) {
 	e.Helper()
@@ -137,13 +167,19 @@ func TestStepUpOfADevice(t *testing.T) {
 
 	e.elevate(phone)
 	for _, x := range stepUpOperations {
-		if rec := phone.do(x.method, x.path, x.body); rec.Code == 401 || rec.Code == 403 || rec.Code >= 500 {
+		if rec := phone.do(x.method, x.path, x.body); rec.Code == 401 || rec.Code == 403 || (rec.Code >= 500 && !strings.HasSuffix(x.path, "/candidates")) { // they come from ClickHouse, which is not there
 			t.Errorf("elevated: %s %s: %d %s", x.method, x.path, rec.Code, rec.Body)
 		}
 	}
-	for _, x := range browserOnly {
-		if rec := phone.do(x.method, x.path, x.body); rec.Code != 403 || errorCode(rec.Body.Bytes()) != "permission_denied" {
-			t.Errorf("elevated, outside the list: %s %s: %d %s", x.method, x.path, rec.Code, rec.Body)
+	for _, x := range freshOperations {
+		if rec := phone.do(x.method, x.path, x.body); rec.Code != 403 || errorCode(rec.Body.Bytes()) != string(auth.CodeConfirmationRequired) {
+			t.Errorf("elevated, but not confirmed: %s %s: %d %s", x.method, x.path, rec.Code, rec.Body)
+		}
+		if rec := e.confirmed(phone, x); rec.Code == 401 || rec.Code == 403 || rec.Code >= 500 {
+			t.Errorf("confirmed: %s %s: %d %s", x.method, x.path, rec.Code, rec.Body)
+		}
+		if rec := key.do(x.method, x.path, x.body); rec.Code != 403 || errorCode(rec.Body.Bytes()) != "permission_denied" {
+			t.Errorf("API key: %s %s: %d %s", x.method, x.path, rec.Code, rec.Body)
 		}
 	}
 	e.refused("another device", tablet)
@@ -212,6 +248,42 @@ func TestBlockingFromAPhone(t *testing.T) {
 		if !ok || d["device_name"] != "Work phone" || d["elevated"] != elevated {
 			t.Errorf("%s: %v (found %v)", action, d, ok)
 		}
+	}
+}
+
+// A phone makes a key and an invitation: each with its own confirmation, which is good for one request and one organization.
+func TestCredentialsFromAPhone(t *testing.T) {
+	e := newStepUpEnv(t)
+	phone, in := e.phone("Work phone")
+	create := operation{"POST", "/api/v1/api-keys", map[string]any{"name": "from a phone", "role": "admin"}}
+	got := read[stepUpJSON](e.setupEnv, e.call(phone, "POST", elevationPath, map[string]any{"password": ownerPassword, "request": "POST /api/v1/api-keys"}, 200))
+	once := *phone
+	once.confirmation = got.Confirmation
+	if rec := once.do(create.method, create.path, create.body); rec.Code != 201 {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	if b := e.call(&once, create.method, create.path, create.body, 403); errorCode(b) != string(auth.CodeConfirmationRequired) {
+		t.Fatalf("a second key with the same confirmation: %s", b)
+	}
+	if b := e.call(phone, "POST", "/api/v1/invitations", map[string]any{"email": "x@example.com", "role": "admin"}, 403); errorCode(b) != string(auth.CodeConfirmationRequired) {
+		t.Fatalf("%s", b)
+	}
+	// Changing the password asks for nothing twice, and ends the elevation but not this session.
+	if rec := e.confirmed(phone, operation{"POST", "/api/v1/auth/password", map[string]any{"new_password": "another long password"}}); rec.Code != 204 {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	e.refused("after a new password", phone)
+	e.call(e.a, "GET", "/api/v1/auth/me", nil, 401)
+
+	var n int
+	e.must(e.pool.QueryRow(t.Context(), `SELECT count(*) FROM audit_log WHERE action IN ('api_key.create', 'user.password_change')
+		AND details->>'device_name' = 'Work phone' AND details->>'elevated' = 'true'`).Scan(&n))
+	if n < 2 {
+		t.Errorf("%d audit events name the device", n)
+	}
+	e.must(e.pool.QueryRow(t.Context(), `SELECT count(*) FROM device_confirmations WHERE session_id = $1`, in.SessionID).Scan(&n))
+	if n != 0 {
+		t.Errorf("%d confirmations left", n)
 	}
 }
 

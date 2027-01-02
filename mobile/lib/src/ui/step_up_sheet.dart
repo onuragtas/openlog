@@ -36,6 +36,7 @@ class _StepUpSheetState extends State<_StepUpSheet> {
   final _password = TextEditingController();
   final _code = TextEditingController();
   late bool _asksCode = widget.session.me?.twoFactor?.enabled ?? false;
+  late final bool _once = widget.session.client?.confirmingOnce ?? false;
   bool _busy = false;
   SessionFailure? _failure;
 
@@ -83,9 +84,15 @@ class _StepUpSheetState extends State<_StepUpSheet> {
     final text = Theme.of(context).textTheme;
     return SheetBody(
       children: [
-        Text(l.stepUpTitle, style: text.titleMedium),
+        Text(
+          _once ? l.stepUpOnceTitle : l.stepUpTitle,
+          style: text.titleMedium,
+        ),
         const SizedBox(height: 4),
-        Text(l.stepUpBody, style: mutedText(context)),
+        Text(
+          _once ? l.stepUpOnceBody : l.stepUpBody,
+          style: mutedText(context),
+        ),
         const SizedBox(height: 16),
         SecretField(
           key: const Key('step-up-password'),

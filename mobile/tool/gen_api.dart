@@ -139,6 +139,9 @@ const schemaTargets = <String>[
   'SecurityRuleTemplate', // what a new one can start from
   'SecurityRuleRecentLine', // or a line of the log
   'SecurityScanner', // openlog-scanner: whether it is there and when it may run
+  'SecurityScanCandidates', // what can become a target
+  'TwoFactorSetup',
+  'RecoveryCodes',
   'SecurityScanJobList', // what it did last
   'SecurityCompliance',
   'SecurityExposure', // which controls something watches

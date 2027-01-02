@@ -36,11 +36,12 @@ type signIn struct {
 	recovery  map[string]map[string]bool // code hash -> used
 	pending   []*pending
 	elevated  map[string]auth.Elevation // by session
+	confirmed map[string]auth.Confirmation
 }
 
 func newSignIn() signIn {
 	return signIn{throttles: map[string]auth.ThrottleState{}, origins: map[string]map[string]time.Time{}, factors: map[string]auth.TwoFactor{},
-		recovery: map[string]map[string]bool{}, elevated: map[string]auth.Elevation{}}
+		recovery: map[string]map[string]bool{}, elevated: map[string]auth.Elevation{}, confirmed: map[string]auth.Confirmation{}}
 }
 
 // SignInFailures returns how many failed sign-ins of a user are recorded, and how many sign-ins after them are marked.
@@ -391,4 +392,29 @@ func (s *Store) DeleteElevation(_ context.Context, sessionID string) error {
 	}
 	delete(s.signIn.elevated, sessionID)
 	return nil
+}
+
+func (s *Store) SetConfirmation(_ context.Context, c auth.Confirmation) error {
+	defer s.mu.Unlock()
+	if err := s.lock(); err != nil {
+		return err
+	}
+	if x, ok := s.sessions[c.SessionID]; !ok || x.Kind != auth.SessionDevice || x.RevokedAt != nil {
+		return auth.ErrNotFound
+	}
+	s.signIn.confirmed[c.SessionID] = c
+	return nil
+}
+
+func (s *Store) TakeConfirmation(_ context.Context, sessionID string, tokenHash []byte, now time.Time) (auth.Confirmation, error) {
+	defer s.mu.Unlock()
+	if err := s.lock(); err != nil {
+		return auth.Confirmation{}, err
+	}
+	c, ok := s.signIn.confirmed[sessionID]
+	if !ok || !bytes.Equal(c.TokenHash, tokenHash) || !now.Before(c.ExpiresAt) {
+		return auth.Confirmation{}, auth.ErrNotFound
+	}
+	delete(s.signIn.confirmed, sessionID)
+	return c, nil
 }

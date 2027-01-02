@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'api/client.dart';
 import 'api/schema.g.dart';
 import 'session.dart';
+import 'step_up.dart';
 
 class MembersController extends ChangeNotifier {
   MembersController(this.client);
@@ -20,6 +21,14 @@ class MembersController extends ChangeNotifier {
   /// server sends it by e-mail when it can, and hands it over exactly once
   /// either way, so losing it here means issuing a new one.
   InvitationCreated? created;
+
+  /// The address that a browser opens for it. The app has no screen for it: who
+  /// is invited has no account on a phone yet.
+  String? get createdLink => switch (created) {
+    final c? =>
+      '${client.baseUrl}/invite#token=${Uri.encodeComponent(c.token)}',
+    null => null,
+  };
 
   /// The API keys the last role change revoked, by name.
   List<String> revokedKeys = const [];
@@ -53,6 +62,10 @@ class MembersController extends ChangeNotifier {
 
   Future<void> remove(String userId) =>
       _act(userId, () => client.removeMember(userId));
+
+  /// Removes the second factor of somebody who lost it.
+  Future<void> resetTwoFactor(String userId) =>
+      _act(userId, () => client.resetMemberTwoFactor(userId));
 
   Future<void> revoke(String id) => _act(id, () => client.revokeInvitation(id));
 
@@ -128,10 +141,12 @@ class MembersController extends ChangeNotifier {
     invitations = (await client.invitations()).invitations;
   }
 
-  SessionFailure _failureOf(ApiException e) => switch (e.status) {
-    403 => const SessionFailure('membersForbidden', ''),
-    // 409 is the server refusing to leave the organization without an
-    // owner. Its own sentence says which, so it is passed through.
-    _ => SessionFailure('unexpected', e.message),
-  };
+  SessionFailure _failureOf(ApiException e) {
+    final f = changeFailureOf(e);
+    // 409 is the server refusing to leave the organization without an owner.
+    // Its own sentence says which, so it is passed through.
+    return f.kind == 'sectionForbidden'
+        ? const SessionFailure('membersForbidden', '')
+        : f;
+  }
 }

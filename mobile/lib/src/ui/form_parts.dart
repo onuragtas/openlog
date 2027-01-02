@@ -152,12 +152,12 @@ class SecretField extends StatefulWidget {
     required this.label,
     this.helper,
     this.hint,
+    this.error,
     this.enabled = true,
     this.autofocus = false,
     this.autofillHint,
     this.onChanged,
     this.onSubmitted,
-    this.error,
     this.lines = 1,
   });
 
@@ -282,6 +282,59 @@ class ChoiceField<T> extends StatelessWidget {
       errorText: error,
       errorMaxLines: 6,
       border: const OutlineInputBorder(),
+    ),
+  );
+}
+
+/// A time of day, HH:MM, picked on the system's clock.
+class ClockField extends StatelessWidget {
+  const ClockField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.helper,
+  });
+
+  final String label;
+  final String value;
+  final String? helper;
+  final ValueChanged<String> onChanged;
+
+  Future<void> _pick(BuildContext context) async {
+    final parts = value.split(':');
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: (int.tryParse(parts.first) ?? 0) % 24,
+        minute: (int.tryParse(parts.last) ?? 0) % 60,
+      ),
+      // What is sent is a time of 24 hours, so that is what is picked.
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (picked == null) return;
+    String two(int v) => v.toString().padLeft(2, '0');
+    onChanged('${two(picked.hour)}:${two(picked.minute)}');
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: InkWell(
+      onTap: () => _pick(context),
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          helperText: helper,
+          helperMaxLines: 3,
+          suffixIcon: const Icon(Icons.schedule, size: 20),
+          border: const OutlineInputBorder(),
+        ),
+        child: Text(value),
+      ),
     ),
   );
 }
@@ -499,6 +552,47 @@ class FormPage extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+/// Asks before somebody leaves a form in which something [changed].
+class UnsavedGuard extends StatelessWidget {
+  const UnsavedGuard({super.key, required this.changed, required this.child});
+
+  final bool changed;
+  final Widget child;
+
+  Future<void> _ask(BuildContext context) async {
+    final l = L.of(context);
+    final navigator = Navigator.of(context);
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.unsavedLeaveTitle),
+        content: Text(l.unsavedLeaveBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            key: const Key('unsaved-leave'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l.unsavedLeave),
+          ),
+        ],
+      ),
+    );
+    if (leave ?? false) navigator.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !changed,
+    onPopInvokedWithResult: (popped, _) {
+      if (!popped) _ask(context);
+    },
+    child: child,
   );
 }
 

@@ -1,0 +1,12 @@
+{{define "subject"}}[openlog] {{.Device}} cihazından bir değişiklik yapıldı{{end}}
+
+{{define "text"}}
+{{.Change}}
+
+İşlem {{date .At}} tarihinde "{{.Device}}" cihazından{{if .OrgName}} "{{.OrgName}}" organizasyonunda{{end}}{{if .IP}} {{.IP}} adresiyle{{end}} ve parola yeniden girilerek yapıldı.
+
+Bunu siz yapmadıysanız parolanızı hemen web konsolundan değiştirin; bu, tüm cihazların oturumunu kapatır. Ardından değişikliği geri alın. Artık giriş yapamıyorsanız organizasyonunuzun bir yöneticisine ya da bu sunucunun operatörüne başvurun.
+{{with .Link}}
+{{.}}
+{{end}}
+{{end}}

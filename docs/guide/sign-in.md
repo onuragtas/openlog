@@ -10,21 +10,24 @@ With it on, openlog asks for a six-digit code after the password. The code comes
 
 **Turn it on**
 
-1. In the web console open **Settings → Security** and choose **Set up two-factor sign-in**.
-2. Enter your password, scan the QR code with the app, and enter the six digits it shows. The code is drawn in your browser; no other service sees it.
+1. Open **Settings → Security**, in the web console or the mobile app, and choose **Set up two-factor sign-in**.
+2. Enter your password, scan the QR code with the authenticator app, and enter the six digits it shows. If that app is on the phone you are holding, press **Open an authenticator app on this phone**, or copy the key. The code is drawn on your device; no other service sees it.
 3. Save the ten recovery codes. Each signs you in once if you lose the phone. They are shown only now.
 
 From then on the web console and the mobile app ask for a code after the password. A code works once. Sessions that are open go on, and API keys are not
-affected. Changing your password, making new recovery codes and turning it off again all need the password and a code. Setting it up
-works in a browser only, not in the mobile app.
+affected. Changing your password, making new recovery codes and turning it off again all need the password and a code.
 
 ## Sensitive changes in the mobile app
 
-The app asks for your password again, and for a code if you use two-factor sign-in, before a change that would do harm in the wrong hands: blocking an address, setting up firewalls, the scanner or reviews with AI, writing custom checks, linking
-Telegram. After that it does not ask for ten minutes, on that phone and in that organization only. **Close them now** under **Settings → Security** ends it earlier.
+The app asks for your password again, and for a code if you use two-factor sign-in, before a change that would do harm in the wrong hands. There are two kinds:
 
-Managing members and keys, and changing how your account is protected, stay in the browser. So does everything here if you have no password because you use single sign-on. Lost the phone? End its session under
-**Settings → Security** in the web console, or change your password: both end it at once.
+- **For ten minutes:** blocking an address, setting up firewalls, the scanner and its targets, reviews with AI, custom checks, linking Telegram, the fleet and host identity, revoking keys, browser keys, and the settings of the organization.
+  After that it does not ask for ten minutes, on that phone and in that organization only. **Close them now** under **Settings → Security** ends it earlier.
+- **Every time:** what stays in force after that. Creating an API or license key, inviting somebody, changing roles or removing a member, changing single sign-on, your password, your second factor and recovery codes, and deleting an
+  account or an organization. You get an e-mail about it if the server sends any.
+
+If you have no password because you use single sign-on, the app cannot confirm that it is you: make these changes in the web console. Lost the phone? End its session under **Settings → Security** in the web console, or change your
+password: both end it at once.
 
 **Lost the phone?** Sign in with a recovery code, turn two-factor sign-in off and set it up again. Without recovery codes an admin can reset it under
 **Settings → Members** (for an owner: another owner). If you are in more than one organization, or nobody else can help, the operator of the server resets it:

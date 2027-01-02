@@ -128,10 +128,10 @@ func (s *Server) operatorRoutes(mux *http.ServeMux) {
 	}
 	super := func(pattern string, h usageFunc) {
 		guarded(pattern, func(p *auth.Principal) *apiError {
-			if !s.isSuperadmin(p) {
+			if !s.operatorAddress(p) {
 				return notOperator
 			}
-			return nil
+			return authorize(p, auth.ActOperate)
 		}, h)
 	}
 	// Allowing the scanner and the reviewer, and the list to find the organization in, are also for the phone of an operator after a step-up (D-181).
