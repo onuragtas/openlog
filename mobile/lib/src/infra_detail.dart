@@ -1,8 +1,7 @@
 // What a list row opens: one SLO, one job monitor, one advisory, the parts of
 // a host that are their own screens, one host's bill and one alert rule.
 //
-// Read-only: writing these stays on the web (parity-exceptions.txt). The rules
-// here are the web's, ported from `web/src/lib/slo.ts`, `jobs.ts`,
+// The rules here are the web's, ported from `web/src/lib/slo.ts`, `jobs.ts`,
 // `vulnerabilities.ts`, `inventory.ts` and `alert-history.ts`, because what
 // counts as "budget low" or "late" must not depend on which console is asking.
 import 'package:flutter/foundation.dart';

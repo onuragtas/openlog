@@ -1489,12 +1489,8 @@ class ProfilesController extends PagedSectionController<ProfileService> {
   }
 }
 
-/// The alert rules, and the one write an on-call person actually makes from a
-/// phone: turning a noisy rule off.
-///
-/// Everything else about a rule -- its condition, its thresholds, its
-/// channels -- is a form, and a form with a threshold in it is not something
-/// to fill in on a phone at three in the morning. Those stay on the web.
+/// The alert rules, and the write an on-call person makes most: turning a noisy
+/// one off. The form that writes one is a screen of its own.
 class AlertRulesController extends SectionController<AlertRule> {
   AlertRulesController(super.client);
 
