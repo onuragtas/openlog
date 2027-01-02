@@ -3,6 +3,7 @@ import { getRouteApi, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { TAB_LINK, TabStrip } from "@/components/TabStrip";
 import { alertRuleQuery, alertTemplateRenderQuery } from "@/api/alerts";
 import { PageHeader } from "@/components/AppShell";
 import { ChannelsManager } from "@/components/alerts/ChannelsManager";
@@ -41,17 +42,17 @@ export function AlertsLayout() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t("alerts.title")} subtitle={t("alerts.subtitle")} />
-      <nav aria-label={t("alerts.tabs.sections")} className="-mt-2 flex gap-1 overflow-x-auto border-b [scrollbar-width:none]">
+      <TabStrip label={t("alerts.tabs.sections")} className="-mt-2">
         {TABS.map((tab) => (
           <Link
             key={tab.to}
             to={tab.to}
-            className="-mb-px border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap pointer-coarse:py-2.5 text-muted-foreground hover:text-foreground data-[status=active]:border-primary data-[status=active]:font-medium data-[status=active]:text-foreground"
+            className={TAB_LINK}
           >
             {t(tab.label)}
           </Link>
         ))}
-      </nav>
+      </TabStrip>
       <ReadOnlyNotice />
       <Outlet />
     </div>

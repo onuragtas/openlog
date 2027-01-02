@@ -3,6 +3,7 @@
 import { getRouteApi, Link, Outlet, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { TAB_LINK, TabStrip } from "@/components/TabStrip";
 import { useMe } from "@/api/account";
 import { can } from "@/api/roles";
 import { PageHeader } from "@/components/AppShell";
@@ -86,18 +87,18 @@ export function SecurityLayout() {
         </EmptyState>
       ) : (
         <>
-          <nav aria-label={t("security.tabs.sections")} className="-mt-2 flex gap-1 overflow-x-auto border-b [scrollbar-width:none]">
+          <TabStrip label={t("security.tabs.sections")} className="-mt-2">
             {TABS.map((tab) => (
               <Link
                 key={tab.to}
                 to={tab.to}
                 {...(onAttacks && tab.to === "/security/findings" ? { "data-status": "active" } : {})}
-                className="-mb-px border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap pointer-coarse:py-2.5 text-muted-foreground hover:text-foreground data-[status=active]:border-primary data-[status=active]:font-medium data-[status=active]:text-foreground"
+                className={TAB_LINK}
               >
                 {t(tab.label)}
               </Link>
             ))}
-          </nav>
+          </TabStrip>
           <ReadOnlyNotice />
           <Outlet />
         </>

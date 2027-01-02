@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { cn } from "@/lib/utils";
+import { TAB_LINK, TabStrip } from "@/components/TabStrip";
 
 const SECTIONS = [
   { to: "/kubernetes", key: "overview" },
@@ -13,24 +13,19 @@ const SECTIONS = [
 export function KubernetesNav({ active }: { active: (typeof SECTIONS)[number]["key"] }) {
   const { t } = useTranslation();
   return (
-    <nav aria-label={t("kubernetes.nav.label")} className="-mx-1 mb-4 overflow-x-auto">
-      <ul className="flex min-w-max gap-1 border-b px-1">
-        {SECTIONS.map((s) => (
-          <li key={s.key}>
-            <Link
-              to={s.to}
-              search={(prev: Record<string, unknown>) => ({ range: prev.range, from: prev.from, to: prev.to, cluster: prev.cluster }) as never}
-              aria-current={active === s.key ? "page" : undefined}
-              className={cn(
-                "-mb-px inline-flex min-h-10 items-center border-b-2 px-3 text-sm",
-                active === s.key ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {t(`kubernetes.nav.${s.key}`)}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <TabStrip label={t("kubernetes.nav.label")} className="mb-4">
+      {SECTIONS.map((s) => (
+        <Link
+          key={s.key}
+          to={s.to}
+          search={(prev: Record<string, unknown>) => ({ range: prev.range, from: prev.from, to: prev.to, cluster: prev.cluster }) as never}
+          aria-current={active === s.key ? "page" : undefined}
+          data-status={active === s.key ? "active" : undefined}
+          className={TAB_LINK}
+        >
+          {t(`kubernetes.nav.${s.key}`)}
+        </Link>
+      ))}
+    </TabStrip>
   );
 }
