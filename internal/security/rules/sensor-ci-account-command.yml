@@ -1,0 +1,39 @@
+title: CI account ran a command outside its workspace
+id: openlog.sensor-ci-account-command
+status: stable
+description: >-
+  The account of a CI (Jenkins, GitLab Runner, GitHub Actions runner, Buildkite, TeamCity) started a download tool, an interpreter or an interactive shell while it
+  was not in a directory where it builds. Steps of a build run in the workspace; what somebody runs through the script console of Jenkins, a hole in it or a
+  plugin that was taken over starts in its home. Jobs of cron, containers, people who became this account after their own login, and starts whose directory is not
+  known are left out.
+level: high
+tags: [attack.execution, attack.command_and_control, attack.t1059.004, attack.t1059.006, attack.t1105, attack.t1677]
+logsource: {product: linux, category: process_creation}
+detection:
+  account:
+    BuildAccount: [jenkins, gitlab-runner, actions-runner, buildkite-agent, teamcity]
+    OutsideWorkspace: 'true'
+    Container: 'false'
+  tool: {Image|re: '/(curl|wget|wget2|nc|ncat|netcat|nc\.traditional|nc\.openbsd|socat|telnet|python[0-9.]*|perl[0-9.]*|ruby[0-9.]*|php[0-9.]*|lua[0-9.]*)$'}
+  interactive:
+    Tool: shell
+    CommandLine|re: '^\S+(\s+-\S+)*\s+(-[a-z]*i[a-z]*|--interactive)(\s|$)'
+  job: {StartedBy: job}
+  condition: account and (tool or interactive) and not job
+falsepositives:
+  - A job with a directory of its own outside the workspace, such as dir('/opt/deploy') in a pipeline. Accept it with a pattern for this rule and program.
+openlog:
+  finding: '{User} ran {Image} outside the workspace'
+  item: '{User}: {Image} from {ParentImage}'
+  remediation: >-
+    Look at the command, the directory and the process chain, and at who was logged in to the CI at that time. If no job does this, take the CI offline, and change every
+    password and key it holds: whoever runs commands as this account can read them.
+  tests:
+    - {expect: match, event: {Image: /usr/bin/curl, ParentImage: /usr/lib/jvm/java-21/bin/java, User: jenkins, BuildAccount: jenkins, OutsideWorkspace: 'true', Container: 'false', Tool: download, CurrentDirectory: /var/lib/jenkins, CommandLine: 'curl http://203.0.113.9/x'}}
+    - {expect: match, event: {Image: /usr/bin/bash, ParentImage: /usr/bin/java, User: jenkins, BuildAccount: jenkins, OutsideWorkspace: 'true', Container: 'false', Tool: shell, CommandLine: 'bash -i'}}
+    - {expect: match, event: {Image: /usr/bin/python3.12, ParentImage: /usr/bin/bash, User: gitlab-runner, BuildAccount: gitlab-runner, OutsideWorkspace: 'true', Container: 'false', Tool: interpreter, CommandLine: 'python3 -c x'}}
+    - {expect: clean, event: {Image: /usr/bin/curl, ParentImage: /usr/bin/dash, User: jenkins, BuildAccount: jenkins, OutsideWorkspace: 'false', Container: 'false', Tool: download, CurrentDirectory: /var/lib/jenkins/workspace/shop, CommandLine: 'curl https://download.example.com/x'}}
+    - {expect: clean, event: {Image: /usr/bin/bash, ParentImage: /usr/bin/gitlab-runner, User: gitlab-runner, BuildAccount: gitlab-runner, OutsideWorkspace: 'true', Container: 'false', Tool: shell, CommandLine: 'bash --login'}}
+    - {expect: clean, event: {Image: /usr/bin/dash, ParentImage: /usr/bin/java, User: jenkins, BuildAccount: jenkins, OutsideWorkspace: 'true', Container: 'false', Tool: shell, CommandLine: 'sh -c df -i /'}}
+    - {expect: clean, event: {Image: /usr/bin/curl, ParentImage: /usr/bin/dash, User: jenkins, BuildAccount: jenkins, OutsideWorkspace: 'true', Container: 'false', StartedBy: job, Tool: download, CommandLine: 'curl https://example.com/ping'}}
+    - {expect: clean, event: {Image: /usr/bin/curl, ParentImage: /usr/bin/bash, User: jenkins, LogonUser: alice, BuildAccount: '', OutsideWorkspace: 'true', Container: 'false', Tool: download, CommandLine: 'curl https://example.com'}}

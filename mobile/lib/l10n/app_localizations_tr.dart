@@ -7789,6 +7789,9 @@ class LTr extends L {
   String get securityRuleInbound => 'sensör, internetten bağlantılar';
 
   @override
+  String get securityRuleProcessAccess => 'sensör, süreçlere erişim';
+
+  @override
   String get evidenceTitle => 'O anda sunucu';
 
   @override

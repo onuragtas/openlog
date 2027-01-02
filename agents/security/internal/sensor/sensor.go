@@ -52,6 +52,8 @@ const (
 	startGrace = 2 * time.Minute
 	// scanGrace is the same for the first walk over every file system, which limits itself (files.firstShare).
 	scanGrace = time.Hour
+	// usersAgain is how soon the accounts are read again for one that is not known.
+	usersAgain = 10 * time.Second
 )
 
 // Sensor is a running sensor.
@@ -116,8 +118,8 @@ type Sensor struct {
 
 // capture is what the kernel lets the sensor see, and why not the rest.
 type capture struct {
-	procs, conns, udp bool
-	reason, udpReason string
+	procs, conns, udp, attach       bool
+	reason, udpReason, attachReason string
 }
 
 // state is what survives a restart. Losing it loses nothing but the word whether a package explains a file that disappeared: openlog compares with what it knows.
@@ -500,8 +502,12 @@ func (s *Sensor) kernelLoop(ctx context.Context) {
 		if err := src.Missing[kernel.UDP]; err != nil {
 			sees.udpReason = mask.Truncate(err.Error(), 500)
 		}
+		sees.attach, sees.attachReason = src.Attach, src.AttachNote
+		if err := src.Missing[kernel.Attach]; err != nil {
+			sees.attachReason = mask.Truncate(err.Error(), 500)
+		}
 		s.setCapture(sees)
-		s.log.Info("watching processes and connections", "processes", sees.procs, "connections", sees.conns, "udp", sees.udp)
+		s.log.Info("watching processes and connections", "processes", sees.procs, "connections", sees.conns, "udp", sees.udp, "attach", sees.attach)
 		s.listen(ctx, src)
 		src.Close()
 	}
@@ -525,6 +531,13 @@ func (s *Sensor) listen(ctx context.Context, src *kernel.Source) {
 	e.User = func(uid uint32) string {
 		if n := users[uid]; n != "" {
 			return n
+		}
+		// An account that was just created. In a container most are unknown, so not each time.
+		if time.Since(at) > usersAgain {
+			users, at = s.files.Users(), time.Now()
+			if n := users[uid]; n != "" {
+				return n
+			}
 		}
 		return fmt.Sprint(uid)
 	}
@@ -575,6 +588,13 @@ func (s *Sensor) listen(ctx context.Context, src *kernel.Source) {
 				}
 				s.mu.Unlock()
 			}
+		case *kernel.Access:
+			a := e.Attach(x)
+			s.mu.Lock()
+			if s.folder.attach(&a, now) {
+				s.push(send.Event{Kind: sensorevent.KindAttach, At: now, Body: a})
+			}
+			s.mu.Unlock()
 		case *kernel.Opened:
 			s.opened(e, x, now)
 		case *kernel.Module:
@@ -728,6 +748,7 @@ func (s *Sensor) status() (st sensorevent.Status, lost, shed int64) {
 	defer s.stMu.Unlock()
 	st.Processes, st.Connections, st.Reason = s.sees.procs, s.sees.conns, s.sees.reason
 	st.UDP, st.UDPReason = s.sees.udp, s.sees.udpReason
+	st.Attach, st.AttachReason, st.Sessions = s.sees.attach, s.sees.attachReason, s.sees.procs
 	st.Shedding, st.SheddingReason = s.level, s.levelReason
 	st.CPUPercent, st.MemoryBytes = s.cpu, s.rss
 	s.fileMu.Lock()

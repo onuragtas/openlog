@@ -211,6 +211,9 @@ var checkTitles = map[string]Text{
 	rulePrefix + "sensor-log-tampering":      {"Log deleted or agent stopped by a program", "Bir program logu sildi ya da agentı durdurdu"},
 	rulePrefix + "sensor-crypto-miner":       {"Crypto miner", "Kripto madenci"},
 	rulePrefix + "sensor-service-download":   {"Download by a service", "Bir servisin indirmesi"},
+	rulePrefix + "sensor-ptrace":             {"Process attached to another one", "Bir süreç başka birine bağlandı"},
+	rulePrefix + "sensor-new-program":        {"First program of a person", "Bir kişinin ilk kez çalıştırdığı program"},
+	rulePrefix + "sensor-ci-account-command": {"CI account outside its workspace", "Çalışma alanının dışındaki CI hesabı"},
 	rulePrefix + "sensor-defences-off":       {"Firewall or access control turned off", "Güvenlik duvarı ya da erişim denetimi kapatıldı"},
 	rulePrefix + "sensor-history-cleared":    {"Shell history cleared", "Kabuk geçmişi silindi"},
 	rulePrefix + "account-shell":             {"Closed account was given a shell", "Kapalı hesaba kabuk verildi"},
@@ -265,7 +268,7 @@ var frameworks = []frameworkSpec{
 		{"11.2", Text{"Backups run by themselves", "Yedekler kendiliğinden alınıyor"}, rules("posture-backup-local", "posture-backup-failed", "posture-backup-stale", "posture-backup-missing")},
 		{"11.3", Text{"Backups are protected", "Yedekler korunuyor"}, rules("posture-backup-local", "posture-backup-readable", "installation-backup-exposed")},
 		{"11.5", Text{"A restore is tested", "Geri yükleme deneniyor"}, rules("installation-backup-untested")},
-		{"13.2", Text{"Detect intrusions on servers", "Sunuculardaki sızmayı tespit et"}, rules("sensor-inbound", "sensor-module-loaded", "sensor-log-shrunk", "posture-guarded-read", "posture-preload-env", "posture-pam-exec", "posture-preload-file", "sensor-program-baseline", "sensor-program-local", "sensor-program-system", "sensor-watched-file", "sensor-profile", "sensor-account-file", "host-new-port", "ssh-decoy-account", "sensor-history-cleared", "sensor-defences-off", "sensor-service-download", "sensor-crypto-miner", "sensor-database-shell", "sensor-web-account-shell", "ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "ssh-guessing-inside", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-listed-connection", "sensor-ssh-key", "sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-setuid-file", "posture-package-file", "posture-pam-unowned", "posture-kernel-module", "posture-kernel-hidden", "posture-container-code", "posture-webshell", "posture-decoy-read", "posture-decoy-missing")},
+		{"13.2", Text{"Detect intrusions on servers", "Sunuculardaki sızmayı tespit et"}, rules("sensor-ptrace", "sensor-new-program", "sensor-ci-account-command", "sensor-inbound", "sensor-module-loaded", "sensor-log-shrunk", "posture-guarded-read", "posture-preload-env", "posture-pam-exec", "posture-preload-file", "sensor-program-baseline", "sensor-program-local", "sensor-program-system", "sensor-watched-file", "sensor-profile", "sensor-account-file", "host-new-port", "ssh-decoy-account", "sensor-history-cleared", "sensor-defences-off", "sensor-service-download", "sensor-crypto-miner", "sensor-database-shell", "sensor-web-account-shell", "ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "ssh-guessing-inside", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-listed-connection", "sensor-ssh-key", "sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-setuid-file", "posture-package-file", "posture-pam-unowned", "posture-kernel-module", "posture-kernel-hidden", "posture-container-code", "posture-webshell", "posture-decoy-read", "posture-decoy-missing")},
 		{"16.4", Text{"Know the third-party code in applications", "Uygulamalardaki üçüncü taraf kodu bil"}, []string{CheckAppLibraries}},
 		{"16.5", Text{"Keep third-party code up to date", "Üçüncü taraf kodu güncel tut"}, []string{CheckAppLibraries}},
 		{"16.12", Text{"Check source code for flaws", "Kaynak kodda hata ara"}, []string{CheckScanCode}},
@@ -274,17 +277,17 @@ var frameworks = []frameworkSpec{
 		{"A.5.9", Text{"Know the assets", "Varlıkları bil"}, append([]string{CheckInventory}, rules("machine-new")...)},
 		{"A.5.14", Text{"Protect information that is sent", "Gönderilen bilgiyi koru"}, rules("dmarc-unauthorized-source", "dmarc-ready-for-reject", "dmarc-mailbox-unreadable")},
 		{"A.5.16", Text{"Manage identities", "Kimlikleri yönet"}, rules("sensor-account-file", "account-changed", "account-shell", "account-created", "account-root-id", "host-key-pending", "host-identity-mismatch")},
-		{"A.5.17", Text{"Protect passwords and keys", "Parola ve anahtarları koru"}, rules("posture-guarded-read", "posture-account-no-password", "password-changed", "ssh-password-login", "sensor-ssh-key", "posture-secret-arguments", "posture-ssh-password")},
+		{"A.5.17", Text{"Protect passwords and keys", "Parola ve anahtarları koru"}, rules("sensor-ptrace", "posture-guarded-read", "posture-account-no-password", "password-changed", "ssh-password-login", "sensor-ssh-key", "posture-secret-arguments", "posture-ssh-password")},
 		{"A.5.18", Text{"Give and review access rights", "Erişim yetkisini ver ve gözden geçir"}, rules("privileged-group")},
 		{"A.8.2", Text{"Limit privileged access", "Ayrıcalıklı erişimi sınırla"}, rules("posture-account-root", "posture-container-escape", "sensor-account-shell", "sensor-account-group", "sensor-account-file", "account-shell", "account-root-id", "privileged-group", "sudo-new-user", "sudo-refused", "su-refused", "sensor-sudoers", "sensor-setuid-file", "sensor-setuid-run", "sensor-privilege-gain", "database-change", "posture-sudo-nopasswd", "posture-ssh-root")},
 		{"A.8.5", Text{"Sign in securely", "Güvenli oturum aç"}, rules("posture-pam-exec", "posture-service-open", "posture-service-control", "ssh-decoy-account", "ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "ssh-guessing-inside", "ssh-password-login", "signin-failures", "signin-after-failures", "signin-code-failures", "signin-many-accounts", "posture-ssh-password", "posture-ssh-partly", "posture-database-exposed")},
-		{"A.8.7", Text{"Protect against malware", "Zararlı yazılıma karşı koru"}, rules("sensor-module-loaded", "posture-preload-env", "posture-preload-file", "sensor-program-baseline", "sensor-program-local", "sensor-program-system", "sensor-crypto-miner", "sensor-web-account-shell", "suspicious-command", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "posture-webshell", "posture-container-code", "posture-package-file", "posture-pam-unowned", "posture-kernel-module", "posture-kernel-hidden")},
+		{"A.8.7", Text{"Protect against malware", "Zararlı yazılıma karşı koru"}, rules("sensor-ptrace", "sensor-module-loaded", "posture-preload-env", "posture-preload-file", "sensor-program-baseline", "sensor-program-local", "sensor-program-system", "sensor-crypto-miner", "sensor-web-account-shell", "suspicious-command", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "posture-webshell", "posture-container-code", "posture-package-file", "posture-pam-unowned", "posture-kernel-module", "posture-kernel-hidden")},
 		{"A.8.8", Text{"Manage technical vulnerabilities", "Teknik açıkları yönet"}, append([]string{CheckHostVulns, CheckAppLibraries, CheckScanNetwork, CheckScanWeb, CheckScanImage}, rules("host-os-ending", "host-exploited-package", "posture-reboot", "host-os-unsupported", "host-os-extended")...)},
 		{"A.8.9", Text{"Control configuration", "Yapılandırmayı denetle"}, append([]string{CheckInventory}, rules("posture-hardening", "posture-container-wide", "posture-container-escape", "posture-database-reachable", "posture-service-control", "sensor-watched-file", "sensor-profile", "host-new-port", "sensor-defences-off", "sensor-sshd-config", "sensor-pam", "sensor-sudoers", "sensor-cron", "sensor-systemd-unit", "sensor-preload", "posture-database-exposed", "posture-ssh-root", "posture-ssh-partly", "posture-service-restarts")...)},
 		{"A.8.13", Text{"Make and check backups", "Yedek al ve kontrol et"}, rules("posture-backup-local", "posture-backup-failed", "posture-backup-stale", "posture-backup-missing", "posture-backup-readable", "installation-backup-untested", "installation-backup-exposed")},
 		{"A.8.15", Text{"Keep logs and protect them", "Log tut ve koru"}, append([]string{CheckSystemLogs}, rules("sensor-log-shrunk", "journal-lost", "host-no-system-log", "sensor-log-tampering", "log-tampering", "journal-reset", "sensor-silent", "sensor-degraded", "sensor-events-lost", "host-silent", "host-identity-mismatch",
 			"database-audit-off", "database-audit-changed", "database-audit-silent", "check-failed", "check-silent")...)},
-		{"A.8.16", Text{"Watch for unusual activity", "Olağan dışı etkinliği izle"}, rules("no-security-channel", "host-new-port", "ssh-decoy-account", "sensor-history-cleared", "sensor-service-download", "sensor-database-shell", "sensor-web-account-shell", "ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "ssh-guessing-inside", "sudo-new-user", "sudo-refused", "su-refused", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-listed-connection", "sensor-ssh-key",
+		{"A.8.16", Text{"Watch for unusual activity", "Olağan dışı etkinliği izle"}, rules("sensor-ptrace", "sensor-new-program", "sensor-ci-account-command", "no-security-channel", "host-new-port", "ssh-decoy-account", "sensor-history-cleared", "sensor-service-download", "sensor-database-shell", "sensor-web-account-shell", "ssh-login-new-source", "ssh-login-listed", "ssh-login-tor", "ssh-success-after-failures", "ssh-guessing-inside", "sudo-new-user", "sudo-refused", "su-refused", "suspicious-command", "sensor-reverse-shell", "sensor-shell-connection", "sensor-suspicious-command", "sensor-fileless", "sensor-temp-program", "sensor-preload", "sensor-setuid-run", "sensor-privilege-gain", "sensor-outbound", "sensor-listed-connection", "sensor-ssh-key",
 			"database-write", "database-change", "database-client", "database-decoy", "database-audit-setup", "posture-decoy-read", "posture-webshell", "posture-container-code")},
 		{"A.8.19", Text{"Control software on live systems", "Canlı sistemdeki yazılımı denetle"}, append([]string{CheckInventory}, rules("sensor-program-system", "program-unknown-origin", "image-unknown-origin", "program-changed", "build-reports-stopped")...)},
 		{"A.8.28", Text{"Write code securely", "Güvenli kod yaz"}, []string{CheckScanCode}},
@@ -379,13 +382,13 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 		return x.Stream == "builtin" && x.LastError == "" && x.LastRunAt != nil && now.Sub(*x.LastRunAt) < rulesFresh
 	})
 	// The rules of the sensor watch only where one reports, and only what it can see there; those of the host keys need a host that has one.
-	var files, processes, connections, sensor, keys, posture bool
+	var files, processes, connections, attach, sessions, sensor, keys, posture bool
 	if err := s.pool.QueryRow(ctx, `SELECT coalesce(bool_or((status->>'files')::boolean), false), coalesce(bool_or((status->>'processes')::boolean), false),
-			coalesce(bool_or((status->>'connections')::boolean), false), count(*) > 0,
+			coalesce(bool_or((status->>'connections')::boolean), false), coalesce(bool_or((status->>'attach')::boolean), false), coalesce(bool_or((status->>'sessions')::boolean), false), count(*) > 0,
 			EXISTS (SELECT 1 FROM host_identities i WHERE i.org_id = $1 AND i.status = 'active'),
 			EXISTS (SELECT 1 FROM security_posture p WHERE p.org_id = $1 AND p.complete_at > $3)
 		FROM security_sensors WHERE org_id = $1 AND last_contact_at > $2`, orgID, now.Add(-sensorSilentAfter), now.Add(-24*time.Hour)).
-		Scan(&files, &processes, &connections, &sensor, &keys, &posture); err != nil {
+		Scan(&files, &processes, &connections, &attach, &sessions, &sensor, &keys, &posture); err != nil {
 		return nil, 0, err
 	}
 	// Database rules watch while a database watch is on, and what custom checks say about themselves while there is one.
@@ -456,6 +459,10 @@ func (s *Store) ComplianceStates(ctx context.Context, orgID string, systemLogs b
 			return files
 		case category == CategoryPosture:
 			return sensor && posture
+		case category == CategoryAttach:
+			return attach
+		case r.ID == RuleNewProgram, name == "sensor-ci-account-command": // older sensors do not say who started a program, and where
+			return processes && sessions
 		case category == CategoryProcess:
 			return processes
 		case category == CategoryConnection:

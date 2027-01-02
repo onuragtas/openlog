@@ -36,12 +36,20 @@ func newFolder() *folder {
 func (f *folder) process(p *sensorevent.Process, now time.Time, coarse bool) bool {
 	telling := p.Socket || p.Deleted || p.Gained || p.SetUID
 	key := "p\x00" + p.Program + "\x00" + p.Parent + "\x00" + p.User + "\x00" + p.LoginUser + "\x00" +
-		strconv.FormatBool(p.Socket) + strconv.FormatBool(p.Deleted) + strconv.FormatBool(p.Gained) + strconv.FormatBool(p.SetUID) + strconv.FormatBool(p.Container)
+		strconv.FormatBool(p.Socket) + strconv.FormatBool(p.Deleted) + strconv.FormatBool(p.Gained) + strconv.FormatBool(p.SetUID) + strconv.FormatBool(p.Container) +
+		// A build and what runs outside of it are never equal.
+		p.StartedBy + strconv.FormatBool(p.OutsideWorkspace())
 	if !coarse || telling {
 		key += "\x00" + p.CommandLine
 	}
 	c := *p
 	return f.add(sensorevent.KindProcess, key, now, telling, func(n uint32) any { c.Count = n; return c })
+}
+
+func (f *folder) attach(x *sensorevent.Attach, now time.Time) bool {
+	c := *x
+	return f.add(sensorevent.KindAttach, "a\x00"+x.Program+"\x00"+x.User+"\x00"+x.LoginUser+"\x00"+x.TargetProgram+"\x00"+x.TargetUser+"\x00"+strconv.FormatBool(x.SameSession)+
+		strconv.FormatBool(x.Container)+strconv.FormatBool(x.TargetContainer), now, true, func(n uint32) any { c.Count = n; return c })
 }
 
 func (f *folder) connection(x *sensorevent.Connection, now time.Time) bool {

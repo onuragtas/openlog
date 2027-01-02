@@ -46,8 +46,9 @@ Bütçesi bir CPU'nun %2'si ve 100 MB'tır; aşarsa bunu bildirir. Testlerimizde
 
 ## İlk hafta {#the-first-week}
 
-- **Hemen:** SSH anahtarı, sudo, PAM, cron, servis, setuid program, hesap ve giriş betiği değişiklikleri, hiçbir paketin olmayan yeni programlar, içerik kaybeden loglar, şüpheli komutlar ve sensörün susması. `apt` ve `dnf` güncellemeleri tanınır ve bulgu açmaz; sizin ya da yapılandırma yönetiminizin yazdığı dosyalar açar.
+- **Hemen:** SSH anahtarı, sudo, PAM, cron, servis, setuid program, hesap ve giriş betiği değişiklikleri, hiçbir paketin olmayan yeni programlar, içerik kaybeden loglar, şüpheli komutlar, başka birine bağlanan bir program (belleğinden parola almak için), Jenkins gibi bir CI'ın hesabının çalışma alanı dışında komut çalıştırması ve sensörün susması. `apt` ve `dnf` güncellemeleri tanınır ve bulgu açmaz; sizin ya da yapılandırma yönetiminizin yazdığı dosyalar açar.
 - **7 gün sonra:** yeni bir yere bağlantı ve yeni dinleyen port kendiliğinden bulgu olur. Sunucunun ilk haftasında yaptıkları normal sayılır. UDP'nin, sensörün onu ilk gördüğü andan başlayan kendi 7 günü vardır; güncellemeden sonra da böyledir. Bulgudaki **Bu bekleniyor**, buna bu sunucu ya da hepsi için izin verir. **Güvenlik → Giden bağlantılar** altında öğrenilenleri gözden geçirip doğru olmayanı reddedebilirsiniz.
+- **14 gün sonra:** oturum açan birinin bu sunucuda hiç çalıştırmadığı programlar. Bir kişinin bütün yenileri düşük önemde tek bulgudur ve günlük özettedir. Bilinenler **Güvenlik → Öğrenme** altında durur.
 
 ## Sunucunun ayarları {#how-the-host-is-set-up}
 
@@ -121,6 +122,7 @@ Ağır bulgular alarm kanallarınıza hemen, kalanı günlük özetle gider ([na
 | "refused the identity of this host: identity_off" | Fleet sayfasında host kimliğini `observe` yapın |
 | "refused the identity of this host: key_mismatch" | `openlog-infra-agent -identity` çıktısını Fleet sayfasında bekleyen anahtarla karşılaştırın, aynıysa onaylayın |
 | Kısıtlı, "the kernel…" | Kernel çok eski ya da eBPF'e izin vermiyor. Dosyalar yine izlenir |
+| Çalışan bir serviste `strace` ya da `gdb` kullandıktan sonra gelen bulgu | openlog bunun siz olduğunuzu bilemez. Kapatın ya da bu program için kabul edin |
 | Sensörün altında "Giden UDP: …" | Bu kernel UDP'yi kısmen gösteriyor ya da hiç göstermiyor; eksik olanı metin söyler. Diğer her şey çalışır. Daha yeni bir kernel bunu çözer |
 | Kısıtlı, "to stay within its CPU…" | Sunucu çok fazla program başlatıyor. Sınırın iki katına kadar yalnız aynı programın komut satırları ayrılmaz; üstünde süreçler ve bağlantılar 5 dakika görülmez. `OPENLOG_SECURITY_CPU_PERCENT` değerini yükseltin ya da `OPENLOG_SECURITY_PROCESSES=false` ile süreçleri kapatın |
 

@@ -13705,6 +13705,12 @@ abstract class L {
   /// **'sensor, connections from the internet'**
   String get securityRuleInbound;
 
+  /// No description provided for @securityRuleProcessAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'sensor, access to processes'**
+  String get securityRuleProcessAccess;
+
   /// No description provided for @evidenceTitle.
   ///
   /// In en, this message translates to:

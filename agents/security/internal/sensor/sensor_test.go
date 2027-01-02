@@ -167,6 +167,23 @@ func TestFolder(t *testing.T) {
 	}
 }
 
+// A build runs the same command as somebody outside of it, and within the same five minutes.
+func TestFolderKeepsBuildsApart(t *testing.T) {
+	now, f := time.Now(), newFolder()
+	in := sensorevent.Process{Program: "/usr/bin/curl", CommandLine: "curl x", User: "jenkins", Directory: "/var/lib/jenkins/workspace/a", Count: 1}
+	other, out, job := in, in, in
+	other.Directory, out.Directory, job.StartedBy = "/var/lib/jenkins/workspace/b", "/var/lib/jenkins", sensorevent.StartedByJob
+	if !f.process(&in, now, false) || f.process(&other, now, false) || !f.process(&out, now, false) || !f.process(&job, now, false) {
+		t.Fatal("folded wrongly")
+	}
+	a := sensorevent.Attach{Program: "/usr/bin/x", TargetProgram: "/usr/sbin/sshd", Count: 1}
+	b := a
+	b.TargetProgram = "/usr/bin/y"
+	if !f.attach(&a, now) || f.attach(&a, now) || !f.attach(&b, now) {
+		t.Fatal("attach")
+	}
+}
+
 // UDP and TCP to the same place are two events of two kinds.
 func TestFolderKeepsTheProtocolApart(t *testing.T) {
 	now, f := time.Now(), newFolder()

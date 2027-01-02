@@ -4478,6 +4478,7 @@
   "sensorCategoryWatched": "Files you named",
   "sensorCategoryPrograms": "Programs without a package",
   "securityRuleInbound": "sensor, connections from the internet",
+  "securityRuleProcessAccess": "sensor, access to processes",
   "evidenceTitle": "The host at that moment",
   "evidenceHint": "Written down by the sensor when it saw something critical, before anybody could tidy up. Kept for 30 days. Secrets are masked; contents of files are not in it.",
   "evidenceTruncated": "Something was left out to keep it small.",

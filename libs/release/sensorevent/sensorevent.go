@@ -28,6 +28,8 @@ const (
 	// KindDatagram is a Connection with ProtocolUDP. It is a kind of its own because a server that does not know UDP would take it for TCP, on hosts whose learning of
 	// TCP is over, and report every one. Such a server keeps the event and makes nothing of it.
 	KindDatagram = "datagram"
+	// KindAttach says that a process attached to another one (Attach).
+	KindAttach = "attach"
 )
 
 // Categories of files, in the order they are reported.
@@ -60,6 +62,7 @@ const (
 	MaxKeys        = 500  // per authorized_keys file
 	MaxCommandLine = 1024
 	MaxPath        = 1024
+	MaxDirectory   = 512
 )
 
 // StatusInterval is how often the sensor reports in seconds. Silence is measured against it.
@@ -78,6 +81,11 @@ type Status struct {
 	// UDP: outgoing datagrams are seen as well, and not only TCP connections. UDPReason says what of them is not.
 	UDP       bool   `json:"udp,omitempty"`
 	UDPReason string `json:"udp_reason,omitempty"`
+	// Attach: it is seen when a process attaches to another one. AttachReason says why not, or what is different on this kernel.
+	Attach       bool   `json:"attach,omitempty"`
+	AttachReason string `json:"attach_reason,omitempty"`
+	// Sessions: the sensor is one that sets Process.StartedBy and Process.Directory.
+	Sessions bool `json:"sessions,omitempty"`
 	// Shedding is 0 normally. 1: repeated process events are folded harder. 2: kernel events are off for a while. Files are
 	// never given up.
 	Shedding       int    `json:"shedding"`
@@ -205,6 +213,36 @@ type Process struct {
 	Gained    bool   `json:"gained,omitempty"`
 	Container bool   `json:"container,omitempty"`
 	Count     uint32 `json:"count"`
+	// Directory is where the program was started, masked; "" = the process had ended before it could be read.
+	Directory string `json:"directory,omitempty"`
+	// StartedBy is set for a program in a login session: StartedByPerson and so on; "" = not known.
+	StartedBy string `json:"started_by,omitempty"`
+}
+
+// What a program in a login session goes back to. cron opens a session for its jobs too, and a package manager starts many programs for the person who called it.
+const (
+	StartedByPerson  = "person"
+	StartedByJob     = "job"
+	StartedByPackage = "package"
+)
+
+// Attach is a process that attached to another one (ptrace) or got at its memory (process_vm_readv, process_vm_writev). The first fields are those of Process, and about the one
+// that attached. One that traces what it started itself is not reported.
+type Attach struct {
+	PID         uint32 `json:"pid"`
+	Program     string `json:"program"`
+	CommandLine string `json:"command_line,omitempty"`
+	User        string `json:"user,omitempty"` // as which it ran
+	LoginUser   string `json:"login_user,omitempty"`
+	Container   bool   `json:"container,omitempty"`
+	Count       uint32 `json:"count"`
+
+	TargetPID       uint32 `json:"target_pid"`
+	TargetProgram   string `json:"target_program,omitempty"`
+	TargetUser      string `json:"target_user,omitempty"`
+	TargetContainer bool   `json:"target_container,omitempty"`
+	// SameSession: both belong to the same login session.
+	SameSession bool `json:"same_session,omitempty"`
 }
 
 // ProtocolUDP is Connection.Protocol in a KindDatagram.

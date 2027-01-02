@@ -4253,6 +4253,7 @@
   "sensorCategoryWatched": "Sizin yazdığınız dosyalar",
   "sensorCategoryPrograms": "Paketsiz programlar",
   "securityRuleInbound": "sensör, internetten bağlantılar",
+  "securityRuleProcessAccess": "sensör, süreçlere erişim",
   "evidenceTitle": "O anda sunucu",
   "evidenceHint": "Sensör kritik bir şey gördüğünde, kimse ortalığı toplayamadan yazdı. 30 gün saklanır. Sırlar gizlenmiştir; dosyaların içeriği yoktur.",
   "evidenceTruncated": "Küçük kalması için bir kısmı dışarıda bırakıldı.",

@@ -355,6 +355,10 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 	if err != nil {
 		return nil, err
 	}
+	programs, err := s.newPrograms(ctx, rows)
+	if err != nil {
+		return nil, err
+	}
 	for i := range rows {
 		r := &rows[i]
 		done = append(done, r.EventID)
@@ -379,6 +383,8 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 			obs = append(obs, s.decoyObservations(r)...)
 		case sensorevent.KindNotice:
 			obs = append(obs, s.noticeObservations(r)...)
+		case sensorevent.KindAttach:
+			obs = append(obs, s.attachObservations(r)...)
 		case sensorevent.KindInbound:
 			obs = append(obs, s.inboundObservations(r)...)
 		case sensorevent.KindPrograms: // origin.go; each in turn, because the next version is judged by what ran before
@@ -400,7 +406,9 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 					known = yes(set[p.Program])
 				}
 			}
-			e := newEvent(CategoryProcess, r, processFields(&p, known))
+			fields := processFields(&p, known)
+			fields["NewProgram"] = programs.field(r.EventID)
+			e := newEvent(CategoryProcess, r, fields)
 			e.context = processContext(&p)
 			text := orDefault(p.CommandLine, p.Program)
 			if p.Count > 1 {
@@ -442,7 +450,11 @@ func (s *sensorRun) events(ctx context.Context, rows []SensorRow) ([]string, err
 	if err := s.e.store.saveSensorEvents(ctx, s.st.OrgID, statuses, conns); err != nil {
 		return nil, err
 	}
-	return done, s.observe(ctx, obs)
+	if err := s.observe(ctx, obs); err != nil {
+		return nil, err
+	}
+	// After the findings, as in the log: a crash in between repeats them, which changes nothing.
+	return done, s.e.store.saveBaselines(ctx, s.st.OrgID, programs.updates, nil)
 }
 
 // netJoin takes a port as portText writes it.

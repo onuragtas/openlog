@@ -5464,7 +5464,7 @@ export const en = {
       learns_one: "Learns what is normal for {{count}} day, and again whenever it is switched on.",
       learns_other: "Learns what is normal for {{count}} days, and again whenever it is switched on.",
       reads: "Reads: {{what}}",
-      categories: { process_creation: "sensor, processes", network_connection: "sensor, connections", file_event: "sensor, files", posture: "sensor, setup of the host", inbound_connection: "sensor, connections from the internet", host_state: "the host itself", sign_in: "sign-in to openlog", database_activity: "the log of a watched database", check_state: "custom checks themselves" },
+      categories: { process_creation: "sensor, processes", network_connection: "sensor, connections", file_event: "sensor, files", posture: "sensor, setup of the host", inbound_connection: "sensor, connections from the internet", process_access: "sensor, access to processes", host_state: "the host itself", sign_in: "sign-in to openlog", database_activity: "the log of a watched database", check_state: "custom checks themselves" },
       technique: "MITRE ATT&CK technique",
       falsePositives: "Known false positives",
       columns: { rule: "Rule", origin: "Origin", openFindings: "Open findings", enabled: "Enabled" },

@@ -122,6 +122,7 @@ var techniqueTag = regexp.MustCompile(`^attack\.(t\d{4}(?:\.\d{3})?)$`)
 
 // techniqueNames are the names MITRE gives the techniques that built-in rules are about. ATT&CK is a registered trademark of The MITRE Corporation.
 var techniqueNames = map[string]string{
+	"T1003.007": "OS Credential Dumping: Proc Filesystem", "T1055.008": "Process Injection: Ptrace System Calls", "T1059.006": "Command and Scripting Interpreter: Python",
 	"T1005": "Data from Local System", "T1014": "Rootkit", "T1021.004": "Remote Services: SSH", "T1027": "Obfuscated Files or Information", "T1036": "Masquerading",
 	"T1036.005": "Masquerading: Match Legitimate Name or Location", "T1037.004": "Boot or Logon Initialization Scripts: RC Scripts", "T1041": "Exfiltration Over C2 Channel", "T1053.003": "Scheduled Task/Job: Cron", "T1059": "Command and Scripting Interpreter",
 	"T1059.004": "Command and Scripting Interpreter: Unix Shell", "T1068": "Exploitation for Privilege Escalation", "T1070.002": "Indicator Removal: Clear Linux or Mac System Logs",

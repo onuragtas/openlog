@@ -13,6 +13,9 @@ type Source struct {
 	Missing map[string]error
 	UDP     bool
 	UDPNote string
+	Attach  bool
+	// AttachNote is the same for Attach.
+	AttachNote string
 }
 
 var errLinux = errors.New("the security sensor is built for Linux only")

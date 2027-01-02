@@ -46,8 +46,9 @@ Its budget is 2% of one CPU and 100 MB, and it reports when it goes over. In our
 
 ## The first week
 
-- **Right away:** changes of SSH keys, sudo, PAM, cron, services, setuid programs, accounts and login scripts, new programs that no package owns, logs that lost content, suspicious commands, and the sensor going silent. Upgrades with `apt` and `dnf` are recognized and raise nothing; files you or your configuration management write do.
+- **Right away:** changes of SSH keys, sudo, PAM, cron, services, setuid programs, accounts and login scripts, new programs that no package owns, logs that lost content, suspicious commands, a program that attaches to another one (to take passwords out of its memory), the account of a CI such as Jenkins running commands outside its workspace, and the sensor going silent. Upgrades with `apt` and `dnf` are recognized and raise nothing; files you or your configuration management write do.
 - **After 7 days:** a connection to somewhere new and a new listening port are findings, by themselves. What the host did in its first week counts as normal. UDP has 7 days of its own from when the sensor first sees it, also after an update. **This is expected** in a finding allows it for this host or for all. Under **Security → Outbound connections** you can review what was learned and reject what is not right.
+- **After 14 days:** programs that somebody who logged in had never run on this host. All new ones of a person are one finding of low severity, in the daily digest. What is known stands under **Security → Learning**.
 
 ## How the host is set up
 
@@ -120,6 +121,7 @@ Severe findings are sent to your alert channels at once, the rest in the daily d
 | "refused the identity of this host: identity_off" | Switch host identity to `observe` on the Fleet page |
 | "refused the identity of this host: key_mismatch" | Compare `openlog-infra-agent -identity` with the key that is waiting on the Fleet page, and approve it when they are equal |
 | Degraded, "the kernel…" | The kernel is too old or refuses eBPF. Files are still watched |
+| Finding after you used `strace` or `gdb` on a running service | openlog cannot know that it was you. Close it, or accept it for this program |
 | "Outgoing UDP: …" under a sensor | This kernel shows UDP only in part or not at all; the text says what is missing. Everything else works. A newer kernel solves it |
 | Degraded, "to stay within its CPU…" | The host starts very many programs. Up to twice the limit only the command lines of one program are no longer told apart; above it processes and connections are not seen for 5 minutes. Raise `OPENLOG_SECURITY_CPU_PERCENT`, or switch processes off with `OPENLOG_SECURITY_PROCESSES=false` |
 

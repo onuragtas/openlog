@@ -184,12 +184,12 @@ A rule that learns says nothing about what is new until it is done, and whoever 
 which rules report from the start, and which hosts with an agent send no system log at all, so that no rule over the log sees anything there (`GET /security/learning`). The daily digest and the test message of a channel that
 findings go to say it too.
 
-**What was learned** (`GET /security/learned`): for SSH logins the user with the source, for sudo the user with the target user, for the outbound allowlist the connections of [security-sensor.md](security-sensor.md) §6, each
+**What was learned** (`GET /security/learned`): for SSH logins the user with the source, for sudo the user with the target user, for the outbound allowlist the connections of [security-sensor.md](security-sensor.md) §6, for the first program of a person (`openlog.sensor-new-program`) the person with the program, each
 per host with first and last time and a count. SSH is still compared by source: a second user from a known address is not new, and is listed. The count is a lower bound: a line that arrives after a later one of the same entry is not
 counted. What a version before this one learned has no user and no count.
 
 - **Removing** an entry makes the next occurrence new, also while the host still learns. A source stays known while another user stands behind it. A removed connection is reported only when alerts are on, the host has learned and no rule allows it.
-- **Ending the learning** (`POST /security/learning/end`) for everything, one rule, one host or both counts for what had begun to learn before that moment. A host that appears later still learns for its own 7 days. Every end is
+- **Ending the learning** (`POST /security/learning/end`) for everything, one rule, one host or both counts for what had begun to learn before that moment. A host that appears later still learns for its own 7 days (14 for the programs of people). Every end is
   kept, and an event is judged by the time it happened: a log from before the end that arrives after it is learned, not reported.
 
 **Expected entries** (`security_expected`) say what is normal without learning it:

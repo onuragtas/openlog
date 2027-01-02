@@ -65,6 +65,7 @@ String securityRuleCategoryLabel(L l, String category) => switch (category) {
   'file_event' => l.securityRuleFiles,
   'posture' => l.securityRulePosture,
   'inbound_connection' => l.securityRuleInbound,
+  'process_access' => l.securityRuleProcessAccess,
   'host_state' => l.securityRuleHost,
   'sign_in' => l.securityRuleSignIn,
   'database_activity' => l.securityRuleDatabase,

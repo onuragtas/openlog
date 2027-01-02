@@ -261,7 +261,7 @@ func sendProgram(o Offsets, ns Namespace, six, probe bool) *ebpf.ProgramSpec {
 			asm.Mov.Imm(asm.R2, 16),
 			asm.FnGetCurrentComm.Call(),
 		},
-		finish())
+		finish(ns))
 	return p
 }
 

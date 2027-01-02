@@ -7810,6 +7810,9 @@ class LEn extends L {
   String get securityRuleInbound => 'sensor, connections from the internet';
 
   @override
+  String get securityRuleProcessAccess => 'sensor, access to processes';
+
+  @override
   String get evidenceTitle => 'The host at that moment';
 
   @override

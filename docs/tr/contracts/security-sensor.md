@@ -39,6 +39,7 @@ Olaylar `POST /v1/logs` ile giden OTLP log kayıtlarıdır; `event.name` `openlo
 | `status` | 60 saniyede bir ve sensörle ilgili bir şey değişince: sürüm, neyi izlediği, kaybolan olaylar, kuyruk, CPU ve bellek. Kuyruğu beklemez |
 | `files` | başlangıçta ve 6 saatte bir her kategorinin tam raporu; değişiklikler hemen |
 | `process`, `connection`, `datagram` | `datagram`, UDP üzerinden bir `connection`'dır (`protocol` değeri `udp`; yoksa TCP). Eşit olanların ilki hemen; sonraki 5 dakikadakiler `count` ile tek olay |
+| `attach` | bir süreç başka birine bağlandı ya da belleğine erişti (§5). Üstteki satır gibi birleştirilir |
 | `posture` | §10'daki bir denetimin sonucu: değişince ve 6 saatte bir |
 | `decoy` | bir yem dosya açıldı (§10); dosya başına dakikada en çok bir |
 | `notice` | sensörün kendisinin değerlendirebildiği bir olay: korunan bir dosya açıldı, bir log küçüldü, dışarıdan bir kernel modülü yüklendi (§10) |
@@ -97,8 +98,9 @@ kendi tip tanımından alınan konumlarda okurlar.
 audit kurallarını okumaz ve değiştirmez; `auditd` çalışsa da çalışmasa da aynı davranır.
 
 - BTF'li (`/sys/kernel/btf/vmlinux`), lockdown'sız kernel 5.8 ya da yenisi gerekir. Yoksa dosyalar yine izlenir ve sensör nedeniyle birlikte kısıtlı görünür (`openlog.sensor-degraded`).
-- Süreç için: program, maskeli komut satırı, üst süreç, kullanıcı, oturumu kimin açtığı, setuid biti, dosyasının olup olmadığı, giriş ya da çıkışının ağa bağlı olup olmadığı, yolu yokken root olup olmadığı, container içinde olup olmadığı.
-- Bir milisaniye kadar yaşayan süreç, kernel'in söylediğiyle bildirilir; üst sürecinin yolu ve soketleri eksik olabilir.
+- Süreç için: program, maskeli komut satırı, üst süreç, kullanıcı, oturumu kimin açtığı, setuid biti, dosyasının olup olmadığı, giriş ya da çıkışının ağa bağlı olup olmadığı, yolu yokken root olup olmadığı, container içinde olup olmadığı, hangi dizinde başlatıldığı (komut satırı gibi maskeli, en çok 512 bayt) ve bir oturumdaysa onu neyin başlattığı: bir kişi, bir cron işi ya da paket yöneticisi.
+  Sonuncusu, üst süreçlerinde yukarı çıkarken ilk rastlanandır: `sshd`, `login` ya da `tmux`; `cron` ya da `systemd`; `apt`, `dpkg` ya da `dnf`. Yol kopuksa boştur.
+- Bir milisaniye kadar yaşayan süreç, kernel'in söylediğiyle bildirilir; üst sürecinin yolu, soketleri ve dizini eksik olabilir.
 - Bir script'in `Image` değeri, kernel'in gördüğü gibi, yorumlayıcısıdır; script'in kendisi komut satırındadır.
 - Sunucunun kendisine açılan bağlantılar dışarıdadır.
 - **Giden UDP**, bir datagram gönderilmek üzere verildiğinde bildirilir, yalnız `connect()` için asla: Go ve glibc, bir adın bütün adreslerinin 53. ya da 9. portuna sırf yolu öğrenmek için UDP soketi bağlar ve kapatır. Multicast ve broadcast dışarıdadır.
@@ -108,6 +110,10 @@ audit kurallarını okumaz ve değiştirmez; `auditd` çalışsa da çalışmasa
     (`udp_reason`). İkisi de çalışmazsa durumda `udp` yoktur, nedeni yazar; TCP sürer ve sensör kısıtlı sayılmaz.
   - **Görülmeyenler:** kendi seçtiği portta dışarıdan bir adresin önce konuştuğu ve verisini oraya gönderen program; bir sürecin 5 dakikada 60'tan sonraki yeni hedefleri; ham soketler ve paketi kernel'i atlayarak yazan programlar. Sensör başladığında cevap vermekte olan ya da
     sorulduğundan başka bir süreçten veya porttan cevap veren sunucu (TFTP) bir kez bildirilebilir.
+- **Başka bir sürece bağlanmak** (`PTRACE_ATTACH`, `PTRACE_SEIZE`, `process_vm_readv`, `process_vm_writev`), kernel'in buna karar verdiği yerde, `security_ptrace_access_check` noktasında görülür ve izin verildiyse bildirilir. Kernel içindeki program şunları kendisi dışarıda bırakır: dört kuşak altına kadar kendi başlattığını
+  izleyen süreç (`strace prog`, `gdb prog`), `ps` gibi yalnız `/proc` okuyanlar ve bellek değil açık bir dosya alan `pidfd_getfd`. Aynı iki süreç bir saat sonra yeniden bildirilir. `/proc` okumak, bakış başına yaklaşık 0,07 µs daha pahalı olur.
+  - **Kernel'ler.** `fexit` ile anlatıldığı gibidir. Diğerlerinde bir kprobe soruyu görür, cevabı görmez; bu yüzden reddedilen denemeler de bildirilir ve durum bunu söyler (`attach_reason`). İkisi de çalışmazsa durumda `attach` yoktur, nedeni yazar; gerisi sürer ve sensör kısıtlı sayılmaz.
+  - **Görülmeyenler:** `/proc/PID/mem`'i dosya olarak okumak (kernel bunu `/proc`'un zararsız dosyalarından ayırmaz); baştan bir izleyicinin altında başlatılan program; root'un kernel'e yaptıkları.
 - **İnternetten gelen bağlantılar**, TCP bağlantısı kabul edildiğinde kernel içinde adres ve porta göre sayılır; hiçbir pakete ve içeriğe bakılmaz. 5 dakikada bir, her program ve port için en çok 500 adresli (IPv6'da /64) tek olay olur. Daha fazlaysa en seyrek gelenler tutulur: proxy sürekli gelir, etrafından
   dolaşan gelmez. Kernel'de iki bakış (20 saniye) arasında 8192 adres ve port çifti için yer vardır. Özel adresler dışarıda bırakılır. Container için port, içerideki porttur.
 - **Kernel modülleri:** imzasız ya da kernel'in parçası olmayan modül, bir paket ya da paketten DKMS getirmediyse yüklendiği anda bildirilir.
@@ -125,9 +131,10 @@ Kurallar `logsource.category` taşıyan [Sigma kurallarıdır](security.md#_4-ru
 
 | Kategori | Alanlar |
 |---|---|
-| `process_creation` | `Image`, `CommandLine`, `ParentImage`, `User`, `LogonUser`, `Tool` (`shell`, `interpreter`, `download`), `Root`, `Setuid`, `SetuidKnown`, `Deleted`, `Socket`, `Gained`, `Container` |
+| `process_creation` | `Image`, `CommandLine`, `ParentImage`, `User`, `LogonUser`, `Tool` (`shell`, `interpreter`, `download`), `Root`, `Setuid`, `SetuidKnown`, `Deleted`, `Socket`, `Gained`, `Container`, `CurrentDirectory`, `StartedBy` (`person`, `job`, `package`; oturum yoksa ya da bilinmiyorsa boş), `NewProgram`, `BuildAccount` (hesabın ait olduğu CI), `OutsideWorkspace` |
 | `network_connection` | `Image`, `User`, `DestinationIp`, `DestinationPort`, `Protocol` (`tcp`, `udp`), `DestinationService` (`443`, `443/udp`), `DestinationScope` (`internal`, `external`), `Destination`, `Tool`, `Container`, `Allowed`, `Listed` (herkese açık bir listedeki adres için `c2`, `hijacked`, `tor`; [security.md](/tr/contracts/security) §13) |
 | `file_event` | `TargetFilename`, `FileCategory`, `Change` (`added`, `modified`, `removed`, `key_added`, `key_changed`, `key_removed`, `account_shell`, `account_group`, `baseline`, `many`), `Detail` (`account_group` için grup), `Package`, `Owner`, `Mode`, `User`, `Account`, `Tool` (`accounts` için: çalışan araç, `none` ya da `unknown`) |
+| `process_access` | `SourceImage`, `TargetImage`, `SourceUser`, `TargetUser`, `LogonUser`, `CommandLine`, `SameImage`, `SameUser`, `SameSession`, `Container`, `TargetContainer`; yalnız yerleşik kurallar |
 | `inbound_connection` | `Image`, `Port`, `Container`; yalnız yerleşik kurallar |
 | `host_state` | `State`, `Reason`, `Detail`; yalnız yerleşik kurallar |
 | `posture` | `Check`, `State`, `Object`, `Reason`; yalnız yerleşik kurallar (§10) |
@@ -153,6 +160,9 @@ Evet ve hayır `'true'` ve `'false'` yazılır. `extract`, `learn` ve `correlate
 | `openlog.sensor-defences-off` güvenlik duvarı, SELinux ya da AppArmor kapatıldı | T1562.004 | yüksek |
 | `openlog.sensor-history-cleared` kabuk geçmişi silindi ya da kapatıldı | T1070.003 | yüksek |
 | `openlog.sensor-service-download` bir kişi ya da cron değil, bir servis sunucuda curl, wget ya da netcat başlatıyor | T1105 | orta |
+| `openlog.sensor-ptrace` bir program, kendisinin başlatmadığı bir sürece bağlandı | T1003.007, T1055.008 | yüksek |
+| `openlog.sensor-ci-account-command` bir CI'ın hesabı çalışma alanının dışında curl, wget, netcat, Python, Perl ya da etkileşimli kabuk çalıştırıyor | T1059.004, T1105, T1677 | yüksek |
+| `openlog.sensor-new-program` biri bu sunucuda hiç çalıştırmadığı bir program çalıştırdı | T1078, T1059 | düşük |
 | `openlog.sensor-fileless` dosyası olmayan program | T1620 | kritik |
 | `openlog.sensor-privilege-gain` sudo, su ya da setuid olmadan root | T1068 | kritik |
 | `openlog.sensor-temp-program` `/tmp`, `/dev/shm` içinden program | T1059, T1036.005 | orta |
@@ -191,6 +201,21 @@ o portta her adres için önerilir. IPv6 adresi kendi /64'ünü temsil eder. `op
 - bir host'taki program başına 200 hedef saklanır. Sonrakiler tek kayıttır: her adres, her port.
 
 `datagram` türünü tanımayan bir openlog bu olayları saklar ve onlardan bir şey çıkarmaz.
+
+**Sürece bağlanmak.** Sensörün dışarıda bıraktıklarına (§5) ek olarak `openlog.sensor-ptrace` şunları bildirmez: yalnız kurulu programların dizinlerinden çalışıyorlarsa `systemd-coredump` ve diğer çökme yakalayıcılar, container çalıştırıcıları, CRIU ve openlog'un kendi programları; aynı programın aynı kullanıcıyla çalışan başka bir
+sürecine bağlanan program; aynı oturumdaki bir şeyde kullanılan hata ayıklayıcı (gdb, strace, dlv, py-spy…). Sonuncusu, hedef `sshd`, `sudo` ya da `ssh-agent` gibi parola veya anahtar tutuyorsa yine bulgudur. Çalışan bir servise strace ile bakan yönetici de bulgudur: onu başkasından ayıran bir şey yoktur.
+
+**Bir kişinin ilk programı.** Host, sensörü programı kimin başlattığını ilk söylediği andan itibaren 14 gün öğrenir; bu yüzden güncelleme bulgu açmaz. Sonrasında, oturumu açan kişinin bu sunucuda hiç çalıştırmadığı program yenidir; `sudo` ile çalıştırmış olsa da.
+
+- Bir kişinin bir sunucudaki bütün yeni programları düşük önemde **tek bulgudur** ve günlük özetle gelir. Bir saldırının parçası olmaz ([security.md](/tr/contracts/security) §14), çünkü o kişi hakkındaki her bulguyla birleşirdi.
+- Program, yolunun sayısız, hash'siz ve UUID'siz hâlidir; yeni sürüm aynı programdır. cron işleri, paket yöneticisinin başlattıkları, container'lar, CI hesapları, `/run` altındaki programlar ve `openlog.sensor-temp-program`'ın bildirdiği `/tmp`, `/var/tmp`, `/dev/shm` altındakiler dışarıdadır.
+- Host'taki kişi başına 500 program saklanır. Daha fazlasını çalıştıran kişi için "her program" yazılır ve artık bildirilmez. 180 gün çalıştırılmayan unutulur.
+- Bilinenler öğrenme sayfasındadır ve oradan kaldırılabilir ([security.md](/tr/contracts/security) §4.1). Birkaç kişinin paylaştığı hesap tek kişi sayılır.
+
+**CI hesapları** adından tanınır: `jenkins`, `gitlab-runner`, `actions-runner`, `github-runner`, `buildkite-agent`, `teamcity` ve yakın yazılışları. Dizinin hiçbir parçası o CI'ın build yaptığı bir dizin değilse `OutsideWorkspace` doğrudur: Jenkins için `workspace`, GitLab için `builds`, GitHub için `_work` ya da `actions-runner`,
+Buildkite için `builds` ya da `buildkite-agent`, TeamCity için `work` ya da `buildAgent`. Jenkins'in ev dizini bilerek dışarıda sayılır: script konsolundan çalıştırılan orada başlar. Komutuna böyle bir dizin veren (önce bir workspace'e `cd` yapan) görülmez; dizini okunamadan biten program ve hesaplarını host'un bilmediği, container içinde çalışan CI da görülmez.
+
+Eski bir sensör bunların hiçbirini göndermez: üç kural orada susar ve kapsam sayfasında izlemiyor görünür. Eski bir sunucu `attach` türündeki olayları saklar ve onlardan bir şey çıkarmaz.
 
 **Gelen bağlantılar.** Yönetici bildirimi açana (Güvenlik → Ayarlar) ve kimin beklendiğini, örneğin bir CDN'in ağlarını, yazana kadar hiçbir şey bulgu değildir: hangi sunucunun herkese açık olması gerektiğini openlog bilemez. Satır `ADRES [PORT] [HOST]` biçimindedir; her adres için `any`; en çok 500 satır.
 Bir program ve portun bütün beklenmeyen adresleri tek bulgudur. Ayar sayfası son 24 saatte neyin bağlandığını ve hangilerinin beklenmediğini gösterir.
@@ -257,6 +282,10 @@ saatlik gezi sırasında %1,4 ve en çok 33 MB. İlk 2 dakika %9 kullandı; ilk 
 **UDP** (`run.sh udp` ve `COST=1` ile `run.sh kernel`, 2027-01-02, Debian 12, arm64, kernel 7.3). Yeni bir hedef 7 sn sonra bulguydu, tek başına `connect()` bildirilmedi, TCP'yi çoktan öğrenmiş bir host hiçbir şey açmadı. Tek bir yere saniyede 585 000 datagram, sürekli yeni istemcilere saniyede 89 000 cevap veren
 bir sunucu ve saniyede 1000 yeni adrese gönderen bir program, hepsi 5 dakika boyunca: sensör bir CPU'nun %0,1'ini ve 27 MB kullandı, hiçbir şey kaybetmedi ya da atmadı ve 64 olay gönderdi. Bedeli kernel içinde gönderen program öder: datagram başına yaklaşık 0,1 µs, soru ve cevabı için 0,45 µs; aynısı
 sensörsüz 0,75 ve 2,4 µs sürüyordu. Kprobe ile datagram başına 0,2-0,25 µs. İki bağlanma yolu da denendi; yalnız §2'deki yetkilerle de.
+
+**Sürece bağlanmak, kişiler ve CI** (`run.sh people` ve `run.sh kernel`, 2027-01-02, arm64, kernel 7.3): Debian 12 ve Rocky Linux 9'da sshd'ye bağlanan bir program, `jenkins` hesabının ev dizinindeki bir komutu ve bir kişinin üç yeni programı 4 ile 10 sn sonra birer bulguydu. Bir programın `strace -f` ile izlenmesi, `ps`, aynı komutun
+workspace'teki hâli, bir cron işi ve bilinen bir program bulgu olmadı. Kernel'de `PTRACE_ATTACH`, `PTRACE_SEIZE` ve 1000 kez `process_vm_readv` birer olaydı; kendi çocuğu, `pidfd_getfd` ve `/proc` okumak hiç olay üretmedi; kprobe ile de aynısı. Oturum, gerçek bir SSH girişiyle değil, giriş kimliği yazılarak açıldı.
+Saniyede 280 programda sensör, önceki %1,0 yerine bir CPU'nun %1,7'sini kullandı. Bunun 0,7'si, bu container'lardaki gibi kendi PID namespace'inde her program için uyandırılmasıdır; eskiden bir saniyeye kadar geç okurdu. Sıradan bir sunucuda zaten hep uyandırılıyordu. Yeni alanların maliyeti 0,1'in altındadır.
 
 **Bunun kanıtlamadıkları:** başka kernel'ler, özellikle 5.8 ile 6.x arası ve dağıtımların kendi kernel'leri (container'lar çalıştıkları makinenin kernel'ini paylaşır) ve derlenen ama çalıştırılmayan amd64; kuralları yüklü bir `auditd`'nin yanında çalışmak; gerçek bir açılış; milyonlarca
 dosyalı büyük bir sunucu; `security_agent.mode: auto` ile ilk kurulum (güncelleme, systemd altında `agents/infra/test/update/component.sh` ile denenir). `openlog.sensor-privilege-gain` arkasındaki exploit yalnız birim testinde canlandırıldı.

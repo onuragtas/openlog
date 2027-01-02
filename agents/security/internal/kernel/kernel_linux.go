@@ -24,6 +24,9 @@ type Source struct {
 	// UDP: outgoing datagrams are seen. UDPNote says what of them is not.
 	UDP     bool
 	UDPNote string
+	// Attach: it is seen when a process attaches to another one. AttachNote says what is different on this kernel.
+	Attach     bool
+	AttachNote string
 
 	maps             *ebpf.Collection
 	extra            []*ebpf.Collection
@@ -81,8 +84,11 @@ func Open(what Options) (*Source, error) {
 	if what.Connections {
 		s.datagrams(o, ns, what.Probe)
 	}
+	if what.Processes {
+		s.attaching(o, ns, what.Probe)
+	}
 	if what.Processes && o.HasModules {
-		s.more(Modules, moduleProgram(o), nil, func(p *ebpf.Program) (link.Link, error) {
+		s.more(Modules, moduleProgram(o, ns), nil, func(p *ebpf.Program) (link.Link, error) {
 			return link.AttachRawTracepoint(link.RawTracepointOptions{Name: "module_load", Program: p})
 		})
 	}
@@ -187,6 +193,61 @@ func (s *Source) attachDatagrams(o Offsets, ns Namespace, families []bool, probe
 	return nil
 }
 
+// noteAttempts says what is different without the decision of the kernel.
+const noteAttempts = "this kernel does not show whether attaching to a process was allowed, so refused attempts are reported as well"
+
+// attaching adds the programs that see a process attach to another one.
+func (s *Source) attaching(o Offsets, ns Namespace, probe bool) {
+	if !probe && s.attachAccess(o, ns, false) == nil {
+		s.Attach = true
+		return
+	}
+	if err := s.attachAccess(o, ns, true); err != nil {
+		s.Missing[Attach] = explain(err)
+		return
+	}
+	s.Attach, s.AttachNote = true, noteAttempts
+}
+
+func (s *Source) attachAccess(o Offsets, ns Namespace, probe bool) (err error) {
+	const begin, end, access = "getfile_begin", "getfile_end", "access"
+	coll, err := ebpf.NewCollectionWithOptions(&ebpf.CollectionSpec{
+		Maps: map[string]*ebpf.MapSpec{mapEvents: eventsSpec(), mapLost: lostSpec(), mapAccess: accessSpec(), mapGetFile: getFileSpec()},
+		Programs: map[string]*ebpf.ProgramSpec{begin: getFileProgram(true, probe), end: getFileProgram(false, probe),
+			access: accessProgram(o, ns, probe)}}, ebpf.CollectionOptions{MapReplacements: map[string]*ebpf.Map{mapEvents: s.maps.Maps[mapEvents], mapLost: s.lost}})
+	if err != nil {
+		return err
+	}
+	var links []link.Link
+	defer func() {
+		if err != nil {
+			for _, l := range links {
+				_ = l.Close()
+			}
+			coll.Close()
+		}
+	}()
+	for _, name := range []string{end, begin, access} { // in this order no mark can stay
+		var l link.Link
+		switch {
+		case !probe:
+			l, err = link.AttachTracing(link.TracingOptions{Program: coll.Programs[name]})
+		case name == access:
+			l, err = link.Kprobe(accessHook, coll.Programs[name], nil)
+		case name == begin:
+			l, err = link.Kprobe(syscallName("pidfd_getfd"), coll.Programs[name], nil)
+		default:
+			l, err = link.Kretprobe(syscallName("pidfd_getfd"), coll.Programs[name], nil)
+		}
+		if err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		links = append(links, l)
+	}
+	s.links, s.extra = append(s.links, links...), append(s.extra, coll)
+	return nil
+}
+
 // Guard makes the opening of the files with these inode numbers an event, and of no others.
 func (s *Source) Guard(inodes map[uint64]bool) error {
 	if s.guarded == nil {
@@ -268,7 +329,7 @@ func explain(err error) error {
 	return err
 }
 
-// Read returns the next record (*Exec, *Connect, *Opened or *Module), or os.ErrDeadlineExceeded when nothing came for a while.
+// Read returns the next record (*Exec, *Connect, *Opened, *Access or *Module), or os.ErrDeadlineExceeded when nothing came for a while.
 func (s *Source) Read(wait time.Duration) (any, error) {
 	s.reader.SetDeadline(time.Now().Add(wait))
 	rec, err := s.reader.Read()

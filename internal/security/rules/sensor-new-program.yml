@@ -1,0 +1,25 @@
+title: Program a person had never run
+id: openlog.sensor-new-program
+status: stable
+description: >-
+  Somebody who was logged in ran a program on this host that they had not run there before. What each person runs in the first 14 days is learned. Everything new of one
+  person on one host is one finding, however many programs it is. Jobs of cron, what a package manager starts, containers, the accounts of a CI and programs in
+  temporary directories are left out, and a new version of a program is the same program.
+level: low
+tags: [attack.discovery, attack.execution, attack.t1078, attack.t1059]
+logsource: {product: linux, category: process_creation}
+detection:
+  selection: {NewProgram: 'true'}
+  condition: selection
+falsepositives:
+  - Somebody who does something for the first time. Close the finding; the programs are known from then on.
+openlog:
+  finding: '{LogonUser} ran programs for the first time on this host'
+  item: '{LogonUser}'
+  remediation: >-
+    Look at the programs in the evidence and ask the person whether it was them. If it was not, end their sessions, change their keys and password, and look at
+    where the login came from.
+  tests:
+    - {expect: match, event: {Image: /usr/bin/nmap, User: root, LogonUser: alice, StartedBy: person, NewProgram: 'true'}}
+    - {expect: clean, event: {Image: /usr/bin/ls, User: alice, LogonUser: alice, StartedBy: person, NewProgram: 'false'}}
+    - {expect: clean, event: {Image: /usr/bin/backup, User: root, LogonUser: root, StartedBy: job, NewProgram: ''}}

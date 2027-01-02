@@ -2,9 +2,11 @@ package kernel
 
 import (
 	"bufio"
+	"bytes"
 	"net/netip"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -32,6 +34,8 @@ type proc struct {
 	exe, cmd string
 	// setuid: an earlier program of this process was setuid root. doas and sometimes sudo become the program they start, and that is how it is meant to be.
 	setuid bool
+	// starts is what its children are started by; "" = not known.
+	starts string
 }
 
 const maxProcs = 8192
@@ -96,9 +100,125 @@ func (e *Enricher) Process(x *Exec) sensorevent.Process {
 	if t := sensorevent.Tool(exe); t == sensorevent.ToolShell || t == sensorevent.ToolInterpreter {
 		out.Socket = e.onNetwork(x.PID)
 	}
-	p.exe, p.setuid = exe, p.setuid || setuid
+	out.Directory = e.directory(x.PID)
+	by := ""
+	if x.LoginUID != noLogin && !out.Container {
+		by = e.startedBy(x.PPID)
+		out.StartedBy = by
+	}
+	if own := startsFor(exe, x.Args); own != "" {
+		by = own
+	}
+	p.exe, p.setuid, p.starts = exe, p.setuid || setuid, by
 	if e.Commands {
 		p.cmd = out.CommandLine
+	}
+	return out
+}
+
+// directory is where a process is, masked like a command line.
+func (e *Enricher) directory(pid uint32) string {
+	dir, err := os.Readlink(e.path(pid, "cwd"))
+	if err != nil {
+		return ""
+	}
+	dir = strings.ToValidUTF8(strings.TrimSuffix(dir, " (deleted)"), "?")
+	if strings.ContainsAny(dir, "= \t\n") { // a secret has one of them in front of it
+		parts := strings.Split(dir, "/")
+		for i := range parts { // a name alone looks like a secret, and with the path in front of it it does not
+			parts[i] = mask.Cmdline("", parts[i])
+		}
+		dir = strings.Join(parts, "/")
+	}
+	return mask.Truncate(dir, sensorevent.MaxDirectory)
+}
+
+// Programs that say what everything below them is started by. The others pass on what started them.
+var (
+	personPrograms  = []string{"sshd", "sshd-session", "dropbear", "login", "tmux", "screen", "mosh-server"}
+	jobPrograms     = []string{"cron", "crond", "anacron", "atd", "fcron", "systemd", "init"}
+	packagePrograms = []string{"apt", "apt-get", "aptitude", "dpkg", "dpkg-reconfigure", "unattended-upgrade", "unattended-upgrades", "rpm", "dnf", "dnf5", "dnf-3", "yum", "microdnf", "zypper",
+		"pacman", "apk", "snap", "snapd", "flatpak", "needrestart", "packagekitd"}
+)
+
+// startsFor looks at a program. Several package managers are scripts: there the script says it.
+func startsFor(exe string, args []string) string {
+	names := []string{filepath.Base(exe)}
+	if sensorevent.Tool(exe) == sensorevent.ToolInterpreter {
+		for _, a := range args[min(1, len(args)):] {
+			if !strings.HasPrefix(a, "-") {
+				names = append(names, filepath.Base(a))
+				break
+			}
+		}
+	}
+	for _, n := range names {
+		switch {
+		case slices.Contains(personPrograms, n):
+			return sensorevent.StartedByPerson
+		case slices.Contains(jobPrograms, n):
+			return sensorevent.StartedByJob
+		case slices.Contains(packagePrograms, n):
+			return sensorevent.StartedByPackage
+		}
+	}
+	return ""
+}
+
+// maxParents bounds the way up to a program that says who started everything.
+const maxParents = 12
+
+// startedBy says what the children of a process are started by. What was started while the sensor ran is remembered; for the rest /proc has the way up.
+func (e *Enricher) startedBy(pid uint32) string {
+	for range maxParents {
+		if pid == 0 {
+			return ""
+		}
+		exe := e.exe(pid)
+		// The number can belong to another process by now.
+		if p := e.procs[pid]; p != nil && p.starts != "" && (exe == "" || exe == p.exe) {
+			return p.starts
+		}
+		if exe == "" {
+			return ""
+		}
+		if by := startsFor(exe, nil); by != "" {
+			return by
+		}
+		pid = e.parentOf(pid)
+	}
+	return ""
+}
+
+// parentOf reads the number of the parent from /proc.
+func (e *Enricher) parentOf(pid uint32) uint32 {
+	b, err := os.ReadFile(e.path(pid, "stat"))
+	if err != nil {
+		return 0
+	}
+	// The name is in parentheses and can have any character in it.
+	f := strings.Fields(string(b[bytes.LastIndexByte(b, ')')+1:]))
+	if len(f) < 2 {
+		return 0
+	}
+	n, _ := strconv.ParseUint(f[1], 10, 32)
+	return uint32(n)
+}
+
+// Attach describes a process that attached to another one.
+func (e *Enricher) Attach(x *Access) sensorevent.Attach {
+	out := sensorevent.Attach{PID: x.PID, Program: clip(e.Name(x.PID)), User: e.User(x.EUID), Container: x.Level > e.Level, Count: 1,
+		TargetPID: x.TargetPID, TargetProgram: clip(e.Name(x.TargetPID)), TargetUser: e.User(x.TargetEUID), TargetContainer: x.TargetLevel > e.Level,
+		SameSession: x.LoginUID != noLogin && x.LoginUID == x.TargetLogin && x.Session == x.TargetSess && x.Session != 0 && x.Session != noLogin}
+	if x.LoginUID != noLogin {
+		out.LoginUser = e.User(x.LoginUID)
+	}
+	if b, err := os.ReadFile(e.path(x.PID, "cmdline")); err == nil {
+		cmd := strings.TrimSpace(strings.ReplaceAll(string(b), "\x00", " "))
+		out.CommandLine = mask.Truncate(mask.Cmdline(out.Program, strings.ToValidUTF8(cmd, "?")), sensorevent.MaxCommandLine)
+	}
+	if out.Program == "" {
+		out.Program = x.Comm
 	}
 	return out
 }

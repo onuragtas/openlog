@@ -184,12 +184,12 @@ Güvenlik sensörünün olayları ve host'ların kendisi hakkındaki kurallar (`
 hangi kuralların baştan beri bildirdiğini ve agent'ı olduğu halde hangi host'ların hiç sistem logu göndermediğini söyler; log göndermeyen host'ta log kuralları hiçbir şey göremez (`GET /security/learning`). Günlük özet ve bulguların
 gittiği bir kanalın deneme mesajı da bunu söyler.
 
-**Öğrenilenler** (`GET /security/learned`): SSH girişlerinde kullanıcı ve kaynak, sudo'da kullanıcı ve hedef kullanıcı, giden bağlantılarda [security-sensor.md](/tr/contracts/security-sensor) §6'daki bağlantılar; her biri host başına, ilk ve son
+**Öğrenilenler** (`GET /security/learned`): SSH girişlerinde kullanıcı ve kaynak, sudo'da kullanıcı ve hedef kullanıcı, giden bağlantılarda [security-sensor.md](/tr/contracts/security-sensor) §6'daki bağlantılar, bir kişinin ilk programında (`openlog.sensor-new-program`) kişi ve program; her biri host başına, ilk ve son
 zamanı ve sayısıyla. SSH hâlâ kaynağa göre karşılaştırılır: bilinen bir adresten gelen ikinci kullanıcı yeni sayılmaz, ama listelenir. Sayı bir alt sınırdır: aynı kaydın daha yeni bir satırından sonra gelen eski satır sayılmaz.
 Bu sürümden önce öğrenilenlerin kullanıcısı ve sayısı yoktur.
 
 - Bir kaydı **kaldırmak**, bir sonraki görülmeyi yeni yapar; host hâlâ öğreniyorken de. Arkasında başka bir kullanıcı durdukça kaynak bilinir kalır. Kaldırılan bir bağlantı yalnızca alarmlar açıksa, host öğrenmesini bitirdiyse ve hiçbir kural izin vermiyorsa bildirilir.
-- **Öğrenmeyi bitirmek** (`POST /security/learning/end`), her şey, bir kural, bir host ya da ikisi birden için yapılabilir ve o andan önce öğrenmeye başlamış olanlar için geçerlidir. Sonradan gelen bir host kendi 7 gününü yine öğrenerek geçirir. Her
+- **Öğrenmeyi bitirmek** (`POST /security/learning/end`), her şey, bir kural, bir host ya da ikisi birden için yapılabilir ve o andan önce öğrenmeye başlamış olanlar için geçerlidir. Sonradan gelen bir host kendi 7 gününü (kişilerin programlarında 14) yine öğrenerek geçirir. Her
   bitiş saklanır ve olay, gerçekleştiği zamana göre değerlendirilir: bitişten önceye ait olup sonra gelen bir log öğrenilir, bildirilmez.
 
 **Beklenen kayıtlar** (`security_expected`), neyin normal olduğunu öğrenmeye gerek kalmadan söyler:
