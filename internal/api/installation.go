@@ -33,7 +33,7 @@ import (
 //
 // They follow the rule of "Update now" (updateAllowed), because they decide about the same server: an admin of an installation without
 // sign-up, else a superadmin. Here more than one organization takes a superadmin too: a backup holds the data of all of them, and who
-// decides where it goes must not be the admin of one. Writing takes a browser session; a device may read, so the mobile console can show the state.
+// decides where it goes must not be the admin of one. Writing takes a browser session, or a device after a step-up; reading needs none.
 
 // InstallationStore persists the settings (serversettings.PGStore).
 type InstallationStore interface {
@@ -96,7 +96,7 @@ func (s *Server) installationRoutes(mux *http.ServeMux) {
 			}
 			flag := superadmin
 			if !write {
-				flag = ae == nil // what the console offers to change
+				flag = offered(ae) // what the console offers to change
 			}
 			if err := h(rec, r, p, flag); err != nil {
 				s.writeUpdateError(rec, pattern, err)
@@ -126,7 +126,7 @@ func (s *Server) installationAccess(ctx context.Context, p *auth.Principal) (sup
 		if readable = s.operatorDevice(p); !readable {
 			ae = errInstallationShared
 		}
-		superadmin = ae == nil // a device stays refused for writing
+		superadmin = ae == nil // a device may still have to prove itself
 	}
 	return superadmin, readable, ae, nil
 }
@@ -440,7 +440,8 @@ func (s *Server) patchInstallation(w http.ResponseWriter, r *http.Request, p *au
 			return err
 		}
 	}
-	actor := serversettings.Actor{OrgID: p.OrgID, UserID: p.UserID, Email: p.Email, IP: s.accounts.Meta(r).IP, Superadmin: superadmin}
+	actor := serversettings.Actor{OrgID: p.OrgID, UserID: p.UserID, Email: p.Email, IP: s.accounts.Meta(r).IP, Superadmin: superadmin,
+		Device: p.DeviceName, Elevated: p.Elevated()}
 	_, err := s.installation.Store.Update(ctx, actor, func(st *serversettings.Stored) (map[string]any, error) {
 		return s.applyInstallationPatch(ctx, p, in, channels, st)
 	})

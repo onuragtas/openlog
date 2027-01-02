@@ -224,7 +224,7 @@ func (s *Server) decodeReason(r *http.Request) (string, error) {
 // ---- operator ----
 
 func (s *Server) operatorMe(w http.ResponseWriter, _ *http.Request, p *auth.Principal) error {
-	writeJSON(w, http.StatusOK, map[string]any{"operator": s.isSuperadmin(p), "saas_mode": s.saas.d.SaaS,
+	writeJSON(w, http.StatusOK, map[string]any{"operator": s.operatorAddress(p), "saas_mode": s.saas.d.SaaS,
 		// What a phone offers, which is not the operator console.
 		"scanner_permission": s.operatorAddress(p) && allowedWithStepUp(p, auth.ActOperateScannerPermission)})
 	return nil
@@ -610,7 +610,7 @@ func (s *Server) orgSaaSState(w http.ResponseWriter, r *http.Request, p *auth.Pr
 	now := s.now()
 	ss := supportSessionFrom(r.Context())
 	resp := map[string]any{"saas_mode": s.saas.d.SaaS, "suspended": l.Suspended, "trial": nil, "support_access": nil, "support_session": nil,
-		"can_manage_support_access": allowed(p, auth.ActManageSupportAccess) && ss == nil}
+		"can_manage_support_access": allowedWithStepUp(p, auth.ActManageSupportAccess) && ss == nil}
 	if l.TrialActive() {
 		plan := s.saas.d.Catalog.Resolve(l.TrialPlanID)
 		resp["trial"] = map[string]any{"plan_id": l.TrialPlanID, "plan_name": plan.Name, "ends_at": formatTime(*l.TrialEndsAt),
@@ -627,8 +627,12 @@ func (s *Server) orgSaaSState(w http.ResponseWriter, r *http.Request, p *auth.Pr
 }
 
 func (s *Server) requireOwnerSession(r *http.Request, p *auth.Principal) error {
-	if !allowed(p, auth.ActManageSupportAccess) || supportSessionFrom(r.Context()) != nil {
-		return &apiError{http.StatusForbidden, "permission_denied", "only owners can manage openlog support access"}
+	const refusal = "only owners can manage openlog support access"
+	if supportSessionFrom(r.Context()) != nil {
+		return &apiError{http.StatusForbidden, "permission_denied", refusal}
+	}
+	if ae := authorizeOr(p, auth.ActManageSupportAccess, refusal); ae != nil {
+		return ae
 	}
 	return nil
 }

@@ -74,8 +74,8 @@ func (s *Server) statusPageRoutes(mux *http.ServeMux) {
 			if p == nil {
 				return
 			}
-			if !s.isSuperadmin(p) {
-				writeError(rec, &apiError{http.StatusForbidden, "permission_denied", "only openlog operators (OPENLOG_SUPERADMIN_EMAILS) can manage the status page"})
+			if ae := s.operatorAccess(p, "only openlog operators (OPENLOG_SUPERADMIN_EMAILS) can manage the status page"); ae != nil {
+				writeError(rec, ae)
 				return
 			}
 			if err := h(rec, r, p); err != nil {
@@ -143,7 +143,8 @@ func (in incidentInput) apply(dst *statuspage.Incident) error {
 }
 
 func (s *Server) statusAudit(r *http.Request, p *auth.Principal, action string, in statuspage.Incident) {
-	s.installationAudit(r.Context(), r, p.UserID, p.Email, action, "status_incident", in.ID, map[string]any{"kind": in.Kind, "title": in.Title, "status": in.Status})
+	s.installationAudit(r.Context(), r, p.UserID, p.Email, action, "status_incident", in.ID,
+		auth.WithDevice(map[string]any{"kind": in.Kind, "title": in.Title, "status": in.Status}, p.DeviceName, p.Elevated()))
 	s.statusPage.Service.Invalidate()
 }
 

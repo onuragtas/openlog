@@ -51,11 +51,11 @@ type queryLimitsJSON struct {
 
 // canManageQueryLimits: superadmins always; owners (session users) unless OPENLOG_SAAS_MODE=true, where the limits are
 // part of what the operator sells (D-080).
-func (s *Server) canManageQueryLimits(p *auth.Principal) bool {
-	if s.isSuperadmin(p) {
-		return true
+func (s *Server) canManageQueryLimits(p *auth.Principal) *apiError {
+	if s.usage.SaaS || s.operatorAddress(p) {
+		return s.operatorAccess(p, "query limits are managed by the openlog operators (OPENLOG_SUPERADMIN_EMAILS)")
 	}
-	return !s.usage.SaaS && allowed(p, auth.ActManageQueryLimits)
+	return authorizeOr(p, auth.ActManageQueryLimits, "only organization owners can change query limits")
 }
 
 func (s *Server) queryLimitsResponse(ctx context.Context, p *auth.Principal) (queryLimitsJSON, error) {
@@ -79,7 +79,7 @@ func (s *Server) queryLimitsResponse(ctx context.Context, p *auth.Principal) (qu
 		Plan:           queryLimitValuesJSON{plan.MaxMemoryUsage, plan.MaxRowsToRead, plan.MaxBytesToRead},
 		Effective:      toQueryLimitValues(eff),
 		Sources:        src,
-		CanManage:      s.canManageQueryLimits(p),
+		CanManage:      offered(s.canManageQueryLimits(p)),
 		RefreshSeconds: int(quota.DefaultQueryLimitsRefresh.Seconds()),
 	}
 	if found {
@@ -115,17 +115,13 @@ func (s *Server) deleteQueryLimits(w http.ResponseWriter, r *http.Request, p *au
 }
 
 func (s *Server) storeQueryLimits(w http.ResponseWriter, r *http.Request, p *auth.Principal, l quota.OrgQueryLimits) error {
-	if !s.canManageQueryLimits(p) {
-		msg := "only organization owners can change query limits"
-		if s.usage.SaaS {
-			msg = "query limits are managed by the openlog operators (OPENLOG_SUPERADMIN_EMAILS)"
-		}
-		return &apiError{http.StatusForbidden, "permission_denied", msg}
+	if ae := s.canManageQueryLimits(p); ae != nil {
+		return ae
 	}
 	if err := l.Validate(); err != nil {
 		return badRequest("%v", err)
 	}
-	actor := quota.Actor{UserID: p.UserID, Email: p.Email, IP: auth.ClientIP(r, nil)}
+	actor := quotaActor(r, p)
 	if err := s.usage.QueryLimits.PutOrgQueryLimits(r.Context(), p.OrgID, l, actor); err != nil {
 		return err
 	}

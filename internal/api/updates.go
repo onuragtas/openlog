@@ -37,15 +37,12 @@ func (s *Server) SetUpdateRequests(q updatereq.Queue, checkNow func(ctx context.
 func (s *Server) updateAllowed(p *auth.Principal) (superadmin bool, ae *apiError) {
 	// Updating the backend is user-only whatever an API key's role is; the check is stated
 	// here as well as in the matrix so a key gets that answer on both paths below.
-	if err := auth.Allow(p, auth.Permission{UserOnly: true}); err != nil {
-		return false, denyError(err)
+	if ae := denyKeys(p); ae != nil {
+		return false, ae
 	}
 	if s.accounts.Config().SignupEnabled {
-		if s.isSuperadmin(p) {
-			return true, nil
-		}
-		return false, &apiError{http.StatusForbidden, "permission_denied",
-			"server updates can only be requested by superadmins (OPENLOG_SUPERADMIN_EMAILS, verified e-mail) when OPENLOG_SIGNUP_ENABLED=true"}
+		ae = s.operatorAccess(p, "server updates can only be requested by superadmins (OPENLOG_SUPERADMIN_EMAILS, verified e-mail) when OPENLOG_SIGNUP_ENABLED=true")
+		return ae == nil, ae
 	}
 	if ae := authorize(p, auth.ActRequestUpdate); ae != nil {
 		return false, ae
@@ -226,7 +223,7 @@ func (s *Server) updateRequestsInfo(ctx context.Context, p *auth.Principal) *upd
 		return nil
 	}
 	_, denied := s.updateAllowed(p)
-	out := &updateRequestsJSON{CanRequest: denied == nil}
+	out := &updateRequestsJSON{CanRequest: offered(denied)}
 	lctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	if latest, err := s.updates.Latest(lctx); err == nil {
