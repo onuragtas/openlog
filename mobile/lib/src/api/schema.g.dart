@@ -4178,6 +4178,31 @@ enum SecurityFirewallKind {
   }
 }
 
+/// SecurityExceptionPatternOrigin of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityExceptionPatternOrigin {
+  manual('manual'),
+  import('import'),
+  unknown('');
+
+  const SecurityExceptionPatternOrigin(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityExceptionPatternOrigin fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// OperatorOrgState of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -5018,31 +5043,6 @@ enum VulnWorkReason {
   final String wire;
 
   static VulnWorkReason fromJson(Object? v, String path) {
-    final s = _str(v, path);
-    for (final e in values) {
-      if (e.wire == s) return e;
-    }
-    return unknown;
-  }
-}
-
-/// SecurityExceptionPatternOrigin of the contract.
-///
-/// `unknown` is not in the contract: it is what a value this build has never
-/// heard of becomes. A store build cannot be updated in step with the server it
-/// talks to, so a value added there must leave this app readable rather than
-/// throwing on a screen that would otherwise have worked.
-enum SecurityExceptionPatternOrigin {
-  manual('manual'),
-  import('import'),
-  unknown('');
-
-  const SecurityExceptionPatternOrigin(this.wire);
-
-  /// The value as the API spells it; empty for unknown.
-  final String wire;
-
-  static SecurityExceptionPatternOrigin fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -17263,10 +17263,10 @@ class SecurityCoverage {
         m,
         'areas',
         path,
-        (v, p) => _list<SecurityCoverageAreasItem>(
+        (v, p) => _list<SecurityCoverageArea>(
           v,
           p,
-          (v, p) => SecurityCoverageAreasItem.fromJson(v, p),
+          (v, p) => SecurityCoverageArea.fromJson(v, p),
         ),
       ),
       hosts: _req(
@@ -17311,54 +17311,11 @@ class SecurityCoverage {
     'evaluated_at': evaluatedAt.toUtc().toIso8601String(),
   };
 
-  final List<SecurityCoverageAreasItem> areas;
+  final List<SecurityCoverageArea> areas;
   final List<SecurityCoverageHostsItem> hosts;
   final List<SecurityCoverageTechniquesItem> techniques;
   final List<SecurityCoverageRulesItem> rules;
   final DateTime evaluatedAt;
-}
-
-/// `SecurityCoverageAreasItem` of the openlog API contract.
-class SecurityCoverageAreasItem {
-  const SecurityCoverageAreasItem({
-    required this.id,
-    required this.state,
-    required this.reason,
-    required this.on,
-    required this.total,
-    required this.optional,
-  });
-
-  factory SecurityCoverageAreasItem.fromJson(
-    Object? json, [
-    String path = 'SecurityCoverageAreasItem',
-  ]) {
-    final m = _obj(json, path);
-    return SecurityCoverageAreasItem(
-      id: _req(m, 'id', path, _str),
-      state: _req(m, 'state', path, SecurityCoverageState.fromJson),
-      reason: _req(m, 'reason', path, _str),
-      on: _req(m, 'on', path, _int),
-      total: _req(m, 'total', path, _int),
-      optional: _req(m, 'optional', path, _bool),
-    );
-  }
-
-  Map<String, Object?> toJson() => {
-    'id': id,
-    'state': state.wire,
-    'reason': reason,
-    'on': on,
-    'total': total,
-    'optional': optional,
-  };
-
-  final String id;
-  final SecurityCoverageState state;
-  final String reason;
-  final int on;
-  final int total;
-  final bool optional;
 }
 
 /// `SecurityCoverageHostsItem` of the openlog API contract.
@@ -17500,6 +17457,551 @@ class SecurityCoverageRulesItem {
   final SecurityCoverageState state;
   final String reason;
   final List<String> tags;
+}
+
+/// `SecurityReport` of the openlog API contract.
+class SecurityReport {
+  const SecurityReport({
+    required this.generatedAt,
+    required this.from,
+    required this.to,
+    required this.days,
+    required this.organization,
+    required this.generatedBy,
+    required this.findings,
+    required this.fixTimes,
+    required this.attacks,
+    required this.exceptions,
+    required this.exceptionPatterns,
+    required this.blocks,
+    required this.compliance,
+    required this.coverage,
+    this.backup,
+  });
+
+  factory SecurityReport.fromJson(
+    Object? json, [
+    String path = 'SecurityReport',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReport(
+      generatedAt: _req(m, 'generated_at', path, _time),
+      from: _req(m, 'from', path, _time),
+      to: _req(m, 'to', path, _time),
+      days: _req(m, 'days', path, _int),
+      organization: _req(m, 'organization', path, _str),
+      generatedBy: _req(
+        m,
+        'generated_by',
+        path,
+        (v, p) => SecurityReportGeneratedBy.fromJson(v, p),
+      ),
+      findings: _req(
+        m,
+        'findings',
+        path,
+        (v, p) => SecurityReportFindings.fromJson(v, p),
+      ),
+      fixTimes: _req(
+        m,
+        'fix_times',
+        path,
+        (v, p) => SecurityReportFixTimes.fromJson(v, p),
+      ),
+      attacks: _req(
+        m,
+        'attacks',
+        path,
+        (v, p) => SecurityReportAttacks.fromJson(v, p),
+      ),
+      exceptions: _req(
+        m,
+        'exceptions',
+        path,
+        (v, p) => SecurityReportExceptions.fromJson(v, p),
+      ),
+      exceptionPatterns: _req(
+        m,
+        'exception_patterns',
+        path,
+        (v, p) => SecurityReportExceptionPatterns.fromJson(v, p),
+      ),
+      blocks: _req(
+        m,
+        'blocks',
+        path,
+        (v, p) => SecurityReportBlocks.fromJson(v, p),
+      ),
+      compliance: _req(
+        m,
+        'compliance',
+        path,
+        (v, p) => SecurityReportCompliance.fromJson(v, p),
+      ),
+      coverage: _req(
+        m,
+        'coverage',
+        path,
+        (v, p) => SecurityReportCoverage.fromJson(v, p),
+      ),
+      backup: _opt(
+        m,
+        'backup',
+        path,
+        (v, p) => SecurityReportBackup.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'generated_at': generatedAt.toUtc().toIso8601String(),
+    'from': from.toUtc().toIso8601String(),
+    'to': to.toUtc().toIso8601String(),
+    'days': days,
+    'organization': organization,
+    'generated_by': generatedBy.toJson(),
+    'findings': findings.toJson(),
+    'fix_times': fixTimes.toJson(),
+    'attacks': attacks.toJson(),
+    'exceptions': exceptions.toJson(),
+    'exception_patterns': exceptionPatterns.toJson(),
+    'blocks': blocks.toJson(),
+    'compliance': compliance.toJson(),
+    'coverage': coverage.toJson(),
+    if (backup != null) 'backup': backup!.toJson(),
+  };
+
+  final DateTime generatedAt;
+  final DateTime from;
+  final DateTime to;
+  final int days;
+  final String organization;
+  final SecurityReportGeneratedBy generatedBy;
+  final SecurityReportFindings findings;
+  final SecurityReportFixTimes fixTimes;
+  final SecurityReportAttacks attacks;
+  final SecurityReportExceptions exceptions;
+  final SecurityReportExceptionPatterns exceptionPatterns;
+  final SecurityReportBlocks blocks;
+  final SecurityReportCompliance compliance;
+  final SecurityReportCoverage coverage;
+  final SecurityReportBackup? backup;
+}
+
+/// `SecurityReportGeneratedBy` of the openlog API contract.
+class SecurityReportGeneratedBy {
+  const SecurityReportGeneratedBy({
+    required this.email,
+    required this.apiKeyName,
+  });
+
+  factory SecurityReportGeneratedBy.fromJson(
+    Object? json, [
+    String path = 'SecurityReportGeneratedBy',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReportGeneratedBy(
+      email: _req(m, 'email', path, _str),
+      apiKeyName: _req(m, 'api_key_name', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'email': email, 'api_key_name': apiKeyName};
+
+  final String email;
+  final String apiKeyName;
+}
+
+/// `SecurityReportFindings` of the openlog API contract.
+class SecurityReportFindings {
+  const SecurityReportFindings({
+    required this.byStatus,
+    required this.bySeverity,
+    required this.worst,
+    required this.overdueTotal,
+    required this.overdue,
+  });
+
+  factory SecurityReportFindings.fromJson(
+    Object? json, [
+    String path = 'SecurityReportFindings',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReportFindings(
+      byStatus: _req(m, 'by_status', path, (v, p) => _map<int>(v, p, _int)),
+      bySeverity: _req(m, 'by_severity', path, (v, p) => _map<int>(v, p, _int)),
+      worst: _req(
+        m,
+        'worst',
+        path,
+        (v, p) => _list<SecurityFinding>(
+          v,
+          p,
+          (v, p) => SecurityFinding.fromJson(v, p),
+        ),
+      ),
+      overdueTotal: _req(m, 'overdue_total', path, _int),
+      overdue: _req(
+        m,
+        'overdue',
+        path,
+        (v, p) => _list<SecurityFinding>(
+          v,
+          p,
+          (v, p) => SecurityFinding.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'by_status': {for (final e in byStatus.entries) e.key: e.value},
+    'by_severity': {for (final e in bySeverity.entries) e.key: e.value},
+    'worst': [for (final e in worst) e.toJson()],
+    'overdue_total': overdueTotal,
+    'overdue': [for (final e in overdue) e.toJson()],
+  };
+
+  final Map<String, int> byStatus;
+  final Map<String, int> bySeverity;
+  final List<SecurityFinding> worst;
+  final int overdueTotal;
+  final List<SecurityFinding> overdue;
+}
+
+/// `SecurityReportFixTimes` of the openlog API contract.
+class SecurityReportFixTimes {
+  const SecurityReportFixTimes({required this.bySeverity, required this.total});
+
+  factory SecurityReportFixTimes.fromJson(
+    Object? json, [
+    String path = 'SecurityReportFixTimes',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReportFixTimes(
+      bySeverity: _req(
+        m,
+        'by_severity',
+        path,
+        (v, p) => _list<SecurityFixTimes>(
+          v,
+          p,
+          (v, p) => SecurityFixTimes.fromJson(v, p),
+        ),
+      ),
+      total: _req(m, 'total', path, (v, p) => SecurityFixTimes.fromJson(v, p)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'by_severity': [for (final e in bySeverity) e.toJson()],
+    'total': total.toJson(),
+  };
+
+  final List<SecurityFixTimes> bySeverity;
+  final SecurityFixTimes total;
+}
+
+/// Attacks that something happened in during the period
+class SecurityReportAttacks {
+  const SecurityReportAttacks({
+    required this.total,
+    required this.open,
+    required this.bySeverity,
+    required this.items,
+  });
+
+  factory SecurityReportAttacks.fromJson(
+    Object? json, [
+    String path = 'SecurityReportAttacks',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReportAttacks(
+      total: _req(m, 'total', path, _int),
+      open: _req(m, 'open', path, _int),
+      bySeverity: _req(m, 'by_severity', path, (v, p) => _map<int>(v, p, _int)),
+      items: _req(
+        m,
+        'items',
+        path,
+        (v, p) => _list<SecurityAttack>(
+          v,
+          p,
+          (v, p) => SecurityAttack.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'total': total,
+    'open': open,
+    'by_severity': {for (final e in bySeverity.entries) e.key: e.value},
+    'items': [for (final e in items) e.toJson()],
+  };
+
+  final int total;
+  final int open;
+  final Map<String, int> bySeverity;
+  final List<SecurityAttack> items;
+}
+
+/// Risks that are accepted now, one finding each
+class SecurityReportExceptions {
+  const SecurityReportExceptions({required this.total, required this.items});
+
+  factory SecurityReportExceptions.fromJson(
+    Object? json, [
+    String path = 'SecurityReportExceptions',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReportExceptions(
+      total: _req(m, 'total', path, _int),
+      items: _req(
+        m,
+        'items',
+        path,
+        (v, p) => _list<SecurityException>(
+          v,
+          p,
+          (v, p) => SecurityException.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'total': total,
+    'items': [for (final e in items) e.toJson()],
+  };
+
+  final int total;
+  final List<SecurityException> items;
+}
+
+/// Risks that are accepted now for every finding that matches
+class SecurityReportExceptionPatterns {
+  const SecurityReportExceptionPatterns({
+    required this.total,
+    required this.items,
+  });
+
+  factory SecurityReportExceptionPatterns.fromJson(
+    Object? json, [
+    String path = 'SecurityReportExceptionPatterns',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReportExceptionPatterns(
+      total: _req(m, 'total', path, _int),
+      items: _req(
+        m,
+        'items',
+        path,
+        (v, p) => _list<SecurityExceptionPattern>(
+          v,
+          p,
+          (v, p) => SecurityExceptionPattern.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'total': total,
+    'items': [for (final e in items) e.toJson()],
+  };
+
+  final int total;
+  final List<SecurityExceptionPattern> items;
+}
+
+/// Addresses that are blocked now
+class SecurityReportBlocks {
+  const SecurityReportBlocks({required this.total, required this.items});
+
+  factory SecurityReportBlocks.fromJson(
+    Object? json, [
+    String path = 'SecurityReportBlocks',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReportBlocks(
+      total: _req(m, 'total', path, _int),
+      items: _req(
+        m,
+        'items',
+        path,
+        (v, p) =>
+            _list<SecurityBlock>(v, p, (v, p) => SecurityBlock.fromJson(v, p)),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'total': total,
+    'items': [for (final e in items) e.toJson()],
+  };
+
+  final int total;
+  final List<SecurityBlock> items;
+}
+
+/// `SecurityReportCompliance` of the openlog API contract.
+class SecurityReportCompliance {
+  const SecurityReportCompliance({
+    required this.frameworks,
+    required this.unmappedOpen,
+  });
+
+  factory SecurityReportCompliance.fromJson(
+    Object? json, [
+    String path = 'SecurityReportCompliance',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReportCompliance(
+      frameworks: _req(
+        m,
+        'frameworks',
+        path,
+        (v, p) => _list<SecurityReportComplianceFrameworksItem>(
+          v,
+          p,
+          (v, p) => SecurityReportComplianceFrameworksItem.fromJson(v, p),
+        ),
+      ),
+      unmappedOpen: _req(m, 'unmapped_open', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'frameworks': [for (final e in frameworks) e.toJson()],
+    'unmapped_open': unmappedOpen,
+  };
+
+  final List<SecurityReportComplianceFrameworksItem> frameworks;
+  final int unmappedOpen;
+}
+
+/// `SecurityReportComplianceFrameworksItem` of the openlog API contract.
+class SecurityReportComplianceFrameworksItem {
+  const SecurityReportComplianceFrameworksItem({
+    required this.id,
+    required this.name,
+    required this.total,
+    required this.openFindings,
+    required this.noOpenFindings,
+    required this.notMonitored,
+  });
+
+  factory SecurityReportComplianceFrameworksItem.fromJson(
+    Object? json, [
+    String path = 'SecurityReportComplianceFrameworksItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReportComplianceFrameworksItem(
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+      total: _req(m, 'total', path, _int),
+      openFindings: _req(m, 'open_findings', path, _int),
+      noOpenFindings: _req(m, 'no_open_findings', path, _int),
+      notMonitored: _req(m, 'not_monitored', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'total': total,
+    'open_findings': openFindings,
+    'no_open_findings': noOpenFindings,
+    'not_monitored': notMonitored,
+  };
+
+  final String id;
+  final String name;
+  final int total;
+  final int openFindings;
+  final int noOpenFindings;
+  final int notMonitored;
+}
+
+/// `SecurityReportCoverage` of the openlog API contract.
+class SecurityReportCoverage {
+  const SecurityReportCoverage({
+    required this.areas,
+    required this.hosts,
+    required this.hostsFullySeen,
+    required this.rules,
+    required this.rulesOn,
+  });
+
+  factory SecurityReportCoverage.fromJson(
+    Object? json, [
+    String path = 'SecurityReportCoverage',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReportCoverage(
+      areas: _req(
+        m,
+        'areas',
+        path,
+        (v, p) => _list<SecurityCoverageArea>(
+          v,
+          p,
+          (v, p) => SecurityCoverageArea.fromJson(v, p),
+        ),
+      ),
+      hosts: _req(m, 'hosts', path, _int),
+      hostsFullySeen: _req(m, 'hosts_fully_seen', path, _int),
+      rules: _req(m, 'rules', path, _int),
+      rulesOn: _req(m, 'rules_on', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'areas': [for (final e in areas) e.toJson()],
+    'hosts': hosts,
+    'hosts_fully_seen': hostsFullySeen,
+    'rules': rules,
+    'rules_on': rulesOn,
+  };
+
+  final List<SecurityCoverageArea> areas;
+  final int hosts;
+  final int hostsFullySeen;
+  final int rules;
+  final int rulesOn;
+}
+
+/// `SecurityReportBackup` of the openlog API contract.
+class SecurityReportBackup {
+  const SecurityReportBackup({
+    this.lastSuccessAt,
+    this.testedAt,
+    required this.problem,
+  });
+
+  factory SecurityReportBackup.fromJson(
+    Object? json, [
+    String path = 'SecurityReportBackup',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityReportBackup(
+      lastSuccessAt: _opt(m, 'last_success_at', path, _time),
+      testedAt: _opt(m, 'tested_at', path, _time),
+      problem: _req(m, 'problem', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    if (lastSuccessAt != null)
+      'last_success_at': lastSuccessAt!.toUtc().toIso8601String(),
+    if (testedAt != null) 'tested_at': testedAt!.toUtc().toIso8601String(),
+    'problem': problem,
+  };
+
+  final DateTime? lastSuccessAt;
+  final DateTime? testedAt;
+  final String problem;
 }
 
 /// `SecurityLog` of the openlog API contract.
@@ -27069,6 +27571,200 @@ class SecurityFirewall {
   final int active;
   final int removing;
   final String? feedUrl;
+}
+
+/// `SecurityCoverageArea` of the openlog API contract.
+class SecurityCoverageArea {
+  const SecurityCoverageArea({
+    required this.id,
+    required this.state,
+    required this.reason,
+    required this.on,
+    required this.total,
+    required this.optional,
+  });
+
+  factory SecurityCoverageArea.fromJson(
+    Object? json, [
+    String path = 'SecurityCoverageArea',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityCoverageArea(
+      id: _req(m, 'id', path, _str),
+      state: _req(m, 'state', path, SecurityCoverageState.fromJson),
+      reason: _req(m, 'reason', path, _str),
+      on: _req(m, 'on', path, _int),
+      total: _req(m, 'total', path, _int),
+      optional: _req(m, 'optional', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'state': state.wire,
+    'reason': reason,
+    'on': on,
+    'total': total,
+    'optional': optional,
+  };
+
+  final String id;
+  final SecurityCoverageState state;
+  final String reason;
+  final int on;
+  final int total;
+  final bool optional;
+}
+
+/// The findings of one severity, or of all together. A finding counts as it is now, from its last opening (security.md §17)
+class SecurityFixTimes {
+  const SecurityFixTimes({
+    this.severity,
+    this.fixDays,
+    required this.opened,
+    required this.closed,
+    required this.fixed,
+    this.fixedMedianSeconds,
+    required this.fixedWithTarget,
+    required this.fixedInTime,
+    required this.handled,
+    this.handledMedianSeconds,
+    required this.open,
+    required this.overdue,
+  });
+
+  factory SecurityFixTimes.fromJson(
+    Object? json, [
+    String path = 'SecurityFixTimes',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityFixTimes(
+      severity: _opt(m, 'severity', path, SecuritySeverity.fromJson),
+      fixDays: _opt(m, 'fix_days', path, _int),
+      opened: _req(m, 'opened', path, _int),
+      closed: _req(m, 'closed', path, _int),
+      fixed: _req(m, 'fixed', path, _int),
+      fixedMedianSeconds: _opt(m, 'fixed_median_seconds', path, _int),
+      fixedWithTarget: _req(m, 'fixed_with_target', path, _int),
+      fixedInTime: _req(m, 'fixed_in_time', path, _int),
+      handled: _req(m, 'handled', path, _int),
+      handledMedianSeconds: _opt(m, 'handled_median_seconds', path, _int),
+      open: _req(m, 'open', path, _int),
+      overdue: _req(m, 'overdue', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    if (severity != null) 'severity': severity!.wire,
+    'fix_days': ?fixDays,
+    'opened': opened,
+    'closed': closed,
+    'fixed': fixed,
+    'fixed_median_seconds': ?fixedMedianSeconds,
+    'fixed_with_target': fixedWithTarget,
+    'fixed_in_time': fixedInTime,
+    'handled': handled,
+    'handled_median_seconds': ?handledMedianSeconds,
+    'open': open,
+    'overdue': overdue,
+  };
+
+  final SecuritySeverity? severity;
+  final int? fixDays;
+  final int opened;
+  final int closed;
+  final int fixed;
+  final int? fixedMedianSeconds;
+  final int fixedWithTarget;
+  final int fixedInTime;
+  final int handled;
+  final int? handledMedianSeconds;
+  final int open;
+  final int overdue;
+}
+
+/// `SecurityExceptionPattern` of the openlog API contract.
+class SecurityExceptionPattern {
+  const SecurityExceptionPattern({
+    required this.id,
+    required this.ruleId,
+    required this.hostId,
+    required this.hostName,
+    required this.item,
+    required this.reason,
+    required this.origin,
+    required this.ownerUserId,
+    required this.ownerEmail,
+    required this.createdByEmail,
+    required this.createdAt,
+    required this.expiresAt,
+    this.endedAt,
+    required this.endReason,
+    this.lastUsedAt,
+    required this.findings,
+  });
+
+  factory SecurityExceptionPattern.fromJson(
+    Object? json, [
+    String path = 'SecurityExceptionPattern',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityExceptionPattern(
+      id: _req(m, 'id', path, _str),
+      ruleId: _req(m, 'rule_id', path, _str),
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      item: _req(m, 'item', path, _str),
+      reason: _req(m, 'reason', path, _str),
+      origin: _req(m, 'origin', path, SecurityExceptionPatternOrigin.fromJson),
+      ownerUserId: _req(m, 'owner_user_id', path, _str),
+      ownerEmail: _req(m, 'owner_email', path, _str),
+      createdByEmail: _req(m, 'created_by_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      expiresAt: _req(m, 'expires_at', path, _time),
+      endedAt: _opt(m, 'ended_at', path, _time),
+      endReason: _req(m, 'end_reason', path, _str),
+      lastUsedAt: _opt(m, 'last_used_at', path, _time),
+      findings: _req(m, 'findings', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'rule_id': ruleId,
+    'host_id': hostId,
+    'host_name': hostName,
+    'item': item,
+    'reason': reason,
+    'origin': origin.wire,
+    'owner_user_id': ownerUserId,
+    'owner_email': ownerEmail,
+    'created_by_email': createdByEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'expires_at': expiresAt.toUtc().toIso8601String(),
+    if (endedAt != null) 'ended_at': endedAt!.toUtc().toIso8601String(),
+    'end_reason': endReason,
+    if (lastUsedAt != null)
+      'last_used_at': lastUsedAt!.toUtc().toIso8601String(),
+    'findings': findings,
+  };
+
+  final String id;
+  final String ruleId;
+  final String hostId;
+  final String hostName;
+  final String item;
+  final String reason;
+  final SecurityExceptionPatternOrigin origin;
+  final String ownerUserId;
+  final String ownerEmail;
+  final String createdByEmail;
+  final DateTime createdAt;
+  final DateTime expiresAt;
+  final DateTime? endedAt;
+  final String endReason;
+  final DateTime? lastUsedAt;
+  final int findings;
 }
 
 /// `OperatorOrg` of the openlog API contract.
@@ -37074,90 +37770,6 @@ class SecurityLearnedEntry {
   final int occurrences;
   final bool reported;
   final bool expected;
-}
-
-/// `SecurityExceptionPattern` of the openlog API contract.
-class SecurityExceptionPattern {
-  const SecurityExceptionPattern({
-    required this.id,
-    required this.ruleId,
-    required this.hostId,
-    required this.hostName,
-    required this.item,
-    required this.reason,
-    required this.origin,
-    required this.ownerUserId,
-    required this.ownerEmail,
-    required this.createdByEmail,
-    required this.createdAt,
-    required this.expiresAt,
-    this.endedAt,
-    required this.endReason,
-    this.lastUsedAt,
-    required this.findings,
-  });
-
-  factory SecurityExceptionPattern.fromJson(
-    Object? json, [
-    String path = 'SecurityExceptionPattern',
-  ]) {
-    final m = _obj(json, path);
-    return SecurityExceptionPattern(
-      id: _req(m, 'id', path, _str),
-      ruleId: _req(m, 'rule_id', path, _str),
-      hostId: _req(m, 'host_id', path, _str),
-      hostName: _req(m, 'host_name', path, _str),
-      item: _req(m, 'item', path, _str),
-      reason: _req(m, 'reason', path, _str),
-      origin: _req(m, 'origin', path, SecurityExceptionPatternOrigin.fromJson),
-      ownerUserId: _req(m, 'owner_user_id', path, _str),
-      ownerEmail: _req(m, 'owner_email', path, _str),
-      createdByEmail: _req(m, 'created_by_email', path, _str),
-      createdAt: _req(m, 'created_at', path, _time),
-      expiresAt: _req(m, 'expires_at', path, _time),
-      endedAt: _opt(m, 'ended_at', path, _time),
-      endReason: _req(m, 'end_reason', path, _str),
-      lastUsedAt: _opt(m, 'last_used_at', path, _time),
-      findings: _req(m, 'findings', path, _int),
-    );
-  }
-
-  Map<String, Object?> toJson() => {
-    'id': id,
-    'rule_id': ruleId,
-    'host_id': hostId,
-    'host_name': hostName,
-    'item': item,
-    'reason': reason,
-    'origin': origin.wire,
-    'owner_user_id': ownerUserId,
-    'owner_email': ownerEmail,
-    'created_by_email': createdByEmail,
-    'created_at': createdAt.toUtc().toIso8601String(),
-    'expires_at': expiresAt.toUtc().toIso8601String(),
-    if (endedAt != null) 'ended_at': endedAt!.toUtc().toIso8601String(),
-    'end_reason': endReason,
-    if (lastUsedAt != null)
-      'last_used_at': lastUsedAt!.toUtc().toIso8601String(),
-    'findings': findings,
-  };
-
-  final String id;
-  final String ruleId;
-  final String hostId;
-  final String hostName;
-  final String item;
-  final String reason;
-  final SecurityExceptionPatternOrigin origin;
-  final String ownerUserId;
-  final String ownerEmail;
-  final String createdByEmail;
-  final DateTime createdAt;
-  final DateTime expiresAt;
-  final DateTime? endedAt;
-  final String endReason;
-  final DateTime? lastUsedAt;
-  final int findings;
 }
 
 /// `SecurityProtectionChange` of the openlog API contract.

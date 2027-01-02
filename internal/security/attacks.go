@@ -303,12 +303,15 @@ func scanAttack(row pgx.CollectableRow) (Attack, error) {
 
 // AttackFilter selects attacks.
 type AttackFilter struct {
-	Statuses      []string
-	HostID        string
+	Statuses []string
+	HostID   string
+	// Since leaves out the attacks that nothing happened in after it; zero = none.
+	Since         time.Time
+	WorstFirst    bool
 	Limit, Offset int
 }
 
-// Attacks returns one page of attacks, the newest first, and how many match.
+// Attacks returns one page of attacks, the newest first unless WorstFirst is set, and how many match.
 func (s *Store) Attacks(ctx context.Context, orgID string, f AttackFilter) ([]Attack, int, error) {
 	where, args := ` WHERE a.org_id = $1`, []any{orgID}
 	if len(f.Statuses) > 0 {
@@ -319,11 +322,19 @@ func (s *Store) Attacks(ctx context.Context, orgID string, f AttackFilter) ([]At
 		args = append(args, f.HostID)
 		where += fmt.Sprintf(` AND $%d = ANY(a.hosts)`, len(args))
 	}
+	if !f.Since.IsZero() {
+		args = append(args, f.Since)
+		where += fmt.Sprintf(` AND a.last_seen_at >= $%d`, len(args))
+	}
+	order := ""
+	if f.WorstFirst {
+		order = worstAttackFirst // report.go
+	}
 	var total int
 	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM security_attacks a`+where, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	rows, err := s.pool.Query(ctx, attackSelect+where+fmt.Sprintf(` ORDER BY a.last_seen_at DESC, a.id LIMIT %d OFFSET %d`, cmp.Or(max(0, f.Limit), 50), max(0, f.Offset)), args...)
+	rows, err := s.pool.Query(ctx, attackSelect+where+` ORDER BY `+order+fmt.Sprintf(`a.last_seen_at DESC, a.id LIMIT %d OFFSET %d`, cmp.Or(max(0, f.Limit), 50), max(0, f.Offset)), args...)
 	if err != nil {
 		return nil, 0, err
 	}

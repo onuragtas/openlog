@@ -59,7 +59,7 @@ export function resetMockOperations(): void {
 }
 export const mockOperations = (): Db => db;
 
-function coverage(): SecurityCoverage {
+export function coverage(): SecurityCoverage {
   const area = (id: string, state: SecurityCoverageArea["state"], reason = "", over: Partial<SecurityCoverageArea> = {}): SecurityCoverageArea => ({ id, state, reason, on: 0, total: 0, optional: false, ...over });
   const host = (host_id: string, missing: number, over: Partial<SecurityCoverage["hosts"][number]>): SecurityCoverage["hosts"][number] => ({
     host_id, host_name: HOSTS[host_id]!, sensor: "ok", system_log: true, files: true, processes: true, connections: true, learning: false, decoy_files: false, missing, ...over,

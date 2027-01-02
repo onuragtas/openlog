@@ -588,3 +588,29 @@ Bir host neyi dinlediğini bilir, önündeki güvenlik duvarlarının neyi geçi
 - **Sessizlik hiçbir şeyi kapatmaz.** Dizin cevap vermezse son cevap 7 gün geçerlidir, sonra bulgular olduğu gibi kalır. Art arda üç hatadan sonra bir saat rahat bırakılır. Adres, host'u onsuz yeniden bildirince gider; susan host'un adresi 30 gün kalır.
 
 **Kapatmak.** Güvenlik → Ayarlar → İnternetten erişilen portlar, organizasyon başına (`PUT /security/exposure`, denetim olayı `security.exposure.settings.update`). Bütün sunucu için `OPENLOG_SECURITY_EXPOSURE_URL=off` ya da `OPENLOG_SECURITY_ADDRESS_LOOKUPS=false`.
+
+## 17. Rapor ve düzeltme süreleri {#_17-report-and-fix-times}
+
+`GET /api/v1/security/report?days=30|90|365` (`security.read`), bir dönemi denetçi ya da yönetici için tek sayfada toplar (D-195): en önemlileriyle açık bulgular, gecikenler, düzeltme süreleri, saldırılar, nedeni, sorumlusu ve bitişiyle kabul edilen riskler, engelli adresler, neyin izlendiği ([security-operations.md](security-operations.md) §13), çerçeve başına madde sayıları (§11) ve openlog'un kendi yedeğinin en son ne zaman deneme olarak geri yüklendiği. Konsolda **Güvenlik → Genel durum → Rapor** altındadır; tarayıcıyla yazdırılır ya da PDF olarak kaydedilir. Mobil uygulama aynısını gösterir, yazdırmak için web sayfasını açar.
+
+Rapor istendiği anda hazırlanır, saklanmaz. Denetim kaydına yazılmaz, çünkü oluştuğu listeler de yazılmaz; rapordan tek bir bulguyu açmak yazılır.
+
+**Ne neye sayılır.** Bulgu şu anki haliyle ve son açılışından (`opened_at`) itibaren sayılır; yani her bulgu bir kez sayılır.
+
+| Sayı | Neyi sayar |
+|---|---|
+| `opened` | son açılışı dönem içinde olan bulgular |
+| `fixed` | dönem içinde openlog'un kendisinin kapattığı durum bulguları: baktı ve sorun artık yoktu. `fixed_median_seconds`, son açılıştan o ana kadar geçen sürenin medyanıdır |
+| `fixed_with_target` içinde `fixed_in_time` | düzeltme hedefi (§2) olan düzeltilmiş bulgular ve hedeften önce düzeltilenleri |
+| `handled` | bir kişinin kapattığı olay ve durum bulguları. openlog bir şeyin değiştiğini denetlemediği için düzeltme sayılmaz. Beklenen diye işaretlenenler de buradadır |
+| `closed` | `fixed`, `handled` ve openlog'un ne gördüğüyle ilgili bulgular |
+| `open`, `overdue` | dönem ne olursa olsun şu anki sayılar |
+
+- **Kabul edilen risk düzeltilmiş değildir.** Sonradan düzeltilirse kabul edildiği süre de sayılır: sorun o sırada da vardı.
+- **Geri gelen bulgu düzeltilmiş değildir.** Açık sayılır; yeniden düzeltilirse süre son açılışından başlar.
+- **openlog'un ne gördüğüyle ilgili bulgular düzeltme sayılmaz:** susan ya da yarım çalışan sensör, duran host ya da log, başarısız ya da gecikmiş tarama, susan posta kutusu ya da CI ve en çok 7 gün kabul edilebilen diğer her şey (§2). Bunlar bir host unutulunca da biter. Liste `internal/security/report.go` içindeki `notAFix`'tir.
+- **Tarama hedefini silmek hiçbir şeyi düzeltmez.** Bulguları açık kalır; elle kapatan kişi onları düzeltmiş değil, kapatmış olur.
+- Ortadan kalkan her şey çözülmüş değildir: artık çalışmayan bir image düzeltilmiş sayılır. Düzeltme de bir sonraki bakışta fark edilir; süreye sonraki taramayı beklemek de dahildir.
+- Önem dereceleri ve hedefler bugünküdür. Çözülen bulgular 400 gün sonra silinir, yani bir yıl eksiksizdir.
+
+Her liste sınırlıdır (15 bulgu, geciken ve saldırı; 50 kabul edilen risk, desen ve engel) ve toplamıyla gelir. openlog yedek almıyorsa ya da okuyan kişi kurulum ayarlarını göremiyorsa `backup` `null` olur; API anahtarı bunları hiçbir zaman göremez. Bir bölüm okunamazsa isteğin tamamı hata verir: rapor, söylemeden bir şeyi dışarıda bırakmamalıdır.

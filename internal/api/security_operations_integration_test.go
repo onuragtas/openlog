@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"gopkg.in/yaml.v3"
 
 	"github.com/onuragtas/openlog/internal/api/query"
@@ -36,6 +37,18 @@ func (c contract) check(t *testing.T, where string, s map[string]any, v any) {
 		s, _ = c[name].(map[string]any)
 		if s == nil {
 			t.Fatalf("%s: no schema %s", where, name)
+		}
+	}
+	if options, ok := s["oneOf"].([]any); ok { // something or null
+		for _, o := range options {
+			if o := o.(map[string]any); (o["type"] == "null") == (v == nil) {
+				s = o
+				break
+			}
+		}
+		if _, ref := s["$ref"]; ref {
+			c.check(t, where, s, v)
+			return
 		}
 	}
 	switch x := v.(type) {
@@ -64,7 +77,7 @@ func (c contract) check(t *testing.T, where string, s map[string]any, v any) {
 			c.check(t, where+"[]", items, y)
 		}
 	case nil:
-		if types, ok := s["type"].([]any); !ok || !slices.Contains(types, any("null")) {
+		if types, ok := s["type"].([]any); s["type"] != "null" && (!ok || !slices.Contains(types, any("null"))) {
 			t.Errorf("%s: null", where)
 		}
 	default:
@@ -72,6 +85,14 @@ func (c contract) check(t *testing.T, where string, s map[string]any, v any) {
 			t.Errorf("%s: %v is not in %v", where, v, enum)
 		}
 	}
+}
+
+func orgOf(t *testing.T, pool *pgxpool.Pool, tenant string) (id string) {
+	t.Helper()
+	if err := pool.QueryRow(t.Context(), `SELECT id::text FROM organizations WHERE tenant_id = $1`, tenant).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	return id
 }
 
 // The endpoints of D-185 on real databases, each answer against the contract.
@@ -179,6 +200,28 @@ func TestSecurityOperationsAPI(t *testing.T) {
 		t.Fatalf("%v", hosts)
 	}
 
+	// The report (security_report.go).
+	_, err = store.ApplyRun(ctx, orgOf(t, pool, tenant), security.Run{Scanner: "trivy", Key: "1", Scopes: []string{"image:shop"}, Status: security.RunComplete, StartedAt: now,
+		Findings: []security.Observation{{RuleID: "CVE-1", Severity: security.SeverityHigh, Title: "x", Subject: security.Subject{Type: "image", ID: "shop"}}}})
+	must(err)
+	_, err = pool.Exec(ctx, `INSERT INTO security_blocks (org_id, address, reason, created_email, created_at, expires_at) SELECT id, '192.0.2.7', 'x', 'a@example.com', now(), now() + interval '1 day'
+		FROM organizations WHERE tenant_id = $1`, tenant)
+	must(err)
+	rep := get("SecurityReport", "GET", "report?days=90", nil, 200)
+	if rep["days"] != 90.0 || rep["organization"] != "Ops" || rep["generated_by"].(map[string]any)["email"] != email || rep["backup"] != nil ||
+		len(rep["findings"].(map[string]any)["worst"].([]any)) != 1 || rep["blocks"].(map[string]any)["total"] != 1.0 || rep["coverage"].(map[string]any)["hosts"] != 1.0 ||
+		len(rep["fix_times"].(map[string]any)["by_severity"].([]any)) != 5 || len(rep["compliance"].(map[string]any)["frameworks"].([]any)) != 3 {
+		t.Fatalf("%v", rep)
+	}
+	if x := get("SecurityReport", "GET", "report", nil, 200); x["days"] != 30.0 {
+		t.Fatalf("%v", x["days"])
+	}
+	get("", "GET", "report?days=7", nil, 400)
+	reader := &client{t: t, h: e.h, bearer: createKey(t, owner, "auditor", "security_reader")}
+	if rec := reader.do("GET", base+"report", nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"api_key_name":"auditor"`) {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+
 	file := map[string]any{"format": "openlog-security-import", "version": 1,
 		"exceptions": []any{map[string]any{"rule_id": "openlog.sudo-refused", "host": "web-1", "reason": "known"}, map[string]any{"rule_id": "openlog.sudo-refused"}},
 		"ports":      []any{map[string]any{"port": 8080, "program": "/usr/bin/app"}}}
@@ -231,7 +274,7 @@ func TestSecurityOperationsAPI(t *testing.T) {
 		t.Fatalf("undone, and %v", x["log_keep_days"])
 	}
 
-	for _, r := range [][2]string{{"GET", "log"}, {"GET", "coverage"}, {"GET", "ports"}, {"POST", "ports"}, {"POST", "import"}, {"GET", "exception-patterns"}, {"GET", "protection/changes"}} {
+	for _, r := range [][2]string{{"GET", "log"}, {"GET", "coverage"}, {"GET", "report"}, {"GET", "ports"}, {"POST", "ports"}, {"POST", "import"}, {"GET", "exception-patterns"}, {"GET", "protection/changes"}} {
 		if rec := viewer.do(r[0], base+r[1], map[string]any{}); rec.Code != 403 {
 			t.Errorf("a viewer: %s %s %d", r[0], r[1], rec.Code)
 		}

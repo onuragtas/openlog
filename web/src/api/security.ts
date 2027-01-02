@@ -3,6 +3,7 @@
 // queries.ts; mutations are plain async functions for useMutation. Everything here needs an admin; the server enforces it.
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { ListState } from "@/lib/list";
+import type { ReportDays } from "@/lib/security";
 import { batches } from "@/lib/security-sensor";
 import { resolveRange, type RangeSpec } from "@/lib/time";
 import { api, expectOk, unwrap } from "./client";
@@ -601,6 +602,17 @@ export const securityProtectionQuery = (page: { limit: number; offset: number })
 export async function undoSecurityProtection(id: string): Promise<SecurityProtectionChange> {
   return unwrap(await api.POST("/api/v1/security/protection/changes/{id}/undo", { params: { path: { id } } }));
 }
+
+export type SecurityReport = S["SecurityReport"];
+export type SecurityFixTimes = S["SecurityFixTimes"];
+
+/** Not asked again by itself: a report says what was known when it was made. */
+export const securityReportQuery = (days: ReportDays) =>
+  queryOptions({
+    queryKey: ["security", "report", days],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/report", { params: { query: { days } }, signal })),
+    staleTime: 0,
+  });
 
 export const securityCoverageQuery = () =>
   queryOptions({

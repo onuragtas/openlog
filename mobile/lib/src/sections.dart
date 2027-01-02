@@ -451,6 +451,11 @@ class Sections {
   late final SecurityCoverageController securityCoverage =
       SecurityCoverageController(client);
 
+  /// The findings, fixes and risks of a period on one page (D-195).
+  late final SecurityReportController securityReport = SecurityReportController(
+    client,
+  );
+
   /// The kept lines about logins, sudo and accounts.
   late final SecurityLogController securityLog = SecurityLogController(client);
   late final SecurityDmarcController securityDmarc = SecurityDmarcController(
@@ -749,6 +754,7 @@ class Sections {
     securityInbound,
     securityLearning,
     securityCoverage,
+    securityReport,
     securityLog,
     securityChecks,
     securityDmarc,

@@ -2226,6 +2226,7 @@ biçimleri `openapi.yaml` içindedir.
 | `PUT /machines/state` · `PUT /machines/settings` | en çok 200 makine için karar: `{"ids", "state", "reason"?, "until"?}`; yeni makine bulgu olsun mu: `{"alert_new"}` |
 | `GET /machines/without-sensor` | güvenlik sensörü hiç olmamış Linux host'ları |
 | `GET /security/compliance` | CIS Controls v8 ve ISO/IEC 27001:2022 Ek A maddeleri, KVKK teknik tedbirleri, neyin izlediği ve açık bulgular; [security.md](security.md) §11 |
+| `GET /security/report` | bir dönem tek sayfada, bulguların ne kadar hızlı düzeltildiğiyle birlikte: `days` 30, 90 ya da 365; [security.md](security.md) §17 |
 | `GET /security/blocks` · `POST` · `POST …/check` · `POST …/{id}/unblock` | engelli adresler (`state=active\|ended`, `limit`, `offset`); engelleme (parola ister); engellenebilir mi; engeli bitirme; [blocking.md](/tr/contracts/blocking) |
 | `GET /security/firewalls` · `POST` · `PUT …/{id}` · `DELETE …/{id}` · `POST …/{id}/check` · `POST`, `DELETE …/{id}/token` · `PUT …/protected` | adreslerin engellendiği yerler; bağlantı denemesi; çekilen listenin adresi; hiç engellenmeyen adresler |
 | `GET /public/blocklists/{token}` | güvenlik duvarı için metin olarak engelli adresler; giriş istemez |

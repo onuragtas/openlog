@@ -160,6 +160,7 @@ const schemaTargets = <String>[
   'SecurityTelegramCode',
   'SecuritySettings', // how severe an event has to be to be sent at once
   'SecurityCoverage', // what is watched, and what waits for a setting
+  'SecurityReport', // the findings, fixes and risks of a period on one page
   'SecurityLog', // the kept lines about logins, sudo and accounts
   'SecurityImportReport', // what became of the file of another tool
   'OperatorMe', // who may let an organization use the scanner

@@ -85,20 +85,10 @@ func (s *Server) installationRoutes(mux *http.ServeMux) {
 			if p == nil {
 				return
 			}
-			superadmin, ae := s.updateAllowed(p)
-			readable := ae == nil || s.installationReadable(p)
-			if !superadmin && readable {
-				shared, err := s.installation.Shared(r.Context())
-				if err != nil {
-					s.writeUpdateError(rec, pattern, err)
-					return
-				}
-				if shared {
-					if readable = s.operatorDevice(p); !readable {
-						ae = errInstallationShared
-					}
-					superadmin = ae == nil // a device stays refused for writing
-				}
+			superadmin, readable, ae, err := s.installationAccess(r.Context(), p)
+			if err != nil {
+				s.writeUpdateError(rec, pattern, err)
+				return
 			}
 			if ae != nil && (write || !readable) {
 				writeError(rec, ae)
@@ -119,6 +109,26 @@ func (s *Server) installationRoutes(mux *http.ServeMux) {
 	route("POST /api/v1/installation/backup/run", true, s.runBackup)
 	route("POST /api/v1/installation/backup/test", true, s.testBackup)
 	route("POST /api/v1/installation/backup/key", true, s.newBackupKey)
+}
+
+// installationAccess says who p is to the settings of the installation: ae nil = may change them, readable = may see them.
+func (s *Server) installationAccess(ctx context.Context, p *auth.Principal) (superadmin, readable bool, ae *apiError, err error) {
+	superadmin, ae = s.updateAllowed(p)
+	readable = ae == nil || s.installationReadable(p)
+	if superadmin || !readable {
+		return superadmin, readable, ae, nil
+	}
+	shared, err := s.installation.Shared(ctx)
+	if err != nil {
+		return false, false, ae, err
+	}
+	if shared {
+		if readable = s.operatorDevice(p); !readable {
+			ae = errInstallationShared
+		}
+		superadmin = ae == nil // a device stays refused for writing
+	}
+	return superadmin, readable, ae, nil
 }
 
 var errInstallationShared = &apiError{http.StatusForbidden, "permission_denied",

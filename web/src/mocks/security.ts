@@ -259,7 +259,7 @@ export function mockExpectFinding(id: string, reason: string): boolean {
 }
 
 /** One control in every status; the real lists are longer (internal/security/compliance.go). */
-function mockCompliance(): components["schemas"]["SecurityCompliance"] {
+export function mockCompliance(): components["schemas"]["SecurityCompliance"] {
   const check = (id: string, en: string, tr: string, x: { reason?: string; open?: number } = {}) => ({ id, title: { en, tr }, active: !x.reason, reason: x.reason ?? "", open: x.open ?? 0, accepted: 0 });
   const control = (id: string, en: string, tr: string, status: string, checks: ReturnType<typeof check>[], accepted = 0) => ({ id, title: { en, tr }, status, open: checks.reduce((n, c) => n + c.open, 0), accepted, checks });
   const vulns = check("host_vulnerabilities", "Known vulnerabilities in host packages", "Sunucu paketlerindeki bilinen açıklar", { open: 3 });
@@ -317,6 +317,7 @@ export function resetMockSecurity(): void {
 }
 
 /** The findings as they are now, for the attack made of them (mocks/security-attacks.ts). */
+export const mockExceptions = () => db.exceptions.filter((x) => !x.ended_at);
 export const mockFindings = (): SecurityFindingDetail[] => db.findings;
 
 /** Ids of the findings that were opened, one entry per read, as the audit log would have them. */
@@ -358,7 +359,7 @@ const LIST_KEYS = [
   "id", "source", "rule_id", "kind", "severity", "title", "subject", "item", "status", "assignee_user_id", "assignee_email", "first_seen_at", "last_seen_at", "occurrences", "opened_at", "due_at",
   "overdue", "exception", "attack_id",
 ] as const satisfies readonly (keyof SecurityFinding)[];
-const row = (f: SecurityFindingDetail) => Object.fromEntries(LIST_KEYS.map((k) => [k, f[k]]));
+export const row = (f: SecurityFindingDetail) => Object.fromEntries(LIST_KEYS.map((k) => [k, f[k]]));
 
 function record(f: SecurityFindingDetail, kind: string, note = "", details: Record<string, unknown> = {}) {
   f.history.unshift({ at: formatTs(Date.now()), kind, actor_email: mockUser().email, actor_api_key_name: "", note, details });

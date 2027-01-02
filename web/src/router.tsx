@@ -11,7 +11,7 @@ import { LoadingState } from "@/components/StateViews";
 import { NotFoundPage } from "@/routes/not-found";
 import { LoginPage } from "@/routes/login";
 import type { MachinesSearch } from "@/components/machines/MachinesList";
-import { parseAttackStatus, parseFindingsSearch, type AttackStatusFilter, type FindingsSearch } from "@/lib/security";
+import { parseAttackStatus, parseFindingsSearch, parseReportDays, type AttackStatusFilter, type FindingsSearch, type ReportDays } from "@/lib/security";
 import { validateRangeSearch, type RangeSpec } from "@/lib/time";
 import { parseRefreshInterval, type RefreshInterval } from "@/lib/auto-refresh";
 import { sanitizeFiltersSearch, type DashboardFilter } from "@/lib/dashboard-filters";
@@ -79,6 +79,7 @@ const SecurityLearningPage = lazyRouteComponent(() => import("@/routes/security"
 const SecurityRulesPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityRulesPage");
 const SecurityChecksPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityChecksPage");
 const SecurityScannerPage = lazyRouteComponent(() => import("@/routes/security"), "SecurityScannerPage");
+const SecurityReportRoutePage = lazyRouteComponent(() => import("@/routes/security"), "SecurityReportRoutePage");
 const SecurityCompliancePage = lazyRouteComponent(() => import("@/routes/security"), "SecurityCompliancePage");
 const FindingSettingsPage = lazyRouteComponent(() => import("@/routes/security"), "SecuritySettingsPage");
 const RumPage = lazyRouteComponent(() => import("@/routes/rum"), "RumPage");
@@ -904,6 +905,12 @@ const securityRulesRoute = createRoute({ getParentRoute: () => securityRoute, pa
 const securityChecksRoute = createRoute({ getParentRoute: () => securityRoute, path: "/checks", component: SecurityChecksPage });
 const securityScannerRoute = createRoute({ getParentRoute: () => securityRoute, path: "/scanner", component: SecurityScannerPage });
 const securityComplianceRoute = createRoute({ getParentRoute: () => securityRoute, path: "/compliance", component: SecurityCompliancePage });
+const securityReportRoute = createRoute({
+  getParentRoute: () => securityRoute,
+  path: "/report",
+  validateSearch: (s: Record<string, unknown>): { days?: ReportDays } => ({ days: parseReportDays(s.days) }),
+  component: SecurityReportRoutePage,
+});
 const securitySettingsRoute = createRoute({ getParentRoute: () => securityRoute, path: "/settings", component: FindingSettingsPage });
 
 // ---- Real user monitoring (routes/rum.tsx, docs/contracts/rum.md §7, D-136) ----
@@ -1365,6 +1372,7 @@ export const routeTree = rootRoute.addChildren([
       securityChecksRoute,
       securityScannerRoute,
       securityComplianceRoute,
+      securityReportRoute,
       securitySettingsRoute,
     ]),
     rumRoute,

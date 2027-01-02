@@ -3411,6 +3411,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Findings, fix times, attacks, accepted risks, blocked addresses, compliance and coverage of a period in one answer, for a report (security.md §17). Every list is bounded and says how many there are. Admin or higher, or an API key with the role security_reader. Older servers answer 404. */
+        get: operations["getSecurityReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/coverage": {
         parameters: {
             query?: never;
@@ -8715,21 +8732,147 @@ export interface components {
          * @enum {string}
          */
         SecurityCoverageState: "on" | "waiting" | "off";
+        /** @description The findings of one severity, or of all together. A finding counts as it is now, from its last opening (security.md §17) */
+        SecurityFixTimes: {
+            severity?: components["schemas"]["SecuritySeverity"];
+            /** @description Fix target in days; null for info and for all together */
+            fix_days: number | null;
+            /** @description Last opened in the period */
+            opened: number;
+            /** @description Closed in the period: fixed, handled, and findings that ended because openlog sees something again */
+            closed: number;
+            /** @description Closed because openlog looked and the problem was gone */
+            fixed: number;
+            /** @description Median time from the last opening to the fix; null = nothing was fixed */
+            fixed_median_seconds: number | null;
+            /** @description Fixed ones that had a fix target */
+            fixed_with_target: number;
+            /** @description Those of fixed_with_target that were fixed before they were due */
+            fixed_in_time: number;
+            /** @description Closed by a person. openlog did not check that anything changed */
+            handled: number;
+            handled_median_seconds: number | null;
+            /** @description Open or acknowledged now, whatever the period */
+            open: number;
+            /** @description Those of open that are past their fix target */
+            overdue: number;
+        };
+        SecurityReport: {
+            /** Format: date-time */
+            generated_at: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            days: number;
+            /** @description Its name */
+            organization: string;
+            generated_by: {
+                /** @description Empty when an API key asked */
+                email: string;
+                api_key_name: string;
+            };
+            findings: {
+                by_status: {
+                    [key: string]: number;
+                };
+                /** @description Open and acknowledged ones */
+                by_severity: {
+                    [key: string]: number;
+                };
+                /** @description Open or acknowledged, most severe first, at most 15 */
+                worst: components["schemas"]["SecurityFinding"][];
+                overdue_total: number;
+                /** @description Due for the longest time first, at most 15 */
+                overdue: components["schemas"]["SecurityFinding"][];
+            };
+            fix_times: {
+                /** @description Most severe first */
+                by_severity: components["schemas"]["SecurityFixTimes"][];
+                total: components["schemas"]["SecurityFixTimes"];
+            };
+            /** @description Attacks that something happened in during the period */
+            attacks: {
+                total: number;
+                /** @description Open or acknowledged */
+                open: number;
+                by_severity: {
+                    [key: string]: number;
+                };
+                /** @description Most severe first, at most 15 */
+                items: components["schemas"]["SecurityAttack"][];
+            };
+            /** @description Risks that are accepted now, one finding each */
+            exceptions: {
+                total: number;
+                /** @description Soonest end first, at most 50 */
+                items: components["schemas"]["SecurityException"][];
+            };
+            /** @description Risks that are accepted now for every finding that matches */
+            exception_patterns: {
+                total: number;
+                /** @description Soonest end first, at most 50 */
+                items: components["schemas"]["SecurityExceptionPattern"][];
+            };
+            /** @description Addresses that are blocked now */
+            blocks: {
+                total: number;
+                /** @description Soonest end first, at most 50 */
+                items: components["schemas"]["SecurityBlock"][];
+            };
+            compliance: {
+                frameworks: {
+                    id: string;
+                    name: string;
+                    /** @description How many controls the document has */
+                    total: number;
+                    open_findings: number;
+                    no_open_findings: number;
+                    /** @description Includes the controls the compliance view does not list */
+                    not_monitored: number;
+                }[];
+                /** @description Open findings that belong to none of the controls */
+                unmapped_open: number;
+            };
+            coverage: {
+                areas: components["schemas"]["SecurityCoverageArea"][];
+                /** @description Linux hosts */
+                hosts: number;
+                /** @description Hosts with a sensor, a system log, files, processes and connections */
+                hosts_fully_seen: number;
+                rules: number;
+                /** @description Rules that can find something now */
+                rules_on: number;
+            };
+            /** @description openlog's own backup. null when the reader may not see the settings of the installation, or openlog makes no backups */
+            backup: {
+                /** Format: date-time */
+                last_success_at: string | null;
+                /**
+                 * Format: date-time
+                 * @description When a backup was last restored as a test and was good; null = never
+                 */
+                tested_at: string | null;
+                /** @description Why it is not known that a backup can be restored; empty when it is, or when the test is off */
+                problem: string;
+            } | null;
+        };
+        SecurityCoverageArea: {
+            /** @description channels, sensors, system_log, processes, connections, ports, setup, backups, decoy_files, decoy_ssh, vulnerabilities, databases, custom_checks, scan_network, scan_web, scan_github, scan_image, code_scans, outside, dmarc, program_origin, machines, review, blocking or host_identity. Others may be added */
+            id: string;
+            state: components["schemas"]["SecurityCoverageState"];
+            /** @description Why it is not fully on, empty when it is: no_channel, no_hosts, some_hosts, not_installed, not_set, switched_off, no_data, no_scanner, no_target or observe. Others may be added */
+            reason: string;
+            /** @description Hosts, channels, targets or identities that have it; only meaningful when it or total is above 0 */
+            on: number;
+            /** @description Hosts that could have it; 0 = it is not about hosts */
+            total: number;
+            /** @description openlog watches as well as it can without it */
+            optional: boolean;
+        };
         SecurityCoverage: {
             /** @description In the order to show them */
-            areas: {
-                /** @description channels, sensors, system_log, processes, connections, ports, setup, backups, decoy_files, decoy_ssh, vulnerabilities, databases, custom_checks, scan_network, scan_web, scan_github, scan_image, code_scans, outside, dmarc, program_origin, machines, review, blocking or host_identity. Others may be added */
-                id: string;
-                state: components["schemas"]["SecurityCoverageState"];
-                /** @description Why it is not fully on, empty when it is: no_channel, no_hosts, some_hosts, not_installed, not_set, switched_off, no_data, no_scanner, no_target or observe. Others may be added */
-                reason: string;
-                /** @description Hosts, channels, targets or identities that have it; only meaningful when it or total is above 0 */
-                on: number;
-                /** @description Hosts that could have it; 0 = it is not about hosts */
-                total: number;
-                /** @description openlog watches as well as it can without it */
-                optional: boolean;
-            }[];
+            areas: components["schemas"]["SecurityCoverageArea"][];
             /** @description Linux hosts, the one with the most missing first; at most 2000 */
             hosts: {
                 host_id: string;
@@ -23987,6 +24130,33 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    getSecurityReport: {
+        parameters: {
+            query?: {
+                /** @description The period that ends now */
+                days?: 30 | 90 | 365;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            504: components["responses"]["Timeout"];
         };
     };
     getSecurityCoverage: {

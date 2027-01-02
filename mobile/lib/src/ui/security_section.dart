@@ -1,4 +1,4 @@
-// Security, as one section of fifteen pages in five groups: the findings, what is
+// Security, as one section of sixteen pages in five groups: the findings, what is
 // watched, the risks somebody
 // accepted, the security sensors, the outbound allowlist, where programs come
 // from, who sends e-mail, the rules, the scans, the controls of CIS and
@@ -35,6 +35,7 @@ import 'security_labels.dart';
 import 'security_learning_body.dart';
 import 'security_origin_body.dart';
 import 'security_outbound_body.dart';
+import 'security_report_body.dart';
 import 'security_review_section.dart';
 import 'security_sensors_body.dart';
 import 'security_settings_body.dart';
@@ -45,7 +46,7 @@ import 'vuln_work.dart';
 /// groups as in the web console.
 const _groups = {
   'findings': ['findings', 'exceptions', 'blocks'],
-  'overview': ['coverage', 'compliance'],
+  'overview': ['coverage', 'compliance', 'report'],
   'watching': ['sensors', 'log', 'outbound', 'origin', 'dmarc'],
   'rules': ['rules', 'checks', 'scans', 'learning'],
   'settings': ['settings'],
@@ -74,6 +75,7 @@ String _pageLabel(L l, String page) => switch (page) {
   'rules' => l.securityTabRules,
   'scans' => l.securityTabScans,
   'compliance' => l.securityTabCompliance,
+  'report' => l.securityTabReport,
   'blocks' => l.securityTabBlocks,
   'checks' => l.securityTabChecks,
   'learning' => l.securityTabLearning,
@@ -170,6 +172,11 @@ class _SecuritySectionState extends State<SecuritySection>
         onTab: _open,
       ),
       'compliance' => _ComplianceBody(
+        session: session,
+        sections: sections,
+        active: active,
+      ),
+      'report' => SecurityReportBody(
         session: session,
         sections: sections,
         active: active,

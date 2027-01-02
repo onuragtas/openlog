@@ -218,7 +218,7 @@ class _SecurityCoverageBodyState
     return Tag(label: label, level: level);
   }
 
-  Widget _area(L l, ThemeData theme, SecurityCoverageAreasItem a) {
+  Widget _area(L l, ThemeData theme, SecurityCoverageArea a) {
     final about = coverageAreaAbout(l, a.id);
     final open = a.state == SecurityCoverageState.on && a.reason.isEmpty
         ? null

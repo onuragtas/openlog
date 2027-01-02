@@ -28,7 +28,7 @@ sudo openlog-security-agent -self-test
 
 In openlog, the host appears under **Security → Sensors** within a minute. Findings are for admins and owners.
 
-The pages of **Security** are in five groups, in the web console and in the app. **Findings** has the attacks, the accepted risks and the blocked addresses too. **Overview** has coverage and compliance. **Monitoring** has the sensors, the security log, outbound connections, program origin and e-mail senders. **Rules** has the rules and scans, custom checks, the scanner and learning. **Settings** is the fifth.
+The pages of **Security** are in five groups, in the web console and in the app. **Findings** has the attacks, the accepted risks and the blocked addresses too. **Overview** has coverage, compliance and a report that you can print or save as a PDF. **Monitoring** has the sensors, the security log, outbound connections, program origin and e-mail senders. **Rules** has the rules and scans, custom checks, the scanner and learning. **Settings** is the fifth.
 
 The rules about logins, `sudo` and accounts read the system log of the host, so the command above also lets the infra agent send the systemd journal. Add `--no-system-log` if you do not want that. On a host you set up
 earlier: `sudo openlog-infra-agent -configure -system-log on`, then `sudo systemctl restart openlog-infra-agent`. A host with the sensor that sends no system log is a finding.
