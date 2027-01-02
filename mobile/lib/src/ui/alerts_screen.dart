@@ -166,7 +166,9 @@ class _IncidentCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                incident.ruleName,
+                incident.change == null
+                    ? incident.ruleName
+                    : l.ruleTypeSuddenChange,
                 style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 10),

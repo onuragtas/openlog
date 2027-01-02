@@ -79,6 +79,8 @@ const schemaTargets = <String>[
   'AlertChannelTestResult', // whether a channel would actually reach anyone
   'AlertMute', // what is silenced, and until when
   'AlertRoutingRule', // where a page goes, and why it went there
+  'AnomalyDetail', // one sudden change with its curve
+  'AnomalySettings', // how the detection is set up
   'AlertHolidayCalendar', // the dated lists a recurring mute skips
   'AlertTemplate', // the recommended rules, which is how a rule gets made on a phone
   'AlertTemplateRender', // a template plus its values, as a rule nobody has stored yet
@@ -214,6 +216,7 @@ const responseTargets = <String>[
   'get /api/v1/alerts/channels 200 AlertChannelPage',
   'get /api/v1/alerts/mutes 200 AlertMutePage',
   'get /api/v1/alerts/routing-rules 200 AlertRoutingRulePage',
+  'get /api/v1/anomalies 200 AnomalyPage',
   'get /api/v1/alerts/holiday-calendars 200 AlertHolidayCalendarPage',
   'get /api/v1/alerts/deliveries 200 AlertDeliveryPage',
   'get /api/v1/alerts/templates 200 AlertTemplatePage',

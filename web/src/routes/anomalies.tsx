@@ -219,6 +219,8 @@ function Back() {
 }
 
 const HOUR = 3_600_000;
+/** What can name a program: each is a group of its own, and the groups are OR-ed. */
+const PROGRAM_KEYS = ["service.name", "attributes.openlog.syslog.identifier", "attributes.process.command", "attributes.log.file.name"];
 
 /** Where the subject has its own page, at the time of the change. */
 function SubjectLink({ a }: { a: Anomaly }) {
@@ -252,7 +254,7 @@ function SubjectLink({ a }: { a: Anomaly }) {
         // A program is named by its service, its journal identifier, its command or its log file.
         <Link
           to="/logs"
-          search={{ ...range, f: { g: [["service.name", "attributes.openlog.syslog.identifier", "attributes.process.command", "attributes.log.file.name"].map((k) => [k, "=", s.id])] } } as never}
+          search={{ ...range, f: { g: PROGRAM_KEYS.map((k) => [[k, "=", s.id]]) } } as never}
         >
           {text}
         </Link>

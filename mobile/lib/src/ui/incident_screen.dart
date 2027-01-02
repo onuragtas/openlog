@@ -9,12 +9,14 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
+import '../anomalies.dart';
 import '../detail.dart';
 import '../incident_title.dart';
 import '../logs.dart';
 import '../percent.dart';
 import '../sections.dart';
 import '../session.dart';
+import 'anomalies_screen.dart';
 import 'delivery.dart';
 import 'detail_scaffold.dart';
 import 'host_changes_screen.dart';
@@ -74,8 +76,11 @@ class _IncidentScreenState extends State<IncidentScreen> {
       builder: (context, _) => DetailScreen<AlertIncidentDetail>(
         controller: _c,
         baseUrl: widget.session.baseUrl ?? '',
-        title: _c.value?.ruleName ?? widget.ruleName,
-        subtitle: _c.value?.seriesKey.isNotEmpty == true
+        title: _c.value?.change != null
+            ? l.ruleTypeSuddenChange
+            : _c.value?.ruleName ?? widget.ruleName,
+        subtitle:
+            _c.value?.change == null && _c.value?.seriesKey.isNotEmpty == true
             ? _c.value!.seriesKey
             : null,
         builder: (context, incident) => _body(context, l, incident),
@@ -108,7 +113,9 @@ class _IncidentScreenState extends State<IncidentScreen> {
         key: const Key('incident-title'),
         style: text.titleLarge?.copyWith(fontWeight: FontWeight.w600),
       ),
-      if (i.summary.isNotEmpty && i.summary != title) ...[
+      // The stored sentence of a sudden change is English; its own page says
+      // the same in the reader's language.
+      if (i.summary.isNotEmpty && i.summary != title && i.change == null) ...[
         const SizedBox(height: 4),
         Text(
           i.summary,
@@ -126,7 +133,14 @@ class _IncidentScreenState extends State<IncidentScreen> {
               Expanded(
                 child: Stat(
                   label: l.incidentValue,
-                  value: incidentValue(facts, i.lastValue ?? i.value!),
+                  value: switch (i.change) {
+                    final c? => anomalyValue(
+                      l,
+                      i.lastValue ?? i.value!,
+                      c.unit,
+                    ),
+                    null => incidentValue(facts, i.lastValue ?? i.value!),
+                  },
                   color: severityTextColor(context, _levelOf(i.severity)),
                 ),
               ),
@@ -263,7 +277,10 @@ class _IncidentScreenState extends State<IncidentScreen> {
   Widget _links(BuildContext context, L l, AlertIncidentDetail i) {
     final host = _c.hostId;
     final service = _c.serviceName;
-    if (host == null && service == null) return const SizedBox.shrink();
+    final change = i.change;
+    if (host == null && service == null && change == null) {
+      return const SizedBox.shrink();
+    }
     final now = DateTime.now().toUtc();
     final hostName = i.labels['host.name'] ?? host ?? '';
     void push(Widget screen) => Navigator.of(
@@ -282,6 +299,18 @@ class _IncidentScreenState extends State<IncidentScreen> {
         spacing: 8,
         runSpacing: 4,
         children: [
+          if (change != null)
+            FilledButton.icon(
+              key: const Key('incident-open-change'),
+              onPressed: () => openAnomaly(
+                context,
+                widget.session,
+                widget.sections,
+                change.anomalyId,
+              ),
+              icon: const Icon(Icons.show_chart, size: 18),
+              label: Text(l.incidentWhatChanged),
+            ),
           if (host != null)
             link(
               'incident-open-host',
@@ -303,21 +332,22 @@ class _IncidentScreenState extends State<IncidentScreen> {
                 serviceName: service,
               ),
             ),
-          link(
-            'incident-logs',
-            l.incidentLogsThen,
-            () => LogsScreen(
-              session: widget.session,
-              sections: widget.sections,
-              logs: LogsController(
-                widget.sections.client,
-                hostId: host ?? '',
-                window: incidentLogsWindow(i.openedAt, now),
-              )..service = host == null ? service! : '',
-              title: l.incidentLogsThen,
-              scopeLabel: host == null ? service! : hostName,
+          if (host != null || service != null)
+            link(
+              'incident-logs',
+              l.incidentLogsThen,
+              () => LogsScreen(
+                session: widget.session,
+                sections: widget.sections,
+                logs: LogsController(
+                  widget.sections.client,
+                  hostId: host ?? '',
+                  window: incidentLogsWindow(i.openedAt, now),
+                )..service = host == null ? service! : '',
+                title: l.incidentLogsThen,
+                scopeLabel: host == null ? service! : hostName,
+              ),
             ),
-          ),
           if (host != null)
             link(
               'incident-changes',
@@ -460,6 +490,7 @@ class _Event extends StatelessWidget {
     final kind = switch (event.kind) {
       AlertIncidentEventKind.opened => l.incidentEventOpened,
       AlertIncidentEventKind.flapping => l.incidentEventFlapping,
+      AlertIncidentEventKind.changed => l.incidentEventChanged,
       AlertIncidentEventKind.acknowledged => l.incidentEventAcknowledged,
       AlertIncidentEventKind.note => l.incidentEventNote,
       AlertIncidentEventKind.renotified => l.incidentEventRenotified,

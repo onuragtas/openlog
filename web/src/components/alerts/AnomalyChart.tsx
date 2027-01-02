@@ -18,9 +18,11 @@ export function AnomalyChart({ anomaly: a, height = 280 }: { anomaly: AnomalyDet
     }),
   });
   if (a.series.length === 0) return <p className="text-sm text-muted-foreground">{t("anomalies.detail.noCurve")}</p>;
-  const markers: ChartMarker[] = [{ t: parseApiTime(a.started_at), label: t("anomalies.detail.began") }];
-  if (a.ended_at) markers.push({ t: parseApiTime(a.ended_at), label: t("anomalies.detail.ended") });
+  const markers: ChartMarker[] = [];
+  // Two labels a few minutes apart would lie on each other, and the curve shows by itself where it began.
   if (a.deployment) markers.push({ t: parseApiTime(a.deployment.at), label: t("anomalies.detail.deployed", { version: a.deployment.version }) });
+  else markers.push({ t: parseApiTime(a.started_at), label: t("anomalies.detail.began") });
+  if (a.ended_at) markers.push({ t: parseApiTime(a.ended_at), label: t("anomalies.detail.ended") });
   return (
     <TimeSeriesChart
       title={t("anomalies.detail.curve", { signal: anomalySignal(a.signal, t) })}

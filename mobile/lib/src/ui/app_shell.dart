@@ -198,11 +198,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Future<void> Function() _alertsRefresher(Sections s) => switch (_alertsTab) {
-    1 => s.rules.refresh,
-    2 => s.templates.refresh,
-    3 => s.channels.refresh,
-    4 => s.routes.refresh,
-    5 => s.mutes.refresh,
+    1 => s.anomalies.refresh,
+    alertsRulesTab => s.rules.refresh,
+    3 => s.templates.refresh,
+    4 => s.channels.refresh,
+    5 => s.routes.refresh,
+    6 => s.mutes.refresh,
     _ => s.alerts.refresh,
   };
 
@@ -330,7 +331,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           alertRules: navItems[_tab].id == NavId.alerts && _alertsTab > 0,
           onAlertRules: () => setState(() {
             _tab = navIndex(NavId.alerts);
-            _askAlertsTab.value = 1;
+            _askAlertsTab.value = alertsRulesTab;
           }),
           onSelect: (i) => setState(() {
             _tab = i;

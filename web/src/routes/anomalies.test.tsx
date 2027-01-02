@@ -64,7 +64,7 @@ describe("sudden changes", { timeout: 20_000 }, () => {
     const c = charts.at(-1)!;
     expect(c.series!.map((s) => s.label)).toEqual(["Value", "Normal, at most", "Normal, at least"]);
     expect(c.band).toEqual({ high: "Normal, at most", low: "Normal, at least" });
-    expect(c.markers!.map((m) => m.label)).toEqual(["began", "1.4.2 deployed"]);
+    expect(c.markers!.map((m) => m.label)).toEqual(["1.4.2 deployed"]);
     expect(screen.getByText(/checkout was deployed shortly before: 1\.4\.2, before that 1\.4\.1/)).toBeInTheDocument();
     expect(screen.getAllByTestId("anomaly-row")).toHaveLength(2);
     expect(screen.getByTestId("anomaly-why")).toHaveTextContent("It began before the others");

@@ -7,6 +7,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'alerts.dart';
+import 'anomalies.dart';
 import 'account.dart';
 import 'api/client.dart';
 import 'audit.dart';
@@ -131,6 +132,7 @@ class Sections {
     scopedLogs,
     DashboardsController? dashboards,
     AlertsController? alerts,
+    AnomaliesController? anomalies,
     AlertRulesController? rules,
     AlertChannelsController? channels,
     AlertMutesController? mutes,
@@ -356,6 +358,7 @@ class Sections {
        mutes = mutes ?? AlertMutesController(client),
        routes = routes ?? AlertRoutesController(client),
        calendars = calendars ?? AlertCalendarsController(client),
+       anomalies = anomalies ?? AnomaliesController(client),
        deliveries =
            deliveries ??
            ((channelId) =>
@@ -637,6 +640,9 @@ class Sections {
   templateSetup;
   final AlertsController alerts;
 
+  /// Sudden changes that openlog found without a rule.
+  final AnomaliesController anomalies;
+
   /// Detail screens get a controller each, made when the screen opens and
   /// disposed with it -- unlike the sections, whose rows are worth keeping while
   /// the person moves between tabs. Functions rather than instances so a test
@@ -782,6 +788,7 @@ class Sections {
     routes,
     templates,
     alerts,
+    anomalies,
   ];
 
   /// A different window is a different question, so what was loaded for
