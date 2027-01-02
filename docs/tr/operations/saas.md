@@ -181,6 +181,9 @@ Her işlem onay ve neden ister; neden, müşterinin admin'lerinin okuyabildiği 
 | Force logout | üyelerin her aktif oturumu iptal edilir (diğer organizasyonlarındakiler de); API key'ler çalışmaya devam eder, gerekirse organizasyon olarak iptal et |
 | Resend verification | adresi onaylanmamış her owner'a yeni bir doğrulama e-postası |
 
+**Telefonda.** Mobil uygulamanın menüsünde de **Operatör** altında konsol vardır. Bir şey göstermeden önce parolanı, iki adımlı giriş açıksa kodu da sorar, on dakika sonra yeniden ister. Her operatör hesabında iki adımlı girişi aç.
+Açık bir destek görünümü on dakika dolunca, sen yeniden doğrulayana kadar kapanır. Yalnız tek oturum açma kullanan operatörlerin doğrulayacak parolası yoktur, web konsolunu kullanırlar. Plan ve organizasyon silme webde değiştirilir.
+
 ### Runbook: kötüye kullanım yapan bir organizasyonu askıya al {#runbook-suspend-an-abusive-organization}
 
 1. Organizasyonu **Flagged** üzerinden aç veya ara; kullanımı, son audit kayıtlarını ve flag'leri kontrol et.

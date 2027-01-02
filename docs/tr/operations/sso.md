@@ -180,6 +180,8 @@ logout, OIDC RP-initiated logout ve (`OPENLOG_TEST_CALLBACK_HOST=host.docker.int
 Her logout audit'e yazılır (`via` `user`, `idp`, `idp_soap`, `oidc_backchannel` veya `oidc_frontchannel` ve iptal edilen oturum sayısıyla `sso.logout`); reddedilen IdP istekleri `sso.logout_failed` olarak
 (istemci adresi başına 10 dakikada 60, sonra kontrol edilmeden reddedilir).
 
+Mobil uygulamada **Her yerden çıkış yap (IdP)** menüdedir. Çıkışı yalnız form gönderimiyle kabul eden bir SAML kimlik sağlayıcısı uygulamadan açılamaz; openlog oturumları biter, uygulama sağlayıcıdaki oturumun açık kalmış olabileceğini söyler.
+
 ## 6. Single sign-on'u zorunlu kıl {#_6-enforce-single-sign-on}
 
 Owner'lar SSO'yu **bağlantı başına** zorunlu kılabilir: zorunluluk, doğrulanmış e-posta alan adı o bağlantıyla giriş yapan üyelere uygulanır. openlog şunlar olana kadar zorunluluğu açmayı reddeder:
@@ -237,6 +239,13 @@ dolmuş sertifika) veya **Unknown** (henüz yenilenmedi); **Refresh now** yenile
 - `active=false` veya DELETE üyeliği **hemen** kaldırır, kullanıcının organizasyondaki SSO oturumlarını ve orada oluşturduğu API key'leri iptal eder; deprovision edilen bir kullanıcı, IdP yeniden etkinleştirene kadar JIT girişiyle
   yeniden eklenmez. Owner'lar SCIM üzerinden deprovision edilemez.
 - SCIM grup üyeliği + rol eşlemeleri rolleri belirler (eşlemeler değişince yeniden hesaplanır).
+
+## Mobil uygulama {#the-mobile-app}
+
+Üyeler uygulamaya **SSO ile devam et** ile girer. Kimlik sağlayıcıda kaydedilecek bir şey yoktur: telefonun tarayıcısı web konsoluyla aynı redirect URI'yi ya da ACS URL'sini kullanır. Zorunlu kılma, azami oturum süresi ve kimlik sağlayıcıdan çıkış uygulama için de
+geçerlidir. Sunucuya telefondan `OPENLOG_PUBLIC_URL` adresiyle ulaşılabilmelidir.
+
+Bu sayfadaki bütün ayarlar, paroladan sonra uygulamadan da değiştirilebilir. Parolası olmayan üyeler web konsolunu kullanır.
 
 ## 9. Sorun giderme {#_9-troubleshooting}
 

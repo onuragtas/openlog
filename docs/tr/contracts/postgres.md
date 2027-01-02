@@ -271,6 +271,11 @@ Süren girişler: `state_hash` (UNIQUE), `binding_hash` (IdP tarafından başlat
 IdP tarafından başlatılan 1 dk), `consumed_at`. Tüketim tek bir `UPDATE … WHERE consumed_at IS NULL AND expires_at > now
 RETURNING` ile yapılır, yani bir durum tüm pod'larda bir kez tamamlanır; `result` yalnızca NULL iken yazılır.
 
+### `sso_device_sign_ins` (`0172_sso_device_sign_in`)
+[Uygulamanın başlattığı giriş](api.md#single-sign-on-on-a-device) (D-202): `purpose` (`login`·`test`), `org_id`, `connection_id` (FK, cascade), `config_version`, `actor_user_id` (test), `device_name`, `challenge` (uygulamanın gizli değerinin SHA-256'sı, testte boş),
+`ticket_hash` (UNIQUE, tarayıcı kullanınca NULL), `code_hash` (UNIQUE, kimlik sağlayıcı cevap verince yazılır), `user_id`, `result` (single logout için doğrulanmış kimlik), `id_token_enc` (mühürlü, AAD `device-sign-in-id-token:<id>`), `jit`, `created_at`, `expires_at`.
+Bilet `UPDATE … WHERE ticket_hash = … RETURNING`, kod `DELETE … RETURNING` ile tüketilir, yani her biri bütün pod'larda bir kez çalışır. `sso_login_states.device_sign_in_id`, tarayıcıdaki parçanın ait olduğu satırı gösterir. Eski api pod'u tabloyu bilmez ve uygulamaya `404` döner.
+
 ### `sso_saml_assertions` {#sso-saml-assertions}
 PK `(connection_id, assertion_id)`, `expires_at` (en geç `NotOnOrAfter` + saat kayması, en az 10 dk). `INSERT … ON
 CONFLICT DO UPDATE … WHERE expires_at < now()`: bir id süresi dolana kadar bir kez kabul edilir (pod'lar arası replay

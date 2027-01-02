@@ -226,6 +226,8 @@ Every logout is audited (`sso.logout` with `via` `user`, `idp`, `idp_soap`, `oid
 `oidc_frontchannel` and the number of revoked sessions); refused IdP requests as `sso.logout_failed` (60 per client
 address per 10 minutes, then refused without checking).
 
+In the mobile app **Sign out everywhere (IdP)** is in the menu. A SAML identity provider that only accepts the logout as a posted form cannot be opened from the app; the openlog sessions end, and the app says that the one at the provider may still be open.
+
 ## 6. Enforce single sign-on
 
 Owners can require SSO **per connection**: enforcement applies to members whose verified e-mail domain signs in
@@ -306,6 +308,13 @@ the SCIM base URL `https://openlog.example.com/api/scim/v2`. Supported: `/Users`
   organization and the API keys they created there; a deprovisioned user is not re-added by JIT sign-in until the
   IdP reactivates them. Owners cannot be deprovisioned through SCIM.
 - SCIM group membership + role mappings set roles (recomputed when mappings change).
+
+## The mobile app
+
+Members sign in to the app with **Continue with SSO**. There is nothing to register at the identity provider: the phone's browser uses the same redirect URI or ACS URL as the web console. Enforcement, the maximum session length and logout from the identity provider
+apply to the app too. The server has to be reachable from the phone at `OPENLOG_PUBLIC_URL`.
+
+All the settings on this page can also be changed in the app, after the password. Members without a password change them in the web console.
 
 ## 9. Troubleshooting
 

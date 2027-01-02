@@ -18,13 +18,22 @@ From then on the web console and the mobile app ask for a code after the passwor
 affected. Changing your password, making new recovery codes and turning it off again all need the password and a code. Setting it up
 works in a browser only, not in the mobile app.
 
+## Single sign-on and invitations in the mobile app
+
+**Continue with SSO** on the sign-in screen asks for your work e-mail address and opens the identity provider in the phone's browser. At the end the browser asks whether the app on this device may sign in: continue only if you have just started it.
+
+An invitation or a confirmation link from an e-mail opens in the browser. To use it in the app instead, hold the link down to copy it and paste it under **I have a link from an e-mail**, on the first screens or under **Settings → Profile**. The app
+cannot open such links by itself: they belong to your server, and a phone lets an app claim only addresses that were fixed when it was built.
+
 ## Sensitive changes in the mobile app
 
 The app asks for your password again, and for a code if you use two-factor sign-in, before a change that would do harm in the wrong hands: blocking an address, setting up firewalls, the scanner or reviews with AI, writing custom checks, linking
-Telegram. After that it does not ask for ten minutes, on that phone and in that organization only. **Close them now** under **Settings → Security** ends it earlier.
+Telegram, changing single sign-on, anything in the operator console. After that it does not ask for ten minutes, on that phone and in that organization only. **Close them now** under **Settings → Security** ends it earlier.
 
-Managing members and keys, and changing how your account is protected, stay in the browser. So does everything here if you have no password because you use single sign-on. Lost the phone? End its session under
+Managing members and keys, and changing how your account is protected, stay in the browser. Lost the phone? End its session under
 **Settings → Security** in the web console, or change your password: both end it at once.
+
+If you have no password because you use single sign-on, the app cannot ask for one, and these changes stay in the browser for you.
 
 **Lost the phone?** Sign in with a recovery code, turn two-factor sign-in off and set it up again. Without recovery codes an admin can reset it under
 **Settings → Members** (for an owner: another owner). If you are in more than one organization, or nobody else can help, the operator of the server resets it:

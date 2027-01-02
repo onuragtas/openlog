@@ -182,6 +182,9 @@ customer's admins can read it:
 | Force logout | every active session of the members is revoked (their other organizations too); API keys keep working — revoke them as the organization if needed |
 | Resend verification | a new verification e-mail to each owner without a confirmed address |
 
+**On a phone.** The mobile app has the console too, under **Operator** in its menu. It asks for your password, and for the code if you have two-factor sign-in, before it shows anything, and again after ten minutes. Turn two-factor sign-in on for every operator account.
+An open support view closes with the ten minutes until you confirm again. Operators who only use single sign-on have no password to confirm with and use the web console. Plans and organization deletion are changed on the web.
+
 ### Runbook: suspend an abusive organization
 
 1. Open the organization from **Flagged** or search for it; check usage, recent audit and flags.

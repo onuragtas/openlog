@@ -272,6 +272,11 @@ In-flight sign-ins: `state_hash` (UNIQUE), `binding_hash` (NULL for IdP-initiate
 IdP-initiated 1 min), `consumed_at`. Consumption is a single `UPDATE … WHERE consumed_at IS NULL AND expires_at > now
 RETURNING`, so a state completes once across all pods; `result` is written only while NULL.
 
+### `sso_device_sign_ins` (`0172_sso_device_sign_in`)
+A [sign-in that an app started](api.md#single-sign-on-on-a-device) (D-202): `purpose` (`login`·`test`), `org_id`, `connection_id` (FK, cascade), `config_version`, `actor_user_id` (test), `device_name`, `challenge` (SHA-256 of the app's secret, empty for a test),
+`ticket_hash` (UNIQUE, NULL once the browser used it), `code_hash` (UNIQUE, set when the identity provider answered), `user_id`, `result` (the verified identity, for single logout), `id_token_enc` (sealed, AAD `device-sign-in-id-token:<id>`), `jit`, `created_at`, `expires_at`.
+The ticket is used up by an `UPDATE … WHERE ticket_hash = … RETURNING`, the code by a `DELETE … RETURNING`, so each works once across all pods. `sso_login_states.device_sign_in_id` names the row that the browser's part belongs to. An older api pod does not know the table and answers `404` to the app.
+
 ### `sso_saml_assertions`
 PK `(connection_id, assertion_id)`, `expires_at` (latest `NotOnOrAfter` + clock skew, at least 10 min). `INSERT … ON
 CONFLICT DO UPDATE … WHERE expires_at < now()`: an id is accepted once until it expires (replay protection across

@@ -127,15 +127,8 @@ Kayıt uygulamanın içinde olur, `POST /api/v1/auth/signup`. Akışın şekli `
    kimlik doğrulamasız). İkisini aynı ekranda karıştırmamak gerekir: ekranın adı "openlog'a kaydol" değil,
    "yeni organizasyon oluştur" olmalı.
 
-   **Davet kabulü mobilde ilk sürümde yok.** Davet e-postasındaki bağlantı web'i açar, kullanıcı daveti
-   orada kabul eder ve sonra telefondan giriş yapar. Mobilde kabul etmek, e-posta bağlantısını uygulamaya
-   yönlendiren bir universal link / app link kurulumu demektir; Faz 1'e değmez ve olmadığında kimse
-   engellenmez.
-3. `password_min_length` → istemcide doğrulanır, ama sunucunun cevabı son söz. Şemanın kendi tabanı 8
-   karakter; sunucu daha fazlasını isteyebilir, daha azını isteyemez.
-4. `email_verification_required: true` → kayıttan sonra "e-postanı doğrula" ekranı;
-   `POST /api/v1/auth/verify-email/resend` ile yeniden gönderim. `email_enabled: false` olan bir sunucuda
-   doğrulama e-postası hiç gitmeyeceği için bu ekran gösterilmez.
+   **Davet kabulü** (D-202): e-postadaki bağlantı web'i açar; uygulamada kullanmak isteyen onu kopyalayıp "E-postayla gelen bir bağlantım var" ekranına yapıştırır. Universal link her self-hosted adres için
+   mümkün değildir, `openlog://` ile gelen bir davet kodunu ise aynı şemayı kaydeden başka bir uygulama okuyabilirdi.
 
 ### 3.4 Captcha — yazılmıyor, karşılanıyor
 
@@ -154,16 +147,10 @@ duyan bir kurulum çıkarsa o zaman yazılır.
 
 Girişte captcha hiç yok: `captcha_token` yalnızca `SignupRequest`'te var, `LoginRequest`'te yok.
 
-### 3.5 SSO — Faz 1'de değil
+### 3.5 SSO
 
-`POST /api/v1/auth/sso/start` bir `redirect_url` döndürüyor, ama akış `openlog_sso_<id>` çerezine bağlı
-(HttpOnly, SameSite=Lax, 10 dakika) ve `redirect` alanı **göreli bir UI yolu** bekliyor. Mobil için
-eksikler: custom scheme geri çağrısı (`openlog://auth/callback`), tek kullanımlık kod ve cihaz token'ına
-takas.
-
-Faz 1'e konmuyor çünkü sunucu tarafında kendi tasarımını istiyor ve e-posta/şifre girişi olmadan hiçbir
-şey test edilemez. SSO zorunlu tutulan kurumsal kurulumlar bu yüzden ilk sürümde uygulamayı kullanamaz; bu,
-bilerek kabul edilen bir eksik.
+Uygulama, kimlik sağlayıcıyı telefonun tarayıcısında açar, `openlog://sso` ile geri döner ve tek kullanımlık kodu yalnız kendisinin bildiği gizli değerle cihaz token'ına çevirir
+([api.md](../contracts/api.md#single-sign-on-on-a-device), D-202). Parolası olmayan hesap hassas değişiklikleri web'de yapar.
 
 ### 3.6 Organizasyon seçimi
 
@@ -346,13 +333,7 @@ birkaç kez sürüm kesebilir, mağaza kesemez.
 
 ## 8. Riskler ve açık kararlar
 
-- **Derin bağlantılar `apm.resoft.org`'dan sunulmak zorunda.** §3.3 (davet kabulü) ve §3.5 (SSO geri
-  çağrısı) ilk sürümde yok, ama yapıldıklarında universal link / app link kurulumu gerekir: Apple için
-  `/.well-known/apple-app-site-association`, Android için `/.well-known/assetlinks.json`, ikisi de o
-  alan adından. Bunlar yalnızca barındırılan kurulumda çalışır — kendi sunucusunu çalıştıran bir kullanıcı
-  için davet bağlantısı uygulamayı açmaz. O yüzden ikisinin de tasarımı, derin bağlantı *olmadan* çalışan
-  bir yedek yola sahip olmalı (kodu elle yapıştırmak gibi); aksi halde self-hosted kurulumlar sessizce
-  ikinci sınıf olur.
+- ~~**Derin bağlantılar.**~~ SSO geri dönüşü özel şemayla, davetler bağlantıyı yapıştırarak çözüldü (D-202); ikisi de her self-hosted adreste çalışır.
 - ~~**Cihaz oturumu sunucu işi.**~~ Yapıldı (§3.2): `olm_` bearer token'ı, `sessions.kind`, 90/30 gün,
   matris üzerinden kısıtlama, Ayarlar → Güvenlik'te "Mobil uygulama" etiketi. Mobil ekranlar bundan sonra
   gelebilir. Not: yetki matrisine **hiç** satır eklenmedi, ki beklediğimden iyisi — `UserOnly` zaten
@@ -364,7 +345,6 @@ birkaç kez sürüm kesebilir, mağaza kesemez.
   Self-hosted bir ürün için gizlilik beyanı özellikle dikkat ister: uygulama *kullanıcının* sunucusuna
   bağlanır, veri projeye akmaz — bunu beyanda doğru anlatmak gerekir. Push rölesi (§6) bu tabloyu
   değiştirir ve beyanın güncellenmesini gerektirir.
-- **SSO zorunlu kurulumlar ilk sürümde dışarıda** (§3.5).
 - **`apm.resoft.org`'da captcha açılırsa uygulama içi kayıt kapanır** (§3.4). Bugün kapalı olduğu için
   Faz 1'de captcha işi yok; açılması bir hata üretmez ama kayıt akışı sessizce web'e taşınır. Spam
   nedeniyle açmak gerekirse bunun mobil kayıt oranına etkisi önceden bilinmeli.

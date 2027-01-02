@@ -224,6 +224,8 @@ uzatmaz. On dakika sonra kendiliğinden, çıkış yapınca, cihaz iptal edilinc
 | `security.scanner.setup` | evet | Kod bir kez ve 30 dakika çalışır, yalnızca tarama alabilen bir anahtar verir. Neyin taranacağına burada karar verilmez |
 | `security.telegram.link` | evet | Yalnız kişinin kendi hesabını bağlar; o hesap da bulgu üstlenebilir |
 | `operator.scanner_permission` | evet | Bir organizasyonun scanner'ı ya da kurulumun inceleyicisini kullanmasına izin vermek. Yalnız operatörler, organizasyonun denetim kaydına yazılan bir gerekçeyle. Organizasyonu bulmak için organizasyon listesini de kapsar |
+| operatör konsolunun kalanı | evet | Yalnız operatörler. Okumak dahil hepsi yeniden doğrulama ister, çünkü başkalarının organizasyonlarını adıyla gösterir. Destek görünümünde her istek bunu ister; on dakika dolunca görünüm çalıntı telefona kapanır |
+| tek oturum açma ayarları, SCIM token'ları | evet | Gizli değer göstermeyen okuma için istenmez (admin, owner). Zorunlu kılmanın, herkesi dışarıda bırakmaya karşı kendi önlemleri geçerlidir |
 | `security.scanner.manage` | hayır | Taramaya onay vermek ve hedef seçmek: bir makineye karşı program çalıştırılır. Bir kez, masa başında yapılır |
 | üyeler, davetler, iki adımlı girişi sıfırlama | hayır | Kimin gireceğine karar verirler ve on dakikadan uzun yaşarlar |
 | lisans, tarayıcı ve API anahtarları, source map'ler | hayır | On dakikadan uzun yaşayan kimlik bilgileri üretirler |
@@ -233,8 +235,9 @@ uzatmaz. On dakika sonra kendiliğinden, çıkış yapınca, cihaz iptal edilinc
 
 API anahtarları, rolü ne olursa olsun, bunların hiçbirini alamaz.
 
-**Yalnız tek oturum açma kullanan hesapların** cihaz oturumu yoktur, çünkü uygulama parolayla giriş yapar. Parolası sonradan kaldırılan hesap oturumunu korur ama yetkisi yükseltilemez: kanıtı, yalnız tarayıcının ulaştığı kimlik
-sağlayıcıdadır. Tarayıcıdaki gibi son on dakikadaki girişi saymak burada bir şey kanıtlamazdı, çünkü cihaz oturumunu tek oturum açma üretmez. Uygulama bunu söyler ve web konsoluna yönlendirir.
+**Yalnız tek oturum açma kullanan hesaplar** uygulamaya kimlik sağlayıcılarında giriş yapar ([Cihazda tek oturum açma](#single-sign-on-on-a-device)) ama yetkileri yükseltilemez, çünkü burada parolaları yoktur. Tarayıcıdaki gibi girişin kendisini
+on dakika boyunca saymak az şey kanıtlardı: telefonun tarayıcısı kimlik sağlayıcıda hâlâ açık olduğu için sağlayıcı çoğunlukla kimseye sormadan cevap verir. Uygulama bunu söyler ve web konsoluna yönlendirir. İkisi de olan hesap parolasıyla
+doğrular.
 
 **Denetim kaydı.** `device.elevate`, `device.elevation_failed` (`details.reason`: `password` ya da `two_factor_code`) ve `device.elevation_end`. Cihazdan gelen ve güvenlik ayarlarını, bulguları ya da operatörün tarama iznini değiştiren her olay cihazın adını taşır
 (`details.device_name`); yetki yükseltilmişken `details.elevated: true` da yazılır.
@@ -299,10 +302,10 @@ Audit: `invitation.resend`.
 ### `POST /api/v1/invitations/lookup` (herkese açık) `{"token"}` {#post-api-v1-invitations-lookup-public-token}
 `{"organization_name", "email", "role", "expires_at", "user_exists"}`; geçersiz, kullanılmış, iptal edilmiş veya süresi dolmuşsa `404`.
 
-### `POST /api/v1/invitations/accept` (herkese açık) `{"token", "password", "name", "code"?}` {#post-api-v1-invitations-accept-public-token-password-name}
+### `POST /api/v1/invitations/accept` (herkese açık) `{"token", "password", "name", "code"?, "device_name"?}` {#post-api-v1-invitations-accept-public-token-password-name}
 Yeni kullanıcı: hesabı `password` ile oluşturur (politika: 8–256 karakter). Var olan kullanıcı (`user_exists`): `password`
 mevcut parolası olmalıdır, iki adımlı giriş açıksa `code` da gerekir (`403 two_factor_code_required`). Üyeliği ekler, giriş yapar (cookie) ve kullanıcının varsayılan
-organizasyonuyla **Me** döner (geçiş için `X-Openlog-Org-Id` gönder).
+organizasyonuyla **Me** döner (geçiş için `X-Openlog-Org-Id` gönder). `device_name` ile oturum bir cihazınkidir: cookie olmadan `POST /auth/device`'ın cevabıyla `201`.
 
 ## Ingest lisans anahtarları {#ingest-license-keys}
 
@@ -507,6 +510,23 @@ SameSite=Lax, Path=/api/v1/sso, 10 dk; sunucu yalnızca SHA-256'sını saklar) v
   `email_missing`, `email_not_verified`, `domain_not_verified`, `not_member`, `deprovisioned`, `account_disabled`,
   `unavailable` kodlarından biriyle `/login?sso_error=<code>` adresine. Test girişleri `/settings/sso?sso_test=ok|failed` adresine döner. `Referrer-Policy: no-referrer`.
 
+### Cihazda tek oturum açma {#single-sign-on-on-a-device}
+
+Mobil uygulama, kimlik sağlayıcıda telefonun kendi tarayıcısında (`ASWebAuthenticationSession`, Custom Tabs) giriş yapar ve yalnız o uygulamanın kullanabileceği bir kodla geri döner (D-202, kod `internal/sso/device.go`):
+
+1. Uygulama rastgele bir gizli değer (`code_verifier`) üretir, bellekte tutar ve SHA-256'sını e-posta adresiyle gönderir: `POST /auth/sso/device/start`. Cevap, bu sunucunun tek kullanımlık bilet taşıyan bir adresidir (2 dk).
+2. Tarayıcı onu açar (`GET /sso/device/begin`). Buradan sonrası olağan bir giriştir: bağlama cookie'si, state, kimlik sağlayıcı ve yukarıdaki bütün denetimler.
+3. Tarayıcı oturum yerine bir sayfa alır: bu cihaz, kim olarak, hangi organizasyona giriş yapmak istiyor. **Devam et** `openlog://sso?code=…` adresine (tek kullanımlık, 2 dk), **İptal** ve hatalar aşağıdaki kodlarla ya da `cancelled` ile `openlog://sso?error=<kod>` adresine götürür.
+4. Uygulama kodu ve `code_verifier`'ı `POST /auth/sso/device`'a gönderir, `olm_` token'ını cevapta alır.
+
+**Kendi şeması neden yeterli.** `openlog://` şemasını her uygulama kaydedebilir, hiç duymadığı bir sunucunun https adresini ise hiçbir uygulama sahiplenemez. Bu yüzden dönüş adresi okunabilir sayılır: oturum taşımaz, kod gizli değer olmadan işe yaramaz ve
+yanlış tek bir gizli değer kodu tüketir. Tarayıcının hâlâ açık olduğunu umarak kendi girişini başlatan başka bir uygulama en fazla kişiye soran sayfaya kadar gelir (RFC 8252 §8.6). Dönüş adresi kodda sabittir, hiçbir istek onu değiştiremez.
+E-posta adresi, gizli değer ve token hiçbir URL'de yer almaz.
+
+Takas sırasında sunucu yeniden bakar: bağlantı etkin ve değişmemiş, hesap devre dışı değil ve hâlâ üye olmalıdır. Oturum tarayıcıdaki gibi bağlantıya aittir: bağlantı kapatılınca, azami oturum süresi dolunca ve kimlik sağlayıcıda çıkış yapılınca biter. Ömrü `OPENLOG_DEVICE_SESSION_TTL` ile
+`session_max_age_seconds`'un küçüğüdür. Cihazdan `POST /auth/sso/logout`, tarayıcıyı uygulamaya geri götüren `GET /sso/device/signed-out` sayfasına getirir; yalnız form kabul eden (`post`) bir sağlayıcı uygulamadan açılamaz, uygulama oradaki oturumun açık kalmış olabileceğini söyler.
+Zorunlu kılma `/auth/login` için olduğu gibi `POST /auth/device` için de geçerlidir.
+
 **Oturumlar.** Bir SSO oturumu her istekte yalnızca kendi organizasyonunda (başka `X-Openlog-Org-Id` → `403`),
 yalnızca onu oluşturan bağlantı hâlâ var ve etkinken (yoksa `401`) ve yalnızca azami
 oturum yaşına kadar (`401`) işlem yapabilir. `POST /auth/logout` yereldir; single logout IdP oturumunu da bitirir.
@@ -597,7 +617,10 @@ veya silinemez, son doğrulanmış alan adı da kaldırılamaz veya başka yere 
 |---|---|---|
 | `POST /auth/sso/discover` `{"email"}` | herkese açık | Yönlendirilen bağlantının `{"sso", "organization_name", "connection_name", "protocol", "enforced"}` bilgisi; yalnızca bir alan adının SSO kullanıp kullanmadığını açığa çıkarır. IP başına 10 dk'da 60 |
 | `POST /auth/sso/start` `{"email", "redirect"?}` | herkese açık | `{"redirect_url"}` + bağlama cookie'si; alan adı için etkin bağlantı yoksa `404`; IdP'ye ulaşılamıyorsa `503`. IP başına 10 dk'da 30 |
-| `GET /sso/oidc/callback` · `POST /sso/saml/{connection_id}/acs` · `GET /sso/saml/complete` | herkese açık | Yukarıya bak; her zaman `303` |
+| `POST /auth/sso/device/start` `{"email", "code_challenge", "device_name"}` | herkese açık | `{"url", "expires_at"}`; alan adı için etkin bağlantı yoksa `404`. Sınırı `/auth/sso/start` ile ortaktır |
+| `GET /sso/device/begin?ticket=` · `GET /sso/device/signed-out` | herkese açık | Telefonun tarayıcısı için: kimlik sağlayıcıya `303` ya da uygulamaya geri götüren sayfa |
+| `POST /auth/sso/device` `{"code", "code_verifier"}` | herkese açık | `POST /auth/device` gibi `201`; bilinmeyen, kullanılmış, süresi dolmuş kod ya da yanlış verifier için `401`. IP başına 10 dk'da 30 |
+| `GET /sso/oidc/callback` · `POST /sso/saml/{connection_id}/acs` · `GET /sso/saml/complete` | herkese açık | Yukarıya bak; `303` ya da cihazda girişin sayfası |
 | `GET /sso/saml/{connection_id}/metadata` | herkese açık | SP metadata'sı (`application/samlmetadata+xml`); URL, SP entity ID'dir. ACS'yi, SLO servisini (iki binding), imzalama sertifikasını ve kabul edilen şifreleme algoritmalarını listeler |
 | `GET\|POST /sso/saml/{connection_id}/slo` · `GET /sso/oidc/logout/callback` | herkese açık | Single logout, yukarıya bak; `303` veya HTML formu |
 | `POST /sso/saml/{connection_id}/slo/soap` · `POST /sso/oidc/{connection_id}/backchannel-logout` · `GET /sso/oidc/{connection_id}/frontchannel-logout` | herkese açık (kimlik sağlayıcı) | IdP'den çıkış, yukarıya bak (D-098) |
@@ -3012,8 +3035,8 @@ yazar. `{org}`, organizasyon id'si veya tenant id'sidir. `OPENLOG_AUTH_MODE=post
 zorunlu kılma (askıya alma, limitler, denemeler, işaretler) ayrıca `OPENLOG_SAAS_MODE=true` ister.
 
 ### `GET /api/v1/operator/me` {#get-api-v1-operator-me}
-Her oturum. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (arayüz konsolu yalnızca operatörlere gösterir). Cihaz oturumunun operatör konsolu yoktur (`operator: false`). `scanner_permission`: [yeniden doğrulamadan](#step-up-on-a-device)
-sonra organizasyonları listeleyebilir, onlara tarama ve inceleyici izni verebilir.
+Her oturum. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (arayüz konsolu yalnızca operatörlere gösterir). Cihazda konsolun kalanı [yeniden doğrulama](#step-up-on-a-device) ister, destek görünümündeki her istek de; eski sunucular cihaza `operator: false` döner. `scanner_permission`: çağıran
+organizasyonları listeleyebilir, onlara tarama ve inceleyici izni verebilir.
 
 ### `GET /api/v1/operator/orgs?q=&plan=&state=&sort=&dir=&limit=&offset=` {#get-api-v1-operator-orgs-q-plan-state-sort-dir-limit-offset}
 `q`: ad, tenant id, organizasyon id veya üye e-postası alt dizesi. `plan`: geçerli plan id. `state`: `active`,

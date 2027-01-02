@@ -18,13 +18,22 @@ Bundan sonra web konsolu ve mobil uygulama paroladan sonra kod ister. Bir kod bi
 etkilenmez. Parola değiştirmek, yeni kurtarma kodu üretmek ve kapatmak parolayı ve bir kodu ister. Kurulum
 yalnızca tarayıcıda yapılır, mobil uygulamada yapılmaz.
 
+## Mobil uygulamada tek oturum açma ve davetler {#single-sign-on-and-invitations-in-the-mobile-app}
+
+Giriş ekranındaki **SSO ile devam et** iş e-posta adresini sorar ve kimlik sağlayıcıyı telefonun tarayıcısında açar. Sonunda tarayıcı, bu cihazdaki uygulamanın giriş yapıp yapamayacağını sorar: yalnızca bunu az önce sen başlattıysan devam et.
+
+E-postadaki davet ya da doğrulama bağlantısı tarayıcıda açılır. Onu uygulamada kullanmak için bağlantıya basılı tutup kopyala ve ilk ekranlarda ya da **Ayarlar → Profil** altında **E-postayla gelen bir bağlantım var** bölümüne yapıştır. Uygulama bu bağlantıları
+kendisi açamaz: onlar senin sunucuna aittir, telefon ise bir uygulamanın yalnız derlenirken belirlenmiş adresleri sahiplenmesine izin verir.
+
 ## Mobil uygulamada hassas değişiklikler
 
 Uygulama, yanlış ellerde zarar verecek bir değişiklikten önce parolanı, iki adımlı giriş kullanıyorsan bir kodu da yeniden ister: adres engellemek, güvenlik duvarı, zafiyet tarayıcı ya da AI ile incelemeyi kurmak, özel kontrol yazmak, Telegram
-hesabı bağlamak. Sonra on dakika boyunca sormaz; yalnız o telefonda ve o organizasyonda. **Ayarlar → Güvenlik** altındaki **Şimdi kapat** bunu daha erken bitirir.
+hesabı bağlamak, tek oturum açma ayarlarını değiştirmek, operatör konsolundaki her şey. Sonra on dakika boyunca sormaz; yalnız o telefonda ve o organizasyonda. **Ayarlar → Güvenlik** altındaki **Şimdi kapat** bunu daha erken bitirir.
 
-Üyeleri ve anahtarları yönetmek ve hesabının korumasını değiştirmek tarayıcıda kalır. Tek oturum açma kullandığın için parolan yoksa buradakilerin hepsi de orada kalır. Telefonu mu kaybettin? Web konsolunda
+Üyeleri ve anahtarları yönetmek ve hesabının korumasını değiştirmek tarayıcıda kalır. Telefonu mu kaybettin? Web konsolunda
 **Ayarlar → Güvenlik** altından oturumunu kapat ya da parolanı değiştir: ikisi de onu hemen bitirir.
+
+Tek oturum açma kullandığın için parolan yoksa uygulama bir parola soramaz; bu değişiklikler senin için tarayıcıda kalır.
 
 **Telefonu mu kaybettin?** Kurtarma koduyla gir, iki adımlı girişi kapat ve yeniden kur. Kurtarma kodu yoksa bir admin
 **Ayarlar → Üyeler** altında sıfırlar (owner için: başka bir owner). Birden fazla organizasyondaysan ya da yardım edecek kimse yoksa sunucunun operatörü sıfırlar:

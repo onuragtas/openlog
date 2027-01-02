@@ -228,6 +228,8 @@ prolong it. It ends by itself after ten minutes, and at once by signing out, rev
 | `security.scanner.setup` | yes | A code works once, for 30 minutes, and gives a key that can only take scans. What is scanned is not decided here |
 | `security.telegram.link` | yes | Links only the caller's own account, which can then acknowledge findings |
 | `operator.scanner_permission` | yes | Letting an organization use the scanner or the installation's reviewer. Operators only, with a reason in the organization's audit log. Includes the list of organizations, to find the one it is about |
+| the rest of the operator console | yes | Operators only. All of it waits for the step-up, reading too, because it names other people's organizations. In a support view every request needs it, so the view closes to a stolen phone with the ten minutes |
+| single sign-on settings, SCIM tokens | yes | Reading them, which shows no secret, needs no step-up (admin, owner). Enforcement keeps its own safeguards against locking everybody out |
 | `security.scanner.manage` | no | Agreeing to scans and choosing targets: programs are run against a machine. It is done once, at a desk |
 | members, invitations, two-factor reset | no | They decide who gets in, and outlive the ten minutes |
 | license, browser and API keys, source maps | no | They make credentials that outlive the ten minutes |
@@ -237,8 +239,9 @@ prolong it. It ends by itself after ten minutes, and at once by signing out, rev
 
 API keys never get any of this, whatever their role.
 
-**Accounts that only use single sign-on** have no device session, because the app signs in with a password. An account whose password was removed afterwards keeps its session and cannot be elevated: its proof is at the identity
-provider, which only a browser reaches. Counting a sign-in of the last ten minutes, as a browser does, would prove nothing here, because a device session is not made by single sign-on. The app says so and points to the web console.
+**Accounts that only use single sign-on** sign in to the app at their identity provider ([Single sign-on on a device](#single-sign-on-on-a-device)) and cannot be elevated, because they have no password here. Counting the sign-in
+itself, as a browser does for ten minutes, would prove little: the identity provider usually answers without asking anybody, because the browser of the phone is still signed in there. The app says so and points to the web console. An account with both
+proves itself with the password.
 
 **Audit log.** `device.elevate`, `device.elevation_failed` (`details.reason`: `password` or `two_factor_code`) and `device.elevation_end`. Every change to security settings, findings and the operator's scanner permission that comes from a device names it
 (`details.device_name`), with `details.elevated: true` while it was elevated.
@@ -305,10 +308,10 @@ Audit `invitation.resend`.
 ### `POST /api/v1/invitations/lookup` (public) `{"token"}`
 `{"organization_name", "email", "role", "expires_at", "user_exists"}`; `404` when invalid, used, revoked or expired.
 
-### `POST /api/v1/invitations/accept` (public) `{"token", "password", "name", "code"?}`
+### `POST /api/v1/invitations/accept` (public) `{"token", "password", "name", "code"?, "device_name"?}`
 New user: creates the account with `password` (policy: 8–256 characters). Existing user (`user_exists`): `password`
 must be their current password, and with two-factor sign-in `code` is needed (`403 two_factor_code_required`). Adds the membership, signs in (cookie) and returns **Me** with the user's default
-organization (send `X-Openlog-Org-Id` to switch).
+organization (send `X-Openlog-Org-Id` to switch). With `device_name` the session is that of a device: `201` with the answer of `POST /auth/device` and no cookie.
 
 ## Ingest license keys
 
@@ -521,6 +524,23 @@ SameSite=Lax, Path=/api/v1/sso, 10 min; the server stores only its SHA-256) and 
   `email_missing`, `email_not_verified`, `domain_not_verified`, `not_member`, `deprovisioned`, `account_disabled`,
   `unavailable`. Test sign-ins return to `/settings/sso?sso_test=ok|failed`. `Referrer-Policy: no-referrer`.
 
+### Single sign-on on a device
+
+The mobile app signs in at the identity provider in the phone's own browser (`ASWebAuthenticationSession`, Custom Tabs) and comes back with a code that only this app can use (D-202, code `internal/sso/device.go`):
+
+1. The app makes a random secret, the `code_verifier`, keeps it in memory, and sends its SHA-256 with the e-mail address: `POST /auth/sso/device/start`. The answer is an address of this server with a ticket (once, 2 min).
+2. The browser opens it (`GET /sso/device/begin`). From there it is an ordinary sign-in: the binding cookie, the state, the identity provider and every check above.
+3. Instead of a session the browser gets a page: this device wants to sign in, as whom, in which organization. **Continue** leads to `openlog://sso?code=…` (once, 2 min), **Cancel** and failures to `openlog://sso?error=<code>` with the codes below or `cancelled`.
+4. The app sends the code and the `code_verifier` to `POST /auth/sso/device` and gets its `olm_` token in the answer.
+
+**Why a scheme of its own is enough.** Any app can register `openlog://`, and no app can claim the https address of a server that it has never heard of. So the redirect is taken to be readable: it carries no session, the code is worth nothing without the
+secret, and one wrong secret uses it up. Another app that starts a sign-in of its own, hoping that the browser is still signed in, gets as far as the page that asks the person (RFC 8252 §8.6). The redirect is fixed in the code, and no request can change it.
+Neither the address nor the secret nor a token is in any URL.
+
+At the exchange the server looks again: the connection is enabled and unchanged, the account is not disabled and still a member. The session belongs to the connection like one in a browser: it ends when the connection is disabled, after the maximum session
+age, and with a logout at the identity provider. Its lifetime is the minimum of `OPENLOG_DEVICE_SESSION_TTL` and `session_max_age_seconds`. `POST /auth/sso/logout` from a device brings the browser to `GET /sso/device/signed-out`, which leads back to the app; a provider that only takes a
+form (`post`) cannot be opened from an app, which then says that the session there may still be open. Enforcement holds for `POST /auth/device` as for `/auth/login`.
+
 **Sessions.** On every request an SSO session may act only in its organization (other `X-Openlog-Org-Id` → `403`),
 only while the connection that created it still exists and is enabled (else `401`), and only until the maximum
 session age (`401`). `POST /auth/logout` is local; single logout ends the IdP session as well.
@@ -613,7 +633,10 @@ disabled or deleted, and its last verified domain can be neither removed nor rou
 |---|---|---|
 | `POST /auth/sso/discover` `{"email"}` | public | `{"sso", "organization_name", "connection_name", "protocol", "enforced"}` of the routed connection; reveals only whether a domain uses SSO. 60 per IP per 10 min |
 | `POST /auth/sso/start` `{"email", "redirect"?}` | public | `{"redirect_url"}` + binding cookie; `404` without an enabled connection for the domain; `503` IdP unreachable. 30 per IP per 10 min |
-| `GET /sso/oidc/callback` · `POST /sso/saml/{connection_id}/acs` · `GET /sso/saml/complete` | public | See above; always `303` |
+| `POST /auth/sso/device/start` `{"email", "code_challenge", "device_name"}` | public | `{"url", "expires_at"}`; `404` without an enabled connection for the domain. Shares the limit of `/auth/sso/start` |
+| `GET /sso/device/begin?ticket=` · `GET /sso/device/signed-out` | public | For the phone's browser: `303` to the identity provider, or a page that leads back to the app |
+| `POST /auth/sso/device` `{"code", "code_verifier"}` | public | `201` as `POST /auth/device`; `401` for a code that is unknown, used or expired, or a wrong verifier. 30 per IP per 10 min |
+| `GET /sso/oidc/callback` · `POST /sso/saml/{connection_id}/acs` · `GET /sso/saml/complete` | public | See above; `303`, or the page of a sign-in on a device |
 | `GET /sso/saml/{connection_id}/metadata` | public | SP metadata (`application/samlmetadata+xml`); the URL is the SP entity ID. Lists the ACS, the SLO service (both bindings), the signing certificate and the accepted encryption algorithms |
 | `GET\|POST /sso/saml/{connection_id}/slo` · `GET /sso/oidc/logout/callback` | public | Single logout, see above; `303` or an HTML form |
 | `POST /sso/saml/{connection_id}/slo/soap` · `POST /sso/oidc/{connection_id}/backchannel-logout` · `GET /sso/oidc/{connection_id}/frontchannel-logout` | public (identity provider) | Logout from the IdP, see above (D-098) |
@@ -3072,8 +3095,8 @@ Every operator action needs a `reason` (3–1000 characters) and writes an audit
 enforcement (suspension, limits, trials, flags) additionally needs `OPENLOG_SAAS_MODE=true`.
 
 ### `GET /api/v1/operator/me`
-Any session. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (the UI shows the console only for operators). A device session has no operator console (`operator: false`). `scanner_permission`: it may list organizations
-and allow them the scanner and the reviewer, after a [step-up](#step-up-on-a-device).
+Any session. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (the UI shows the console only for operators). On a device everything else of the console needs a [step-up](#step-up-on-a-device), and so does every request in a support view; older servers answer `operator: false` to a device. `scanner_permission`: the caller may list organizations
+and allow them the scanner and the reviewer.
 
 ### `GET /api/v1/operator/orgs?q=&plan=&state=&sort=&dir=&limit=&offset=`
 `q`: name, tenant id, organization id or member e-mail substring. `plan`: effective plan id. `state`: `active`,
