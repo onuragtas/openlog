@@ -734,7 +734,7 @@ Yalnızca isteğe bağlı tarayıcı okur ([operations/scanner.md](/tr/operation
 | `OPENLOG_SCANNER_OPENVAS_URL` | `` | `openvasd`'nin adresi, ör. `http://openvasd:3000`; boş = ağ taraması yok |
 | `OPENLOG_SCANNER_OPENVAS_API_KEY` / `OPENLOG_SCANNER_OPENVAS_API_KEY_FILE` | `` | Motorun `API_KEY` değeri |
 | `OPENLOG_SCANNER_OPENVAS_FEED_DIR` | `` | Beslemenin `vt-metadata.json` dosyasının bulunduğu dizin, salt okunur |
-| `OPENLOG_SCANNER_MAX_CPU_PRESSURE` | `40` | Üstünde tarama yapılmayan işlemci bekleme yüzdesi (1–100) |
+| `OPENLOG_SCANNER_MAX_CPU_PRESSURE` | `40` | Üstünde tarama başlamayan işlemci bekleme yüzdesi (1–100). Süren tarama bu sayıyı kendisi yükselttiği için ancak 90'ın üstünde durdurulur |
 | `OPENLOG_SCANNER_MAX_MEMORY_PRESSURE` | `5` | Aynısı, her şeyin bellek beklediği süre için; makinenin belleğinin beşte biri boşken sayılmaz |
 | `OPENLOG_SCANNER_MAX_IO_PRESSURE` | `30` | Aynısı, her şeyin disk beklediği süre için |
 | `OPENLOG_SCANNER_PRESSURE_REQUIRED` | `true` | `false`, çekirdek baskı bilgisini vermese de tarar |

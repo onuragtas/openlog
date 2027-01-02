@@ -65,6 +65,13 @@ func TestPressure(t *testing.T) {
 	if got := busy(true, 3); !strings.Contains(got, "cpu pressure") {
 		t.Errorf("%q", got)
 	}
+	write("pressure/cpu", line("some", 68, 68)) // a scan on a machine with four processors
+	if got := busy(true, 3); got != "" {
+		t.Errorf("a scan would stop itself: %q", got)
+	}
+	if got := busy(false, 3); !strings.Contains(got, "limit 40%") {
+		t.Errorf("one would start on a busy machine: %q", got)
+	}
 	if err := os.RemoveAll(filepath.Join(dir, "pressure")); err != nil {
 		t.Fatal(err)
 	}

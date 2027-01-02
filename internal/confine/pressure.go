@@ -26,6 +26,10 @@ type PressureLimits struct {
 // own CPU limit counts as waiting in the numbers of the whole machine, so a scan would otherwise stop itself.
 const idleEnough = 15.0
 
+// runningCPU is the limit for what runs already, when its own is lower. A scan waits for processors itself and so raises the number that would stop it;
+// its container has a CPU limit, which is what keeps it from the others.
+const runningCPU = 90.0
+
 // freeEnough is the same for memory: a service at its own memory limit counts as waiting in the numbers of the whole machine, however much of it is free.
 const freeEnough = 20.0
 
@@ -127,13 +131,14 @@ func (p *Pressure) Busy(running bool) string {
 		}
 	}
 	windows := []string{"avg10", "avg60"}
+	cpu := p.limits.CPU
 	if running {
-		windows = windows[:1]
+		windows, cpu = windows[:1], max(cpu, runningCPU)
 	}
 	for _, r := range []struct {
 		name, kind string
 		limit      float64
-	}{{"memory", "full", p.limits.Memory}, {"io", "full", p.limits.IO}, {"cpu", "some", p.limits.CPU}} {
+	}{{"memory", "full", p.limits.Memory}, {"io", "full", p.limits.IO}, {"cpu", "some", cpu}} {
 		for _, w := range windows {
 			v, err := psi(filepath.Join(p.proc, "pressure", r.name), r.kind, w)
 			if err != nil {

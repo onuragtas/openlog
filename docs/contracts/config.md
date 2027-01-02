@@ -735,7 +735,7 @@ Variables marked "console" can be set under **Security → Scanner** instead; a 
 | `OPENLOG_SCANNER_OPENVAS_URL` | `` | Address of `openvasd`, e.g. `http://openvasd:3000`; empty = no network scans |
 | `OPENLOG_SCANNER_OPENVAS_API_KEY` / `OPENLOG_SCANNER_OPENVAS_API_KEY_FILE` | `` | The engine's `API_KEY` |
 | `OPENLOG_SCANNER_OPENVAS_FEED_DIR` | `` | Directory with the feed's `vt-metadata.json`, read-only |
-| `OPENLOG_SCANNER_MAX_CPU_PRESSURE` | `40` | Percent of time in which something waited for a processor, above which nothing is scanned (1–100) |
+| `OPENLOG_SCANNER_MAX_CPU_PRESSURE` | `40` | Percent of time in which something waited for a processor, above which no scan starts (1–100). A running one is stopped above 90, because it raises the number itself |
 | `OPENLOG_SCANNER_MAX_MEMORY_PRESSURE` | `5` | The same for everything waiting for memory; not counted while a fifth of the machine's memory is free |
 | `OPENLOG_SCANNER_MAX_IO_PRESSURE` | `30` | The same for everything waiting for disks |
 | `OPENLOG_SCANNER_PRESSURE_REQUIRED` | `true` | `false` scans although the kernel does not tell the pressure |
