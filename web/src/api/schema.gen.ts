@@ -8592,6 +8592,12 @@ export interface components {
                 [key: string]: string;
             };
         };
+        SecurityRuleTemplate: {
+            id: string;
+            name: string;
+            description: string;
+            form: components["schemas"]["SecurityRuleForm"];
+        };
         SecurityRulePlace: {
             group: number;
             set: number;
@@ -20922,12 +20928,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        templates: {
-                            id: string;
-                            name: string;
-                            description: string;
-                            form: components["schemas"]["SecurityRuleForm"];
-                        }[];
+                        templates: components["schemas"]["SecurityRuleTemplate"][];
                     };
                 };
             };

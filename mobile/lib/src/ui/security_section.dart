@@ -6,23 +6,27 @@
 // checks, what the rules have learned, the kept log lines about logins, and what
 // is set up once.
 //
-// Writing log rules and choosing what is scanned stay on the web.
+// Choosing what is scanned stays on the web.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../detail.dart';
+import '../roles.dart';
 import '../rule_text.dart';
 import '../sections.dart';
 import '../security.dart';
 import '../security_sensor.dart';
 import '../session.dart';
+import '../step_up.dart';
 import 'app_libraries_screen.dart';
 import 'detail_scaffold.dart';
 import 'list_paging.dart';
 import 'list_scaffold.dart';
+import 'rule_form_screen.dart';
 import 'scanner_status.dart';
 import 'exception_patterns_screen.dart';
+import 'failure_text.dart';
 import 'security_coverage_body.dart';
 import 'security_dmarc_body.dart';
 import 'security_log_body.dart';
@@ -384,12 +388,16 @@ class FindingsOfScreen extends StatefulWidget {
     required this.title,
     this.source = '',
     this.query = '',
+    this.ruleId = '',
   });
 
   final SessionController session;
   final Sections sections;
   final String title;
   final String source;
+
+  /// The id of one rule, exactly.
+  final String ruleId;
   final String query;
 
   @override
@@ -399,6 +407,7 @@ class FindingsOfScreen extends StatefulWidget {
 class _FindingsOfScreenState extends State<FindingsOfScreen> {
   late final _c = SecurityFindingsController(widget.sections.client)
     ..source = widget.source
+    ..ruleId = widget.ruleId
     ..query = widget.query;
 
   @override
@@ -1272,6 +1281,84 @@ class _RulesBody extends SecurityTabBody {
 }
 
 class _RulesBodyState extends SecurityTabState<_RulesBody> {
+  /// What a rule of one's own can read, so that a built-in one over it can be
+  /// copied.
+  static const _copyable = {
+    '', 'process_creation', 'network_connection', 'file_event', //
+    'database_activity',
+  };
+
+  bool get _mayWrite => can(widget.session.me?.role, 'security.write');
+
+  Future<void> _edit({SecurityRule? rule, bool copy = false}) async {
+    final c = widget.sections.securityRules;
+    final saved = await editSecurityRule(
+      context,
+      widget.session,
+      widget.sections.client,
+      rule: rule,
+      copy: copy,
+      taken: [for (final r in c.value?.rules ?? const <SecurityRule>[]) r.id],
+    );
+    if (!saved || !mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(L.of(context).ruleFormSaved)));
+    await c.refresh();
+  }
+
+  Future<void> _change(Future<void> Function() change) async {
+    final (_, failed) = await attempt(change);
+    if (!mounted) return;
+    final text = failureText(
+      context,
+      failed,
+      baseUrl: widget.session.baseUrl ?? '',
+    );
+    if (text != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    }
+    await Future.wait([
+      widget.sections.securityRules.refresh(),
+      widget.sections.securityLearning.refresh(),
+    ]);
+  }
+
+  Future<void> _delete(SecurityRule r) async {
+    final l = L.of(context);
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(l.ruleFormDeleteQuestion(r.title)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l.cancel),
+          ),
+          TextButton(
+            key: const Key('rule-delete-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l.ruleFormDelete),
+          ),
+        ],
+      ),
+    );
+    if (sure == true) {
+      await _change(() => widget.sections.client.deleteSecurityRule(r.id));
+    }
+  }
+
+  void _findings(SecurityRule r, String title) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => FindingsOfScreen(
+        session: widget.session,
+        sections: widget.sections,
+        title: title,
+        ruleId: r.id,
+      ),
+    ),
+  );
+
   @override
   void loadIfNeeded() {
     for (final c in <DetailController<Object?>>[
@@ -1296,6 +1383,16 @@ class _RulesBodyState extends SecurityTabState<_RulesBody> {
         baseUrl: widget.session.baseUrl ?? '',
         builder: (context, v) => [
           Text(l.securityRulesHint, style: muted),
+          if (_mayWrite)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: FilledButton.icon(
+                key: const Key('rule-new'),
+                onPressed: _edit,
+                icon: const Icon(Icons.add),
+                label: Text(l.ruleFormNew),
+              ),
+            ),
           DetailSection(
             title: l.securityEvaluation,
             children: [
@@ -1324,7 +1421,10 @@ class _RulesBodyState extends SecurityTabState<_RulesBody> {
           ),
           const SizedBox(height: 12),
           if (v.rules.isEmpty) Text(l.securityRulesEmpty),
-          for (final r in v.rules) _ruleCard(context, l, r),
+          // Own rules first: they are the ones a person comes here to change.
+          for (final own in const [true, false])
+            for (final r in v.rules)
+              if (r.builtin != own) _ruleCard(context, l, r),
         ],
       ),
     );
@@ -1332,6 +1432,8 @@ class _RulesBodyState extends SecurityTabState<_RulesBody> {
 
   Widget _ruleCard(BuildContext context, L l, SecurityRule r) {
     final theme = Theme.of(context);
+    final title =
+        (r.builtin ? ruleText(r.id, 'title', l.localeName) : null) ?? r.title;
     return Card(
       key: Key('security-rule-${r.id}'),
       margin: const EdgeInsets.symmetric(vertical: 5),
@@ -1340,10 +1442,24 @@ class _RulesBodyState extends SecurityTabState<_RulesBody> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              (r.builtin ? ruleText(r.id, 'title', l.localeName) : null) ??
-                  r.title,
-              style: theme.textTheme.titleSmall,
+            Row(
+              children: [
+                Expanded(child: Text(title, style: theme.textTheme.titleSmall)),
+                if (_mayWrite)
+                  Semantics(
+                    label: l.ruleFormToggle(title),
+                    child: Switch(
+                      key: Key('rule-enabled-${r.id}'),
+                      value: r.enabled,
+                      onChanged: (on) => _change(
+                        () => widget.sections.client.enableSecurityRule(
+                          r.id,
+                          enabled: on,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 6),
             Wrap(
@@ -1366,7 +1482,12 @@ class _RulesBodyState extends SecurityTabState<_RulesBody> {
                     level: SeverityLevel.critical,
                   ),
                 if (r.openFindings > 0)
-                  Tag(label: l.securityRuleOpen(r.openFindings)),
+                  ActionChip(
+                    key: Key('rule-findings-${r.id}'),
+                    label: Text(l.securityRuleOpen(r.openFindings)),
+                    avatar: const Icon(Icons.arrow_forward, size: 16),
+                    onPressed: () => _findings(r, title),
+                  ),
                 for (final id in attackTechniques(r.tags)) Tag(label: id),
               ],
             ),
@@ -1399,6 +1520,29 @@ class _RulesBodyState extends SecurityTabState<_RulesBody> {
                     color: theme.colorScheme.error,
                   ),
                 ),
+              ),
+            if (_mayWrite)
+              Wrap(
+                spacing: 4,
+                children: [
+                  if (!r.builtin) ...[
+                    TextButton(
+                      key: Key('rule-edit-${r.id}'),
+                      onPressed: () => _edit(rule: r),
+                      child: Text(l.ruleFormEdit),
+                    ),
+                    TextButton(
+                      key: Key('rule-delete-${r.id}'),
+                      onPressed: () => _delete(r),
+                      child: Text(l.ruleFormDelete),
+                    ),
+                  ] else if (_copyable.contains(r.category ?? ''))
+                    TextButton(
+                      key: Key('rule-copy-${r.id}'),
+                      onPressed: () => _edit(rule: r, copy: true),
+                      child: Text(l.ruleFormCopy),
+                    ),
+                ],
               ),
           ],
         ),

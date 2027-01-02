@@ -7276,7 +7276,7 @@ class LEn extends L {
 
   @override
   String get securityRulesHint =>
-      'Rules are written and switched on or off on the web.';
+      'Rules read the logs your hosts send and what the security sensor reports. A built-in rule can be switched off but not changed.';
 
   @override
   String get securityRulesEmpty => 'There are no rules.';
@@ -13116,4 +13116,1106 @@ class LEn extends L {
   String securityReportDays(String value) {
     return '$value days';
   }
+
+  @override
+  String get ruleFormNewTitle => 'New rule';
+
+  @override
+  String get ruleFormCopyTitle => 'Copy of a built-in rule';
+
+  @override
+  String get ruleFormCopy => 'Copy as my own rule';
+
+  @override
+  String get ruleFormNotCopied =>
+      'Only openlog itself can make the events of this rule, so it cannot be copied.';
+
+  @override
+  String get ruleFormStartTitle => 'Where do you want to start?';
+
+  @override
+  String get ruleFormStartLine => 'From a line in the log';
+
+  @override
+  String get ruleFormStartLineHint =>
+      'Find a line that interests you. openlog proposes the rest.';
+
+  @override
+  String get ruleFormStartEmpty => 'Empty rule';
+
+  @override
+  String get ruleFormStartEmptyHint => 'Describe everything yourself.';
+
+  @override
+  String get ruleFormStartAgain => 'Start with something else';
+
+  @override
+  String get ruleFormStartSearch => 'Text in the line';
+
+  @override
+  String get ruleFormStartProgram => 'Program';
+
+  @override
+  String get ruleFormStartPeriod => 'Period';
+
+  @override
+  String ruleFormStartSimilar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines like this',
+      one: '$count line like this',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormStartNone =>
+      'No line found. Rules read the system log; applications and containers are not in it.';
+
+  @override
+  String get ruleFormHoursH1 => 'Last hour';
+
+  @override
+  String get ruleFormHoursH24 => 'Last 24 hours';
+
+  @override
+  String get ruleFormHoursH168 => 'Last 7 days';
+
+  @override
+  String get ruleFormInHoursH1 => 'In the last hour';
+
+  @override
+  String get ruleFormInHoursH24 => 'In the last 24 hours';
+
+  @override
+  String get ruleFormInHoursH168 => 'In the last 7 days';
+
+  @override
+  String get ruleFormStep1 => 'What should be noticed';
+
+  @override
+  String get ruleFormStep2 => 'What the finding says';
+
+  @override
+  String get ruleFormStep3 => 'Try it';
+
+  @override
+  String get ruleFormSource => 'Where to look';
+
+  @override
+  String get ruleFormSourcesSsh => 'SSH logins';
+
+  @override
+  String get ruleFormSourcesSudo => 'Commands with sudo';
+
+  @override
+  String get ruleFormSourcesProgram => 'The log of one program';
+
+  @override
+  String get ruleFormSourcesAnyProgram => 'The system log, any program';
+
+  @override
+  String get ruleFormSourcesProcessCreation => 'Started programs (sensor)';
+
+  @override
+  String get ruleFormSourcesNetworkConnection =>
+      'Connections of programs (sensor)';
+
+  @override
+  String get ruleFormSourcesFileEvent => 'Changed files (sensor)';
+
+  @override
+  String get ruleFormSourcesDatabaseActivity => 'A watched database';
+
+  @override
+  String get ruleFormProgramName => 'Name of the program';
+
+  @override
+  String get ruleFormProgramHint =>
+      'As it stands in the log, such as nginx or backup.';
+
+  @override
+  String get ruleFormGroupsAll => 'All of these';
+
+  @override
+  String get ruleFormGroupsAny => 'At least one of these';
+
+  @override
+  String get ruleFormGroupsExcept => 'Except when';
+
+  @override
+  String get ruleFormAddAll => 'Condition';
+
+  @override
+  String get ruleFormAddAny => 'Or this';
+
+  @override
+  String get ruleFormAddExcept => 'Exception';
+
+  @override
+  String get ruleFormAddGroupAny => 'Add \"at least one of these\"';
+
+  @override
+  String get ruleFormAddGroupExcept => 'Add an exception';
+
+  @override
+  String get ruleFormAddAnd => 'and also';
+
+  @override
+  String get ruleFormAddValue => 'or another value';
+
+  @override
+  String get ruleFormField => 'What to compare';
+
+  @override
+  String get ruleFormComparison => 'How';
+
+  @override
+  String get ruleFormValue => 'Value';
+
+  @override
+  String get ruleFormRemove => 'Remove';
+
+  @override
+  String get ruleFormNot => 'not';
+
+  @override
+  String get ruleFormOr => 'or';
+
+  @override
+  String get ruleFormIs => 'Is';
+
+  @override
+  String get ruleFormIsNot => 'Is not';
+
+  @override
+  String get ruleFormComparisonsEquals => 'is exactly';
+
+  @override
+  String get ruleFormComparisonsContains => 'contains';
+
+  @override
+  String get ruleFormComparisonsStartsWith => 'starts with';
+
+  @override
+  String get ruleFormComparisonsEndsWith => 'ends with';
+
+  @override
+  String get ruleFormComparisonsRegex => 'matches the pattern';
+
+  @override
+  String get ruleFormComparisonsRegexIgnoreCase =>
+      'matches the pattern (any case)';
+
+  @override
+  String get ruleFormFieldsLogMessage => 'The line';
+
+  @override
+  String get ruleFormFieldsLogProgram => 'Program';
+
+  @override
+  String get ruleFormFieldsLogHostName => 'Host';
+
+  @override
+  String get ruleFormFieldsLogUnit => 'systemd unit';
+
+  @override
+  String get ruleFormFieldsLogCommand => 'Process';
+
+  @override
+  String get ruleFormFieldsLogFilePath => 'Log file';
+
+  @override
+  String get ruleFormFieldsLogSyslogHost => 'Host in the line';
+
+  @override
+  String get ruleFormFieldsLogSource => 'journald or file';
+
+  @override
+  String get ruleFormFieldsLogPid => 'Process id';
+
+  @override
+  String get ruleFormFieldsLogSrcIp => 'address';
+
+  @override
+  String get ruleFormFieldsLogDstIp => 'second address';
+
+  @override
+  String get ruleFormFieldsLogSrcNet => 'address or /64 network';
+
+  @override
+  String get ruleFormFieldsLogSrcListed => 'public list of the address';
+
+  @override
+  String get ruleFormFieldsLogUser => 'user';
+
+  @override
+  String get ruleFormFieldsLogPath => 'path';
+
+  @override
+  String get ruleFormFieldsLogNumber => 'number';
+
+  @override
+  String get ruleFormFieldsImage => 'Program';
+
+  @override
+  String get ruleFormFieldsCommandLine => 'Command line';
+
+  @override
+  String get ruleFormFieldsParentImage => 'Started by program';
+
+  @override
+  String get ruleFormFieldsUser => 'User';
+
+  @override
+  String get ruleFormFieldsLogonUser => 'Logged in as';
+
+  @override
+  String get ruleFormFieldsStartedBy => 'Started by';
+
+  @override
+  String get ruleFormFieldsCurrentDirectory => 'Directory';
+
+  @override
+  String get ruleFormFieldsTool => 'Kind of program';
+
+  @override
+  String get ruleFormFieldsRoot => 'Runs as root';
+
+  @override
+  String get ruleFormFieldsContainer => 'In a container';
+
+  @override
+  String get ruleFormFieldsDeleted => 'Program file deleted';
+
+  @override
+  String get ruleFormFieldsSocket => 'Input and output are a connection';
+
+  @override
+  String get ruleFormFieldsNewProgram => 'New for this person';
+
+  @override
+  String get ruleFormFieldsSetuid => 'Setuid program';
+
+  @override
+  String get ruleFormFieldsDestination => 'Destination';
+
+  @override
+  String get ruleFormFieldsDestinationIp => 'Address';
+
+  @override
+  String get ruleFormFieldsDestinationPort => 'Port';
+
+  @override
+  String get ruleFormFieldsDestinationService => 'Port and protocol';
+
+  @override
+  String get ruleFormFieldsProtocol => 'Protocol';
+
+  @override
+  String get ruleFormFieldsDestinationScope => 'Where to';
+
+  @override
+  String get ruleFormFieldsListed => 'On a public list';
+
+  @override
+  String get ruleFormFieldsAllowed => 'On the allowlist';
+
+  @override
+  String get ruleFormFieldsTargetFilename => 'File';
+
+  @override
+  String get ruleFormFieldsChange => 'What happened';
+
+  @override
+  String get ruleFormFieldsFileCategory => 'Kind of file';
+
+  @override
+  String get ruleFormFieldsDetail => 'Detail';
+
+  @override
+  String get ruleFormFieldsPackage => 'Package';
+
+  @override
+  String get ruleFormFieldsOwner => 'Owner';
+
+  @override
+  String get ruleFormFieldsMode => 'Permissions';
+
+  @override
+  String get ruleFormFieldsAccount => 'Account';
+
+  @override
+  String get ruleFormFieldsOperation => 'What was done';
+
+  @override
+  String get ruleFormFieldsCommand => 'Command';
+
+  @override
+  String get ruleFormFieldsRole => 'Database user';
+
+  @override
+  String get ruleFormFieldsClient => 'Client address';
+
+  @override
+  String get ruleFormFieldsDatabase => 'Database';
+
+  @override
+  String get ruleFormFieldsTable => 'Table';
+
+  @override
+  String get ruleFormFieldsObject => 'Object';
+
+  @override
+  String get ruleFormFieldsEngine => 'Database system';
+
+  @override
+  String get ruleFormFieldsWatch => 'Watch';
+
+  @override
+  String get ruleFormFieldsSensitive => 'Table is being watched';
+
+  @override
+  String get ruleFormFieldsDecoy => 'Decoy';
+
+  @override
+  String get ruleFormValuesTrue => 'yes';
+
+  @override
+  String get ruleFormValuesFalse => 'no';
+
+  @override
+  String get ruleFormValuesShell => 'a shell';
+
+  @override
+  String get ruleFormValuesInterpreter => 'a script interpreter';
+
+  @override
+  String get ruleFormValuesDownload => 'a download tool';
+
+  @override
+  String get ruleFormValuesPerson => 'a person';
+
+  @override
+  String get ruleFormValuesJob => 'a scheduled job';
+
+  @override
+  String get ruleFormValuesPackage => 'a package manager';
+
+  @override
+  String get ruleFormValuesTcp => 'TCP';
+
+  @override
+  String get ruleFormValuesUdp => 'UDP';
+
+  @override
+  String get ruleFormValuesExternal => 'the internet';
+
+  @override
+  String get ruleFormValuesInternal => 'the own network';
+
+  @override
+  String get ruleFormValuesLoopback => 'the host itself';
+
+  @override
+  String get ruleFormValuesC2 => 'malware control server';
+
+  @override
+  String get ruleFormValuesHijacked => 'criminal network';
+
+  @override
+  String get ruleFormValuesTor => 'Tor';
+
+  @override
+  String get ruleFormValuesAdded => 'added';
+
+  @override
+  String get ruleFormValuesModified => 'changed';
+
+  @override
+  String get ruleFormValuesRemoved => 'deleted';
+
+  @override
+  String get ruleFormValuesKeyAdded => 'SSH key added';
+
+  @override
+  String get ruleFormValuesKeyChanged => 'SSH key options changed';
+
+  @override
+  String get ruleFormValuesKeyRemoved => 'SSH key removed';
+
+  @override
+  String get ruleFormValuesAccountShell => 'account got a shell';
+
+  @override
+  String get ruleFormValuesAccountGroup => 'account joined a privileged group';
+
+  @override
+  String get ruleFormValuesSshd => 'SSH server settings';
+
+  @override
+  String get ruleFormValuesPam => 'sign-in settings (PAM)';
+
+  @override
+  String get ruleFormValuesSudoers => 'sudo rights';
+
+  @override
+  String get ruleFormValuesCron => 'scheduled jobs';
+
+  @override
+  String get ruleFormValuesSystemd => 'services';
+
+  @override
+  String get ruleFormValuesPreload => 'preloaded libraries';
+
+  @override
+  String get ruleFormValuesAuthorizedKeys => 'SSH keys';
+
+  @override
+  String get ruleFormValuesSuid => 'setuid programs';
+
+  @override
+  String get ruleFormValuesAccounts => 'accounts and groups';
+
+  @override
+  String get ruleFormValuesProfile => 'shell start files';
+
+  @override
+  String get ruleFormValuesWatched => 'directories you added';
+
+  @override
+  String get ruleFormValuesPrograms => 'installed programs';
+
+  @override
+  String get ruleFormValuesWrite => 'wrote';
+
+  @override
+  String get ruleFormValuesRead => 'read';
+
+  @override
+  String get ruleFormValuesSchema => 'changed tables';
+
+  @override
+  String get ruleFormValuesPrivilege => 'changed rights';
+
+  @override
+  String get ruleFormValuesConnect => 'connected';
+
+  @override
+  String get ruleFormValuesRefused => 'was refused';
+
+  @override
+  String get ruleFormValuesSettings => 'changed audit settings';
+
+  @override
+  String get ruleFormRepeatOn => 'Only when it happens several times';
+
+  @override
+  String get ruleFormRepeatAtLeast => 'At least';
+
+  @override
+  String get ruleFormRepeatTimes => 'times within';
+
+  @override
+  String get ruleFormRepeatMinutes => 'minutes, each time with the same';
+
+  @override
+  String get ruleFormRepeatSameEvents => 'Count the same event';
+
+  @override
+  String get ruleFormRepeatOtherEvents =>
+      'Count other events that come before it';
+
+  @override
+  String get ruleFormRepeatOtherHint => 'Which events have to come first?';
+
+  @override
+  String get ruleFormRepeatNeedValue =>
+      'Take a value out of the line below first, such as the address. It says which events belong together.';
+
+  @override
+  String get ruleFormRepeatOtherValue =>
+      'The same value in those earlier lines';
+
+  @override
+  String get ruleFormRepeatOtherLine =>
+      'Paste one of the earlier lines and select the value in it.';
+
+  @override
+  String get ruleFormLearnOn => 'Only what is new on a host';
+
+  @override
+  String get ruleFormLearnValue => 'New means a new';
+
+  @override
+  String get ruleFormLearnDays => 'Days to learn first';
+
+  @override
+  String get ruleFormLearnHint =>
+      'openlog first learns what is normal and says nothing about it. After that it reports what it has not seen before.';
+
+  @override
+  String get ruleFormName => 'Name of the rule';
+
+  @override
+  String get ruleFormNamePlaceholder => 'What is it about?';
+
+  @override
+  String get ruleFormSeverity => 'How bad is it?';
+
+  @override
+  String get ruleFormFindingTitle => 'Title of the finding';
+
+  @override
+  String get ruleFormFindingTitleHint => 'Empty: the name of the rule.';
+
+  @override
+  String get ruleFormItem => 'One finding for each';
+
+  @override
+  String get ruleFormItemHint =>
+      'Events with the same value are one finding that counts them. Empty: one finding per host.';
+
+  @override
+  String get ruleFormRemediation => 'What to do then';
+
+  @override
+  String get ruleFormRemediationPlaceholder =>
+      'For whoever gets the message at night.';
+
+  @override
+  String get ruleFormInsert => 'Insert:';
+
+  @override
+  String ruleFormInsertField(String field) {
+    return 'Insert $field';
+  }
+
+  @override
+  String get ruleFormExtractHint =>
+      'Select a part of the line that changes, such as a user name, and give it a name. Then it can stand in the title.';
+
+  @override
+  String get ruleFormExtractNoLine =>
+      'Here appears a line to take values from, as soon as one matches or you paste one under \"Try it\".';
+
+  @override
+  String get ruleFormExtractLine => 'Line to take values from';
+
+  @override
+  String get ruleFormExtractOther => 'Another line';
+
+  @override
+  String get ruleFormExtractFound => 'Found in this line:';
+
+  @override
+  String get ruleFormExtractTaken => 'In use:';
+
+  @override
+  String ruleFormExtractDrop(String name) {
+    return 'Stop using $name';
+  }
+
+  @override
+  String ruleFormExtractNameLabel(String text) {
+    return 'Name for \"$text\"';
+  }
+
+  @override
+  String get ruleFormExtractNamePlaceholder => 'for example customer';
+
+  @override
+  String get ruleFormExtractAdd => 'Use it';
+
+  @override
+  String get ruleFormExtractPatterns => 'Patterns behind it';
+
+  @override
+  String get ruleFormMore => 'More details';
+
+  @override
+  String get ruleFormId => 'Id';
+
+  @override
+  String get ruleFormIdHint =>
+      'Made from the name. It cannot change later, because findings are kept by it.';
+
+  @override
+  String get ruleFormDescription => 'Description';
+
+  @override
+  String get ruleFormReferences => 'Links, one per line';
+
+  @override
+  String get ruleFormFalsePositives => 'Known false alarms, one per line';
+
+  @override
+  String get ruleFormTags => 'Tags, one per line';
+
+  @override
+  String get ruleFormTryAgain => 'Try again';
+
+  @override
+  String get ruleFormTryRunning => 'Trying...';
+
+  @override
+  String get ruleFormTryPeriod => 'Try it with';
+
+  @override
+  String ruleFormTryFinding(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count findings',
+      one: '$count finding',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ruleFormTryLine(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count log lines',
+      one: '$count log line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ruleFormTryEvent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count events',
+      one: '$count event',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ruleFormTryFine(String findings, String lines, String period) {
+    return '$period this would have made $findings from $lines.';
+  }
+
+  @override
+  String ruleFormTryLearning(int count, String period) {
+    return '$period this would have learned $count different values and reported nothing. Later, a new one becomes a finding like this.';
+  }
+
+  @override
+  String ruleFormTryNothing(String period) {
+    return '$period nothing matched. That can be right; try it with a line of your own.';
+  }
+
+  @override
+  String ruleFormTryNothingRepeat(String lines, String period) {
+    return '$period $lines matched, but never often enough.';
+  }
+
+  @override
+  String ruleFormTryTooMany(String findings) {
+    return 'This would make about $findings a day. That is too many: make it more precise.';
+  }
+
+  @override
+  String get ruleFormTryNoEvents => 'There is nothing to try it with.';
+
+  @override
+  String get ruleFormTryBroken => 'Not ready yet. Still missing:';
+
+  @override
+  String ruleFormTryPartial(String from, String to) {
+    return 'There is too much to read in one go. This is only $from to $to.';
+  }
+
+  @override
+  String ruleFormTryNotesLearning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The first $count days are for learning. During them the rule is silent.',
+      one: 'The first day is for learning. During it the rule is silent.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ruleFormTryNotesScans(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count events were left out because openlog\'s own scanner caused them.',
+      one:
+          '$count event was left out because openlog\'s own scanner caused it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormTryNotesRepeatExcept =>
+      'The exceptions do not apply to the earlier events that are counted.';
+
+  @override
+  String get ruleFormTryNotesNoSystemLog =>
+      'No host sends its system log. Switch on log collection in the infra agent first.';
+
+  @override
+  String get ruleFormTryNotesNoSensor =>
+      'No security sensor reported in this period.';
+
+  @override
+  String get ruleFormTryNotesNoWatch =>
+      'No database is watched yet. Set one up under custom checks.';
+
+  @override
+  String ruleFormTryNotesFilesUnknown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count reports are not counted, because it is not known what the files were like before.',
+      one:
+          '$count report is not counted, because it is not known what the files were like before.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormTryNotesNewProgram =>
+      'Whether a program is new for a person is known only when the rule runs, so it cannot be shown here.';
+
+  @override
+  String get ruleFormTryNotesAllowedUnknown =>
+      'Whether a connection is on the allowlist is not known yet, so it cannot be shown here.';
+
+  @override
+  String get ruleFormTryChart => 'When it would have been reported';
+
+  @override
+  String get ruleFormTryFindingCard => 'The finding';
+
+  @override
+  String get ruleFormTryMessage => 'The message';
+
+  @override
+  String ruleFormTryTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times',
+      one: '$count time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ruleFormTryMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'and $count more findings',
+      one: 'and $count more finding',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormTryMatches => 'Lines that match';
+
+  @override
+  String get ruleFormTryMissed => 'Lines that were looked at and do not match';
+
+  @override
+  String ruleFormTryShowAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count more',
+      one: 'Show $count more',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormTryShouldMatch => 'Should match';
+
+  @override
+  String get ruleFormTryShouldNot => 'Should not match';
+
+  @override
+  String get ruleFormTryOwn => 'Try a line of your own';
+
+  @override
+  String get ruleFormTryOwnHint =>
+      'Paste a line from a log. Nothing of it is stored.';
+
+  @override
+  String get ruleFormTryYes => 'This line matches.';
+
+  @override
+  String ruleFormTryYesCounts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'This line counts. It becomes a finding when $count others came before.',
+      one:
+          'This line counts. It becomes a finding when $count other came before.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormTryNo => 'This line does not match:';
+
+  @override
+  String get ruleFormTrySamples => 'Saved with the rule';
+
+  @override
+  String get ruleFormTrySamplesHint =>
+      'Examples that keep the rule honest: it cannot be saved when one comes out wrong. If you choose none, openlog takes two from the lines above.';
+
+  @override
+  String get ruleFormTrySampleMatch => 'should match';
+
+  @override
+  String get ruleFormTrySampleClean => 'should not match';
+
+  @override
+  String get ruleFormTrySampleOk => 'right';
+
+  @override
+  String get ruleFormTrySampleWrong => 'comes out wrong';
+
+  @override
+  String ruleFormReasonsProgram(String got, String want) {
+    return 'It is from the program $got, and the rule looks at $want.';
+  }
+
+  @override
+  String ruleFormReasonsProgramNone(String want) {
+    return 'No program name was found in it; the rule looks at $want.';
+  }
+
+  @override
+  String get ruleFormReasonsExtract =>
+      'The values (such as the address) were not found in it.';
+
+  @override
+  String ruleFormReasonsCondition(
+    String comparison,
+    String field,
+    String values,
+  ) {
+    return '$field $comparison $values: not true here.';
+  }
+
+  @override
+  String ruleFormReasonsExcept(String comparison, String field, String values) {
+    return 'An exception applies: $field $comparison $values.';
+  }
+
+  @override
+  String get ruleFormReasonsProtocol =>
+      'It is about UDP. Add a condition for the protocol if you want that.';
+
+  @override
+  String ruleFormReasonsKnown(String got) {
+    return 'The value $got is known already.';
+  }
+
+  @override
+  String get ruleFormProblemsTitle => 'A name for the rule';
+
+  @override
+  String get ruleFormProblemsConditions => 'At least one condition';
+
+  @override
+  String get ruleFormProblemsValue => 'A value for a condition';
+
+  @override
+  String get ruleFormProblemsFieldUnknown =>
+      'A condition compares something these events do not have';
+
+  @override
+  String get ruleFormProblemsNeedsText =>
+      'A condition on the text of the line, with at least 4 letters. Otherwise every log line would have to be read';
+
+  @override
+  String get ruleFormProblemsPattern => 'A pattern that is written correctly';
+
+  @override
+  String get ruleFormProblemsWildcard =>
+      'No * or ? in a value. Use \"contains\", \"starts with\" or \"ends with\"';
+
+  @override
+  String get ruleFormProblemsPlaceholderUnknown =>
+      'The title, \"one finding for each\" or \"new\" uses a value that is not taken from the line';
+
+  @override
+  String get ruleFormProblemsPlaceholderChanges =>
+      'A value in the title or in \"one finding for each\" is different in every event';
+
+  @override
+  String get ruleFormProblemsLearnValue => 'What has to be new';
+
+  @override
+  String get ruleFormProblemsLearnDays => '1 to 30 days of learning';
+
+  @override
+  String get ruleFormProblemsRepeatSame =>
+      'Which value has to be the same in the repeated events';
+
+  @override
+  String get ruleFormProblemsRepeatField =>
+      'The same value taken from the earlier lines too';
+
+  @override
+  String get ruleFormProblemsRepeatCount => 'Between 2 and 100 times';
+
+  @override
+  String get ruleFormProblemsRepeatWithin => 'At most 60 minutes';
+
+  @override
+  String get ruleFormProblemsRepeatConditions =>
+      'Simpler conditions for the events that are counted';
+
+  @override
+  String get ruleFormProblemsMarkUnclear =>
+      'A whole value selected in the line, not half of one';
+
+  @override
+  String get ruleFormProblemsMarkName =>
+      'Another name for a value: only letters, and not one openlog uses itself';
+
+  @override
+  String get ruleFormProblemsMarkRange => 'A value selected in the line';
+
+  @override
+  String get ruleFormProblemsMarkTwice =>
+      'Different names for the values of a line';
+
+  @override
+  String get ruleFormProblemsMarkOverlap =>
+      'Selected values that do not overlap';
+
+  @override
+  String get ruleFormProblemsTests =>
+      'An example comes out wrong; see \"Saved with the rule\"';
+
+  @override
+  String get ruleFormProblemsId =>
+      'An id of small letters, digits, dots and dashes';
+
+  @override
+  String get ruleFormProblemsIdReserved =>
+      'An id that does not start with openlog.';
+
+  @override
+  String ruleFormProblemsYaml(String message) {
+    return 'Correct YAML: $message';
+  }
+
+  @override
+  String get ruleFormProblemsTooManyValues => 'At most 200 values';
+
+  @override
+  String get ruleFormYamlShow => 'Advanced: YAML';
+
+  @override
+  String get ruleFormYamlHide => 'Back to the form';
+
+  @override
+  String get ruleFormYamlLabel => 'The rule as YAML';
+
+  @override
+  String get ruleFormYamlHint =>
+      'Sigma format, with a block of openlog\'s own. Changes here show up in the form and the other way round.';
+
+  @override
+  String get ruleFormYamlComments =>
+      'Comments are kept as long as you change the rule here. A change in the form writes the YAML anew, without them.';
+
+  @override
+  String get ruleFormYamlReasonsBroken =>
+      'The form cannot open this rule because it has a mistake. Correct it here.';
+
+  @override
+  String get ruleFormYamlReasonsNested =>
+      'The form cannot show this rule: it has conditions inside conditions. You can change it here, and nothing of it is lost.';
+
+  @override
+  String get ruleFormYamlReasonsExpected =>
+      'The form cannot show a rule with expected entries. You can change it here.';
+
+  @override
+  String get ruleFormYamlReasonsBuiltinSource =>
+      'Only built-in rules can read this source.';
+
+  @override
+  String get ruleFormYamlReasonsOther =>
+      'The form cannot show everything in this rule. You can change it here, and nothing of it is lost.';
+
+  @override
+  String get ruleFormSaveCreate => 'Create rule';
+
+  @override
+  String get ruleFormSaveUpdate => 'Save rule';
+
+  @override
+  String get ruleFormSaveAnyway => 'It matched nothing. Save it anyway';
+
+  @override
+  String get ruleFormSaveWait =>
+      'Waiting for the preview of what you just changed.';
+
+  @override
+  String get ruleFormSaveNotReady =>
+      'It can be saved as soon as nothing is missing.';
+
+  @override
+  String get ruleFormSaveReady => 'Ready to save.';
+
+  @override
+  String get ruleFormSaveUnchanged => 'Nothing has changed.';
+
+  @override
+  String get ruleFormLeave => 'Discard the changes';
+
+  @override
+  String get ruleFormSaved => 'The rule is saved.';
+
+  @override
+  String ruleFormDeleteQuestion(String rule) {
+    return 'Delete the rule $rule? Its findings stay.';
+  }
+
+  @override
+  String get ruleFormNew => 'New rule';
+
+  @override
+  String get ruleFormEdit => 'Edit';
+
+  @override
+  String get ruleFormDelete => 'Delete';
+
+  @override
+  String ruleFormToggle(String rule) {
+    return 'Rule on: $rule';
+  }
+
+  @override
+  String get ruleFormOlder =>
+      'This server cannot write rules with a form yet. Update it, or use the web console.';
+
+  @override
+  String get ruleFormLeaveQuestion => 'The rule is not saved.';
+
+  @override
+  String get ruleFormStay => 'Keep writing';
 }

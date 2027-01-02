@@ -4182,7 +4182,7 @@
   "reviewHistoryAsked": "Review with AI requested",
   "reviewHistoryDone": "Reviewed with AI",
   "reviewHistoryFailed": "Review with AI failed",
-  "securityRulesHint": "Rules are written and switched on or off on the web.",
+  "securityRulesHint": "Rules read the logs your hosts send and what the security sensor reports. A built-in rule can be switched off but not changed.",
   "securityRulesEmpty": "There are no rules.",
   "securityRuleOn": "On",
   "securityRuleOff": "Off",
@@ -6385,5 +6385,537 @@
         "type": "String"
       }
     }
-  }
+  },
+  "ruleFormNewTitle": "New rule",
+  "ruleFormCopyTitle": "Copy of a built-in rule",
+  "ruleFormCopy": "Copy as my own rule",
+  "ruleFormNotCopied": "Only openlog itself can make the events of this rule, so it cannot be copied.",
+  "ruleFormStartTitle": "Where do you want to start?",
+  "ruleFormStartLine": "From a line in the log",
+  "ruleFormStartLineHint": "Find a line that interests you. openlog proposes the rest.",
+  "ruleFormStartEmpty": "Empty rule",
+  "ruleFormStartEmptyHint": "Describe everything yourself.",
+  "ruleFormStartAgain": "Start with something else",
+  "ruleFormStartSearch": "Text in the line",
+  "ruleFormStartProgram": "Program",
+  "ruleFormStartPeriod": "Period",
+  "ruleFormStartSimilar": "{count, plural, one{{count} line like this} other{{count} lines like this}}",
+  "@ruleFormStartSimilar": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormStartNone": "No line found. Rules read the system log; applications and containers are not in it.",
+  "ruleFormHoursH1": "Last hour",
+  "ruleFormHoursH24": "Last 24 hours",
+  "ruleFormHoursH168": "Last 7 days",
+  "ruleFormInHoursH1": "In the last hour",
+  "ruleFormInHoursH24": "In the last 24 hours",
+  "ruleFormInHoursH168": "In the last 7 days",
+  "ruleFormStep1": "What should be noticed",
+  "ruleFormStep2": "What the finding says",
+  "ruleFormStep3": "Try it",
+  "ruleFormSource": "Where to look",
+  "ruleFormSourcesSsh": "SSH logins",
+  "ruleFormSourcesSudo": "Commands with sudo",
+  "ruleFormSourcesProgram": "The log of one program",
+  "ruleFormSourcesAnyProgram": "The system log, any program",
+  "ruleFormSourcesProcessCreation": "Started programs (sensor)",
+  "ruleFormSourcesNetworkConnection": "Connections of programs (sensor)",
+  "ruleFormSourcesFileEvent": "Changed files (sensor)",
+  "ruleFormSourcesDatabaseActivity": "A watched database",
+  "ruleFormProgramName": "Name of the program",
+  "ruleFormProgramHint": "As it stands in the log, such as nginx or backup.",
+  "ruleFormGroupsAll": "All of these",
+  "ruleFormGroupsAny": "At least one of these",
+  "ruleFormGroupsExcept": "Except when",
+  "ruleFormAddAll": "Condition",
+  "ruleFormAddAny": "Or this",
+  "ruleFormAddExcept": "Exception",
+  "ruleFormAddGroupAny": "Add \"at least one of these\"",
+  "ruleFormAddGroupExcept": "Add an exception",
+  "ruleFormAddAnd": "and also",
+  "ruleFormAddValue": "or another value",
+  "ruleFormField": "What to compare",
+  "ruleFormComparison": "How",
+  "ruleFormValue": "Value",
+  "ruleFormRemove": "Remove",
+  "ruleFormNot": "not",
+  "ruleFormOr": "or",
+  "ruleFormIs": "Is",
+  "ruleFormIsNot": "Is not",
+  "ruleFormComparisonsEquals": "is exactly",
+  "ruleFormComparisonsContains": "contains",
+  "ruleFormComparisonsStartsWith": "starts with",
+  "ruleFormComparisonsEndsWith": "ends with",
+  "ruleFormComparisonsRegex": "matches the pattern",
+  "ruleFormComparisonsRegexIgnoreCase": "matches the pattern (any case)",
+  "ruleFormFieldsLogMessage": "The line",
+  "ruleFormFieldsLogProgram": "Program",
+  "ruleFormFieldsLogHostName": "Host",
+  "ruleFormFieldsLogUnit": "systemd unit",
+  "ruleFormFieldsLogCommand": "Process",
+  "ruleFormFieldsLogFilePath": "Log file",
+  "ruleFormFieldsLogSyslogHost": "Host in the line",
+  "ruleFormFieldsLogSource": "journald or file",
+  "ruleFormFieldsLogPid": "Process id",
+  "ruleFormFieldsLogSrcIp": "address",
+  "ruleFormFieldsLogDstIp": "second address",
+  "ruleFormFieldsLogSrcNet": "address or /64 network",
+  "ruleFormFieldsLogSrcListed": "public list of the address",
+  "ruleFormFieldsLogUser": "user",
+  "ruleFormFieldsLogPath": "path",
+  "ruleFormFieldsLogNumber": "number",
+  "ruleFormFieldsImage": "Program",
+  "ruleFormFieldsCommandLine": "Command line",
+  "ruleFormFieldsParentImage": "Started by program",
+  "ruleFormFieldsUser": "User",
+  "ruleFormFieldsLogonUser": "Logged in as",
+  "ruleFormFieldsStartedBy": "Started by",
+  "ruleFormFieldsCurrentDirectory": "Directory",
+  "ruleFormFieldsTool": "Kind of program",
+  "ruleFormFieldsRoot": "Runs as root",
+  "ruleFormFieldsContainer": "In a container",
+  "ruleFormFieldsDeleted": "Program file deleted",
+  "ruleFormFieldsSocket": "Input and output are a connection",
+  "ruleFormFieldsNewProgram": "New for this person",
+  "ruleFormFieldsSetuid": "Setuid program",
+  "ruleFormFieldsDestination": "Destination",
+  "ruleFormFieldsDestinationIp": "Address",
+  "ruleFormFieldsDestinationPort": "Port",
+  "ruleFormFieldsDestinationService": "Port and protocol",
+  "ruleFormFieldsProtocol": "Protocol",
+  "ruleFormFieldsDestinationScope": "Where to",
+  "ruleFormFieldsListed": "On a public list",
+  "ruleFormFieldsAllowed": "On the allowlist",
+  "ruleFormFieldsTargetFilename": "File",
+  "ruleFormFieldsChange": "What happened",
+  "ruleFormFieldsFileCategory": "Kind of file",
+  "ruleFormFieldsDetail": "Detail",
+  "ruleFormFieldsPackage": "Package",
+  "ruleFormFieldsOwner": "Owner",
+  "ruleFormFieldsMode": "Permissions",
+  "ruleFormFieldsAccount": "Account",
+  "ruleFormFieldsOperation": "What was done",
+  "ruleFormFieldsCommand": "Command",
+  "ruleFormFieldsRole": "Database user",
+  "ruleFormFieldsClient": "Client address",
+  "ruleFormFieldsDatabase": "Database",
+  "ruleFormFieldsTable": "Table",
+  "ruleFormFieldsObject": "Object",
+  "ruleFormFieldsEngine": "Database system",
+  "ruleFormFieldsWatch": "Watch",
+  "ruleFormFieldsSensitive": "Table is being watched",
+  "ruleFormFieldsDecoy": "Decoy",
+  "ruleFormValuesTrue": "yes",
+  "ruleFormValuesFalse": "no",
+  "ruleFormValuesShell": "a shell",
+  "ruleFormValuesInterpreter": "a script interpreter",
+  "ruleFormValuesDownload": "a download tool",
+  "ruleFormValuesPerson": "a person",
+  "ruleFormValuesJob": "a scheduled job",
+  "ruleFormValuesPackage": "a package manager",
+  "ruleFormValuesTcp": "TCP",
+  "ruleFormValuesUdp": "UDP",
+  "ruleFormValuesExternal": "the internet",
+  "ruleFormValuesInternal": "the own network",
+  "ruleFormValuesLoopback": "the host itself",
+  "ruleFormValuesC2": "malware control server",
+  "ruleFormValuesHijacked": "criminal network",
+  "ruleFormValuesTor": "Tor",
+  "ruleFormValuesAdded": "added",
+  "ruleFormValuesModified": "changed",
+  "ruleFormValuesRemoved": "deleted",
+  "ruleFormValuesKeyAdded": "SSH key added",
+  "ruleFormValuesKeyChanged": "SSH key options changed",
+  "ruleFormValuesKeyRemoved": "SSH key removed",
+  "ruleFormValuesAccountShell": "account got a shell",
+  "ruleFormValuesAccountGroup": "account joined a privileged group",
+  "ruleFormValuesSshd": "SSH server settings",
+  "ruleFormValuesPam": "sign-in settings (PAM)",
+  "ruleFormValuesSudoers": "sudo rights",
+  "ruleFormValuesCron": "scheduled jobs",
+  "ruleFormValuesSystemd": "services",
+  "ruleFormValuesPreload": "preloaded libraries",
+  "ruleFormValuesAuthorizedKeys": "SSH keys",
+  "ruleFormValuesSuid": "setuid programs",
+  "ruleFormValuesAccounts": "accounts and groups",
+  "ruleFormValuesProfile": "shell start files",
+  "ruleFormValuesWatched": "directories you added",
+  "ruleFormValuesPrograms": "installed programs",
+  "ruleFormValuesWrite": "wrote",
+  "ruleFormValuesRead": "read",
+  "ruleFormValuesSchema": "changed tables",
+  "ruleFormValuesPrivilege": "changed rights",
+  "ruleFormValuesConnect": "connected",
+  "ruleFormValuesRefused": "was refused",
+  "ruleFormValuesSettings": "changed audit settings",
+  "ruleFormRepeatOn": "Only when it happens several times",
+  "ruleFormRepeatAtLeast": "At least",
+  "ruleFormRepeatTimes": "times within",
+  "ruleFormRepeatMinutes": "minutes, each time with the same",
+  "ruleFormRepeatSameEvents": "Count the same event",
+  "ruleFormRepeatOtherEvents": "Count other events that come before it",
+  "ruleFormRepeatOtherHint": "Which events have to come first?",
+  "ruleFormRepeatNeedValue": "Take a value out of the line below first, such as the address. It says which events belong together.",
+  "ruleFormRepeatOtherValue": "The same value in those earlier lines",
+  "ruleFormRepeatOtherLine": "Paste one of the earlier lines and select the value in it.",
+  "ruleFormLearnOn": "Only what is new on a host",
+  "ruleFormLearnValue": "New means a new",
+  "ruleFormLearnDays": "Days to learn first",
+  "ruleFormLearnHint": "openlog first learns what is normal and says nothing about it. After that it reports what it has not seen before.",
+  "ruleFormName": "Name of the rule",
+  "ruleFormNamePlaceholder": "What is it about?",
+  "ruleFormSeverity": "How bad is it?",
+  "ruleFormFindingTitle": "Title of the finding",
+  "ruleFormFindingTitleHint": "Empty: the name of the rule.",
+  "ruleFormItem": "One finding for each",
+  "ruleFormItemHint": "Events with the same value are one finding that counts them. Empty: one finding per host.",
+  "ruleFormRemediation": "What to do then",
+  "ruleFormRemediationPlaceholder": "For whoever gets the message at night.",
+  "ruleFormInsert": "Insert:",
+  "ruleFormInsertField": "Insert {field}",
+  "@ruleFormInsertField": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormExtractHint": "Select a part of the line that changes, such as a user name, and give it a name. Then it can stand in the title.",
+  "ruleFormExtractNoLine": "Here appears a line to take values from, as soon as one matches or you paste one under \"Try it\".",
+  "ruleFormExtractLine": "Line to take values from",
+  "ruleFormExtractOther": "Another line",
+  "ruleFormExtractFound": "Found in this line:",
+  "ruleFormExtractTaken": "In use:",
+  "ruleFormExtractDrop": "Stop using {name}",
+  "@ruleFormExtractDrop": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormExtractNameLabel": "Name for \"{text}\"",
+  "@ruleFormExtractNameLabel": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormExtractNamePlaceholder": "for example customer",
+  "ruleFormExtractAdd": "Use it",
+  "ruleFormExtractPatterns": "Patterns behind it",
+  "ruleFormMore": "More details",
+  "ruleFormId": "Id",
+  "ruleFormIdHint": "Made from the name. It cannot change later, because findings are kept by it.",
+  "ruleFormDescription": "Description",
+  "ruleFormReferences": "Links, one per line",
+  "ruleFormFalsePositives": "Known false alarms, one per line",
+  "ruleFormTags": "Tags, one per line",
+  "ruleFormTryAgain": "Try again",
+  "ruleFormTryRunning": "Trying...",
+  "ruleFormTryPeriod": "Try it with",
+  "ruleFormTryFinding": "{count, plural, one{{count} finding} other{{count} findings}}",
+  "@ruleFormTryFinding": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryLine": "{count, plural, one{{count} log line} other{{count} log lines}}",
+  "@ruleFormTryLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryEvent": "{count, plural, one{{count} event} other{{count} events}}",
+  "@ruleFormTryEvent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryFine": "{period} this would have made {findings} from {lines}.",
+  "@ruleFormTryFine": {
+    "placeholders": {
+      "findings": {
+        "type": "String"
+      },
+      "lines": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormTryLearning": "{period} this would have learned {count} different values and reported nothing. Later, a new one becomes a finding like this.",
+  "@ruleFormTryLearning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormTryNothing": "{period} nothing matched. That can be right; try it with a line of your own.",
+  "@ruleFormTryNothing": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormTryNothingRepeat": "{period} {lines} matched, but never often enough.",
+  "@ruleFormTryNothingRepeat": {
+    "placeholders": {
+      "lines": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormTryTooMany": "This would make about {findings} a day. That is too many: make it more precise.",
+  "@ruleFormTryTooMany": {
+    "placeholders": {
+      "findings": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormTryNoEvents": "There is nothing to try it with.",
+  "ruleFormTryBroken": "Not ready yet. Still missing:",
+  "ruleFormTryPartial": "There is too much to read in one go. This is only {from} to {to}.",
+  "@ruleFormTryPartial": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormTryNotesLearning": "{count, plural, one{The first day is for learning. During it the rule is silent.} other{The first {count} days are for learning. During them the rule is silent.}}",
+  "@ruleFormTryNotesLearning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryNotesScans": "{count, plural, one{{count} event was left out because openlog's own scanner caused it.} other{{count} events were left out because openlog's own scanner caused them.}}",
+  "@ruleFormTryNotesScans": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryNotesRepeatExcept": "The exceptions do not apply to the earlier events that are counted.",
+  "ruleFormTryNotesNoSystemLog": "No host sends its system log. Switch on log collection in the infra agent first.",
+  "ruleFormTryNotesNoSensor": "No security sensor reported in this period.",
+  "ruleFormTryNotesNoWatch": "No database is watched yet. Set one up under custom checks.",
+  "ruleFormTryNotesFilesUnknown": "{count, plural, one{{count} report is not counted, because it is not known what the files were like before.} other{{count} reports are not counted, because it is not known what the files were like before.}}",
+  "@ruleFormTryNotesFilesUnknown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryNotesNewProgram": "Whether a program is new for a person is known only when the rule runs, so it cannot be shown here.",
+  "ruleFormTryNotesAllowedUnknown": "Whether a connection is on the allowlist is not known yet, so it cannot be shown here.",
+  "ruleFormTryChart": "When it would have been reported",
+  "ruleFormTryFindingCard": "The finding",
+  "ruleFormTryMessage": "The message",
+  "ruleFormTryTimes": "{count, plural, one{{count} time} other{{count} times}}",
+  "@ruleFormTryTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryMore": "{count, plural, one{and {count} more finding} other{and {count} more findings}}",
+  "@ruleFormTryMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryMatches": "Lines that match",
+  "ruleFormTryMissed": "Lines that were looked at and do not match",
+  "ruleFormTryShowAll": "{count, plural, one{Show {count} more} other{Show {count} more}}",
+  "@ruleFormTryShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryShouldMatch": "Should match",
+  "ruleFormTryShouldNot": "Should not match",
+  "ruleFormTryOwn": "Try a line of your own",
+  "ruleFormTryOwnHint": "Paste a line from a log. Nothing of it is stored.",
+  "ruleFormTryYes": "This line matches.",
+  "ruleFormTryYesCounts": "{count, plural, one{This line counts. It becomes a finding when {count} other came before.} other{This line counts. It becomes a finding when {count} others came before.}}",
+  "@ruleFormTryYesCounts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFormTryNo": "This line does not match:",
+  "ruleFormTrySamples": "Saved with the rule",
+  "ruleFormTrySamplesHint": "Examples that keep the rule honest: it cannot be saved when one comes out wrong. If you choose none, openlog takes two from the lines above.",
+  "ruleFormTrySampleMatch": "should match",
+  "ruleFormTrySampleClean": "should not match",
+  "ruleFormTrySampleOk": "right",
+  "ruleFormTrySampleWrong": "comes out wrong",
+  "ruleFormReasonsProgram": "It is from the program {got}, and the rule looks at {want}.",
+  "@ruleFormReasonsProgram": {
+    "placeholders": {
+      "got": {
+        "type": "String"
+      },
+      "want": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormReasonsProgramNone": "No program name was found in it; the rule looks at {want}.",
+  "@ruleFormReasonsProgramNone": {
+    "placeholders": {
+      "want": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormReasonsExtract": "The values (such as the address) were not found in it.",
+  "ruleFormReasonsCondition": "{field} {comparison} {values}: not true here.",
+  "@ruleFormReasonsCondition": {
+    "placeholders": {
+      "comparison": {
+        "type": "String"
+      },
+      "field": {
+        "type": "String"
+      },
+      "values": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormReasonsExcept": "An exception applies: {field} {comparison} {values}.",
+  "@ruleFormReasonsExcept": {
+    "placeholders": {
+      "comparison": {
+        "type": "String"
+      },
+      "field": {
+        "type": "String"
+      },
+      "values": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormReasonsProtocol": "It is about UDP. Add a condition for the protocol if you want that.",
+  "ruleFormReasonsKnown": "The value {got} is known already.",
+  "@ruleFormReasonsKnown": {
+    "placeholders": {
+      "got": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormProblemsTitle": "A name for the rule",
+  "ruleFormProblemsConditions": "At least one condition",
+  "ruleFormProblemsValue": "A value for a condition",
+  "ruleFormProblemsFieldUnknown": "A condition compares something these events do not have",
+  "ruleFormProblemsNeedsText": "A condition on the text of the line, with at least 4 letters. Otherwise every log line would have to be read",
+  "ruleFormProblemsPattern": "A pattern that is written correctly",
+  "ruleFormProblemsWildcard": "No * or ? in a value. Use \"contains\", \"starts with\" or \"ends with\"",
+  "ruleFormProblemsPlaceholderUnknown": "The title, \"one finding for each\" or \"new\" uses a value that is not taken from the line",
+  "ruleFormProblemsPlaceholderChanges": "A value in the title or in \"one finding for each\" is different in every event",
+  "ruleFormProblemsLearnValue": "What has to be new",
+  "ruleFormProblemsLearnDays": "1 to 30 days of learning",
+  "ruleFormProblemsRepeatSame": "Which value has to be the same in the repeated events",
+  "ruleFormProblemsRepeatField": "The same value taken from the earlier lines too",
+  "ruleFormProblemsRepeatCount": "Between 2 and 100 times",
+  "ruleFormProblemsRepeatWithin": "At most 60 minutes",
+  "ruleFormProblemsRepeatConditions": "Simpler conditions for the events that are counted",
+  "ruleFormProblemsMarkUnclear": "A whole value selected in the line, not half of one",
+  "ruleFormProblemsMarkName": "Another name for a value: only letters, and not one openlog uses itself",
+  "ruleFormProblemsMarkRange": "A value selected in the line",
+  "ruleFormProblemsMarkTwice": "Different names for the values of a line",
+  "ruleFormProblemsMarkOverlap": "Selected values that do not overlap",
+  "ruleFormProblemsTests": "An example comes out wrong; see \"Saved with the rule\"",
+  "ruleFormProblemsId": "An id of small letters, digits, dots and dashes",
+  "ruleFormProblemsIdReserved": "An id that does not start with openlog.",
+  "ruleFormProblemsYaml": "Correct YAML: {message}",
+  "@ruleFormProblemsYaml": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormProblemsTooManyValues": "At most 200 values",
+  "ruleFormYamlShow": "Advanced: YAML",
+  "ruleFormYamlHide": "Back to the form",
+  "ruleFormYamlLabel": "The rule as YAML",
+  "ruleFormYamlHint": "Sigma format, with a block of openlog's own. Changes here show up in the form and the other way round.",
+  "ruleFormYamlComments": "Comments are kept as long as you change the rule here. A change in the form writes the YAML anew, without them.",
+  "ruleFormYamlReasonsBroken": "The form cannot open this rule because it has a mistake. Correct it here.",
+  "ruleFormYamlReasonsNested": "The form cannot show this rule: it has conditions inside conditions. You can change it here, and nothing of it is lost.",
+  "ruleFormYamlReasonsExpected": "The form cannot show a rule with expected entries. You can change it here.",
+  "ruleFormYamlReasonsBuiltinSource": "Only built-in rules can read this source.",
+  "ruleFormYamlReasonsOther": "The form cannot show everything in this rule. You can change it here, and nothing of it is lost.",
+  "ruleFormSaveCreate": "Create rule",
+  "ruleFormSaveUpdate": "Save rule",
+  "ruleFormSaveAnyway": "It matched nothing. Save it anyway",
+  "ruleFormSaveWait": "Waiting for the preview of what you just changed.",
+  "ruleFormSaveNotReady": "It can be saved as soon as nothing is missing.",
+  "ruleFormSaveReady": "Ready to save.",
+  "ruleFormSaveUnchanged": "Nothing has changed.",
+  "ruleFormLeave": "Discard the changes",
+  "ruleFormSaved": "The rule is saved.",
+  "ruleFormDeleteQuestion": "Delete the rule {rule}? Its findings stay.",
+  "@ruleFormDeleteQuestion": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormNew": "New rule",
+  "ruleFormEdit": "Edit",
+  "ruleFormDelete": "Delete",
+  "ruleFormToggle": "Rule on: {rule}",
+  "@ruleFormToggle": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormOlder": "This server cannot write rules with a form yet. Update it, or use the web console.",
+  "ruleFormLeaveQuestion": "The rule is not saved.",
+  "ruleFormStay": "Keep writing"
 }

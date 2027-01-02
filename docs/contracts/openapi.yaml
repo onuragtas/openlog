@@ -2788,16 +2788,7 @@ paths:
                 type: object
                 required: [templates]
                 properties:
-                  templates:
-                    type: array
-                    items:
-                      type: object
-                      required: [id, name, description, form]
-                      properties:
-                        id: { type: string }
-                        name: { type: string }
-                        description: { type: string }
-                        form: { $ref: "#/components/schemas/SecurityRuleForm" }
+                  templates: { type: array, items: { $ref: "#/components/schemas/SecurityRuleTemplate" } }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
@@ -13090,6 +13081,14 @@ components:
         false_positives: { type: array, items: { type: string } }
         tests: { type: array, items: { $ref: "#/components/schemas/SecurityRuleTest" } }
         other: { type: object, additionalProperties: { type: string }, description: Keys a form has no place for and keeps }
+    SecurityRuleTemplate:
+      type: object
+      required: [id, name, description, form]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        form: { $ref: "#/components/schemas/SecurityRuleForm" }
     SecurityRulePlace:
       type: object
       required: [group, set, row]
