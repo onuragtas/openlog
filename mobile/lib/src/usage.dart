@@ -44,6 +44,8 @@ class UsageController extends ChangeNotifier {
         saas = await client.orgSaaSState();
       } on ApiException {
         saas = null; // it says nothing about the usage
+      } on ApiShapeError {
+        saas = null;
       }
     } on ApiUnreachable {
       failure = const SessionFailure('unreachable', '');

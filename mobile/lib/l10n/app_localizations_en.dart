@@ -3506,9 +3506,6 @@ class LEn extends L {
   String get sourceMapsApplication => 'Application';
 
   @override
-  String get sourceMapsFile => 'Map file';
-
-  @override
   String get sourceMapsUpload => 'Upload';
 
   @override
@@ -3546,10 +3543,6 @@ class LEn extends L {
 
   @override
   String get sourceMapsEmpty => 'No source maps stored.';
-
-  @override
-  String get sourceMapsUploadElsewhere =>
-      'Uploading happens where the file is: the build machine or CI.';
 
   @override
   String sourceMapsSize(String kb) {
@@ -3713,68 +3706,11 @@ class LEn extends L {
   }
 
   @override
-  String get installationTitle => 'Server';
-
-  @override
-  String installationHeartbeatOn(String host, String when) {
-    return 'Heartbeat to $host, last answer: $when';
-  }
-
-  @override
   String get installationHeartbeatOff =>
       'No heartbeat is set up: nobody is told when openlog itself stops.';
 
   @override
-  String installationBackupLast(String when) {
-    return 'Last good backup: $when';
-  }
-
-  @override
-  String installationBackupCopy(String when) {
-    return 'Last copy to S3: $when';
-  }
-
-  @override
-  String get installationBackupEncrypted => 'The backups are encrypted.';
-
-  @override
-  String get installationBackupPlain =>
-      'The backups are not encrypted, and .env is not in them.';
-
-  @override
-  String installationRestoreTest(String when) {
-    return 'Last restore test: $when';
-  }
-
-  @override
-  String installationSecurityLogs(String when) {
-    return 'Last copy of the security logs: $when';
-  }
-
-  @override
   String get installationBackupOff => 'Daily backups are off.';
-
-  @override
-  String get installationBackupNone =>
-      'No openlog-updater that makes backups is running.';
-
-  @override
-  String installationNotices(String name) {
-    return 'Told about problems of openlog: $name';
-  }
-
-  @override
-  String get installationNoticesNobody =>
-      'Nobody is told about problems of openlog.';
-
-  @override
-  String get installationNever => 'never';
-
-  @override
-  String get installationSignupOpen => 'Sign-up is open to everybody.';
-
-  @override
-  String get installationSignupClosed => 'Sign-up is closed.';
 
   @override
   String get installationOnWeb => 'These settings are changed on the web.';
@@ -4398,9 +4334,6 @@ class LEn extends L {
 
   @override
   String get supportRevoke => 'Revoke access';
-
-  @override
-  String get supportConfirmRevoke => 'Confirm revoke';
 
   @override
   String get supportOwnersOnly => 'Only owners can change support access.';
@@ -6966,10 +6899,6 @@ class LEn extends L {
       'Publish incidents and maintenance windows on the public status page. Component health and uptime come from automatic checks.';
 
   @override
-  String get incidentsOperatorsOnly =>
-      'Only openlog operators can manage the status page.';
-
-  @override
   String get incidentsFieldKind => 'Type';
 
   @override
@@ -6995,9 +6924,6 @@ class LEn extends L {
 
   @override
   String get incidentsDelete => 'Delete';
-
-  @override
-  String get incidentsConfirmDelete => 'Confirm delete';
 
   @override
   String get incidentsEmpty => 'No incidents or maintenance windows yet.';

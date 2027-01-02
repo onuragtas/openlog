@@ -4713,9 +4713,7 @@ class OpenlogClient {
         // The server may have to fetch it first.
         answer = await _http.send(request).timeout(const Duration(minutes: 1));
         if (answer.statusCode == 200) {
-          await answer.stream
-              .timeout(const Duration(minutes: 1))
-              .forEach(out.add);
+          await _copy(answer.stream, out);
           return;
         }
       } on TimeoutException catch (e) {
@@ -4730,6 +4728,43 @@ class OpenlogClient {
       throw _error(await http.Response.fromStream(answer));
     },
   );
+
+  /// Passes [from] on to [out], and gives up after a minute without a byte.
+  Future<void> _copy(Stream<List<int>> from, Sink<List<int>> out) {
+    final done = Completer<void>();
+    late final StreamSubscription<List<int>> bytes;
+    Timer? quiet;
+    void end([Object? error, StackTrace? trace]) {
+      if (done.isCompleted) return;
+      quiet?.cancel();
+      unawaited(bytes.cancel());
+      error == null ? done.complete() : done.completeError(error, trace);
+    }
+
+    void wait() {
+      quiet?.cancel();
+      quiet = Timer(
+        const Duration(minutes: 1),
+        () => end(TimeoutException('nothing came for a minute')),
+      );
+    }
+
+    bytes = from.listen(
+      (b) {
+        if (done.isCompleted) return;
+        wait();
+        try {
+          out.add(b);
+        } catch (e, trace) {
+          end(e, trace); // the phone is full
+        }
+      },
+      onDone: end,
+      onError: end,
+    );
+    wait();
+    return done.future;
+  }
 
   Future<Object?> _sendOnce(
     String method,

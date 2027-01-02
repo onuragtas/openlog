@@ -2029,7 +2029,6 @@
   "settingsAuditLog": "Denetim kaydı",
   "sourceMapsDescription": "Source map, küçültülmüş tarayıcı stack'ini kendi dosyalarınıza geri çevirir: hata at n (main.3f2a1b9c.js:1:842) yerine at greet (src/app.ts:5:3) diye okunur. Eşleştirme dosya adıyla yapılır, dolayısıyla her dağıtım kendi yeni paketlerinin map'lerini yükler.",
   "sourceMapsApplication": "Uygulama",
-  "sourceMapsFile": "Map dosyası",
   "sourceMapsUpload": "Yükle",
   "sourceMapsHint": "Derlemenizin ürettiği .map dosyasını seçin; ait olduğu script adı altında saklanır.",
   "sourceMapsWillStoreAs": "{script} için saklanacak",
@@ -2061,7 +2060,6 @@
     }
   },
   "sourceMapsEmpty": "Kayıtlı source map yok.",
-  "sourceMapsUploadElsewhere": "Yükleme, dosyanın bulunduğu yerden yapılır: derleme makinesi ya da CI.",
   "sourceMapsSize": "{kb} KB",
   "@sourceMapsSize": {
     "placeholders": {
@@ -2161,67 +2159,8 @@
       }
     }
   },
-  "installationTitle": "Sunucu",
-  "installationHeartbeatOn": "Heartbeat adresi {host}, son cevap: {when}",
-  "@installationHeartbeatOn": {
-    "placeholders": {
-      "host": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
   "installationHeartbeatOff": "Heartbeat ayarlı değil: openlog durursa kimseye haber gitmez.",
-  "installationBackupLast": "Son iyi yedek: {when}",
-  "@installationBackupLast": {
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "installationBackupCopy": "S3'e son kopya: {when}",
-  "@installationBackupCopy": {
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "installationBackupEncrypted": "Yedekler şifreli.",
-  "installationBackupPlain": "Yedekler şifreli değil ve .env içlerinde yok.",
-  "installationRestoreTest": "Son geri yükleme denemesi: {when}",
-  "@installationRestoreTest": {
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "installationSecurityLogs": "Güvenlik loglarının son kopyası: {when}",
-  "@installationSecurityLogs": {
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
   "installationBackupOff": "Günlük yedekler kapalı.",
-  "installationBackupNone": "Yedek alan bir openlog-updater çalışmıyor.",
-  "installationNotices": "openlog'un sorunları kime haber verilir: {name}",
-  "@installationNotices": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "installationNoticesNobody": "openlog'un sorunları kimseye haber verilmiyor.",
-  "installationNever": "hiç",
-  "installationSignupOpen": "Kayıt olma herkese açık.",
-  "installationSignupClosed": "Kayıt olma kapalı.",
   "installationOnWeb": "Bu ayarlar web'de değiştirilir.",
   "srvFixed": "Sunucuda {name} ile ayarlı ve uygulamadan önceliklidir. Değeri burada değiştirmek için oradan kaldırın.",
   "@srvFixed": {
@@ -2475,7 +2414,6 @@
   "supportGrant24h": "24 saat izin ver",
   "supportGrant7d": "7 gün izin ver",
   "supportRevoke": "Erişimi kaldır",
-  "supportConfirmRevoke": "Kaldırmayı onayla",
   "supportOwnersOnly": "Destek erişimini yalnız sahipler değiştirebilir.",
   "supportRevokeBody": "openlog desteği bu organizasyonu artık açamaz.",
   "privacyExport": "Verilerimin kopyası",
@@ -3917,7 +3855,6 @@
   "incidentsKindMaintenance": "Bakım",
   "incidentsAdminTitle": "Durum sayfası olayları",
   "incidentsAdminDescription": "Genel durum sayfasında olay ve bakım pencerelerini yayınlayın. Bileşen sağlığı ve erişilebilirlik otomatik denetimlerden gelir.",
-  "incidentsOperatorsOnly": "Durum sayfasını yalnızca openlog operatörleri yönetebilir.",
   "incidentsFieldKind": "Tür",
   "incidentsFieldTitle": "Başlık",
   "incidentsFieldStatus": "Durum",
@@ -3927,7 +3864,6 @@
   "incidentsCreate": "Yayınla",
   "incidentsPostUpdate": "Güncelleme ekle",
   "incidentsDelete": "Sil",
-  "incidentsConfirmDelete": "Silmeyi onayla",
   "incidentsEmpty": "Henüz olay veya bakım penceresi yok.",
   "incidentsFieldStart": "Başlangıç",
   "incidentsFieldEnd": "Bitiş (bakım)",

@@ -6277,12 +6277,6 @@ abstract class L {
   /// **'Application'**
   String get sourceMapsApplication;
 
-  /// No description provided for @sourceMapsFile.
-  ///
-  /// In en, this message translates to:
-  /// **'Map file'**
-  String get sourceMapsFile;
-
   /// No description provided for @sourceMapsUpload.
   ///
   /// In en, this message translates to:
@@ -6342,12 +6336,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'No source maps stored.'**
   String get sourceMapsEmpty;
-
-  /// No description provided for @sourceMapsUploadElsewhere.
-  ///
-  /// In en, this message translates to:
-  /// **'Uploading happens where the file is: the build machine or CI.'**
-  String get sourceMapsUploadElsewhere;
 
   /// No description provided for @sourceMapsSize.
   ///
@@ -6637,101 +6625,17 @@ abstract class L {
   /// **'{free} free of {total}'**
   String storageFree(String free, String total);
 
-  /// No description provided for @installationTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Server'**
-  String get installationTitle;
-
-  /// No description provided for @installationHeartbeatOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Heartbeat to {host}, last answer: {when}'**
-  String installationHeartbeatOn(String host, String when);
-
   /// No description provided for @installationHeartbeatOff.
   ///
   /// In en, this message translates to:
   /// **'No heartbeat is set up: nobody is told when openlog itself stops.'**
   String get installationHeartbeatOff;
 
-  /// No description provided for @installationBackupLast.
-  ///
-  /// In en, this message translates to:
-  /// **'Last good backup: {when}'**
-  String installationBackupLast(String when);
-
-  /// No description provided for @installationBackupCopy.
-  ///
-  /// In en, this message translates to:
-  /// **'Last copy to S3: {when}'**
-  String installationBackupCopy(String when);
-
-  /// No description provided for @installationBackupEncrypted.
-  ///
-  /// In en, this message translates to:
-  /// **'The backups are encrypted.'**
-  String get installationBackupEncrypted;
-
-  /// No description provided for @installationBackupPlain.
-  ///
-  /// In en, this message translates to:
-  /// **'The backups are not encrypted, and .env is not in them.'**
-  String get installationBackupPlain;
-
-  /// No description provided for @installationRestoreTest.
-  ///
-  /// In en, this message translates to:
-  /// **'Last restore test: {when}'**
-  String installationRestoreTest(String when);
-
-  /// No description provided for @installationSecurityLogs.
-  ///
-  /// In en, this message translates to:
-  /// **'Last copy of the security logs: {when}'**
-  String installationSecurityLogs(String when);
-
   /// No description provided for @installationBackupOff.
   ///
   /// In en, this message translates to:
   /// **'Daily backups are off.'**
   String get installationBackupOff;
-
-  /// No description provided for @installationBackupNone.
-  ///
-  /// In en, this message translates to:
-  /// **'No openlog-updater that makes backups is running.'**
-  String get installationBackupNone;
-
-  /// No description provided for @installationNotices.
-  ///
-  /// In en, this message translates to:
-  /// **'Told about problems of openlog: {name}'**
-  String installationNotices(String name);
-
-  /// No description provided for @installationNoticesNobody.
-  ///
-  /// In en, this message translates to:
-  /// **'Nobody is told about problems of openlog.'**
-  String get installationNoticesNobody;
-
-  /// No description provided for @installationNever.
-  ///
-  /// In en, this message translates to:
-  /// **'never'**
-  String get installationNever;
-
-  /// No description provided for @installationSignupOpen.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign-up is open to everybody.'**
-  String get installationSignupOpen;
-
-  /// No description provided for @installationSignupClosed.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign-up is closed.'**
-  String get installationSignupClosed;
 
   /// No description provided for @installationOnWeb.
   ///
@@ -7836,12 +7740,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Revoke access'**
   String get supportRevoke;
-
-  /// No description provided for @supportConfirmRevoke.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm revoke'**
-  String get supportConfirmRevoke;
 
   /// No description provided for @supportOwnersOnly.
   ///
@@ -12403,12 +12301,6 @@ abstract class L {
   /// **'Publish incidents and maintenance windows on the public status page. Component health and uptime come from automatic checks.'**
   String get incidentsAdminDescription;
 
-  /// No description provided for @incidentsOperatorsOnly.
-  ///
-  /// In en, this message translates to:
-  /// **'Only openlog operators can manage the status page.'**
-  String get incidentsOperatorsOnly;
-
   /// No description provided for @incidentsFieldKind.
   ///
   /// In en, this message translates to:
@@ -12462,12 +12354,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Delete'**
   String get incidentsDelete;
-
-  /// No description provided for @incidentsConfirmDelete.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm delete'**
-  String get incidentsConfirmDelete;
 
   /// No description provided for @incidentsEmpty.
   ///

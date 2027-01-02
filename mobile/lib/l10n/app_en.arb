@@ -2126,7 +2126,6 @@
   "settingsAuditLog": "Audit log",
   "sourceMapsDescription": "A source map turns a minified browser stack back into your own files, so an error reads at greet (src/app.ts:5:3) instead of at n (main.3f2a1b9c.js:1:842). Maps are matched by file name, so each deploy uploads the maps of its new bundles.",
   "sourceMapsApplication": "Application",
-  "sourceMapsFile": "Map file",
   "sourceMapsUpload": "Upload",
   "sourceMapsHint": "Pick the .map file your build produced; it is stored under the script it belongs to.",
   "sourceMapsWillStoreAs": "Stored for {script}",
@@ -2158,7 +2157,6 @@
     }
   },
   "sourceMapsEmpty": "No source maps stored.",
-  "sourceMapsUploadElsewhere": "Uploading happens where the file is: the build machine or CI.",
   "sourceMapsSize": "{kb} KB",
   "@sourceMapsSize": {
     "placeholders": {
@@ -2258,67 +2256,8 @@
       }
     }
   },
-  "installationTitle": "Server",
-  "installationHeartbeatOn": "Heartbeat to {host}, last answer: {when}",
-  "@installationHeartbeatOn": {
-    "placeholders": {
-      "host": {
-        "type": "String"
-      },
-      "when": {
-        "type": "String"
-      }
-    }
-  },
   "installationHeartbeatOff": "No heartbeat is set up: nobody is told when openlog itself stops.",
-  "installationBackupLast": "Last good backup: {when}",
-  "@installationBackupLast": {
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "installationBackupCopy": "Last copy to S3: {when}",
-  "@installationBackupCopy": {
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "installationBackupEncrypted": "The backups are encrypted.",
-  "installationBackupPlain": "The backups are not encrypted, and .env is not in them.",
-  "installationRestoreTest": "Last restore test: {when}",
-  "@installationRestoreTest": {
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "installationSecurityLogs": "Last copy of the security logs: {when}",
-  "@installationSecurityLogs": {
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
   "installationBackupOff": "Daily backups are off.",
-  "installationBackupNone": "No openlog-updater that makes backups is running.",
-  "installationNotices": "Told about problems of openlog: {name}",
-  "@installationNotices": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "installationNoticesNobody": "Nobody is told about problems of openlog.",
-  "installationNever": "never",
-  "installationSignupOpen": "Sign-up is open to everybody.",
-  "installationSignupClosed": "Sign-up is closed.",
   "installationOnWeb": "These settings are changed on the web.",
   "srvFixed": "Set by {name} on the server, which wins over the app. Remove it there to change the value here.",
   "@srvFixed": {
@@ -2572,7 +2511,6 @@
   "supportGrant24h": "Allow for 24 hours",
   "supportGrant7d": "Allow for 7 days",
   "supportRevoke": "Revoke access",
-  "supportConfirmRevoke": "Confirm revoke",
   "supportOwnersOnly": "Only owners can change support access.",
   "supportRevokeBody": "openlog support can no longer open this organization.",
   "privacyExport": "A copy of my data",
@@ -4014,7 +3952,6 @@
   "incidentsKindMaintenance": "Maintenance",
   "incidentsAdminTitle": "Status page incidents",
   "incidentsAdminDescription": "Publish incidents and maintenance windows on the public status page. Component health and uptime come from automatic checks.",
-  "incidentsOperatorsOnly": "Only openlog operators can manage the status page.",
   "incidentsFieldKind": "Type",
   "incidentsFieldTitle": "Title",
   "incidentsFieldStatus": "Status",
@@ -4024,7 +3961,6 @@
   "incidentsCreate": "Publish",
   "incidentsPostUpdate": "Post update",
   "incidentsDelete": "Delete",
-  "incidentsConfirmDelete": "Confirm delete",
   "incidentsEmpty": "No incidents or maintenance windows yet.",
   "incidentsFieldStart": "Starts",
   "incidentsFieldEnd": "Ends (maintenance)",

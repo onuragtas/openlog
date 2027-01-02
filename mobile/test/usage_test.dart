@@ -80,7 +80,7 @@ void main() {
   test('the period goes to the server by its own name', () async {
     final queries = <String>[];
     final server = await FakeServer.start((req, seen) {
-      queries.add(seen.query);
+      if (seen.path.endsWith('/usage')) queries.add(seen.query);
       writeJson(req, 200, overview());
     });
     addTearDown(server.stop);

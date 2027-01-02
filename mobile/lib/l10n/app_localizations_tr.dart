@@ -3503,9 +3503,6 @@ class LTr extends L {
   String get sourceMapsApplication => 'Uygulama';
 
   @override
-  String get sourceMapsFile => 'Map dosyası';
-
-  @override
   String get sourceMapsUpload => 'Yükle';
 
   @override
@@ -3543,10 +3540,6 @@ class LTr extends L {
 
   @override
   String get sourceMapsEmpty => 'Kayıtlı source map yok.';
-
-  @override
-  String get sourceMapsUploadElsewhere =>
-      'Yükleme, dosyanın bulunduğu yerden yapılır: derleme makinesi ya da CI.';
 
   @override
   String sourceMapsSize(String kb) {
@@ -3707,68 +3700,11 @@ class LTr extends L {
   }
 
   @override
-  String get installationTitle => 'Sunucu';
-
-  @override
-  String installationHeartbeatOn(String host, String when) {
-    return 'Heartbeat adresi $host, son cevap: $when';
-  }
-
-  @override
   String get installationHeartbeatOff =>
       'Heartbeat ayarlı değil: openlog durursa kimseye haber gitmez.';
 
   @override
-  String installationBackupLast(String when) {
-    return 'Son iyi yedek: $when';
-  }
-
-  @override
-  String installationBackupCopy(String when) {
-    return 'S3\'e son kopya: $when';
-  }
-
-  @override
-  String get installationBackupEncrypted => 'Yedekler şifreli.';
-
-  @override
-  String get installationBackupPlain =>
-      'Yedekler şifreli değil ve .env içlerinde yok.';
-
-  @override
-  String installationRestoreTest(String when) {
-    return 'Son geri yükleme denemesi: $when';
-  }
-
-  @override
-  String installationSecurityLogs(String when) {
-    return 'Güvenlik loglarının son kopyası: $when';
-  }
-
-  @override
   String get installationBackupOff => 'Günlük yedekler kapalı.';
-
-  @override
-  String get installationBackupNone =>
-      'Yedek alan bir openlog-updater çalışmıyor.';
-
-  @override
-  String installationNotices(String name) {
-    return 'openlog\'un sorunları kime haber verilir: $name';
-  }
-
-  @override
-  String get installationNoticesNobody =>
-      'openlog\'un sorunları kimseye haber verilmiyor.';
-
-  @override
-  String get installationNever => 'hiç';
-
-  @override
-  String get installationSignupOpen => 'Kayıt olma herkese açık.';
-
-  @override
-  String get installationSignupClosed => 'Kayıt olma kapalı.';
 
   @override
   String get installationOnWeb => 'Bu ayarlar web\'de değiştirilir.';
@@ -4393,9 +4329,6 @@ class LTr extends L {
 
   @override
   String get supportRevoke => 'Erişimi kaldır';
-
-  @override
-  String get supportConfirmRevoke => 'Kaldırmayı onayla';
 
   @override
   String get supportOwnersOnly =>
@@ -6966,10 +6899,6 @@ class LTr extends L {
       'Genel durum sayfasında olay ve bakım pencerelerini yayınlayın. Bileşen sağlığı ve erişilebilirlik otomatik denetimlerden gelir.';
 
   @override
-  String get incidentsOperatorsOnly =>
-      'Durum sayfasını yalnızca openlog operatörleri yönetebilir.';
-
-  @override
   String get incidentsFieldKind => 'Tür';
 
   @override
@@ -6995,9 +6924,6 @@ class LTr extends L {
 
   @override
   String get incidentsDelete => 'Sil';
-
-  @override
-  String get incidentsConfirmDelete => 'Silmeyi onayla';
 
   @override
   String get incidentsEmpty => 'Henüz olay veya bakım penceresi yok.';
