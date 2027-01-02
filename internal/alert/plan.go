@@ -36,7 +36,9 @@ type Incident struct {
 	ResolvedAt          *time.Time
 	ResolvedByEmail     string
 	ResolveReason       string
-	Muted               bool // computed by the reader
+	// Change is what changed, for an incident without a rule (change.go).
+	Change *notify.Change
+	Muted  bool // computed by the reader
 }
 
 // IncidentEvent is one timeline entry (alert_incident_events).
@@ -382,11 +384,15 @@ func BuildEvent(r *Rule, inc *Incident, kind, key, publicURL string) notify.Even
 		if kind == KindOpened {
 			ev.Incident.Value = inc.Value
 		}
+		ev.Change = inc.Change
 		if ev.Incident.Labels == nil {
 			ev.Incident.Labels = map[string]string{}
 		}
 		if base != "" {
 			ev.Incident.URL = base + "/alerts/incidents/" + inc.ID
+			if inc.Change != nil {
+				ev.Incident.URL = base + "/anomalies/" + inc.Change.AnomalyID
+			}
 		}
 		if inc.AcknowledgedAt != nil {
 			s := fmtTime(*inc.AcknowledgedAt)

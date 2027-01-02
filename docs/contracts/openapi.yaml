@@ -21656,7 +21656,7 @@ components:
         at: { $ref: "#/components/schemas/Timestamp" }
         kind:
           type: string
-          enum: [opened, flapping, acknowledged, note, renotified, resolved, notification_delivered, notification_failed, notification_suppressed, notification_muted]
+          enum: [opened, flapping, acknowledged, note, renotified, changed, resolved, notification_delivered, notification_failed, notification_suppressed, notification_muted]
         actor_email: { type: [string, "null"] }
         message: { type: string }
         details: { type: object, additionalProperties: true }

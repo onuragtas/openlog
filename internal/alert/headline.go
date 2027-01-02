@@ -33,6 +33,10 @@ var ratioMetric = regexp.MustCompile(`(^|[._])(utilization|ratio|error_rate)$`)
 // HeadlineOf describes an incident.
 func HeadlineOf(i *Incident) Headline {
 	h := Headline{Subject: incidentSubject(i)}
+	if i.Change != nil {
+		h.Subject = i.Change.Subject
+		return h
+	}
 	if i.RuleType != TypeMetricThreshold && i.RuleType != TypeAPM {
 		return h
 	}

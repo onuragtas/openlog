@@ -24,7 +24,7 @@ const (
 	TypeSystem          = "system"
 )
 
-var routeOnlyTypes = map[string]bool{TypeSecurityFinding: true, TypeSecurityDigest: true, TypeSystem: true}
+var routeOnlyTypes = map[string]bool{TypeSecurityFinding: true, TypeSecurityDigest: true, TypeSystem: true, TypeSuddenChange: true}
 
 // withoutIncident reports a kind that is delivered on its own.
 func withoutIncident(kind string) bool {

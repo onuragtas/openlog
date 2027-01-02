@@ -156,6 +156,7 @@ func (s *Sender) Send(ctx context.Context, t Target, ev Event, threadKey string)
 	start := time.Now()
 	ctx, cancel := context.WithTimeout(ctx, s.opts.Timeout+2*time.Second)
 	defer cancel()
+	ev = ev.rendered(t.Type != TypeWebhook && t.Type != TypePagerDuty && t.Type != TypeOpsgenie)
 	var r Result
 	switch t.Type {
 	case TypeSlack:

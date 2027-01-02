@@ -20,6 +20,7 @@ import (
 
 	"github.com/onuragtas/openlog/internal/alert"
 	"github.com/onuragtas/openlog/internal/analytics"
+	"github.com/onuragtas/openlog/internal/anomaly"
 	"github.com/onuragtas/openlog/internal/api/query"
 	"github.com/onuragtas/openlog/internal/auth"
 	"github.com/onuragtas/openlog/internal/cloudconnect"
@@ -72,6 +73,9 @@ type Server struct {
 	hostIdentity *hostidentity.Manager
 	apm          *apmState      // APM settings (apm.go); nil: default Apdex T
 	alerts       *alert.Manager // nil: no alerting endpoints (alerts.go; static auth mode)
+	// anomalies.go; nil: no such endpoints.
+	anomalies        *anomaly.Store
+	anomaliesRunning bool
 	// nil: no integration settings endpoints (intsettings.go; static auth mode)
 	intSettings *intsettings.Manager
 	dashboards  *dashboard.Manager // nil: no dashboard endpoints (dashboards.go; static auth mode)
@@ -212,6 +216,7 @@ func (s *Server) Handler() http.Handler {
 	s.fleetRoutes(mux)
 	s.hostIdentityRoutes(mux) // host_identity.go
 	s.alertRoutes(mux)
+	s.anomalyRoutes(mux)
 	s.integrationSettingsRoutes(mux)
 	s.oqlRoutes(mux)            // oql.go
 	s.dashboardRoutes(mux)      // dashboards.go

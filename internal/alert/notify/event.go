@@ -33,6 +33,9 @@ const (
 // plain reports an event without an incident. Its text comes from monitored hosts, scanners or error messages, so it is rendered
 // without any markup, and it has no value or threshold.
 func (ev Event) plain() bool {
+	if ev.Change != nil {
+		return ev.Event != EventTest // in words, with the normal range instead of a threshold
+	}
 	switch ev.Event {
 	case EventFinding, EventSecurityDigest, EventReview, EventAnswer, EventBlock, EventProtection, EventSystem, EventSystemResolved:
 		return true
@@ -43,6 +46,9 @@ func (ev Event) plain() bool {
 // openLabel is the text of the link to what the event is about.
 func (ev Event) openLabel() string {
 	l := ev.lang()
+	if ev.Change != nil {
+		return l.T("See the curve")
+	}
 	switch ev.Event {
 	case EventFinding, EventReview:
 		if len(ev.Findings) > 1 {
@@ -79,6 +85,8 @@ type Event struct {
 	Findings []Finding `json:"findings,omitempty"`
 	Attack   *Attack   `json:"attack,omitempty"`
 	Note     string    `json:"note,omitempty"`
+	// Change is set for a sudden change that openlog found without a rule (change.go).
+	Change *Change `json:"change,omitempty"`
 	// Buttons are for Telegram channels that have them switched on.
 	Buttons []Button `json:"buttons,omitempty"`
 	// Reply makes this the answer to a message in the chat of a Telegram channel. Somebody waits for it, so a mute does not hold it back.

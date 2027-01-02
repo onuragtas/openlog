@@ -240,6 +240,19 @@ type alertIncidentJSON struct {
 	// Subject and Measure are the parts of a title in the reader's language (alert.Headline).
 	Subject string            `json:"subject"`
 	Measure *alertMeasureJSON `json:"measure"`
+	// Change is what changed, for an incident without a rule (anomalies.go).
+	Change *alertChangeJSON `json:"change"`
+}
+
+type alertChangeJSON struct {
+	AnomalyID  string  `json:"anomaly_id"`
+	Area       string  `json:"area"`
+	Signal     string  `json:"signal"`
+	Direction  string  `json:"direction"`
+	Unit       string  `json:"unit"`
+	NormalLow  float64 `json:"normal_low"`
+	NormalHigh float64 `json:"normal_high"`
+	Others     int     `json:"others"`
 }
 
 type alertMeasureJSON struct {
@@ -263,6 +276,9 @@ func alertIncidentResponse(i *alert.Incident) alertIncidentJSON {
 	if h.Measure != nil {
 		m := alertMeasureJSON(*h.Measure)
 		out.Measure = &m
+	}
+	if c := i.Change; c != nil {
+		out.Change = &alertChangeJSON{c.AnomalyID, c.Area, c.Signal, c.Direction, c.Unit, c.NormalLow, c.NormalHigh, len(c.Others)}
 	}
 	return out
 }

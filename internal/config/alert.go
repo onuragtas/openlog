@@ -31,6 +31,8 @@ type Alert struct {
 	// EvaluationHistory writes evaluation summaries to ClickHouse alert_evaluations (OPENLOG_ALERT_EVALUATION_HISTORY).
 	EvaluationHistory bool
 
+	// Anomalies looks for sudden changes without a rule (OPENLOG_ANOMALIES_ENABLED, alerting.md §8).
+	Anomalies bool
 	// SecurityRules evaluates the security log rules of every organization (OPENLOG_SECURITY_RULES_ENABLED, security.md §5).
 	SecurityRules bool
 	// SecurityLookups lets openlog ask the DNS, and AbuseIPDB where an organization has a key, about public addresses in findings
@@ -85,6 +87,7 @@ func loadAlert(p *parser) Alert {
 		QueryTimeout:               p.duration("OPENLOG_ALERT_QUERY_TIMEOUT", 20*time.Second),
 		MaxRulesPerOrg:             int(p.int64("OPENLOG_ALERT_MAX_RULES_PER_ORG", 1000)),
 		EvaluationHistory:          p.bool("OPENLOG_ALERT_EVALUATION_HISTORY", true),
+		Anomalies:                  p.bool("OPENLOG_ANOMALIES_ENABLED", true),
 		SecurityRules:              p.bool("OPENLOG_SECURITY_RULES_ENABLED", true),
 		AnthropicBaseURL:           p.str("OPENLOG_ANTHROPIC_BASE_URL", ""),
 		ReviewerToken:              p.str("OPENLOG_REVIEWER_TOKEN", ""),

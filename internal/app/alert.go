@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/netip"
 	"sync"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/onuragtas/openlog/internal/alert"
 	"github.com/onuragtas/openlog/internal/alert/notify"
 	"github.com/onuragtas/openlog/internal/alert/secrets"
+	"github.com/onuragtas/openlog/internal/anomaly"
 	"github.com/onuragtas/openlog/internal/api"
 	"github.com/onuragtas/openlog/internal/api/query"
 	"github.com/onuragtas/openlog/internal/apm"
@@ -71,6 +73,7 @@ func startAlertAPI(cfg config.Config, pool *pgxpool.Pool, srv *api.Server, apmSe
 		QueryTimeout: cfg.Alert.QueryTimeout, DefaultApdexT: cfg.APM.DefaultApdexT, ApdexSettings: settings,
 		ErrorStates: apm.PGErrorStates{Pool: pool}, SLOs: slo.NewPGStore(pool), TestNote: security.NewStore(pool, "").TestNote,
 	}))
+	srv.SetAnomalies(anomaly.NewStore(pool, cfg.Alert.PublicURL), cfg.Alert.Anomalies)
 	return nil
 }
 
@@ -130,15 +133,17 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 			opts: clickhouse.ShardedOptions{Conn: clickhouse.OptionsFromConfig(cfg.Common), Database: cfg.ClickHouseDatabase,
 				Cluster: cfg.ClickHouseCluster}}
 	)
+	shardWriters.opts.Conn.MaxConns = 2
+	wctx, stopShards := context.WithCancel(context.WithoutCancel(ctx))
+	defer stopShards()
+	shardWriters.runCtx = wctx
 	if a.EvaluationHistory {
-		shardWriters.opts.Conn.MaxConns = 2
 		w := alert.NewEvaluationWriter(shardWriters, alert.EvaluationWriterOptions{Log: log.With("job", "alert-evaluation-history"),
 			Registerer: adm.Registry()})
 		summaries = w
-		var wctx context.Context
-		wctx, stopWriter = context.WithCancel(context.WithoutCancel(ctx))
-		shardWriters.runCtx = wctx
-		go func() { defer close(writerDone); w.Run(wctx) }()
+		var hctx context.Context
+		hctx, stopWriter = context.WithCancel(wctx)
+		go func() { defer close(writerDone); w.Run(hctx) }()
 	} else {
 		close(writerDone)
 	}
@@ -160,7 +165,16 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 	leasesDone := make(chan struct{})
 	go func() { defer close(leasesDone); leases.Run(leaseCtx) }()
 	var wg sync.WaitGroup
-	wg.Add(5)
+	wg.Add(6)
+	// Sudden changes that nobody wrote a rule for (D-204).
+	changes := anomaly.NewStore(pool, a.PublicURL)
+	go func() {
+		defer wg.Done()
+		if a.Anomalies {
+			anomaly.NewEngine(anomaly.Options{Instance: instance, Store: changes, DB: db, Insert: shardWriters, Delay: a.EvaluationDelay + 75*time.Second,
+				Log: log.With("job", "anomalies"), Registerer: adm.Registry()}).Run(ctx)
+		}
+	}()
 	go func() { defer wg.Done(); ev.Run(ctx) }()
 	// Security rules and the timed work of findings (exceptions, digests); one more ClickHouse reader next to the alert rules.
 	findingStore := security.NewStore(pool, a.PublicURL)
@@ -185,6 +199,7 @@ func RunAlert(ctx context.Context, cfg config.Config, adm *admin.Server, log *sl
 	// Telegram channels with buttons (D-174); without one it only looks whether there is one.
 	bots := telegrambot.New(telegrambot.Options{Instance: instance, Store: telegrambot.NewStore(pool, kr), Findings: findingStore, Sender: alertSender(cfg),
 		PublicURL: a.PublicURL, Changes: security.ClickHouseChanges{DB: db}, Log: log.With("job", "telegram-buttons"), Registerer: adm.Registry()})
+	bots.OfferChanges(changes)
 	bots.OfferReviews() // reviews and questions with AI (D-177); openlog-api answers them
 	go func() { defer wg.Done(); findings.Run(ctx) }()
 	go func() { defer wg.Done(); bots.Run(ctx) }()

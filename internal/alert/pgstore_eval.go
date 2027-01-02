@@ -236,7 +236,7 @@ func (s *PGStore) LoadRule(ctx context.Context, ruleID string) (*Rule, []Channel
 
 const incidentColumns = `i.id::text, i.org_id::text, COALESCE(i.rule_id::text, ''), i.rule_name, i.rule_type, i.severity, i.series_key,
 	i.labels, i.summary, i.state, i.value, i.last_value, i.threshold, COALESCE(i.channel_ids::text[], '{}'), i.flapping, i.opened_at,
-	i.acknowledged_at, COALESCE(ua.email, ''), i.resolved_at, COALESCE(ur.email, ''), COALESCE(i.resolve_reason, '')`
+	i.acknowledged_at, COALESCE(ua.email, ''), i.resolved_at, COALESCE(ur.email, ''), COALESCE(i.resolve_reason, ''), i.change`
 
 const incidentFrom = ` FROM alert_incidents i LEFT JOIN users ua ON ua.id = i.acknowledged_by LEFT JOIN users ur ON ur.id = i.resolved_by`
 
@@ -244,7 +244,7 @@ func scanIncident(row pgx.Row) (*Incident, error) {
 	inc := &Incident{}
 	if err := row.Scan(&inc.ID, &inc.OrgID, &inc.RuleID, &inc.RuleName, &inc.RuleType, &inc.Severity, &inc.SeriesKey,
 		&inc.Labels, &inc.Summary, &inc.State, &inc.Value, &inc.LastValue, &inc.Threshold, &inc.ChannelIDs, &inc.Flapping, &inc.OpenedAt,
-		&inc.AcknowledgedAt, &inc.AcknowledgedByEmail, &inc.ResolvedAt, &inc.ResolvedByEmail, &inc.ResolveReason); err != nil {
+		&inc.AcknowledgedAt, &inc.AcknowledgedByEmail, &inc.ResolvedAt, &inc.ResolvedByEmail, &inc.ResolveReason, &inc.Change); err != nil {
 		return nil, mapPGErr(err)
 	}
 	if inc.Labels == nil {

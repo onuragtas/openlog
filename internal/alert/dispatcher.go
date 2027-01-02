@@ -281,6 +281,9 @@ func (d *Dispatcher) Process(ctx context.Context, del *Delivery) DeliveryOutcome
 	if ev.NotificationID = del.ID; ev.Language == "" {
 		ev.Language = del.Channel.Config.Language
 	}
+	if ev.Change != nil && ev.Language == "" {
+		ev.Language = d.changeLanguage(ctx, del)
+	}
 	ev.SentAt = fmtTime(now)
 	thread := ""
 	if del.Kind == KindResolved || del.Kind == KindRenotify {

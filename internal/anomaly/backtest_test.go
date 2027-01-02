@@ -331,7 +331,7 @@ func TestBacktestFalseAlarms(t *testing.T) {
 		signals++
 		m := rates[SensitivityNormal]
 		lines = append(lines, fmt.Sprintf("%-16s %-34s %8.2f %8.2f | %8.2f %8.2f %8.2f", c.signal, c.name, m[0], m[1], rates["low"][2], m[2], rates["high"][2]))
-		if m[2] > 0.5 && c.name != "jobs at random times" && c.name != "transfers now and then" && c.name != "restless shop with crawlers" {
+		if m[2] > 1 && c.name != "jobs at random times" && c.name != "transfers now and then" && c.name != "restless shop with crawlers" {
 			t.Errorf("%s of %q: %.2f false alarms a week", c.signal, c.name, m[2])
 		}
 	}

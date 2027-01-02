@@ -18,9 +18,11 @@ type Track struct {
 	Started   int64 // first bucket outside
 	Peak      float64
 	Severity  string
-	inside    int // buckets inside the range in a row
-	relapses  int
-	missing   int
+	// Band is the normal range when it began. It goes on to count while little is known: the recent hours are the change itself by then.
+	Band     Band
+	inside   int // buckets inside the range in a row
+	relapses int
+	missing  int
 	// Past are the changes of the last two weeks.
 	Past []Past
 }
@@ -30,6 +32,8 @@ type Past struct {
 	Direction string
 	Peak      float64
 	Ended     int64
+	// Expected: somebody said that it is normal.
+	Expected bool
 }
 
 // What a step did.
@@ -81,6 +85,11 @@ const (
 	silenceMin   = 500 // events that were expected in them
 )
 
+// postpone takes back a change that has just begun but must not be told now. It begins as soon as it may, with the same start.
+func (tr *Track) postpone() {
+	tr.Active, tr.dir, tr.streak, tr.score, tr.startsB = false, tr.Direction, minStreak, strong, tr.Started
+}
+
 // Advance looks at the bucket b. hold: nothing may begin now (data is missing, openlog has just started, a maintenance window).
 func Advance(s *Signal, x Series, b int64, c Conditions, tr *Track, hold bool) Step {
 	p := x.At(b)
@@ -123,13 +132,21 @@ func Advance(s *Signal, x Series, b int64, c Conditions, tr *Track, hold bool) S
 	if tr.streak < need {
 		return out
 	}
-	if out.Severity != SeverityCritical && tr.known(dir, p.V, b) {
+	if tr.expected(dir, p.V, b) || out.Severity != SeverityCritical && tr.known(dir, p.V, b) {
 		return out
 	}
 	tr.Active, tr.Direction, tr.Started, tr.Peak, tr.Severity = true, dir, tr.startsB, p.V, out.Severity
+	tr.Band = band
 	tr.inside, tr.relapses, tr.missing, tr.streak = 0, 0, 0, 0
 	out.Kind = opened
 	return out
+}
+
+// expected: somebody called a change like this one normal in the last week.
+func (tr *Track) expected(dir string, v float64, b int64) bool {
+	return slices.ContainsFunc(tr.Past, func(o Past) bool {
+		return o.Expected && o.Direction == dir && b-o.Ended <= week && (dir == Up && v <= o.Peak*1.3 || dir == Down && v >= o.Peak/1.3)
+	})
 }
 
 // known: it has just ended, or there were enough of its kind lately and this one is not worse.
@@ -208,19 +225,19 @@ func advanceActive(s *Signal, x Series, b int64, c Conditions, tr *Track, p Poin
 	}
 	tr.missing = 0
 	band := Normal(s, x, b, c)
-	if !band.OK {
-		return out
+	if !band.OK || band.Basis == BasisRecent {
+		band = tr.Band
 	}
 	out.Band = band
 	if sev := severity(s, p, &band, tr.Direction); sev == SeverityCritical && tr.Severity != sev {
 		tr.Severity, out.Severity, out.Worse = sev, sev, true
 	}
-	// It is over when the value is well inside the range, not when it touches the edge.
-	back := p.V <= band.midUp+0.7*(band.High-band.midUp)
+	// It is over when the value is well inside the range, not when it touches the edge. What the last days were like counts to the edge.
 	season := p.V <= band.seasonHigh
+	back := p.V <= band.midUp+0.7*(band.seasonHigh-band.midUp) || !season && p.V <= band.High
 	if tr.Direction == Down {
-		back = p.V >= band.midDown-0.7*(band.midDown-band.Low)
 		season = p.V >= band.seasonLow
+		back = p.V >= band.midDown-0.7*(band.midDown-band.seasonLow) || !season && p.V >= band.Low
 	}
 	if !back {
 		if tr.inside > 0 {

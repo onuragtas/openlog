@@ -71,12 +71,12 @@ type Signal struct {
 
 // Signals are all signals. The names are part of the API.
 var Signals = []Signal{
-	{Name: "response_time", Area: AreaService, Unit: "ms", Kind: kindDuration, Up: true, Factor: 1.6, MinChange: 50, MinN: 30, Noise: 0.10, Error: 2.1},
+	{Name: "response_time", Area: AreaService, Unit: "ms", Kind: kindDuration, Up: true, Factor: 1.7, MinChange: 50, MinN: 30, Noise: 0.10, Error: 2.1},
 	{Name: "requests", Area: AreaService, Unit: "per_minute", Kind: kindCount, PerBucket: 5, Up: true, Down: true, Factor: 2, MinChange: 10, MinNormal: 10, Noise: 0.10, Traffic: true},
 	{Name: "error_rate", Area: AreaService, Unit: "percent", Kind: kindShare, Up: true, Factor: 2, MinChange: 5, MinN: 25, Noise: 0.15},
 	{Name: "visitors", Area: AreaWeb, Unit: "count", Kind: kindCount, PerBucket: 1, Up: true, Down: true, Factor: 2, MinChange: 15, MinNormal: 15, Noise: 0.10, Traffic: true},
 	{Name: "page_views", Area: AreaWeb, Unit: "per_minute", Kind: kindCount, PerBucket: 5, Up: true, Down: true, Factor: 2.2, MinChange: 8, MinNormal: 8, Noise: 0.12, Traffic: true},
-	{Name: "page_load", Area: AreaWeb, Unit: "ms", Kind: kindDuration, Up: true, Factor: 1.6, MinChange: 500, MinN: 20, Noise: 0.10, Error: 1.4},
+	{Name: "page_load", Area: AreaWeb, Unit: "ms", Kind: kindDuration, Up: true, Factor: 1.7, MinChange: 500, MinN: 20, Noise: 0.10, Error: 1.4},
 	{Name: "browser_errors", Area: AreaWeb, Unit: "per_minute", Kind: kindCount, PerBucket: 5, Up: true, Factor: 3, MinChange: 5, Noise: 0.2},
 	{Name: "cpu", Area: AreaHost, Unit: "percent", Kind: kindLevel, Up: true, Factor: 1.5, MinChange: 25, Noise: 3},
 	{Name: "memory", Area: AreaHost, Unit: "percent", Kind: kindLevel, Up: true, Factor: 1.2, MinChange: 15, Noise: 2},
