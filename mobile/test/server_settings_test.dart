@@ -5,10 +5,21 @@ import 'dart:convert';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:openlog_mobile/src/account.dart';
+import 'package:openlog_mobile/src/audit.dart';
+import 'package:openlog_mobile/src/detail.dart';
 import 'package:openlog_mobile/src/installation.dart';
+import 'package:openlog_mobile/src/keys.dart';
+import 'package:openlog_mobile/src/members.dart';
+import 'package:openlog_mobile/src/sampling.dart';
+import 'package:openlog_mobile/src/sso.dart';
+import 'package:openlog_mobile/src/status.dart';
+import 'package:openlog_mobile/src/usage.dart';
+import 'package:openlog_mobile/src/version.dart';
 import 'package:openlog_mobile/src/ui/backup_encryption_screen.dart';
 import 'package:openlog_mobile/src/ui/server_forms.dart';
 import 'package:openlog_mobile/src/ui/server_tab.dart';
+import 'package:openlog_mobile/src/ui/settings_screen.dart';
 
 import 'installation_data.dart';
 import 'setup_harness.dart';
@@ -415,6 +426,53 @@ void main() {
       await tapKey(tester, 'confirm-action');
       expect((s.bodyOf(_patch)['backup']! as Map)['recipients'], isEmpty);
     });
+  });
+
+  testWidgets('the settings have the tab only where the server answers', (
+    tester,
+  ) async {
+    Future<void> settings(SetupServer s) async {
+      final c = s.client;
+      await tester.pumpWidget(const SizedBox());
+      await showSetup(
+        tester,
+        s,
+        Scaffold(
+          body: SettingsBody(
+            session: s.session,
+            sessions: SessionsController(c),
+            account: AccountController(c),
+            org: OrgController(c),
+            privacy: PrivacyController(c),
+            members: MembersController(c),
+            licenseKeys: LicenseKeysController(c),
+            apiKeys: ApiKeysController(c),
+            browserKeys: BrowserKeysController(c),
+            sourceMaps: SourceMapsController(c),
+            audit: AuditController(c),
+            sampling: () => SamplingController(c),
+            usage: UsageController(c),
+            usageDetail: UsageDetailController(c),
+            storage: StorageController(c),
+            versionInfo: VersionController(c),
+            statusPage: StatusPageController(c),
+            sso: SsoController(c),
+            active: true,
+          ),
+        ),
+      );
+    }
+
+    final tab = find.byKey(const Key('settings-tab-server'));
+    await settings(SetupServer((_) => null)); // an older server
+    expect(tab, findsNothing);
+    await settings(serve(installation));
+    await tester.ensureVisible(tab);
+    await tester.tap(tab);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('server-heartbeat')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    expect(tester.takeException(), isNull);
   });
 
   test('looks again while a backup is being made', () async {

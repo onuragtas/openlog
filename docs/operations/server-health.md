@@ -5,8 +5,8 @@ that fills, data that cannot be stored, a backup that is too old.
 
 The settings are in the console, **Settings → Server**. They belong to the installation, not to an organization, so the same people see them
 who may use "Update now": owners and admins, and where anybody can sign up (`OPENLOG_SIGNUP_ENABLED=true`) only superadmins
-(`OPENLOG_SUPERADMIN_EMAILS`). Every change is in the audit log and applies within a minute, without a restart. The mobile app shows the state
-and changes nothing.
+(`OPENLOG_SUPERADMIN_EMAILS`). Every change is in the audit log and applies within a minute, without a restart. The mobile app
+has the same settings and asks for the password before a change.
 
 Each setting also has a variable for `.env`. A variable that is set wins, and the console then shows the value as fixed; [sign-up](#closing-sign-up) is the
 one exception. Database passwords,
@@ -116,7 +116,7 @@ A backup holds password hashes, e-mail addresses and everything else in the data
 
 1. Press **Make a key**. The console shows a private and a public key. Put the private key into a password manager, or print it. openlog does not store
    it and cannot show it again.
-2. Confirm by pasting the private key once more, and save. Only the public key goes to the server. It can encrypt and not decrypt.
+2. Confirm by pasting the private key once more, and save. In the mobile app, save the key as a file and pick that file again, or enter the key. Only the public key goes to the server. It can encrypt and not decrypt.
 
 `install-server.sh --encrypt-backups` does the same while installing, or later on an existing installation, and prints the key at the end. A key you
 already have is used with `--backup-key age1…`.

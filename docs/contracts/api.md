@@ -244,7 +244,9 @@ does not prolong it. It ends by itself after ten minutes, and at once by signing
 | `license_keys.create`, `api_keys.create`, `api_keys.create_writing`, `scim_tokens.create` | each time | They make credentials |
 | `sso.change`, `sso.enforce` | each time | Who an identity provider lets in, with which role |
 | `account.protect`, `account.delete` | each time | Password, second factor, recovery codes: this is how an account is taken over. The password changed on a device signs all other sessions out |
-| `organization.delete` | each time | It deletes everything |
+| `organization.delete`, also by an operator | each time | It deletes everything |
+| Where the backups go and the keys they are encrypted for (`PATCH /installation/settings` with `backup.s3` or `backup.recipients`) | each time | The copies hold every account of the server, and go on long after the ten minutes |
+| Plans, scheduled deletions, certificates and the status page (`/api/v1/admin/*`) | ten minutes | Operators only. Every change is in the audit log |
 | `invitations.list`, `sso.read`, `account.use` | none | Reading what the person may see, their own sessions and language. Apart from managing because API keys may not |
 | `account.two_factor_confirm` | none | Finishes a setup that was confirmed. Takes a code of the new secret, which only that answer has shown |
 
@@ -735,8 +737,9 @@ CronJob at its next run.
 
 ## Installation
 
-Settings of the server itself (D-168, [server-health.md](../operations/server-health.md)). Allowed for who may use "Update now" (above), in a browser
-session; a device session of the same person may only read. Older servers answer `404`.
+Settings of the server itself (D-168, [server-health.md](../operations/server-health.md)). Allowed for who may use "Update now" (above). On a device the same
+people read without a proof and change after a [step-up](#step-up-on-a-device); a `PATCH` with `backup.s3` or `backup.recipients`, which decides who gets a copy of every account, asks each time. Older
+servers answer `404`, and those before D-201 refuse changes to every device.
 
 ### `GET /api/v1/installation/settings` · `PATCH /api/v1/installation/settings`
 `{"can_manage", "secrets_available", "signup": {"open", "allowed"}, "heartbeat", "notices", "backup", "updater": {…} | null}` (openapi `InstallationSettings`). Every value has a source:
@@ -3084,7 +3087,7 @@ Every operator action needs a `reason` (3–1000 characters) and writes an audit
 enforcement (suspension, limits, trials, flags) additionally needs `OPENLOG_SAAS_MODE=true`.
 
 ### `GET /api/v1/operator/me`
-Any session. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (the UI shows the console only for operators). A device session has no operator console (`operator: false`). `scanner_permission`: it may list organizations
+Any session. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (the UI shows the console only for operators). On a device `operator` is the same, and what operators do takes a [step-up](#step-up-on-a-device); older servers say `false` there. `scanner_permission`: it may list organizations
 and allow them the scanner and the reviewer, after a [step-up](#step-up-on-a-device).
 
 ### `GET /api/v1/operator/orgs?q=&plan=&state=&sort=&dir=&limit=&offset=`

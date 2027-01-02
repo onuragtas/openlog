@@ -7217,7 +7217,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Settings of the installation and what they last did (who may use "Update now"; a device session may read). Missing from older servers */
+        /** Settings of the installation and what they last did (who may use "Update now"; a device session may read, and changes after a step-up). Missing from older servers */
         get: operations["getInstallationSettings"];
         put?: never;
         post?: never;
@@ -11110,7 +11110,7 @@ export interface components {
             note?: string;
         };
         OperatorMe: {
-            /** @description False for a device session */
+            /** @description The caller is an operator. On a device what operators do asks for a step-up; older servers say false to every device */
             operator: boolean;
             saas_mode: boolean;
             /** @description The caller may list organizations and allow them the scanner and the reviewer; a device session after a step-up. Missing from older servers. */
