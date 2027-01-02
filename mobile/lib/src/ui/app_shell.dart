@@ -3,13 +3,16 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../api/schema.g.dart' show Role;
 import '../auto_refresh.dart';
+import '../roles.dart';
 import '../sections.dart';
 import '../session.dart';
 import '../storage/prefs.dart';
 import 'alerts_section.dart';
 import 'dashboards_screen.dart';
 import 'databases_section.dart';
+import 'edit_page.dart';
 import 'logs_screen.dart';
 import 'nav_drawer.dart';
 import 'profiles_screen.dart';
@@ -27,6 +30,7 @@ import 'kubernetes_screen.dart';
 import 'inventory_screen.dart';
 import 'list_paging.dart';
 import 'metrics_screen.dart';
+import 'monitor_form_screens.dart';
 import 'monitor_screens.dart';
 import 'rum_screen.dart';
 import 'security_section.dart';
@@ -408,6 +412,19 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         controller: s.slos,
         searchKey: 'slos-search',
         active: active,
+        header: !atLeast(session.me?.role, Role.member)
+            ? null
+            : NewButton(
+                key: const Key('slos-new'),
+                label: L.of(context).sloNew,
+                onPressed: () async {
+                  final saved = await openMonitorForm(
+                    context,
+                    SloFormScreen(session: session, client: s.client),
+                  );
+                  if (saved) await s.slos.refresh();
+                },
+              ),
         emptyTitle: (l) => l.slosEmpty,
         card: (context, x) => sloCard(
           context,
@@ -431,6 +448,19 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         controller: s.synthetics,
         searchKey: 'synthetics-search',
         active: active,
+        header: !atLeast(session.me?.role, Role.member)
+            ? null
+            : NewButton(
+                key: const Key('synthetics-new'),
+                label: L.of(context).syntheticNew,
+                onPressed: () async {
+                  final saved = await openMonitorForm(
+                    context,
+                    SyntheticFormScreen(session: session, client: s.client),
+                  );
+                  if (saved) await s.synthetics.refresh();
+                },
+              ),
         emptyTitle: (l) => l.syntheticsEmpty,
         card: (context, c) => syntheticCard(
           context,
@@ -454,6 +484,19 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         controller: s.jobs,
         searchKey: 'jobs-search',
         active: active,
+        header: !atLeast(session.me?.role, Role.member)
+            ? null
+            : NewButton(
+                key: const Key('jobs-new'),
+                label: L.of(context).jobNew,
+                onPressed: () async {
+                  final saved = await openMonitorForm(
+                    context,
+                    JobFormScreen(session: session, client: s.client),
+                  );
+                  if (saved) await s.jobs.refresh();
+                },
+              ),
         emptyTitle: (l) => l.jobsEmpty,
         card: (context, x) => jobCard(
           context,

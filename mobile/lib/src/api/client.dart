@@ -399,6 +399,22 @@ class OpenlogClient {
     },
   );
 
+  /// Stores a routing rule, an `AlertRoutingRuleInput` of the contract.
+  Future<void> createAlertRoutingRule(Map<String, Object?> input) =>
+      _send('POST', '/api/v1/alerts/routing-rules', body: input);
+
+  Future<void> updateAlertRoutingRule(String id, Map<String, Object?> input) =>
+      _send(
+        'PUT',
+        '/api/v1/alerts/routing-rules/${Uri.encodeComponent(id)}',
+        body: input,
+      );
+
+  Future<void> deleteAlertRoutingRule(String id) => _send(
+    'DELETE',
+    '/api/v1/alerts/routing-rules/${Uri.encodeComponent(id)}',
+  );
+
   /// The mute windows: what is silenced, and until when. The ones that ended
   /// too, as on the web, which sorts them last.
   Future<AlertMutePage> alertMutes() async => AlertMutePage.fromJson(
@@ -529,6 +545,28 @@ class OpenlogClient {
   Future<AlertChannelPage> alertChannels() async =>
       AlertChannelPage.fromJson(await _send('GET', '/api/v1/alerts/channels'));
 
+  /// Stores a channel, an `AlertChannelInput` of the contract. The answer
+  /// carries a signing secret the server made, and only this once.
+  Future<AlertChannel> createAlertChannel(Map<String, Object?> input) async =>
+      AlertChannel.fromJson(
+        await _send('POST', '/api/v1/alerts/channels', body: input),
+      );
+
+  /// Writes over one. A secret that is not in [input] stays as it is.
+  Future<AlertChannel> updateAlertChannel(
+    String id,
+    Map<String, Object?> input,
+  ) async => AlertChannel.fromJson(
+    await _send(
+      'PUT',
+      '/api/v1/alerts/channels/${Uri.encodeComponent(id)}',
+      body: input,
+    ),
+  );
+
+  Future<void> deleteAlertChannel(String id) =>
+      _send('DELETE', '/api/v1/alerts/channels/${Uri.encodeComponent(id)}');
+
   /// Sends a test notification through one, synchronously and without
   /// retries.
   ///
@@ -617,6 +655,28 @@ class OpenlogClient {
   /// Stores it. The body is the rendered rule as the server wrote it.
   Future<void> createAlertRule(Map<String, Object?> rule) =>
       _send('POST', '/api/v1/alerts/rules', body: rule);
+
+  /// Writes over one. `version` in [rule] is the one that was read, and the
+  /// server answers 409 when somebody changed the rule since.
+  Future<void> updateAlertRule(String id, Map<String, Object?> rule) => _send(
+    'PUT',
+    '/api/v1/alerts/rules/${Uri.encodeComponent(id)}',
+    body: rule,
+  );
+
+  Future<void> deleteAlertRule(String id) =>
+      _send('DELETE', '/api/v1/alerts/rules/${Uri.encodeComponent(id)}');
+
+  /// The metrics reported in the last day, for picking one in a rule.
+  Future<List<MetricMeta>> metricNames() async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return MetricNamePage.fromJson(
+      await _send(
+        'GET',
+        '/api/v1/metrics/names?from=${now - 86400000}&to=$now',
+      ),
+    ).names;
+  }
 
   /// The rules behind the incidents, ordered by name.
   Future<AlertRulePage> alertRules() async =>
@@ -1276,6 +1336,49 @@ class OpenlogClient {
     ),
   );
 
+  /// Stores an SLO, a `SloInput` of the contract.
+  Future<void> createSlo(Map<String, Object?> input) =>
+      _send('POST', '/api/v1/slos', body: input);
+
+  Future<void> updateSlo(String id, Map<String, Object?> input) =>
+      _send('PUT', '/api/v1/slos/${Uri.encodeComponent(id)}', body: input);
+
+  Future<void> deleteSlo(String id) =>
+      _send('DELETE', '/api/v1/slos/${Uri.encodeComponent(id)}');
+
+  /// Stores a job monitor, a `JobMonitorInput` of the contract.
+  Future<JobMonitor> createJobMonitor(Map<String, Object?> input) async =>
+      JobMonitor.fromJson(
+        await _send('POST', '/api/v1/jobs/monitors', body: input),
+      );
+
+  Future<void> updateJobMonitor(String id, Map<String, Object?> input) => _send(
+    'PUT',
+    '/api/v1/jobs/monitors/${Uri.encodeComponent(id)}',
+    body: input,
+  );
+
+  Future<void> deleteJobMonitor(String id) =>
+      _send('DELETE', '/api/v1/jobs/monitors/${Uri.encodeComponent(id)}');
+
+  /// Gives the monitor a new ping URL. The old one stops working at once.
+  Future<void> rotateJobMonitor(String id) =>
+      _send('POST', '/api/v1/jobs/monitors/${Uri.encodeComponent(id)}/rotate');
+
+  /// Stores a synthetic check, a `SyntheticCheckInput` of the contract.
+  Future<void> createSyntheticCheck(Map<String, Object?> input) =>
+      _send('POST', '/api/v1/synthetics/checks', body: input);
+
+  Future<void> updateSyntheticCheck(String id, Map<String, Object?> input) =>
+      _send(
+        'PUT',
+        '/api/v1/synthetics/checks/${Uri.encodeComponent(id)}',
+        body: input,
+      );
+
+  Future<void> deleteSyntheticCheck(String id) =>
+      _send('DELETE', '/api/v1/synthetics/checks/${Uri.encodeComponent(id)}');
+
   /// One SLO: its budget, its burn windows and its burndown. The SLO itself
   /// is in the answer, which is why nothing asks `/slos/{id}` on its own.
   Future<SloResults> sloResults(String id) async => SloResults.fromJson(
@@ -1470,17 +1573,25 @@ class OpenlogClient {
 
   /// The integration settings that apply to one host, in the order they
   /// are applied, with the revisions the host has and has applied.
+  ///
+  /// Without [hostId]: every setting of the organization, the ones for all
+  /// hosts first.
   Future<IntegrationSettingsList> integrationSettings({
-    required String hostId,
+    String hostId = '',
   }) async => IntegrationSettingsList.fromJson(
     await _send(
       'GET',
       _listPath(
         '/api/v1/integrations/settings',
         '',
-        extra: {'host_id': hostId},
+        extra: {if (hostId.isNotEmpty) 'host_id': hostId},
       ),
     ),
+  );
+
+  Future<void> deleteIntegrationSetting(String id) => _send(
+    'DELETE',
+    '/api/v1/integrations/settings/${Uri.encodeComponent(id)}',
   );
 
   /// Stores a new setting.
@@ -2344,14 +2455,47 @@ class OpenlogClient {
 
   /// One connection's recent polls, newest first: what each one collected,
   /// what it cost in provider requests and what failed.
-  Future<CloudRunList> cloudRuns(String id, {int limit = 50}) async =>
-      CloudRunList.fromJson(
-        await _send(
-          'GET',
-          '/api/v1/cloud/connections/${Uri.encodeComponent(id)}/runs'
-              '?limit=$limit',
-        ),
+  Future<CloudRunList> cloudRuns(
+    String id, {
+    String scope = '',
+    int limit = 50,
+  }) async => CloudRunList.fromJson(
+    await _send(
+      'GET',
+      '/api/v1/cloud/connections/${Uri.encodeComponent(id)}/runs'
+          '?limit=$limit${scope.isEmpty ? '' : '&scope=${Uri.encodeQueryComponent(scope)}'}',
+    ),
+  );
+
+  /// What each cloud provider asks for and which services it can be read
+  /// from: the form is built from this.
+  Future<CloudProviderCatalog> cloudProviders() async =>
+      CloudProviderCatalog.fromJson(
+        await _send('GET', '/api/v1/cloud/providers'),
       );
+
+  /// Stores a connection, a `CloudConnectionInput` of the contract.
+  Future<void> createCloudConnection(Map<String, Object?> input) =>
+      _send('POST', '/api/v1/cloud/connections', body: input);
+
+  /// Writes over one. Null `credentials` in [input] keep the stored ones.
+  Future<void> updateCloudConnection(String id, Map<String, Object?> input) =>
+      _send(
+        'PUT',
+        '/api/v1/cloud/connections/${Uri.encodeComponent(id)}',
+        body: input,
+      );
+
+  Future<void> deleteCloudConnection(String id) =>
+      _send('DELETE', '/api/v1/cloud/connections/${Uri.encodeComponent(id)}');
+
+  /// Makes one real call to the provider, with credentials that were typed or
+  /// with the stored ones of a connection. A 200 can say that it failed.
+  Future<CloudTestResult> testCloudConnection(
+    Map<String, Object?> input,
+  ) async => CloudTestResult.fromJson(
+    await _send('POST', '/api/v1/cloud/connections/test', body: input),
+  );
 
   /// The clusters with data in the window, by name.
   Future<KubernetesClusterPage> k8sClusters() async =>
@@ -2452,9 +2596,15 @@ class OpenlogClient {
 
   /// `status=true` asks the server to compute each SLO's budget, which is the
   /// only reason to look at this list on a phone.
-  Future<SloPage> slos({String q = ''}) async => SloPage.fromJson(
-    await _send('GET', _listPath('/api/v1/slos', q, extra: {'status': 'true'})),
-  );
+  /// Computing the budgets is the slow part, so a form that only needs the
+  /// names asks without [status].
+  Future<SloPage> slos({String q = '', bool status = true}) async =>
+      SloPage.fromJson(
+        await _send(
+          'GET',
+          _listPath('/api/v1/slos', q, extra: {if (status) 'status': 'true'}),
+        ),
+      );
 
   Future<SyntheticPage> synthetics({String q = ''}) async =>
       SyntheticPage.fromJson(

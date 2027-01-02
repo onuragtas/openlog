@@ -1,22 +1,23 @@
 // One synthetic check: the same four questions the web's detail answers
 // (web/src/components/synthetics/SyntheticDetail.tsx) -- how often it passed,
 // how slow it was, what each location is doing right now, and what the runs
-// that failed said -- plus the shortcut that turns the check into an alert.
-//
-// Read-only on purpose. Editing a check means headers, assertions and expected
-// status codes, which is a form for a desk; a phone is where a red check is
-// looked at, and where an alert for it gets set up so it does not have to be.
+// that failed said -- plus the shortcut that turns the check into an alert, and
+// the way to change or delete it.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../percent.dart';
+import '../roles.dart';
 import '../sections.dart';
 import '../session.dart';
 import '../synthetics.dart';
 import '../templates.dart';
 import 'detail_scaffold.dart';
+import 'edit_page.dart';
+import 'form_labels.dart';
 import 'list_scaffold.dart' show relativeTimeOf;
+import 'monitor_form_screens.dart';
 import 'severity.dart';
 import 'sparkline.dart';
 import 'templates_screen.dart';
@@ -78,7 +79,10 @@ class _SyntheticScreenState extends State<SyntheticScreen> {
       listenable: _controller,
       builder: (context, _) => Scaffold(
         appBar: AppBar(
-          title: Text(widget.name, overflow: TextOverflow.ellipsis),
+          title: Text(
+            _controller.value?.check.name ?? widget.name,
+            overflow: TextOverflow.ellipsis,
+          ),
           actions: [
             // The check is the one thing the templates need, and this is the
             // screen that knows which check it is.
@@ -97,6 +101,14 @@ class _SyntheticScreenState extends State<SyntheticScreen> {
                 ),
               ),
             ),
+            if (_controller.value?.check case final check?
+                when atLeast(widget.session.me?.role, Role.member))
+              RecordMenu(
+                items: [
+                  ('edit', l.channelFormEdit, () => _edit(check)),
+                  ('delete', l.channelFormDelete, () => _delete(check)),
+                ],
+              ),
           ],
         ),
         body: DetailBody<SyntheticResults>(
@@ -106,6 +118,35 @@ class _SyntheticScreenState extends State<SyntheticScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _edit(SyntheticCheck check) async {
+    final saved = await openMonitorForm(
+      context,
+      SyntheticFormScreen(
+        session: widget.session,
+        client: widget.sections.client,
+        check: check,
+      ),
+    );
+    if (!saved || !mounted) return;
+    await _controller.refresh();
+    await widget.sections.synthetics.refresh();
+  }
+
+  Future<void> _delete(SyntheticCheck check) async {
+    final l = L.of(context);
+    final gone = await confirmDelete(
+      context,
+      title: l.syntheticDeleteTitle,
+      body: l.syntheticDeleteBody(check.name),
+      action: l.channelFormDelete,
+      baseUrl: widget.session.baseUrl ?? '',
+      remove: () => widget.sections.client.deleteSyntheticCheck(check.id),
+    );
+    if (!gone || !mounted) return;
+    Navigator.of(context).pop();
+    await widget.sections.synthetics.refresh();
   }
 
   List<Widget> _body(BuildContext context, L l, SyntheticResults v) {
@@ -133,6 +174,7 @@ class _SyntheticScreenState extends State<SyntheticScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (!check.enabled) Tag(label: l.stateDisabled),
+              Tag(label: syntheticKindName(l, check.type)),
               Text(syntheticTarget(check), style: mono(muted)),
             ],
           ),

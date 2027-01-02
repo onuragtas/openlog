@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../infra_detail.dart';
 import '../mute_schedule.dart';
+import '../device.dart' show deviceTimeZone;
 import '../sections.dart';
 import '../session.dart';
 import 'detail_scaffold.dart';
@@ -95,6 +96,14 @@ class _MuteFormScreenState extends State<MuteFormScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.mute?.schedule == null) {
+      // The zone of the phone, as the web takes the one of the browser.
+      deviceTimeZone().then((zone) {
+        if (!mounted || _d.recurring) return;
+        _d.timezone = zone;
+        _timezone.text = zone;
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final s = widget.sections;
       if (!s.rules.loaded && !s.rules.loadingFirst) s.rules.refresh();

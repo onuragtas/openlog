@@ -32,6 +32,7 @@ class OqlWizard extends StatefulWidget {
     required this.schema,
     required this.fields,
     required this.onRun,
+    this.runLabel,
   });
 
   final SessionController session;
@@ -43,6 +44,9 @@ class OqlWizard extends StatefulWidget {
 
   /// Puts the query in the console's box and runs it.
   final void Function(String query) onRun;
+
+  /// What the button says where the query is not run but taken.
+  final String? runLabel;
 
   @override
   State<OqlWizard> createState() => _OqlWizardState();
@@ -319,7 +323,7 @@ class _OqlWizardState extends State<OqlWizard> {
                 FilledButton(
                   key: const Key('wizard-run'),
                   onPressed: query.isEmpty ? null : () => widget.onRun(query),
-                  child: Text(l.wizardRun),
+                  child: Text(widget.runLabel ?? l.wizardRun),
                 ),
                 TextButton(
                   key: const Key('wizard-reset'),

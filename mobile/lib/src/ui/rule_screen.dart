@@ -1,16 +1,20 @@
-// One alert rule, read-only: what it watches, how each of its series is doing
-// and what its evaluations found. Editing it stays on the web; turning it off
-// is the switch on the list row.
+// One alert rule: what it watches, how each of its series is doing and what
+// its evaluations found, and the way to change, copy and delete it. Turning it
+// off is the switch on the list row.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../alert_rules.dart';
 import '../api/schema.g.dart';
 import '../infra_detail.dart';
+import '../roles.dart';
 import '../sections.dart';
 import '../session.dart';
 import 'detail_scaffold.dart';
+import 'edit_page.dart';
 import 'failure_text.dart';
 import 'list_scaffold.dart';
+import 'rule_form_screen.dart';
 import 'severity.dart';
 import 'sparkline.dart';
 import 'theme.dart';
@@ -78,9 +82,62 @@ class _RuleScreenState extends State<RuleScreen> {
       controller: _c,
       baseUrl: widget.session.baseUrl ?? '',
       title: _c.value?.name ?? widget.name,
+      actions: [if (_c.value case final rule?) ?_menu(context, rule)],
       builder: (context, rule) => _body(context, rule),
     ),
   );
+
+  Widget? _menu(BuildContext context, AlertRuleDetail rule) {
+    final l = L.of(context);
+    final me = widget.session.me;
+    if (!can(me?.role, 'alerts.write')) return null;
+    final mine = canEditOwnedMute(me?.role, rule.createdByUserId, me?.user?.id);
+    return RecordMenu(
+      items: [
+        if (mine) ('edit', l.channelFormEdit, () => _edit(rule)),
+        ('duplicate', l.recordDuplicate, () => _duplicate(rule)),
+        if (mine) ('delete', l.channelFormDelete, () => _delete(rule)),
+      ],
+    );
+  }
+
+  Future<void> _edit(AlertRuleDetail rule) async {
+    final saved = await openRuleForm(
+      context,
+      session: widget.session,
+      sections: widget.sections,
+      draft: RuleDraft.fromJson(rule.toJson()),
+      id: rule.id,
+    );
+    if (saved && mounted) await _c.refresh();
+  }
+
+  Future<void> _duplicate(AlertRuleDetail rule) async {
+    final saved = await openRuleForm(
+      context,
+      session: widget.session,
+      sections: widget.sections,
+      draft: RuleDraft.fromJson(rule.toJson())
+        ..name = L.of(context).recordCopyOf(rule.name)
+        ..version = null,
+    );
+    if (saved && mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _delete(AlertRuleDetail rule) async {
+    final l = L.of(context);
+    final gone = await confirmDelete(
+      context,
+      title: l.ruleDeleteTitle,
+      body: l.ruleDeleteBody(rule.name),
+      action: l.channelFormDelete,
+      baseUrl: widget.session.baseUrl ?? '',
+      remove: () => widget.sections.client.deleteAlertRule(rule.id),
+    );
+    if (!gone || !mounted) return;
+    Navigator.of(context).pop();
+    await widget.sections.rules.refresh();
+  }
 
   List<Widget> _body(BuildContext context, AlertRuleDetail r) {
     final l = L.of(context);
@@ -192,10 +249,6 @@ class _RuleScreenState extends State<RuleScreen> {
             SelectableText(r.runbookUrl, style: theme.textTheme.bodySmall),
           ],
         ),
-      Padding(
-        padding: const EdgeInsets.only(top: 20),
-        child: Text(l.ruleEditOnWeb, style: muted),
-      ),
     ];
   }
 

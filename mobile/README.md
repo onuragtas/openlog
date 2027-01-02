@@ -33,6 +33,7 @@ The two consoles are one product: same abilities, same answers, not the same lay
 | `lib/src/dashboards.dart`, `dashboard_document.dart`, `lib/src/ui/dashboard*.dart`, `widget_editor_screen.dart` | Dashboards (D-200): reading, building, sharing. Changes are made to the JSON document and saved whole, with the version that was read |
 | `lib/src/oql_result.dart`, `oql_complete.dart`, `explorer_oql.dart`, `markdown.dart` | Ports of the web's `oql-result.ts`, `oql.ts`, `explorer-oql.ts` and `markdown.ts`, tested with the same examples |
 | `lib/src/device.dart` | Handing over a file, and the name of the time zone; the native side is in `AppDelegate.swift` and `MainActivity.kt` |
+| `lib/src/alert_rules.dart`, `monitor_forms.dart`, `integration_settings.dart`, `lib/src/ui/*_form_screen*.dart` | Writing alert rules, channels, routes, SLOs, job monitors, synthetic checks, cloud connections and integration settings (D-199). The first three hold what is sent and refused, without widgets, and mirror `web/src/lib/`. `ui/edit_page.dart` is the page and the fields they share |
 | `lib/src/ui/` | Server address, sign in and sign up, the alerts list, the account drawer |
 | `lib/l10n/` | `app_en.arb`, `app_tr.arb`, and what gen-l10n makes of them |
 | `tool/check_l10n.dart` | Fails when the two dictionaries disagree |

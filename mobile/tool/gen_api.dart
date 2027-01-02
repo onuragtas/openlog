@@ -44,6 +44,8 @@ const schemaTargets = <String>[
   'CloudConnection', // one cloud account openlog polls
   'CloudConnectionList', // them, and whether this server can keep secrets
   'CloudRunList', // a connection's recent polls
+  'CloudProviderCatalog', // what each provider asks for and can be read from
+  'CloudTestResult', // whether credentials reach the provider
   'FleetPolicy', // how the fleet updates itself
   'IntegrationSettingsList', // the settings of a host, and its revisions
   'FleetRollout', // one upgrade or rollback, wave by wave
@@ -193,6 +195,7 @@ const responseTargets = <String>[
   'get /api/v1/alerts/deliveries 200 AlertDeliveryPage',
   'get /api/v1/alerts/templates 200 AlertTemplatePage',
   'get /api/v1/alerts/rule-types 200 AlertRuleTypePage',
+  'get /api/v1/metrics/names 200 MetricNamePage',
   'get /api/v1/apm/errors/groups/{group_id}/comments 200 ApmErrorCommentPage',
   'get /api/v1/apm/agents 200 ApmAgentsResponse',
   'get /api/v1/apm/traces 200 ApmTracePage',

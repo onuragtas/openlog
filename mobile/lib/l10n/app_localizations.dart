@@ -109,12 +109,6 @@ abstract class L {
   /// **'This server does not offer this yet. It comes with a newer openlog on the server.'**
   String get serverNotOffered;
 
-  /// No description provided for @detailEditOnWeb.
-  ///
-  /// In en, this message translates to:
-  /// **'Changing this is done on the web.'**
-  String get detailEditOnWeb;
-
   /// No description provided for @infraSortName.
   ///
   /// In en, this message translates to:
@@ -499,6 +493,150 @@ abstract class L {
   /// **'Short window'**
   String get sloBurnShort;
 
+  /// No description provided for @sloCheckLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number of milliseconds between 1 and 600000.'**
+  String get sloCheckLatency;
+
+  /// No description provided for @sloCheckObjective.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a percentage of at least 50 and below 100.'**
+  String get sloCheckObjective;
+
+  /// No description provided for @sloCheckRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required.'**
+  String get sloCheckRequired;
+
+  /// No description provided for @sloDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” and its error budget are gone. Burn rate rules that watch it stop working.'**
+  String sloDeleteBody(String name);
+
+  /// No description provided for @sloDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this SLO?'**
+  String get sloDeleteTitle;
+
+  /// No description provided for @sloFormCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create SLO'**
+  String get sloFormCreate;
+
+  /// No description provided for @sloFormCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New SLO'**
+  String get sloFormCreateTitle;
+
+  /// No description provided for @sloFormDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get sloFormDescription;
+
+  /// No description provided for @sloFormEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit SLO'**
+  String get sloFormEditTitle;
+
+  /// No description provided for @sloFormEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment'**
+  String get sloFormEnvironment;
+
+  /// No description provided for @sloFormEnvironmentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty = every environment'**
+  String get sloFormEnvironmentHint;
+
+  /// No description provided for @sloFormLatencyThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency threshold (ms)'**
+  String get sloFormLatencyThreshold;
+
+  /// No description provided for @sloFormName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get sloFormName;
+
+  /// No description provided for @sloFormNamespace.
+  ///
+  /// In en, this message translates to:
+  /// **'Namespace'**
+  String get sloFormNamespace;
+
+  /// No description provided for @sloFormNamespaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty = every namespace'**
+  String get sloFormNamespaceHint;
+
+  /// No description provided for @sloFormObjective.
+  ///
+  /// In en, this message translates to:
+  /// **'Objective (%)'**
+  String get sloFormObjective;
+
+  /// No description provided for @sloFormObjectiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 50 and below 100, for example 99.9'**
+  String get sloFormObjectiveHint;
+
+  /// No description provided for @sloFormSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get sloFormSave;
+
+  /// No description provided for @sloFormService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get sloFormService;
+
+  /// No description provided for @sloFormSliType.
+  ///
+  /// In en, this message translates to:
+  /// **'SLI'**
+  String get sloFormSliType;
+
+  /// No description provided for @sloFormWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Rolling window'**
+  String get sloFormWindow;
+
+  /// No description provided for @sloHintAvailability.
+  ///
+  /// In en, this message translates to:
+  /// **'Good = requests that did not fail.'**
+  String get sloHintAvailability;
+
+  /// No description provided for @sloHintLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Good = requests at or below the threshold, counted from the stored duration histogram.'**
+  String get sloHintLatency;
+
+  /// No description provided for @sloNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New SLO'**
+  String get sloNew;
+
   /// No description provided for @jobStateOk.
   ///
   /// In en, this message translates to:
@@ -648,6 +786,258 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Exit'**
   String get jobExit;
+
+  /// No description provided for @jobCheckCron.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter five fields (minute hour day month weekday) or a macro such as @daily.'**
+  String get jobCheckCron;
+
+  /// No description provided for @jobCheckGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number of seconds between 0 and 86400.'**
+  String get jobCheckGrace;
+
+  /// No description provided for @jobCheckInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number of seconds between 60 and 7776000.'**
+  String get jobCheckInterval;
+
+  /// No description provided for @jobCheckRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name.'**
+  String get jobCheckRequired;
+
+  /// No description provided for @jobCheckTimeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an IANA time zone such as Europe/Istanbul.'**
+  String get jobCheckTimeZone;
+
+  /// No description provided for @jobDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The ping URL of “{name}” stops working, and a missed run is not noticed any more.'**
+  String jobDeleteBody(String name);
+
+  /// No description provided for @jobDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this monitor?'**
+  String get jobDeleteTitle;
+
+  /// No description provided for @jobDetailCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Command'**
+  String get jobDetailCommand;
+
+  /// No description provided for @jobDetailPingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Put this at the end of the crontab line. \$? is the exit status of the command before it, so one line reports both that the job ran and whether it worked.'**
+  String get jobDetailPingHint;
+
+  /// No description provided for @jobDetailPingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How the job reports'**
+  String get jobDetailPingTitle;
+
+  /// No description provided for @jobDetailRotate.
+  ///
+  /// In en, this message translates to:
+  /// **'New ping URL'**
+  String get jobDetailRotate;
+
+  /// No description provided for @jobDetailSimpleCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the one-line version'**
+  String get jobDetailSimpleCommand;
+
+  /// No description provided for @jobDetailStartCommand.
+  ///
+  /// In en, this message translates to:
+  /// **'Also report the start'**
+  String get jobDetailStartCommand;
+
+  /// No description provided for @jobDetailStartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporting the start makes an overrun visible: a run that began and never reported an end is not the same as a run that never began.'**
+  String get jobDetailStartHint;
+
+  /// No description provided for @jobDetailTokenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The URL is public by construction — it lives in a crontab. What it authorizes is this monitor\'s own status; if it leaks, replace it with “New ping URL”.'**
+  String get jobDetailTokenNote;
+
+  /// No description provided for @jobFormCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create monitor'**
+  String get jobFormCreate;
+
+  /// No description provided for @jobFormCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New job monitor'**
+  String get jobFormCreateTitle;
+
+  /// No description provided for @jobFormCron.
+  ///
+  /// In en, this message translates to:
+  /// **'Cron expression'**
+  String get jobFormCron;
+
+  /// No description provided for @jobFormCronHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Five fields (minute hour day month weekday) or a macro such as @daily. The same line as the crontab that runs the job.'**
+  String get jobFormCronHint;
+
+  /// No description provided for @jobFormDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get jobFormDescription;
+
+  /// No description provided for @jobFormDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What the job does, shown next to an alert about it.'**
+  String get jobFormDescriptionHint;
+
+  /// No description provided for @jobFormEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit monitor'**
+  String get jobFormEditTitle;
+
+  /// No description provided for @jobFormEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Expect this job to report'**
+  String get jobFormEnabled;
+
+  /// No description provided for @jobFormEnabledHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning this off stops the missed-run checks; the ping URL keeps working.'**
+  String get jobFormEnabledHint;
+
+  /// No description provided for @jobFormGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace period'**
+  String get jobFormGrace;
+
+  /// No description provided for @jobFormGraceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How long after the expected time a report may still arrive before the run counts as missed.'**
+  String get jobFormGraceHint;
+
+  /// No description provided for @jobFormInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Report at least every'**
+  String get jobFormInterval;
+
+  /// No description provided for @jobFormIntervalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'60 seconds to 90 days. Measured from the last report, not from a fixed grid.'**
+  String get jobFormIntervalHint;
+
+  /// No description provided for @jobFormKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule type'**
+  String get jobFormKind;
+
+  /// No description provided for @jobFormName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get jobFormName;
+
+  /// No description provided for @jobFormSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get jobFormSave;
+
+  /// No description provided for @jobFormTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get jobFormTags;
+
+  /// No description provided for @jobFormTagsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Comma separated; they group the monitors in the list.'**
+  String get jobFormTagsHint;
+
+  /// No description provided for @jobFormTimeZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone'**
+  String get jobFormTimeZone;
+
+  /// No description provided for @jobFormTimeZoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The zone the expression is read in, so a nightly job keeps its local hour across a daylight-saving change.'**
+  String get jobFormTimeZoneHint;
+
+  /// No description provided for @jobKindCron.
+  ///
+  /// In en, this message translates to:
+  /// **'Cron schedule'**
+  String get jobKindCron;
+
+  /// No description provided for @jobKindHintCron.
+  ///
+  /// In en, this message translates to:
+  /// **'The crontab expression that starts the job; openlog expects a report at each occurrence.'**
+  String get jobKindHintCron;
+
+  /// No description provided for @jobKindHintInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'The job reports at least this often, whenever it runs — what a daemon\'s heartbeat is.'**
+  String get jobKindHintInterval;
+
+  /// No description provided for @jobKindInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Heartbeat'**
+  String get jobKindInterval;
+
+  /// No description provided for @jobNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New monitor'**
+  String get jobNew;
+
+  /// No description provided for @jobRotateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The old address stops working at once. Put the new one into the crontab, or the runs count as missed.'**
+  String get jobRotateBody;
+
+  /// No description provided for @jobRotateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the ping URL?'**
+  String get jobRotateTitle;
 
   /// No description provided for @vulnSeverityCritical.
   ///
@@ -1842,6 +2232,60 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
+
+  /// No description provided for @editDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you changed here is lost.'**
+  String get editDiscardBody;
+
+  /// No description provided for @editDiscardKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get editDiscardKeep;
+
+  /// No description provided for @editDiscardLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get editDiscardLeave;
+
+  /// No description provided for @editDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving?'**
+  String get editDiscardTitle;
+
+  /// No description provided for @editPickFromList.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick from a list'**
+  String get editPickFromList;
+
+  /// No description provided for @editUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get editUnit;
+
+  /// No description provided for @recordCopyOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (copy)'**
+  String recordCopyOf(String name);
+
+  /// No description provided for @recordDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get recordDuplicate;
+
+  /// No description provided for @recordRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get recordRetry;
 
   /// No description provided for @errorUnexpected.
   ///
@@ -3541,12 +3985,6 @@ abstract class L {
   /// **'{enabled} collecting, {needs} need configuration, {error} failing'**
   String integCounts(int enabled, int needs, int error);
 
-  /// No description provided for @integConfigureOnWeb.
-  ///
-  /// In en, this message translates to:
-  /// **'Configure on the web; this screen reads what the agents report.'**
-  String get integConfigureOnWeb;
-
   /// No description provided for @navProfiles.
   ///
   /// In en, this message translates to:
@@ -3997,11 +4435,1295 @@ abstract class L {
   /// **'Cancel'**
   String get ruleCancel;
 
-  /// No description provided for @ruleEditOnWeb.
+  /// No description provided for @ruleCheckAnomalySamples.
   ///
   /// In en, this message translates to:
-  /// **'Thresholds, conditions and channels are edited on the web.'**
-  String get ruleEditOnWeb;
+  /// **'This lookback gives only {count} baseline samples.'**
+  String ruleCheckAnomalySamples(int count);
+
+  /// No description provided for @ruleCheckAnomalySeason.
+  ///
+  /// In en, this message translates to:
+  /// **'The window must divide the season evenly (an hour, a day or a week).'**
+  String get ruleCheckAnomalySeason;
+
+  /// No description provided for @ruleCheckFilterValues.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least one value.'**
+  String get ruleCheckFilterValues;
+
+  /// No description provided for @ruleCheckLabelKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Use letters, digits, dots, dashes and underscores.'**
+  String get ruleCheckLabelKey;
+
+  /// No description provided for @ruleCheckNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number.'**
+  String get ruleCheckNumber;
+
+  /// No description provided for @ruleCheckOqlQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'This query cannot be used in an alert rule (see below).'**
+  String get ruleCheckOqlQuery;
+
+  /// No description provided for @ruleCheckRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Must be between {min} and {max}.'**
+  String ruleCheckRange(String min, String max);
+
+  /// No description provided for @ruleCheckRecoverySide.
+  ///
+  /// In en, this message translates to:
+  /// **'Must not be on the breaching side of the threshold.'**
+  String get ruleCheckRecoverySide;
+
+  /// No description provided for @ruleCheckRenotify.
+  ///
+  /// In en, this message translates to:
+  /// **'0 (never) or between 5 minutes and 7 days.'**
+  String get ruleCheckRenotify;
+
+  /// No description provided for @ruleCheckRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required.'**
+  String get ruleCheckRequired;
+
+  /// No description provided for @ruleCheckUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an http(s) URL.'**
+  String get ruleCheckUrl;
+
+  /// No description provided for @ruleDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” stops evaluating for good, and its open incidents are resolved.'**
+  String ruleDeleteBody(String name);
+
+  /// No description provided for @ruleDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this rule?'**
+  String get ruleDeleteTitle;
+
+  /// No description provided for @ruleFormAddChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a channel'**
+  String get ruleFormAddChannel;
+
+  /// No description provided for @ruleFormAddFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Add filter'**
+  String get ruleFormAddFilter;
+
+  /// No description provided for @ruleFormAddLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add label'**
+  String get ruleFormAddLabel;
+
+  /// No description provided for @ruleFormAggregation.
+  ///
+  /// In en, this message translates to:
+  /// **'Aggregation'**
+  String get ruleFormAggregation;
+
+  /// No description provided for @ruleFormAggregationsAvg.
+  ///
+  /// In en, this message translates to:
+  /// **'average'**
+  String get ruleFormAggregationsAvg;
+
+  /// No description provided for @ruleFormAggregationsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'count'**
+  String get ruleFormAggregationsCount;
+
+  /// No description provided for @ruleFormAggregationsLast.
+  ///
+  /// In en, this message translates to:
+  /// **'last'**
+  String get ruleFormAggregationsLast;
+
+  /// No description provided for @ruleFormAggregationsMax.
+  ///
+  /// In en, this message translates to:
+  /// **'maximum'**
+  String get ruleFormAggregationsMax;
+
+  /// No description provided for @ruleFormAggregationsMin.
+  ///
+  /// In en, this message translates to:
+  /// **'minimum'**
+  String get ruleFormAggregationsMin;
+
+  /// No description provided for @ruleFormAggregationsP50.
+  ///
+  /// In en, this message translates to:
+  /// **'p50'**
+  String get ruleFormAggregationsP50;
+
+  /// No description provided for @ruleFormAggregationsP95.
+  ///
+  /// In en, this message translates to:
+  /// **'p95'**
+  String get ruleFormAggregationsP95;
+
+  /// No description provided for @ruleFormAggregationsP99.
+  ///
+  /// In en, this message translates to:
+  /// **'p99'**
+  String get ruleFormAggregationsP99;
+
+  /// No description provided for @ruleFormAggregationsRate.
+  ///
+  /// In en, this message translates to:
+  /// **'rate per second'**
+  String get ruleFormAggregationsRate;
+
+  /// No description provided for @ruleFormAggregationsSum.
+  ///
+  /// In en, this message translates to:
+  /// **'sum'**
+  String get ruleFormAggregationsSum;
+
+  /// No description provided for @ruleFormAnomalyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The baseline is the median of the same seasonal slot over the lookback. The value is the deviation divided by the band, so the rule fires at 1 — exactly the sensitivity in standard deviations away from normal.'**
+  String get ruleFormAnomalyHint;
+
+  /// No description provided for @ruleFormAnomalyPreviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The chart shows the deviation, not the raw signal: the line at 1 is the edge of the baseline band.'**
+  String get ruleFormAnomalyPreviewHint;
+
+  /// No description provided for @ruleFormAnomalySignalsApm.
+  ///
+  /// In en, this message translates to:
+  /// **'APM service'**
+  String get ruleFormAnomalySignalsApm;
+
+  /// No description provided for @ruleFormAnomalySignalsMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'metric'**
+  String get ruleFormAnomalySignalsMetric;
+
+  /// No description provided for @ruleFormAnySeverity.
+  ///
+  /// In en, this message translates to:
+  /// **'any'**
+  String get ruleFormAnySeverity;
+
+  /// No description provided for @ruleFormApmMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'APM metric'**
+  String get ruleFormApmMetric;
+
+  /// No description provided for @ruleFormApmMetricsApdex.
+  ///
+  /// In en, this message translates to:
+  /// **'Apdex'**
+  String get ruleFormApmMetricsApdex;
+
+  /// No description provided for @ruleFormApmMetricsAvgMs.
+  ///
+  /// In en, this message translates to:
+  /// **'average latency (ms)'**
+  String get ruleFormApmMetricsAvgMs;
+
+  /// No description provided for @ruleFormApmMetricsErrorRate.
+  ///
+  /// In en, this message translates to:
+  /// **'error rate'**
+  String get ruleFormApmMetricsErrorRate;
+
+  /// No description provided for @ruleFormApmMetricsErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'errors'**
+  String get ruleFormApmMetricsErrors;
+
+  /// No description provided for @ruleFormApmMetricsP50Ms.
+  ///
+  /// In en, this message translates to:
+  /// **'p50 latency (ms)'**
+  String get ruleFormApmMetricsP50Ms;
+
+  /// No description provided for @ruleFormApmMetricsP95Ms.
+  ///
+  /// In en, this message translates to:
+  /// **'p95 latency (ms)'**
+  String get ruleFormApmMetricsP95Ms;
+
+  /// No description provided for @ruleFormApmMetricsP99Ms.
+  ///
+  /// In en, this message translates to:
+  /// **'p99 latency (ms)'**
+  String get ruleFormApmMetricsP99Ms;
+
+  /// No description provided for @ruleFormApmMetricsThroughput.
+  ///
+  /// In en, this message translates to:
+  /// **'throughput (requests/min)'**
+  String get ruleFormApmMetricsThroughput;
+
+  /// No description provided for @ruleFormAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'automatic'**
+  String get ruleFormAuto;
+
+  /// No description provided for @ruleFormChangeCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'What to watch'**
+  String get ruleFormChangeCategory;
+
+  /// No description provided for @ruleFormChangeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fires once for each change the comparison of two inventory snapshots records, and resolves when it leaves the window. The agent takes a snapshot every hour and when ports, packages or units change.'**
+  String get ruleFormChangeHint;
+
+  /// No description provided for @ruleFormChangeKinds.
+  ///
+  /// In en, this message translates to:
+  /// **'Kinds of change'**
+  String get ruleFormChangeKinds;
+
+  /// No description provided for @ruleFormChannelDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'disabled'**
+  String get ruleFormChannelDisabled;
+
+  /// No description provided for @ruleFormChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification channels'**
+  String get ruleFormChannels;
+
+  /// No description provided for @ruleFormCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create rule'**
+  String get ruleFormCreate;
+
+  /// No description provided for @ruleFormDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get ruleFormDescription;
+
+  /// No description provided for @ruleFormDimensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Attribute dimensions'**
+  String get ruleFormDimensions;
+
+  /// No description provided for @ruleFormDimensionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Comma-separated, e.g. attr.cpu.mode, resource.env'**
+  String get ruleFormDimensionsHint;
+
+  /// No description provided for @ruleFormDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert when the signal is'**
+  String get ruleFormDirection;
+
+  /// No description provided for @ruleFormDirectionsBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'outside the band'**
+  String get ruleFormDirectionsBoth;
+
+  /// No description provided for @ruleFormDirectionsLower.
+  ///
+  /// In en, this message translates to:
+  /// **'below the band'**
+  String get ruleFormDirectionsLower;
+
+  /// No description provided for @ruleFormDirectionsUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'above the band'**
+  String get ruleFormDirectionsUpper;
+
+  /// No description provided for @ruleFormEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit alert rule'**
+  String get ruleFormEditTitle;
+
+  /// No description provided for @ruleFormEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get ruleFormEnabled;
+
+  /// No description provided for @ruleFormEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment'**
+  String get ruleFormEnvironment;
+
+  /// No description provided for @ruleFormEnvironmentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty = all environments'**
+  String get ruleFormEnvironmentHint;
+
+  /// No description provided for @ruleFormErrorEventHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An incident opens per error group when the event is detected; \"for at least\" does not apply.'**
+  String get ruleFormErrorEventHint;
+
+  /// No description provided for @ruleFormErrorMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Error type or message contains'**
+  String get ruleFormErrorMatch;
+
+  /// No description provided for @ruleFormEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Event'**
+  String get ruleFormEvent;
+
+  /// No description provided for @ruleFormEventHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Event rules open an incident when the change is detected; \"for at least\" does not apply.'**
+  String get ruleFormEventHint;
+
+  /// No description provided for @ruleFormEventsNewGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'a new error group appeared'**
+  String get ruleFormEventsNewGroup;
+
+  /// No description provided for @ruleFormEventsPortOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'a new listening port opened'**
+  String get ruleFormEventsPortOpened;
+
+  /// No description provided for @ruleFormEventsRegressed.
+  ///
+  /// In en, this message translates to:
+  /// **'a resolved error group regressed'**
+  String get ruleFormEventsRegressed;
+
+  /// No description provided for @ruleFormEventsServiceDisappeared.
+  ///
+  /// In en, this message translates to:
+  /// **'a discovered service disappeared'**
+  String get ruleFormEventsServiceDisappeared;
+
+  /// No description provided for @ruleFormFieldsAttr.
+  ///
+  /// In en, this message translates to:
+  /// **'attribute'**
+  String get ruleFormFieldsAttr;
+
+  /// No description provided for @ruleFormFieldsHostId.
+  ///
+  /// In en, this message translates to:
+  /// **'host id'**
+  String get ruleFormFieldsHostId;
+
+  /// No description provided for @ruleFormFieldsHostName.
+  ///
+  /// In en, this message translates to:
+  /// **'host name'**
+  String get ruleFormFieldsHostName;
+
+  /// No description provided for @ruleFormFieldsResource.
+  ///
+  /// In en, this message translates to:
+  /// **'resource attribute'**
+  String get ruleFormFieldsResource;
+
+  /// No description provided for @ruleFormFieldsServiceName.
+  ///
+  /// In en, this message translates to:
+  /// **'service name'**
+  String get ruleFormFieldsServiceName;
+
+  /// No description provided for @ruleFormFilterField.
+  ///
+  /// In en, this message translates to:
+  /// **'Field'**
+  String get ruleFormFilterField;
+
+  /// No description provided for @ruleFormFilterKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Attribute key'**
+  String get ruleFormFilterKey;
+
+  /// No description provided for @ruleFormFilterOp.
+  ///
+  /// In en, this message translates to:
+  /// **'Operator'**
+  String get ruleFormFilterOp;
+
+  /// No description provided for @ruleFormFilterValues.
+  ///
+  /// In en, this message translates to:
+  /// **'Values'**
+  String get ruleFormFilterValues;
+
+  /// No description provided for @ruleFormFilterValuesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Comma-separated for in / not in'**
+  String get ruleFormFilterValuesHint;
+
+  /// No description provided for @ruleFormFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get ruleFormFilters;
+
+  /// No description provided for @ruleFormFixErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix the highlighted fields.'**
+  String get ruleFormFixErrors;
+
+  /// No description provided for @ruleFormFlapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Flapping protection'**
+  String get ruleFormFlapping;
+
+  /// No description provided for @ruleFormFlappingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A signal that fires this often keeps its incident open until it has been calm for the hold time'**
+  String get ruleFormFlappingHint;
+
+  /// No description provided for @ruleFormFlappingHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold recovery'**
+  String get ruleFormFlappingHold;
+
+  /// No description provided for @ruleFormFlappingTransitions.
+  ///
+  /// In en, this message translates to:
+  /// **'Openings'**
+  String get ruleFormFlappingTransitions;
+
+  /// No description provided for @ruleFormFlappingWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Within'**
+  String get ruleFormFlappingWindow;
+
+  /// No description provided for @ruleFormFor.
+  ///
+  /// In en, this message translates to:
+  /// **'For at least'**
+  String get ruleFormFor;
+
+  /// No description provided for @ruleFormForHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The condition must hold this long before an incident opens'**
+  String get ruleFormForHint;
+
+  /// No description provided for @ruleFormGroupBy.
+  ///
+  /// In en, this message translates to:
+  /// **'One series per'**
+  String get ruleFormGroupBy;
+
+  /// No description provided for @ruleFormGroupEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'environment'**
+  String get ruleFormGroupEnvironment;
+
+  /// No description provided for @ruleFormGroupHost.
+  ///
+  /// In en, this message translates to:
+  /// **'host'**
+  String get ruleFormGroupHost;
+
+  /// No description provided for @ruleFormGroupNamespace.
+  ///
+  /// In en, this message translates to:
+  /// **'namespace'**
+  String get ruleFormGroupNamespace;
+
+  /// No description provided for @ruleFormGroupService.
+  ///
+  /// In en, this message translates to:
+  /// **'service'**
+  String get ruleFormGroupService;
+
+  /// No description provided for @ruleFormGroupTransaction.
+  ///
+  /// In en, this message translates to:
+  /// **'transaction'**
+  String get ruleFormGroupTransaction;
+
+  /// No description provided for @ruleFormInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Evaluate every'**
+  String get ruleFormInterval;
+
+  /// No description provided for @ruleFormKeyPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Item key'**
+  String get ruleFormKeyPattern;
+
+  /// No description provided for @ruleFormKeyPatternHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Text in the key, for example ssh. With * for any text it has to match the whole key. Empty is every item.'**
+  String get ruleFormKeyPatternHint;
+
+  /// No description provided for @ruleFormLabelKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Label key {n}'**
+  String ruleFormLabelKey(String n);
+
+  /// No description provided for @ruleFormLabelValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Label value {n}'**
+  String ruleFormLabelValue(String n);
+
+  /// No description provided for @ruleFormLabels.
+  ///
+  /// In en, this message translates to:
+  /// **'Labels'**
+  String get ruleFormLabels;
+
+  /// No description provided for @ruleFormLookback.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected within'**
+  String get ruleFormLookback;
+
+  /// No description provided for @ruleFormLookbackDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Baseline lookback (days)'**
+  String get ruleFormLookbackDays;
+
+  /// No description provided for @ruleFormMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Item key contains'**
+  String get ruleFormMatch;
+
+  /// No description provided for @ruleFormMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'Metric'**
+  String get ruleFormMetric;
+
+  /// No description provided for @ruleFormMetricPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a name, or pick one of the metrics reported in the last 24 hours'**
+  String get ruleFormMetricPick;
+
+  /// No description provided for @ruleFormMinCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum occurrences in the window'**
+  String get ruleFormMinCount;
+
+  /// No description provided for @ruleFormMinDeviation.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum deviation'**
+  String get ruleFormMinDeviation;
+
+  /// No description provided for @ruleFormMinDeviationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Absolute change below which nothing alerts (0 = off)'**
+  String get ruleFormMinDeviationHint;
+
+  /// No description provided for @ruleFormMinRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum requests in the window'**
+  String get ruleFormMinRequests;
+
+  /// No description provided for @ruleFormMinSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum baseline samples'**
+  String get ruleFormMinSamples;
+
+  /// No description provided for @ruleFormMissingBreach.
+  ///
+  /// In en, this message translates to:
+  /// **'treat as breaching'**
+  String get ruleFormMissingBreach;
+
+  /// No description provided for @ruleFormMissingData.
+  ///
+  /// In en, this message translates to:
+  /// **'When data is missing'**
+  String get ruleFormMissingData;
+
+  /// No description provided for @ruleFormMissingKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'keep the current state'**
+  String get ruleFormMissingKeep;
+
+  /// No description provided for @ruleFormMissingOk.
+  ///
+  /// In en, this message translates to:
+  /// **'treat as recovered'**
+  String get ruleFormMissingOk;
+
+  /// No description provided for @ruleFormName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get ruleFormName;
+
+  /// No description provided for @ruleFormNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New alert rule'**
+  String get ruleFormNewTitle;
+
+  /// No description provided for @ruleFormNoChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'No channels yet. Admins create them under Channels.'**
+  String get ruleFormNoChannels;
+
+  /// No description provided for @ruleFormNoChannelsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No channels yet. Add one here; the rule stays as it is.'**
+  String get ruleFormNoChannelsYet;
+
+  /// No description provided for @ruleFormOperator.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert when value is'**
+  String get ruleFormOperator;
+
+  /// No description provided for @ruleFormOperatorsGt.
+  ///
+  /// In en, this message translates to:
+  /// **'above'**
+  String get ruleFormOperatorsGt;
+
+  /// No description provided for @ruleFormOperatorsGte.
+  ///
+  /// In en, this message translates to:
+  /// **'at or above'**
+  String get ruleFormOperatorsGte;
+
+  /// No description provided for @ruleFormOperatorsLt.
+  ///
+  /// In en, this message translates to:
+  /// **'below'**
+  String get ruleFormOperatorsLt;
+
+  /// No description provided for @ruleFormOperatorsLte.
+  ///
+  /// In en, this message translates to:
+  /// **'at or below'**
+  String get ruleFormOperatorsLte;
+
+  /// No description provided for @ruleFormOpsContains.
+  ///
+  /// In en, this message translates to:
+  /// **'contains'**
+  String get ruleFormOpsContains;
+
+  /// No description provided for @ruleFormOpsEq.
+  ///
+  /// In en, this message translates to:
+  /// **'equals'**
+  String get ruleFormOpsEq;
+
+  /// No description provided for @ruleFormOpsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'in'**
+  String get ruleFormOpsIn;
+
+  /// No description provided for @ruleFormOpsNeq.
+  ///
+  /// In en, this message translates to:
+  /// **'not equals'**
+  String get ruleFormOpsNeq;
+
+  /// No description provided for @ruleFormOpsNotIn.
+  ///
+  /// In en, this message translates to:
+  /// **'not in'**
+  String get ruleFormOpsNotIn;
+
+  /// No description provided for @ruleFormOqlQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'OQL query'**
+  String get ruleFormOqlQuery;
+
+  /// No description provided for @ruleFormOqlQueryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Exactly one column; FACET attributes become series. The window replaces SINCE/UNTIL.'**
+  String get ruleFormOqlQueryHint;
+
+  /// No description provided for @ruleFormQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'Log text contains'**
+  String get ruleFormQuery;
+
+  /// No description provided for @ruleFormRecoveryFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovered for at least'**
+  String get ruleFormRecoveryFor;
+
+  /// No description provided for @ruleFormRecoveryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty = the threshold (hysteresis off)'**
+  String get ruleFormRecoveryHint;
+
+  /// No description provided for @ruleFormRecoveryThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery threshold'**
+  String get ruleFormRecoveryThreshold;
+
+  /// No description provided for @ruleFormRemoveFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove filter {n}'**
+  String ruleFormRemoveFilter(String n);
+
+  /// No description provided for @ruleFormRemoveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove label {n}'**
+  String ruleFormRemoveLabel(String n);
+
+  /// No description provided for @ruleFormRenotify.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-notify every'**
+  String get ruleFormRenotify;
+
+  /// No description provided for @ruleFormRenotifyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'0 = never; stops when acknowledged'**
+  String get ruleFormRenotifyHint;
+
+  /// No description provided for @ruleFormRunbook.
+  ///
+  /// In en, this message translates to:
+  /// **'Runbook URL'**
+  String get ruleFormRunbook;
+
+  /// No description provided for @ruleFormSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save rule'**
+  String get ruleFormSave;
+
+  /// No description provided for @ruleFormSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule saved'**
+  String get ruleFormSaved;
+
+  /// No description provided for @ruleFormSeasonalitiesDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'daily'**
+  String get ruleFormSeasonalitiesDaily;
+
+  /// No description provided for @ruleFormSeasonalitiesHourly.
+  ///
+  /// In en, this message translates to:
+  /// **'hourly'**
+  String get ruleFormSeasonalitiesHourly;
+
+  /// No description provided for @ruleFormSeasonalitiesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'none (recent history)'**
+  String get ruleFormSeasonalitiesNone;
+
+  /// No description provided for @ruleFormSeasonalitiesWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'weekly'**
+  String get ruleFormSeasonalitiesWeekly;
+
+  /// No description provided for @ruleFormSeasonality.
+  ///
+  /// In en, this message translates to:
+  /// **'Seasonality'**
+  String get ruleFormSeasonality;
+
+  /// No description provided for @ruleFormSectionsCondition.
+  ///
+  /// In en, this message translates to:
+  /// **'Condition'**
+  String get ruleFormSectionsCondition;
+
+  /// No description provided for @ruleFormSectionsEvaluation.
+  ///
+  /// In en, this message translates to:
+  /// **'Evaluation'**
+  String get ruleFormSectionsEvaluation;
+
+  /// No description provided for @ruleFormSectionsNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get ruleFormSectionsNotifications;
+
+  /// No description provided for @ruleFormSensitivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensitivity (σ)'**
+  String get ruleFormSensitivity;
+
+  /// No description provided for @ruleFormSensitivityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Half the band width in standard deviations; 3 is a good start'**
+  String get ruleFormSensitivityHint;
+
+  /// No description provided for @ruleFormSeriesAggregation.
+  ///
+  /// In en, this message translates to:
+  /// **'Across series'**
+  String get ruleFormSeriesAggregation;
+
+  /// No description provided for @ruleFormSeriesAggregationsAvg.
+  ///
+  /// In en, this message translates to:
+  /// **'average'**
+  String get ruleFormSeriesAggregationsAvg;
+
+  /// No description provided for @ruleFormSeriesAggregationsMax.
+  ///
+  /// In en, this message translates to:
+  /// **'maximum'**
+  String get ruleFormSeriesAggregationsMax;
+
+  /// No description provided for @ruleFormSeriesAggregationsMin.
+  ///
+  /// In en, this message translates to:
+  /// **'minimum'**
+  String get ruleFormSeriesAggregationsMin;
+
+  /// No description provided for @ruleFormSeriesAggregationsSum.
+  ///
+  /// In en, this message translates to:
+  /// **'sum'**
+  String get ruleFormSeriesAggregationsSum;
+
+  /// No description provided for @ruleFormServiceName.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get ruleFormServiceName;
+
+  /// No description provided for @ruleFormServiceNameAllHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty = every service'**
+  String get ruleFormServiceNameAllHint;
+
+  /// No description provided for @ruleFormSeverity.
+  ///
+  /// In en, this message translates to:
+  /// **'Severity'**
+  String get ruleFormSeverity;
+
+  /// No description provided for @ruleFormSeverityMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum severity'**
+  String get ruleFormSeverityMin;
+
+  /// No description provided for @ruleFormSignal.
+  ///
+  /// In en, this message translates to:
+  /// **'Signal'**
+  String get ruleFormSignal;
+
+  /// No description provided for @ruleFormSignalsHost.
+  ///
+  /// In en, this message translates to:
+  /// **'host (any telemetry)'**
+  String get ruleFormSignalsHost;
+
+  /// No description provided for @ruleFormSignalsLog.
+  ///
+  /// In en, this message translates to:
+  /// **'logs'**
+  String get ruleFormSignalsLog;
+
+  /// No description provided for @ruleFormSignalsMetric.
+  ///
+  /// In en, this message translates to:
+  /// **'metric'**
+  String get ruleFormSignalsMetric;
+
+  /// No description provided for @ruleFormThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Threshold'**
+  String get ruleFormThreshold;
+
+  /// No description provided for @ruleFormTransactionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty = all transactions'**
+  String get ruleFormTransactionHint;
+
+  /// No description provided for @ruleFormTransactionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction'**
+  String get ruleFormTransactionName;
+
+  /// No description provided for @ruleFormType.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule type'**
+  String get ruleFormType;
+
+  /// No description provided for @ruleFormUnexplainedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out what a package installation, upgrade or removal explains'**
+  String get ruleFormUnexplainedOnly;
+
+  /// No description provided for @ruleFormUnitsD.
+  ///
+  /// In en, this message translates to:
+  /// **'days'**
+  String get ruleFormUnitsD;
+
+  /// No description provided for @ruleFormUnitsH.
+  ///
+  /// In en, this message translates to:
+  /// **'hours'**
+  String get ruleFormUnitsH;
+
+  /// No description provided for @ruleFormUnitsM.
+  ///
+  /// In en, this message translates to:
+  /// **'minutes'**
+  String get ruleFormUnitsM;
+
+  /// No description provided for @ruleFormUnitsS.
+  ///
+  /// In en, this message translates to:
+  /// **'seconds'**
+  String get ruleFormUnitsS;
+
+  /// No description provided for @ruleFormUseQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this query'**
+  String get ruleFormUseQuery;
+
+  /// No description provided for @ruleFormWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Window'**
+  String get ruleFormWindow;
+
+  /// No description provided for @ruleOqlColumns.
+  ///
+  /// In en, this message translates to:
+  /// **'The query must return exactly one column.'**
+  String get ruleOqlColumns;
+
+  /// No description provided for @ruleOqlCompare.
+  ///
+  /// In en, this message translates to:
+  /// **'COMPARE WITH is not supported in alert rules.'**
+  String get ruleOqlCompare;
+
+  /// No description provided for @ruleOqlHistogram.
+  ///
+  /// In en, this message translates to:
+  /// **'histogram() is not supported in alert rules.'**
+  String get ruleOqlHistogram;
+
+  /// No description provided for @ruleOqlSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove SINCE: the window sets the range.'**
+  String get ruleOqlSince;
+
+  /// No description provided for @ruleOqlTimeseries.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove TIMESERIES: the rule evaluates its own window.'**
+  String get ruleOqlTimeseries;
+
+  /// No description provided for @ruleOqlUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove UNTIL: the window sets the range.'**
+  String get ruleOqlUntil;
+
+  /// No description provided for @ruleOqlVariables.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard variables are not supported in alert rules.'**
+  String get ruleOqlVariables;
+
+  /// No description provided for @rulePreviewApproximate.
+  ///
+  /// In en, this message translates to:
+  /// **'Values are approximate: the preview step is coarser than the evaluation.'**
+  String get rulePreviewApproximate;
+
+  /// No description provided for @rulePreviewChartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview of the rule condition with threshold and would-fire periods'**
+  String get rulePreviewChartTitle;
+
+  /// No description provided for @rulePreviewHoursOption.
+  ///
+  /// In en, this message translates to:
+  /// **'last {count} h'**
+  String rulePreviewHoursOption(int count);
+
+  /// No description provided for @rulePreviewInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the condition to see a preview.'**
+  String get rulePreviewInvalid;
+
+  /// No description provided for @rulePreviewLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Evaluating the rule…'**
+  String get rulePreviewLoading;
+
+  /// No description provided for @rulePreviewMoreSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{+{count} more series not shown} other{+{count} more series not shown}}'**
+  String rulePreviewMoreSeries(int count);
+
+  /// No description provided for @rulePreviewNoSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'No data matches this condition in the range.'**
+  String get rulePreviewNoSeries;
+
+  /// No description provided for @rulePreviewRecoveryLine.
+  ///
+  /// In en, this message translates to:
+  /// **'recovery {value}'**
+  String rulePreviewRecoveryLine(String value);
+
+  /// No description provided for @rulePreviewSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'value'**
+  String get rulePreviewSeries;
+
+  /// No description provided for @rulePreviewThresholdLine.
+  ///
+  /// In en, this message translates to:
+  /// **'threshold {value}'**
+  String rulePreviewThresholdLine(String value);
+
+  /// No description provided for @rulePreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get rulePreviewTitle;
+
+  /// No description provided for @rulePreviewTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'More series match than are shown.'**
+  String get rulePreviewTruncated;
+
+  /// No description provided for @rulePreviewWouldFire.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Would have opened {count} incident in this range.} other{Would have opened {count} incidents in this range.}}'**
+  String rulePreviewWouldFire(int count);
+
+  /// No description provided for @rulePreviewWouldFireBand.
+  ///
+  /// In en, this message translates to:
+  /// **'would be firing'**
+  String get rulePreviewWouldFireBand;
+
+  /// No description provided for @ruleSloFactor.
+  ///
+  /// In en, this message translates to:
+  /// **'Factor (×)'**
+  String get ruleSloFactor;
+
+  /// No description provided for @ruleSloFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast window'**
+  String get ruleSloFast;
+
+  /// No description provided for @ruleSloLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Long window'**
+  String get ruleSloLong;
+
+  /// No description provided for @ruleSloNoSlos.
+  ///
+  /// In en, this message translates to:
+  /// **'No SLOs yet: create one on the SLOs page first.'**
+  String get ruleSloNoSlos;
+
+  /// No description provided for @ruleSloShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short window'**
+  String get ruleSloShort;
+
+  /// No description provided for @ruleSloSlo.
+  ///
+  /// In en, this message translates to:
+  /// **'SLO'**
+  String get ruleSloSlo;
+
+  /// No description provided for @ruleSloSloHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The objective whose error budget this rule watches.'**
+  String get ruleSloSloHint;
+
+  /// No description provided for @ruleSloSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow window'**
+  String get ruleSloSlow;
+
+  /// No description provided for @ruleSloWindowsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A window alerts when the budget burns at least `factor` times too fast over both windows.'**
+  String get ruleSloWindowsHint;
+
+  /// No description provided for @ruleTypeHelpAnomaly.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert when a signal leaves the band of its own recent history instead of a fixed threshold.'**
+  String get ruleTypeHelpAnomaly;
+
+  /// No description provided for @ruleTypeHelpApm.
+  ///
+  /// In en, this message translates to:
+  /// **'Error rate, latency or Apdex of a service.'**
+  String get ruleTypeHelpApm;
+
+  /// No description provided for @ruleTypeHelpApmError.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert when a new error group appears or a resolved group regresses.'**
+  String get ruleTypeHelpApmError;
+
+  /// No description provided for @ruleTypeHelpApmNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert when a service stops reporting transactions.'**
+  String get ruleTypeHelpApmNoData;
+
+  /// No description provided for @ruleTypeHelpDiscovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert when a discovered service disappears or a new port opens.'**
+  String get ruleTypeHelpDiscovery;
+
+  /// No description provided for @ruleTypeHelpInventoryChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert when a port, user, package, service or another inventory item is added, removed or changed on a host.'**
+  String get ruleTypeHelpInventoryChange;
+
+  /// No description provided for @ruleTypeHelpLogMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Count log records that match text and severity.'**
+  String get ruleTypeHelpLogMatch;
+
+  /// No description provided for @ruleTypeHelpMetricThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Aggregate a metric over a window and compare it with a threshold.'**
+  String get ruleTypeHelpMetricThreshold;
+
+  /// No description provided for @ruleTypeHelpNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert when a host, metric or log stream stops reporting.'**
+  String get ruleTypeHelpNoData;
+
+  /// No description provided for @ruleTypeHelpOql.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare the single value of an OQL query with a threshold, one series per FACET group.'**
+  String get ruleTypeHelpOql;
+
+  /// No description provided for @ruleTypeHelpSloBurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert when an SLO\'s error budget burns too fast over two windows at once.'**
+  String get ruleTypeHelpSloBurn;
+
+  /// No description provided for @ruleTypeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'coming soon'**
+  String get ruleTypeUnavailable;
 
   /// No description provided for @navChannels.
   ///
@@ -4069,11 +5791,365 @@ abstract class L {
   /// **'off'**
   String get channelOff;
 
-  /// No description provided for @channelEditOnWeb.
+  /// No description provided for @channelDeleteBody.
   ///
   /// In en, this message translates to:
-  /// **'Channels are created and edited on the web; here you can check one still works.'**
-  String get channelEditOnWeb;
+  /// **'Nothing is sent to “{name}” any more, also not by the rules that name it.'**
+  String channelDeleteBody(String name);
+
+  /// No description provided for @channelDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this channel?'**
+  String get channelDeleteTitle;
+
+  /// No description provided for @channelFormApiKey.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get channelFormApiKey;
+
+  /// No description provided for @channelFormApiKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opsgenie API key with alert create permission'**
+  String get channelFormApiKeyHint;
+
+  /// No description provided for @channelFormBotToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Bot token'**
+  String get channelFormBotToken;
+
+  /// No description provided for @channelFormBotTokenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The token @BotFather gives when you create a bot'**
+  String get channelFormBotTokenHint;
+
+  /// No description provided for @channelFormButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'Buttons under security findings'**
+  String get channelFormButtons;
+
+  /// No description provided for @channelFormButtonsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets people acknowledge findings from the chat. openlog then reads the messages of this bot, and no other program may read them at the same time, so use a bot of its own. Who may press a button is set under Security → Settings.'**
+  String get channelFormButtonsHint;
+
+  /// No description provided for @channelFormChatId.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat ID'**
+  String get channelFormChatId;
+
+  /// No description provided for @channelFormChatIdHelpDocs.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole guide'**
+  String get channelFormChatIdHelpDocs;
+
+  /// No description provided for @channelFormChatIdHelpLink.
+  ///
+  /// In en, this message translates to:
+  /// **'In a private group or channel, copy the link of a message. In https://t.me/c/1234567890/57 the ID is -1001234567890: -100 and the first number.'**
+  String get channelFormChatIdHelpLink;
+
+  /// No description provided for @channelFormChatIdHelpStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the bot in: press Start in a private chat, add it to the group, or make it an administrator of the channel. A public channel or group needs no number, only its @name.'**
+  String get channelFormChatIdHelpStart;
+
+  /// No description provided for @channelFormChatIdHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I find the chat ID?'**
+  String get channelFormChatIdHelpTitle;
+
+  /// No description provided for @channelFormChatIdHelpUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Anywhere else, write to the bot and ask Telegram what it saw, with the command in the guide: it keeps the token out of your history. The ID is chat.id, with its minus sign.'**
+  String get channelFormChatIdHelpUpdates;
+
+  /// No description provided for @channelFormChatIdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A number, negative for groups and channels, or @name of a public channel. Add the bot to the chat first.'**
+  String get channelFormChatIdHint;
+
+  /// No description provided for @channelFormCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create channel'**
+  String get channelFormCreate;
+
+  /// No description provided for @channelFormDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get channelFormDelete;
+
+  /// No description provided for @channelFormEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get channelFormEdit;
+
+  /// No description provided for @channelFormEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get channelFormEnabled;
+
+  /// No description provided for @channelFormGeneratedSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'HMAC secret for verifying X-Openlog-Signature'**
+  String get channelFormGeneratedSecret;
+
+  /// No description provided for @channelFormHmacHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to generate one'**
+  String get channelFormHmacHint;
+
+  /// No description provided for @channelFormHmacSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'HMAC secret'**
+  String get channelFormHmacSecret;
+
+  /// No description provided for @channelFormLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language of its messages'**
+  String get channelFormLanguage;
+
+  /// No description provided for @channelFormLanguageDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'As set for the organization'**
+  String get channelFormLanguageDefault;
+
+  /// No description provided for @channelFormLanguageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For security messages without a choice: the language set under Security, Settings. Other alerts are in English then.'**
+  String get channelFormLanguageHint;
+
+  /// No description provided for @channelFormName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get channelFormName;
+
+  /// No description provided for @channelFormNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New channel'**
+  String get channelFormNew;
+
+  /// No description provided for @channelFormPriority.
+  ///
+  /// In en, this message translates to:
+  /// **'Priority'**
+  String get channelFormPriority;
+
+  /// No description provided for @channelFormPriorityAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'From the severity (P1/P3/P5)'**
+  String get channelFormPriorityAuto;
+
+  /// No description provided for @channelFormReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only admins can create, change or test channels.'**
+  String get channelFormReadOnly;
+
+  /// No description provided for @channelFormRegion.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get channelFormRegion;
+
+  /// No description provided for @channelFormResponderTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Responder team'**
+  String get channelFormResponderTeam;
+
+  /// No description provided for @channelFormRoutingKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Integration key'**
+  String get channelFormRoutingKey;
+
+  /// No description provided for @channelFormRoutingKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Events API v2 integration key of the PagerDuty service'**
+  String get channelFormRoutingKeyHint;
+
+  /// No description provided for @channelFormSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save channel'**
+  String get channelFormSave;
+
+  /// No description provided for @channelFormSaveAndTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and send a test'**
+  String get channelFormSaveAndTest;
+
+  /// No description provided for @channelFormSmtpFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From address'**
+  String get channelFormSmtpFrom;
+
+  /// No description provided for @channelFormSmtpHost.
+  ///
+  /// In en, this message translates to:
+  /// **'SMTP host'**
+  String get channelFormSmtpHost;
+
+  /// No description provided for @channelFormSmtpOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different SMTP server'**
+  String get channelFormSmtpOverride;
+
+  /// No description provided for @channelFormSmtpPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'SMTP password'**
+  String get channelFormSmtpPassword;
+
+  /// No description provided for @channelFormSmtpPort.
+  ///
+  /// In en, this message translates to:
+  /// **'SMTP port'**
+  String get channelFormSmtpPort;
+
+  /// No description provided for @channelFormSmtpTls.
+  ///
+  /// In en, this message translates to:
+  /// **'TLS'**
+  String get channelFormSmtpTls;
+
+  /// No description provided for @channelFormSmtpUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'SMTP username'**
+  String get channelFormSmtpUsername;
+
+  /// No description provided for @channelFormTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get channelFormTags;
+
+  /// No description provided for @channelFormTagsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Comma-separated; openlog always adds openlog and severity:<level>.'**
+  String get channelFormTagsHint;
+
+  /// No description provided for @channelFormTesting.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving and sending a test…'**
+  String get channelFormTesting;
+
+  /// No description provided for @channelFormThreadId.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic ID'**
+  String get channelFormThreadId;
+
+  /// No description provided for @channelFormThreadIdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: a topic of a group with topics'**
+  String get channelFormThreadIdHint;
+
+  /// No description provided for @channelFormTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipients'**
+  String get channelFormTo;
+
+  /// No description provided for @channelFormToHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Comma-separated e-mail addresses'**
+  String get channelFormToHint;
+
+  /// No description provided for @channelFormType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get channelFormType;
+
+  /// No description provided for @channelFormTypesEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'E-mail'**
+  String get channelFormTypesEmail;
+
+  /// No description provided for @channelFormTypesOpsgenie.
+  ///
+  /// In en, this message translates to:
+  /// **'Opsgenie'**
+  String get channelFormTypesOpsgenie;
+
+  /// No description provided for @channelFormTypesPagerduty.
+  ///
+  /// In en, this message translates to:
+  /// **'PagerDuty'**
+  String get channelFormTypesPagerduty;
+
+  /// No description provided for @channelFormTypesSlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Slack'**
+  String get channelFormTypesSlack;
+
+  /// No description provided for @channelFormTypesTeams.
+  ///
+  /// In en, this message translates to:
+  /// **'Microsoft Teams'**
+  String get channelFormTypesTeams;
+
+  /// No description provided for @channelFormTypesTelegram.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram'**
+  String get channelFormTypesTelegram;
+
+  /// No description provided for @channelFormTypesWebhook.
+  ///
+  /// In en, this message translates to:
+  /// **'Webhook'**
+  String get channelFormTypesWebhook;
+
+  /// No description provided for @channelFormUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Webhook URL'**
+  String get channelFormUrl;
+
+  /// No description provided for @channelFormUrlKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored: {hint}. Leave empty to keep it.'**
+  String channelFormUrlKeep(String hint);
 
   /// No description provided for @sessionsTitle.
   ///
@@ -4399,11 +6475,185 @@ abstract class L {
   /// **'{start}–{end} {tz}'**
   String routesWindow(String start, String end, String tz);
 
-  /// No description provided for @routesEditOnWeb.
+  /// No description provided for @routeDeleteBody.
   ///
   /// In en, this message translates to:
-  /// **'Conditions and channels are edited on the web.'**
-  String get routesEditOnWeb;
+  /// **'Incidents that matched “{name}” go on to the next rule.'**
+  String routeDeleteBody(String name);
+
+  /// No description provided for @routeDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this routing rule?'**
+  String get routeDeleteTitle;
+
+  /// No description provided for @routeFormAddLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Add matcher'**
+  String get routeFormAddLabel;
+
+  /// No description provided for @routeFormAddService.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a service from the list'**
+  String get routeFormAddService;
+
+  /// No description provided for @routeFormChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels'**
+  String get routeFormChannels;
+
+  /// No description provided for @routeFormChannelsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a notification channel first.'**
+  String get routeFormChannelsHint;
+
+  /// No description provided for @routeFormConditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Conditions'**
+  String get routeFormConditions;
+
+  /// No description provided for @routeFormCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create routing rule'**
+  String get routeFormCreate;
+
+  /// No description provided for @routeFormDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days'**
+  String get routeFormDays;
+
+  /// No description provided for @routeFormDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The first matching rule decides which channels an incident reaches. Without a match the channels of the alert rule are notified.'**
+  String get routeFormDescription;
+
+  /// No description provided for @routeFormEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get routeFormEnabled;
+
+  /// No description provided for @routeFormEndTime.
+  ///
+  /// In en, this message translates to:
+  /// **'To (local time)'**
+  String get routeFormEndTime;
+
+  /// No description provided for @routeFormEndTimeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier than the start = next day.'**
+  String get routeFormEndTimeHint;
+
+  /// No description provided for @routeFormIsDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default route (matches every incident)'**
+  String get routeFormIsDefault;
+
+  /// No description provided for @routeFormLabelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Label {n}'**
+  String routeFormLabelName(String n);
+
+  /// No description provided for @routeFormLabelOp.
+  ///
+  /// In en, this message translates to:
+  /// **'Operator {n}'**
+  String routeFormLabelOp(String n);
+
+  /// No description provided for @routeFormLabelValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value {n}'**
+  String routeFormLabelValue(String n);
+
+  /// No description provided for @routeFormLabels.
+  ///
+  /// In en, this message translates to:
+  /// **'Label matchers'**
+  String get routeFormLabels;
+
+  /// No description provided for @routeFormName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get routeFormName;
+
+  /// No description provided for @routeFormNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New routing rule'**
+  String get routeFormNew;
+
+  /// No description provided for @routeFormReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only admins can create, change or reorder routing rules.'**
+  String get routeFormReadOnly;
+
+  /// No description provided for @routeFormRemoveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove matcher {n}'**
+  String routeFormRemoveLabel(String n);
+
+  /// No description provided for @routeFormRuleTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule types'**
+  String get routeFormRuleTypes;
+
+  /// No description provided for @routeFormSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save routing rule'**
+  String get routeFormSave;
+
+  /// No description provided for @routeFormServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Services'**
+  String get routeFormServices;
+
+  /// No description provided for @routeFormServicesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Comma-separated service names; empty = any service.'**
+  String get routeFormServicesHint;
+
+  /// No description provided for @routeFormSeverities.
+  ///
+  /// In en, this message translates to:
+  /// **'Severities'**
+  String get routeFormSeverities;
+
+  /// No description provided for @routeFormStartTime.
+  ///
+  /// In en, this message translates to:
+  /// **'From (local time)'**
+  String get routeFormStartTime;
+
+  /// No description provided for @routeFormTimeWindowToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only inside a time window'**
+  String get routeFormTimeWindowToggle;
+
+  /// No description provided for @routeFormTimezone.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone'**
+  String get routeFormTimezone;
 
   /// No description provided for @calendarsTitle.
   ///
@@ -4747,6 +6997,378 @@ abstract class L {
   /// **'Unknown'**
   String get syntheticStateUnknown;
 
+  /// No description provided for @syntheticAssertionContains.
+  ///
+  /// In en, this message translates to:
+  /// **'Body contains'**
+  String get syntheticAssertionContains;
+
+  /// No description provided for @syntheticAssertionJsonPath.
+  ///
+  /// In en, this message translates to:
+  /// **'JSON path equals'**
+  String get syntheticAssertionJsonPath;
+
+  /// No description provided for @syntheticAssertionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get syntheticAssertionNone;
+
+  /// No description provided for @syntheticAssertionNotContains.
+  ///
+  /// In en, this message translates to:
+  /// **'Body does not contain'**
+  String get syntheticAssertionNotContains;
+
+  /// No description provided for @syntheticCheckAssertionPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a dotted path such as data.items.0.status.'**
+  String get syntheticCheckAssertionPath;
+
+  /// No description provided for @syntheticCheckAssertionValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Required for this assertion.'**
+  String get syntheticCheckAssertionValue;
+
+  /// No description provided for @syntheticCheckExpectedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter up to 10 status codes between 100 and 599.'**
+  String get syntheticCheckExpectedStatus;
+
+  /// No description provided for @syntheticCheckHeaders.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter one header per line, as Name: value.'**
+  String get syntheticCheckHeaders;
+
+  /// No description provided for @syntheticCheckHostPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter host:port, e.g. shop.example.com:443.'**
+  String get syntheticCheckHostPort;
+
+  /// No description provided for @syntheticCheckHostname.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name such as shop.example.com.'**
+  String get syntheticCheckHostname;
+
+  /// No description provided for @syntheticCheckInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 5 to 86400 seconds.'**
+  String get syntheticCheckInterval;
+
+  /// No description provided for @syntheticCheckRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required.'**
+  String get syntheticCheckRequired;
+
+  /// No description provided for @syntheticCheckTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 500 to 60000 milliseconds, not longer than the interval.'**
+  String get syntheticCheckTimeout;
+
+  /// No description provided for @syntheticCheckUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an http or https URL without credentials.'**
+  String get syntheticCheckUrl;
+
+  /// No description provided for @syntheticCheckWarningDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number of days between 0 and 365.'**
+  String get syntheticCheckWarningDays;
+
+  /// No description provided for @syntheticDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is not run any more.'**
+  String syntheticDeleteBody(String name);
+
+  /// No description provided for @syntheticDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this check?'**
+  String get syntheticDeleteTitle;
+
+  /// No description provided for @syntheticFormAssertionPath.
+  ///
+  /// In en, this message translates to:
+  /// **'JSON path'**
+  String get syntheticFormAssertionPath;
+
+  /// No description provided for @syntheticFormAssertionPathHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example data.items.0.status'**
+  String get syntheticFormAssertionPathHint;
+
+  /// No description provided for @syntheticFormAssertionType.
+  ///
+  /// In en, this message translates to:
+  /// **'Body assertion'**
+  String get syntheticFormAssertionType;
+
+  /// No description provided for @syntheticFormAssertionValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected value'**
+  String get syntheticFormAssertionValue;
+
+  /// No description provided for @syntheticFormAssertionValueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty with a JSON path: the path only has to exist'**
+  String get syntheticFormAssertionValueHint;
+
+  /// No description provided for @syntheticFormBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Request body'**
+  String get syntheticFormBody;
+
+  /// No description provided for @syntheticFormCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create check'**
+  String get syntheticFormCreate;
+
+  /// No description provided for @syntheticFormCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New check'**
+  String get syntheticFormCreateTitle;
+
+  /// No description provided for @syntheticFormDnsExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected answers'**
+  String get syntheticFormDnsExpected;
+
+  /// No description provided for @syntheticFormDnsExpectedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Comma separated. Empty means any answer counts; otherwise every listed answer must be resolved.'**
+  String get syntheticFormDnsExpectedHint;
+
+  /// No description provided for @syntheticFormEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit check'**
+  String get syntheticFormEditTitle;
+
+  /// No description provided for @syntheticFormEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get syntheticFormEnabled;
+
+  /// No description provided for @syntheticFormEnabledHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A paused check keeps its history but is not run.'**
+  String get syntheticFormEnabledHint;
+
+  /// No description provided for @syntheticFormExpectedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected status codes'**
+  String get syntheticFormExpectedStatus;
+
+  /// No description provided for @syntheticFormExpectedStatusHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Comma separated; the run fails on any other code'**
+  String get syntheticFormExpectedStatusHint;
+
+  /// No description provided for @syntheticFormHeaders.
+  ///
+  /// In en, this message translates to:
+  /// **'Request headers'**
+  String get syntheticFormHeaders;
+
+  /// No description provided for @syntheticFormHeadersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One per line, as Name: value. Values such as tokens are stored and never shown again; enter a header again to change it.'**
+  String get syntheticFormHeadersHint;
+
+  /// No description provided for @syntheticFormHostPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Host and port'**
+  String get syntheticFormHostPort;
+
+  /// No description provided for @syntheticFormHostPortHint.
+  ///
+  /// In en, this message translates to:
+  /// **'host:port — the port is explicit, so the check means what you wrote (e.g. shop.example.com:443).'**
+  String get syntheticFormHostPortHint;
+
+  /// No description provided for @syntheticFormHostname.
+  ///
+  /// In en, this message translates to:
+  /// **'Hostname'**
+  String get syntheticFormHostname;
+
+  /// No description provided for @syntheticFormHostnameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The name to resolve, without a scheme or a path.'**
+  String get syntheticFormHostnameHint;
+
+  /// No description provided for @syntheticFormInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Interval'**
+  String get syntheticFormInterval;
+
+  /// No description provided for @syntheticFormIntervalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'5 seconds to 1 day'**
+  String get syntheticFormIntervalHint;
+
+  /// No description provided for @syntheticFormMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get syntheticFormMethod;
+
+  /// No description provided for @syntheticFormName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get syntheticFormName;
+
+  /// No description provided for @syntheticFormRecordType.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get syntheticFormRecordType;
+
+  /// No description provided for @syntheticFormSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get syntheticFormSave;
+
+  /// No description provided for @syntheticFormSecretHeaderRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get syntheticFormSecretHeaderRemove;
+
+  /// No description provided for @syntheticFormSecretHeaderRemoveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the header {name}'**
+  String syntheticFormSecretHeaderRemoveLabel(String name);
+
+  /// No description provided for @syntheticFormSecretHeaderSet.
+  ///
+  /// In en, this message translates to:
+  /// **'set, value not shown'**
+  String get syntheticFormSecretHeaderSet;
+
+  /// No description provided for @syntheticFormTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeout (ms)'**
+  String get syntheticFormTimeout;
+
+  /// No description provided for @syntheticFormTimeoutHint.
+  ///
+  /// In en, this message translates to:
+  /// **'500–60000, and not longer than the interval'**
+  String get syntheticFormTimeoutHint;
+
+  /// No description provided for @syntheticFormType.
+  ///
+  /// In en, this message translates to:
+  /// **'Check type'**
+  String get syntheticFormType;
+
+  /// No description provided for @syntheticFormUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'URL'**
+  String get syntheticFormUrl;
+
+  /// No description provided for @syntheticFormWarningDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn before (days)'**
+  String get syntheticFormWarningDays;
+
+  /// No description provided for @syntheticFormWarningDaysHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The check fails while the certificate expires within this many days, so the alert arrives before the outage. 0 = only an expired certificate fails.'**
+  String get syntheticFormWarningDaysHint;
+
+  /// No description provided for @syntheticKindDns.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS record'**
+  String get syntheticKindDns;
+
+  /// No description provided for @syntheticKindHintDns.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolves a name and compares the answer with what you expect.'**
+  String get syntheticKindHintDns;
+
+  /// No description provided for @syntheticKindHintHttp.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests a URL and checks the status code, the body and how long it took.'**
+  String get syntheticKindHintHttp;
+
+  /// No description provided for @syntheticKindHintTcp.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens a connection to a port and closes it again; nothing is written to the socket.'**
+  String get syntheticKindHintTcp;
+
+  /// No description provided for @syntheticKindHintTls.
+  ///
+  /// In en, this message translates to:
+  /// **'Completes the handshake and fails while the certificate is expired, untrusted, or expiring soon.'**
+  String get syntheticKindHintTls;
+
+  /// No description provided for @syntheticKindHttp.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTP request'**
+  String get syntheticKindHttp;
+
+  /// No description provided for @syntheticKindTcp.
+  ///
+  /// In en, this message translates to:
+  /// **'TCP port'**
+  String get syntheticKindTcp;
+
+  /// No description provided for @syntheticKindTls.
+  ///
+  /// In en, this message translates to:
+  /// **'TLS certificate'**
+  String get syntheticKindTls;
+
+  /// No description provided for @syntheticNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New check'**
+  String get syntheticNew;
+
   /// No description provided for @templatesEmpty.
   ///
   /// In en, this message translates to:
@@ -4770,6 +7392,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Create rule'**
   String get templatesCreate;
+
+  /// No description provided for @templatesCustomize.
+  ///
+  /// In en, this message translates to:
+  /// **'Customize in editor'**
+  String get templatesCustomize;
 
   /// No description provided for @templatesCreated.
   ///
@@ -8635,12 +11263,6 @@ abstract class L {
   /// **'This installation has no OPENLOG_SECRETS_KEY, so credentials cannot be stored and no connection can exist.'**
   String get cloudNoSecretsKey;
 
-  /// No description provided for @cloudManageOnWeb.
-  ///
-  /// In en, this message translates to:
-  /// **'Connections and credentials are set up on the web.'**
-  String get cloudManageOnWeb;
-
   /// No description provided for @cloudNoCredentials.
   ///
   /// In en, this message translates to:
@@ -8772,6 +11394,432 @@ abstract class L {
   /// In en, this message translates to:
   /// **'No polls yet.'**
   String get cloudNoRuns;
+
+  /// No description provided for @cloudCheckCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Required for this provider.'**
+  String get cloudCheckCredentials;
+
+  /// No description provided for @cloudCheckInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 60 to 86400 seconds.'**
+  String get cloudCheckInterval;
+
+  /// No description provided for @cloudCheckMaxCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 1 to 5000.'**
+  String get cloudCheckMaxCalls;
+
+  /// No description provided for @cloudCheckMaxMetrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 100 to 200000.'**
+  String get cloudCheckMaxMetrics;
+
+  /// No description provided for @cloudCheckRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required.'**
+  String get cloudCheckRequired;
+
+  /// No description provided for @cloudCheckScopes.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least one scope; letters, digits, \'-\', \'_\' and \'.\' only.'**
+  String get cloudCheckScopes;
+
+  /// No description provided for @cloudCheckServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one service.'**
+  String get cloudCheckServices;
+
+  /// No description provided for @cloudCredentialAccessKeyId.
+  ///
+  /// In en, this message translates to:
+  /// **'Access key ID'**
+  String get cloudCredentialAccessKeyId;
+
+  /// No description provided for @cloudCredentialClientEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Service account e-mail'**
+  String get cloudCredentialClientEmail;
+
+  /// No description provided for @cloudCredentialClientId.
+  ///
+  /// In en, this message translates to:
+  /// **'Application (client) ID'**
+  String get cloudCredentialClientId;
+
+  /// No description provided for @cloudCredentialClientSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Client secret'**
+  String get cloudCredentialClientSecret;
+
+  /// No description provided for @cloudCredentialPrivateKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Private key (PEM)'**
+  String get cloudCredentialPrivateKey;
+
+  /// No description provided for @cloudCredentialSecretAccessKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret access key'**
+  String get cloudCredentialSecretAccessKey;
+
+  /// No description provided for @cloudCredentialSessionToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Session token (optional)'**
+  String get cloudCredentialSessionToken;
+
+  /// No description provided for @cloudCredentialTenantId.
+  ///
+  /// In en, this message translates to:
+  /// **'Directory (tenant) ID'**
+  String get cloudCredentialTenantId;
+
+  /// No description provided for @cloudCredentialTokenUri.
+  ///
+  /// In en, this message translates to:
+  /// **'Token URI (optional)'**
+  String get cloudCredentialTokenUri;
+
+  /// No description provided for @cloudDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is not polled any more, and its stored credentials are deleted.'**
+  String cloudDeleteBody(String name);
+
+  /// No description provided for @cloudDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this connection?'**
+  String get cloudDeleteTitle;
+
+  /// No description provided for @cloudDetailAllScopes.
+  ///
+  /// In en, this message translates to:
+  /// **'All scopes'**
+  String get cloudDetailAllScopes;
+
+  /// No description provided for @cloudDetailFilterScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Scope'**
+  String get cloudDetailFilterScope;
+
+  /// No description provided for @cloudFormCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create connection'**
+  String get cloudFormCreate;
+
+  /// No description provided for @cloudFormCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New cloud connection'**
+  String get cloudFormCreateTitle;
+
+  /// No description provided for @cloudFormCredentialsKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Credentials are stored. Leave the fields empty to keep them, or enter new ones to replace them.'**
+  String get cloudFormCredentialsKept;
+
+  /// No description provided for @cloudFormCredentialsNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Credentials are stored encrypted and are never shown again.'**
+  String get cloudFormCredentialsNever;
+
+  /// No description provided for @cloudFormCredentialsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Credentials'**
+  String get cloudFormCredentialsTitle;
+
+  /// No description provided for @cloudFormEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit cloud connection'**
+  String get cloudFormEditTitle;
+
+  /// No description provided for @cloudFormEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get cloudFormEnabled;
+
+  /// No description provided for @cloudFormEnabledHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A paused connection keeps its settings but is not polled.'**
+  String get cloudFormEnabledHint;
+
+  /// No description provided for @cloudFormInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Poll interval'**
+  String get cloudFormInterval;
+
+  /// No description provided for @cloudFormIntervalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1 minute to 1 day; every scope is polled on its own schedule'**
+  String get cloudFormIntervalHint;
+
+  /// No description provided for @cloudFormLimitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule and limits'**
+  String get cloudFormLimitsTitle;
+
+  /// No description provided for @cloudFormMaxCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider requests per poll'**
+  String get cloudFormMaxCalls;
+
+  /// No description provided for @cloudFormMaxCallsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1–5000; these APIs are billed per request'**
+  String get cloudFormMaxCallsHint;
+
+  /// No description provided for @cloudFormMaxMetrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Data points per poll'**
+  String get cloudFormMaxMetrics;
+
+  /// No description provided for @cloudFormMaxMetricsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'100–200000; reaching it makes the poll partial'**
+  String get cloudFormMaxMetricsHint;
+
+  /// No description provided for @cloudFormName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get cloudFormName;
+
+  /// No description provided for @cloudFormProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider'**
+  String get cloudFormProvider;
+
+  /// No description provided for @cloudFormSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get cloudFormSave;
+
+  /// No description provided for @cloudFormScopesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One per line, for example eu-central-1'**
+  String get cloudFormScopesHint;
+
+  /// No description provided for @cloudFormServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Services'**
+  String get cloudFormServices;
+
+  /// No description provided for @cloudFormServicesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What to collect from this account'**
+  String get cloudFormServicesHint;
+
+  /// No description provided for @cloudFormTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get cloudFormTest;
+
+  /// No description provided for @cloudFormTestOk.
+  ///
+  /// In en, this message translates to:
+  /// **'The credentials can read metrics of this {scope}.'**
+  String cloudFormTestOk(String scope);
+
+  /// No description provided for @cloudFormTesting.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing…'**
+  String get cloudFormTesting;
+
+  /// No description provided for @cloudNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New connection'**
+  String get cloudNew;
+
+  /// No description provided for @cloudReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Your role can see cloud connections but not change them.'**
+  String get cloudReadOnly;
+
+  /// No description provided for @cloudScopeManyProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects'**
+  String get cloudScopeManyProject;
+
+  /// No description provided for @cloudScopeManyRegion.
+  ///
+  /// In en, this message translates to:
+  /// **'Regions'**
+  String get cloudScopeManyRegion;
+
+  /// No description provided for @cloudScopeManyScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Scopes'**
+  String get cloudScopeManyScope;
+
+  /// No description provided for @cloudScopeManySubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions'**
+  String get cloudScopeManySubscription;
+
+  /// No description provided for @cloudScopeOneProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get cloudScopeOneProject;
+
+  /// No description provided for @cloudScopeOneRegion.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get cloudScopeOneRegion;
+
+  /// No description provided for @cloudScopeOneScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Scope'**
+  String get cloudScopeOneScope;
+
+  /// No description provided for @cloudScopeOneSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get cloudScopeOneSubscription;
+
+  /// No description provided for @cloudServiceAzureCosmos.
+  ///
+  /// In en, this message translates to:
+  /// **'Cosmos DB'**
+  String get cloudServiceAzureCosmos;
+
+  /// No description provided for @cloudServiceAzureFunctions.
+  ///
+  /// In en, this message translates to:
+  /// **'Functions'**
+  String get cloudServiceAzureFunctions;
+
+  /// No description provided for @cloudServiceAzureSql.
+  ///
+  /// In en, this message translates to:
+  /// **'Azure SQL'**
+  String get cloudServiceAzureSql;
+
+  /// No description provided for @cloudServiceAzureStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage accounts'**
+  String get cloudServiceAzureStorage;
+
+  /// No description provided for @cloudServiceAzureVm.
+  ///
+  /// In en, this message translates to:
+  /// **'Virtual machines'**
+  String get cloudServiceAzureVm;
+
+  /// No description provided for @cloudServiceCloudFunctions.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud Functions'**
+  String get cloudServiceCloudFunctions;
+
+  /// No description provided for @cloudServiceCloudSql.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud SQL'**
+  String get cloudServiceCloudSql;
+
+  /// No description provided for @cloudServiceDynamodb.
+  ///
+  /// In en, this message translates to:
+  /// **'DynamoDB'**
+  String get cloudServiceDynamodb;
+
+  /// No description provided for @cloudServiceElasticache.
+  ///
+  /// In en, this message translates to:
+  /// **'ElastiCache'**
+  String get cloudServiceElasticache;
+
+  /// No description provided for @cloudServiceElb.
+  ///
+  /// In en, this message translates to:
+  /// **'Load balancers'**
+  String get cloudServiceElb;
+
+  /// No description provided for @cloudServiceGce.
+  ///
+  /// In en, this message translates to:
+  /// **'Compute Engine'**
+  String get cloudServiceGce;
+
+  /// No description provided for @cloudServiceGcs.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud Storage'**
+  String get cloudServiceGcs;
+
+  /// No description provided for @cloudServiceLambda.
+  ///
+  /// In en, this message translates to:
+  /// **'Lambda'**
+  String get cloudServiceLambda;
+
+  /// No description provided for @cloudServicePubsub.
+  ///
+  /// In en, this message translates to:
+  /// **'Pub/Sub'**
+  String get cloudServicePubsub;
+
+  /// No description provided for @cloudServiceRds.
+  ///
+  /// In en, this message translates to:
+  /// **'RDS'**
+  String get cloudServiceRds;
+
+  /// No description provided for @cloudServiceS3.
+  ///
+  /// In en, this message translates to:
+  /// **'S3'**
+  String get cloudServiceS3;
+
+  /// No description provided for @cloudServiceSqs.
+  ///
+  /// In en, this message translates to:
+  /// **'SQS'**
+  String get cloudServiceSqs;
 
   /// No description provided for @fleetRollout.
   ///
@@ -8989,42 +12037,6 @@ abstract class L {
   /// **'Configure'**
   String get integConfigure;
 
-  /// No description provided for @integCollect.
-  ///
-  /// In en, this message translates to:
-  /// **'Collect from this instance'**
-  String get integCollect;
-
-  /// No description provided for @integEndpoint.
-  ///
-  /// In en, this message translates to:
-  /// **'Endpoint'**
-  String get integEndpoint;
-
-  /// No description provided for @integUsername.
-  ///
-  /// In en, this message translates to:
-  /// **'User'**
-  String get integUsername;
-
-  /// No description provided for @integPassword.
-  ///
-  /// In en, this message translates to:
-  /// **'Password'**
-  String get integPassword;
-
-  /// No description provided for @integPasswordKeep.
-  ///
-  /// In en, this message translates to:
-  /// **'Leave empty to keep the stored password.'**
-  String get integPasswordKeep;
-
-  /// No description provided for @integPasswordAgain.
-  ///
-  /// In en, this message translates to:
-  /// **'The endpoint changed. Enter the password again: a saved password is not sent to a new place.'**
-  String get integPasswordAgain;
-
   /// No description provided for @integPasswordsIdentityOff.
   ///
   /// In en, this message translates to:
@@ -9043,24 +12055,6 @@ abstract class L {
   /// **'Settings with a password are not sent to this host yet. An admin approves it in the web console, on the host\'s Overview tab.'**
   String get integPasswordsNotApproved;
 
-  /// No description provided for @integPasswordClear.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear the stored password'**
-  String get integPasswordClear;
-
-  /// No description provided for @integDatabase.
-  ///
-  /// In en, this message translates to:
-  /// **'Database'**
-  String get integDatabase;
-
-  /// No description provided for @integSave.
-  ///
-  /// In en, this message translates to:
-  /// **'Save'**
-  String get integSave;
-
   /// No description provided for @integApplySent.
   ///
   /// In en, this message translates to:
@@ -9078,6 +12072,252 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Remote configuration is off on this agent, so a setting saved here is not applied.'**
   String get integRemoteOff;
+
+  /// No description provided for @integAllHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'All hosts'**
+  String get integAllHosts;
+
+  /// No description provided for @integCollectAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect metrics'**
+  String get integCollectAny;
+
+  /// No description provided for @integDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The agent goes back to what it discovers, and a stored password is deleted.'**
+  String get integDeleteBody;
+
+  /// No description provided for @integDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this setting?'**
+  String get integDeleteTitle;
+
+  /// No description provided for @integMatchContainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Container'**
+  String get integMatchContainer;
+
+  /// No description provided for @integMatchEndpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Discovered endpoint'**
+  String get integMatchEndpoint;
+
+  /// No description provided for @integMatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave all of it empty for every instance.'**
+  String get integMatchHint;
+
+  /// No description provided for @integMatchInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance'**
+  String get integMatchInstance;
+
+  /// No description provided for @integMatchPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get integMatchPort;
+
+  /// No description provided for @integMatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only for'**
+  String get integMatchTitle;
+
+  /// No description provided for @integPanelConfigClearPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the saved password'**
+  String get integPanelConfigClearPassword;
+
+  /// No description provided for @integPanelConfigDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'Database'**
+  String get integPanelConfigDatabase;
+
+  /// No description provided for @integPanelConfigDatabasePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'postgres'**
+  String get integPanelConfigDatabasePlaceholder;
+
+  /// No description provided for @integPanelConfigEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect metrics from this instance'**
+  String get integPanelConfigEnabled;
+
+  /// No description provided for @integPanelConfigEndpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Endpoint'**
+  String get integPanelConfigEndpoint;
+
+  /// No description provided for @integPanelConfigEndpointHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'host:port or unix:/path. Leave empty to use the discovered endpoint.'**
+  String get integPanelConfigEndpointHelp;
+
+  /// No description provided for @integPanelConfigEndpointHelpMssql.
+  ///
+  /// In en, this message translates to:
+  /// **'host:port of the SQL Server, which can also be a remote server. Leave empty to use the discovered endpoint.'**
+  String get integPanelConfigEndpointHelpMssql;
+
+  /// No description provided for @integPanelConfigEndpointHelpNginx.
+  ///
+  /// In en, this message translates to:
+  /// **'URL of the stub_status page. Leave empty to let the agent find it.'**
+  String get integPanelConfigEndpointHelpNginx;
+
+  /// No description provided for @integPanelConfigErrorsHostPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter host:port or unix:/absolute/path.'**
+  String get integPanelConfigErrorsHostPort;
+
+  /// No description provided for @integPanelConfigErrorsUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an http:// or https:// URL.'**
+  String get integPanelConfigErrorsUrl;
+
+  /// No description provided for @integPanelConfigHostToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect {name} metrics on this host'**
+  String integPanelConfigHostToggle(String name);
+
+  /// No description provided for @integPanelConfigHostToggleHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning this off disables the {name} integration for every instance on {host}.'**
+  String integPanelConfigHostToggleHelp(String name, String host);
+
+  /// No description provided for @integPanelConfigIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved settings are sent to the agent on {host} with its next check-in (within a few minutes). No SSH or restart is needed.'**
+  String integPanelConfigIntro(String host);
+
+  /// No description provided for @integPanelConfigNoKey.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has no OPENLOG_SECRETS_KEY, so passwords cannot be saved.'**
+  String get integPanelConfigNoKey;
+
+  /// No description provided for @integPanelConfigNoSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'No configuration needed: this integration has no settings. If the problem persists, check the service and the agent log.'**
+  String get integPanelConfigNoSettings;
+
+  /// No description provided for @integPanelConfigPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get integPanelConfigPassword;
+
+  /// No description provided for @integPanelConfigPasswordAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'The endpoint changed. Enter the password again: a saved password is not sent to a new place.'**
+  String get integPanelConfigPasswordAgain;
+
+  /// No description provided for @integPanelConfigPasswordSet.
+  ///
+  /// In en, this message translates to:
+  /// **'A password is saved. Leave empty to keep it.'**
+  String get integPanelConfigPasswordSet;
+
+  /// No description provided for @integPanelConfigReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only admins and owners can change integration settings.'**
+  String get integPanelConfigReadOnly;
+
+  /// No description provided for @integPanelConfigSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and send to agent'**
+  String get integPanelConfigSave;
+
+  /// No description provided for @integPanelConfigUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get integPanelConfigUsername;
+
+  /// No description provided for @integPanelManualIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Alternatively, add this to {path} on {host} and restart the agent:'**
+  String integPanelManualIntro(String path, String host);
+
+  /// No description provided for @integPanelManualTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual configuration (config.yaml)'**
+  String get integPanelManualTitle;
+
+  /// No description provided for @integSettingHost.
+  ///
+  /// In en, this message translates to:
+  /// **'For'**
+  String get integSettingHost;
+
+  /// No description provided for @integSettingIntegration.
+  ///
+  /// In en, this message translates to:
+  /// **'Integration'**
+  String get integSettingIntegration;
+
+  /// No description provided for @integSettingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Integration setting'**
+  String get integSettingTitle;
+
+  /// No description provided for @integSettingsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No settings yet: the agents use what they discover.'**
+  String get integSettingsEmpty;
+
+  /// No description provided for @integSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A setting for all hosts is the default. One for a host comes after it, and the most specific one wins.'**
+  String get integSettingsHint;
+
+  /// No description provided for @integSettingsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New setting'**
+  String get integSettingsNew;
+
+  /// No description provided for @integSettingsOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Endpoints and credentials for all hosts or for one.'**
+  String get integSettingsOpenHint;
+
+  /// No description provided for @integSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Integration settings'**
+  String get integSettingsTitle;
 
   /// No description provided for @integrationConflict.
   ///

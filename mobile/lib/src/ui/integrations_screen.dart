@@ -13,7 +13,7 @@ import '../roles.dart';
 import '../sections.dart';
 import '../session.dart';
 import 'cloud_screen.dart';
-import 'integration_config_sheet.dart';
+import 'integration_form_screen.dart';
 import 'sections_screen.dart';
 import 'severity.dart';
 
@@ -59,12 +59,6 @@ class IntegrationsBody extends StatelessWidget {
                 Text(
                   l.integCounts(n.enabled, n.needsConfiguration, n.error),
                   style: theme.textTheme.bodySmall,
-                ),
-                Text(
-                  l.integConfigureOnWeb,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
                 ),
                 cloudLink,
               ],
@@ -113,9 +107,7 @@ class _InstanceCardState extends State<_InstanceCard> {
       context,
       session: widget.session,
       controller: _settingsOf(),
-      integration: widget.instance.name,
-      instance: widget.instance.service.instance ?? widget.instance.key,
-      hostName: widget.instance.hostName,
+      instance: widget.instance,
     );
     if (saved && mounted) {
       // Reload the list so the status follows once the agent applies it.
@@ -199,10 +191,8 @@ class _InstanceCardState extends State<_InstanceCard> {
                   ),
                 ),
               ),
-            // Only where there is something to set and only for the role
-            // the server would accept: docker and IIS are configured by
-            // the agent, and a member's tap would answer 403.
-            if (isConfigurable(instance.name) &&
+            // Only for the role the server would accept.
+            if (isKnownIntegration(instance.name) &&
                 can(widget.session.me?.role, 'fleet.manage'))
               Align(
                 alignment: Alignment.centerLeft,
@@ -233,9 +223,8 @@ class _InstanceCardState extends State<_InstanceCard> {
   }
 }
 
-/// The way into the cloud connections, where the web keeps it: on the
-/// integrations page, because managed services are configured rather than
-/// discovered.
+/// What is configured rather than discovered: the stored settings, and the
+/// cloud connections where the web keeps them.
 class _CloudLink extends StatelessWidget {
   const _CloudLink({required this.session, required this.sections});
 
@@ -249,25 +238,55 @@ class _CloudLink extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: ListTile(
-          key: const Key('integrations-cloud'),
-          leading: const Icon(Icons.cloud_outlined),
-          title: Text(l.cloudOpen),
-          subtitle: Text(
-            l.cloudOpenHint,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+      child: Column(
+        children: [
+          Card(
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              key: const Key('integrations-settings'),
+              leading: const Icon(Icons.tune),
+              title: Text(l.integSettingsTitle),
+              subtitle: Text(
+                l.integSettingsOpenHint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => IntegrationSettingsScreen(
+                    session: session,
+                    client: sections.client,
+                    manages: can(session.me?.role, 'fleet.manage'),
+                  ),
+                ),
+              ),
             ),
           ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => CloudScreen(session: session, sections: sections),
+          const SizedBox(height: 8),
+          Card(
+            margin: EdgeInsets.zero,
+            child: ListTile(
+              key: const Key('integrations-cloud'),
+              leading: const Icon(Icons.cloud_outlined),
+              title: Text(l.cloudOpen),
+              subtitle: Text(
+                l.cloudOpenHint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      CloudScreen(session: session, sections: sections),
+                ),
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

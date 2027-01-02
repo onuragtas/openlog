@@ -41,13 +41,6 @@ export const cloudConnectionsQuery = () =>
     refetchInterval: CLOUD_REFRESH_MS,
   });
 
-export const cloudConnectionQuery = (id: string) =>
-  queryOptions({
-    queryKey: ["cloud", "connection", id],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/cloud/connections/{id}", { params: { path: { id } }, signal })),
-    enabled: id !== "",
-  });
-
 /** The recent polls of a connection; `scope` limits them to one region, subscription or project. */
 export const cloudRunsQuery = (id: string, scope?: string) =>
   queryOptions({

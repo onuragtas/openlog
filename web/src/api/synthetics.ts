@@ -28,13 +28,6 @@ export const syntheticChecksQuery = (withSummary = true) =>
     refetchInterval: SYNTHETICS_REFRESH_MS,
   });
 
-export const syntheticCheckQuery = (id: string) =>
-  queryOptions({
-    queryKey: ["synthetics", "check", id],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/synthetics/checks/{id}", { params: { path: { id } }, signal })),
-    enabled: id !== "",
-  });
-
 /** Uptime, latency percentiles, the series behind them and the recent failures. */
 export const syntheticResultsQuery = (id: string) =>
   queryOptions({

@@ -80,6 +80,7 @@ class LabelledField extends StatelessWidget {
     this.onChanged,
     this.onSubmitted,
     this.focusNode,
+    this.suffix,
   });
 
   final TextEditingController controller;
@@ -101,6 +102,9 @@ class LabelledField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final FocusNode? focusNode;
+
+  /// A button at the end of the field, such as the one that opens a list.
+  final Widget? suffix;
 
   @override
   Widget build(BuildContext context) => TextField(
@@ -132,6 +136,7 @@ class LabelledField extends StatelessWidget {
       errorText: error,
       errorMaxLines: 6,
       counterText: '',
+      suffixIcon: suffix,
       border: const OutlineInputBorder(),
     ),
   );
@@ -152,12 +157,19 @@ class SecretField extends StatefulWidget {
     this.autofillHint,
     this.onChanged,
     this.onSubmitted,
+    this.error,
+    this.lines = 1,
   });
 
   final TextEditingController controller;
   final String label;
   final String? helper;
   final String? hint;
+  final String? error;
+
+  /// More than one for a key of several lines. Such a field shows what is in
+  /// it: a field that hides its text drops the line breaks.
+  final int lines;
   final bool enabled;
   final bool autofocus;
   final String? autofillHint;
@@ -186,7 +198,12 @@ class _SecretFieldState extends State<SecretField> {
     controller: widget.controller,
     enabled: widget.enabled,
     autofocus: widget.autofocus,
-    obscureText: true,
+    obscureText: widget.lines == 1,
+    minLines: widget.lines == 1 ? null : widget.lines,
+    maxLines: widget.lines == 1 ? 1 : widget.lines * 2,
+    smartDashesType: SmartDashesType.disabled,
+    smartQuotesType: SmartQuotesType.disabled,
+    textCapitalization: TextCapitalization.none,
     autocorrect: false,
     enableSuggestions: false,
     enableIMEPersonalizedLearning: false,
@@ -197,6 +214,8 @@ class _SecretFieldState extends State<SecretField> {
       labelText: widget.label,
       helperText: widget.helper,
       helperMaxLines: 6,
+      errorText: widget.error,
+      errorMaxLines: 6,
       hintText: widget.hint,
       hintMaxLines: 2,
       floatingLabelBehavior: widget.hint == null
@@ -217,6 +236,7 @@ class ChoiceField<T> extends StatelessWidget {
     required this.options,
     required this.onChanged,
     this.helper,
+    this.error,
     this.disabled = const {},
   });
 
@@ -225,6 +245,7 @@ class ChoiceField<T> extends StatelessWidget {
   final List<(T, String)> options;
   final Set<T> disabled;
   final String? helper;
+  final String? error;
   final ValueChanged<T>? onChanged;
 
   @override
@@ -258,6 +279,8 @@ class ChoiceField<T> extends StatelessWidget {
       labelText: label,
       helperText: helper,
       helperMaxLines: 6,
+      errorText: error,
+      errorMaxLines: 6,
       border: const OutlineInputBorder(),
     ),
   );
@@ -493,4 +516,32 @@ class ChangeFailure extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       FailureBanner(failure: failure, baseUrl: session.baseUrl ?? '');
+}
+
+/// Covers the app in the app switcher while [child] is on the screen, for a
+/// field that may hold a secret beside other things.
+class SecretShown extends StatefulWidget {
+  const SecretShown({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<SecretShown> createState() => _SecretShownState();
+}
+
+class _SecretShownState extends State<SecretShown> {
+  @override
+  void initState() {
+    super.initState();
+    secretShown();
+  }
+
+  @override
+  void dispose() {
+    secretHidden();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

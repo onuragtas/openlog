@@ -16,6 +16,7 @@ class DetailScreen<T> extends StatelessWidget {
     this.subtitle,
     this.scroll,
     this.bottom,
+    this.actions,
   });
 
   final DetailController<T> controller;
@@ -29,12 +30,16 @@ class DetailScreen<T> extends StatelessWidget {
   /// Stays in view below the content.
   final Widget? bottom;
 
+  /// What can be done with the record, at the end of the title bar.
+  final List<Widget>? actions;
+
   /// The screen's content, called only once there is something to show.
   final List<Widget> Function(BuildContext, T) builder;
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
+      actions: actions,
       title: subtitle == null
           ? Text(title, overflow: TextOverflow.ellipsis)
           : Column(
