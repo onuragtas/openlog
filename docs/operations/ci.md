@@ -5,15 +5,18 @@ Four GitHub Actions workflows. Only `ci.yml` decides whether a commit is release
 | Workflow | Trigger | Gates the release | Contents |
 |---|---|---|---|
 | `.github/workflows/ci.yml` | push to master, pull requests | yes (`release-tag` needs every job that builds or tests something a release contains; not mobile, browser, Dart, Swift, Kotlin and Unity) | Go vet/test of every module (root, `libs/release`, `agents/infra`, `agents/infra/test/identity`: the real agent against the real ingest, `terraform`), agents (infra macOS/Windows, Go, PHP, Node, Python, Java, .NET), web typecheck/lint/Vitest/build, Helm, shellcheck/actionlint, release dry run (packages, `install.sh`). `make e2e` runs on master pushes and stops the release when it fails |
-| `.github/workflows/long-tests.yml` | push to master (not docs-only), nightly 02:17 UTC, manual | no | the long Docker suites below |
+| `.github/workflows/long-tests.yml` | after a `ci` on master that passed, nightly 02:17 UTC, manual | no | the long Docker suites below. They wait for `ci`, because both together queue for machines |
 | `.github/workflows/vulnerability-scan.yml` | Mondays 04:43 UTC, manual | no | `scripts/vuln-scan.sh go` (govulncheck in every Go module, fails on a vulnerability the code reaches) and `scripts/vuln-scan.sh npm` (`npm audit --omit=dev` of the web console, the docs site and the browser and Node.js agents, fails from severity high on) |
 | `.github/workflows/repository-scan.yml` | push to master, pull requests, nightly 04:29 UTC, manual | no | gitleaks over the whole history (fails on a secret that is not in `.gitleaksignore`) and `trivy config` over the Dockerfile, Compose and Helm files (fails from severity high on). Needs no secret. To clear a false positive, look at the place, then add its fingerprint to `.gitleaksignore`; a real secret has to be revoked first. The workflow for other repositories is in [repository-scans.md](repository-scans.md) |
 | `.github/workflows/release.yml` | started by `release-tag` for a new tag, or manually | — | builds, signs and publishes the release ([releasing.md](releasing.md)) |
 | `.github/workflows/retry-runners.yml` | when `ci` or `release` ends without success | no | When GitHub had no machine for a job (usually macOS: cancelled after 15 minutes), runs the missing jobs again after five minutes, up to five attempts. A job that failed for another reason is not run again, and neither is `ci` of a commit that is no longer the newest |
 
+The macOS jobs run on `macos-15-intel`: GitHub has too few Apple silicon machines (`macos-latest`), and a job for one waited for up to hours or was cancelled.
+Both architectures are built there, and the one that runs natively is the Intel one.
+
 ## long-tests.yml
 
-The jobs run in parallel on `ubuntu-24.04`. A newer push cancels a running push run; scheduled and manual runs are not
+The jobs run in parallel on `ubuntu-24.04`. A newer commit cancels the run of the one before; scheduled and manual runs are not
 cancelled.
 
 | Job | Runs | Needs | Takes about |

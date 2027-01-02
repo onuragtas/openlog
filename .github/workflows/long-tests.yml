@@ -2,12 +2,12 @@ name: long-tests
 
 # Long Docker-based suites that ci.yml does not run. They never gate a release (ci.yml release-tag does not depend on
 # this workflow). Failures of scheduled runs open or update one issue "long-tests failing" (docs/operations/ci.md).
+# They start when ci is through: together the two need more machines than GitHub gives at once, and ci, which the release waits for, queued for minutes.
 on:
-  push:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
     branches: [master]
-    paths-ignore:
-      - "docs/**"
-      - "**/*.md"
   schedule:
     - cron: "17 2 * * *"
   workflow_dispatch:
@@ -15,13 +15,14 @@ on:
 permissions:
   contents: read
 
-# A newer push cancels the running push run; scheduled and manual runs are never cancelled by pushes.
+# A newer commit cancels the run of the one before; scheduled and manual runs are never cancelled by it.
 concurrency:
   group: long-tests-${{ github.ref }}-${{ github.event_name }}
-  cancel-in-progress: ${{ github.event_name == 'push' }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_run' }}
 
 jobs:
   go-integration:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: go integration (-tags integration)
     runs-on: ubuntu-24.04
     timeout-minutes: 75
@@ -45,13 +46,14 @@ jobs:
             echo "::group::$p"; docker compose -p "$p" logs --no-color --tail 200 || true; echo "::endgroup::"
           done
       - name: tear down
-        if: always()
+        if: always() && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
         run: |
           for p in openlog-inttest openlog-pgtest openlog-alerttest openlog-fleettest openlog-shardtest openlog-apmshard; do
             docker compose -p "$p" down -v --remove-orphans || true
           done
 
   component-update:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: ${{ matrix.component }} kept current by the infra agent (systemd)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -71,6 +73,7 @@ jobs:
       - run: ./agents/infra/test/update/component.sh ${{ matrix.component }}
 
   infra-aptlists:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: infra agent against apt (Ubuntu 24.04, Debian 12)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -83,6 +86,7 @@ jobs:
       - run: ./agents/infra/test/aptlists/run.sh
 
   reviewer-e2e:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: openlog-reviewer in the Compose stack (stand-in for Claude Code)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -96,6 +100,7 @@ jobs:
       - run: ./test/reviewer/run.sh
 
   web-playwright:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: web Playwright (MSW mock mode)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -127,6 +132,7 @@ jobs:
           retention-days: 14
 
   updater-acceptance:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: compose updater acceptance (make updater-acceptance)
     runs-on: ubuntu-24.04
     timeout-minutes: 55
@@ -145,6 +151,7 @@ jobs:
         run: docker compose -p openlog-updtest down -v --remove-orphans || true
 
   mixed-version:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: two releases side by side (make mixed-version)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -163,6 +170,7 @@ jobs:
         run: docker compose -p openlog-mixedtest down -v --remove-orphans || true
 
   install-server-test:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: install-server.sh (docker:dind, published release)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -172,6 +180,7 @@ jobs:
       - run: sh packaging/test/install-server.sh
 
   backup-restore:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: encrypted backup, loss, restore (docker:dind)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -181,6 +190,7 @@ jobs:
       - run: sh packaging/test/backup-restore.sh openlog:backuptest 9.9.9
 
   compose-apply:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: compose changes of a release (docker:dind)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -194,6 +204,7 @@ jobs:
       - run: sh packaging/test/compose-apply.sh openlog:composeapplytest "$RUNNER_TEMP/openlog-release"
 
   tls-e2e:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: TLS/SASL end to end (make tlstest)
     runs-on: ubuntu-24.04
     timeout-minutes: 50
@@ -209,6 +220,7 @@ jobs:
         run: docker compose -p openlog-tlstest down -v --remove-orphans || true
 
   tiered-e2e:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: tiered storage (make tieredtest)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -226,6 +238,7 @@ jobs:
         run: docker compose -p openlog-tiered down -v --remove-orphans || true
 
   sso-e2e:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: SSO end to end (Keycloak, make ssotest)
     runs-on: ubuntu-24.04
     timeout-minutes: 30

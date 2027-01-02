@@ -134,7 +134,7 @@ jobs:
 
   infra-agent-macos:
     name: infra-agent (macOS)
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 45
     defaults:
       run:
@@ -484,7 +484,7 @@ jobs:
     name: mobile (iOS release build)
     needs: changes
     if: ${{ needs.changes.outputs.mobile == 'true' }}
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 40
     defaults:
       run:
@@ -548,7 +548,7 @@ jobs:
     name: swift-agent (OpenLog, Apple platforms)
     # macOS because that is where this package is used and where it is verified. It has no Apple-only
     # APIs and would most likely build on Linux too, but "most likely" is not a platform to claim.
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 20
     defaults:
       run:

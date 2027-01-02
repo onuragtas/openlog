@@ -5,15 +5,18 @@ Dört GitHub Actions workflow'u var. Bir commit'in release edilip edilmeyeceğin
 | Workflow | Tetikleyici | Release'i engeller mi | İçerik |
 |---|---|---|---|
 | `.github/workflows/ci.yml` | master'a push, pull request'ler | evet (`release-tag`, release'in içindekileri derleyen ve test eden job'ları bekler; mobile, browser, Dart, Swift, Kotlin ve Unity hariç) | Her modülün Go vet/test'i (kök, `libs/release`, `agents/infra`, `agents/infra/test/identity`: gerçek ajan gerçek ingest'e karşı, `terraform`), ajanlar (infra macOS/Windows, Go, PHP, Node, Python, Java, .NET), web typecheck/lint/Vitest/build, Helm, shellcheck/actionlint, release dry run (paketler, `install.sh`). `make e2e` master push'larında çalışır ve hata verirse release'i durdurur |
-| `.github/workflows/long-tests.yml` | master'a push (yalnızca doküman değişikliği değilse), her gece 02:17 UTC, elle | hayır | aşağıdaki uzun Docker test takımları |
+| `.github/workflows/long-tests.yml` | master'da geçen bir `ci`'dan sonra, her gece 02:17 UTC, elle | hayır | aşağıdaki uzun Docker test takımları. `ci`'ı beklerler, çünkü ikisi birlikte makine kuyruğuna girer |
 | `.github/workflows/vulnerability-scan.yml` | pazartesi 04:43 UTC, elle | hayır | `scripts/vuln-scan.sh go` (her Go modülünde govulncheck, kodun ulaştığı bir açıkta başarısız olur) ve `scripts/vuln-scan.sh npm` (web konsolu, doküman sitesi, tarayıcı ve Node.js agent'ları için `npm audit --omit=dev`, high ve üstünde başarısız olur) |
 | `.github/workflows/repository-scan.yml` | master'a push, pull request'ler, her gece 04:29 UTC, elle | hayır | bütün geçmişte gitleaks (`.gitleaksignore`'da olmayan bir sırda başarısız olur) ve Dockerfile, Compose ve Helm dosyalarında `trivy config` (high ve üstünde başarısız olur). Secret gerektirmez. Yanlış alarmı kaldırmak için yere bak, sonra parmak izini `.gitleaksignore`'a ekle; gerçek bir sır önce iptal edilmelidir. Başka repolar için workflow [repository-scans.md](/tr/operations/repository-scans) sayfasındadır |
 | `.github/workflows/release.yml` | yeni bir tag için `release-tag` tarafından veya elle başlatılır | — | release'i derler, imzalar ve yayınlar ([releasing.md](/tr/operations/releasing)) |
 | `.github/workflows/retry-runners.yml` | `ci` ya da `release` başarısız bitince | hayır | GitHub bir iş için makine veremediyse (çoğunlukla macOS: 15 dakika sonra iptal olur) eksik işleri beş dakika sonra yeniden çalıştırır, en çok beş deneme. Başka nedenle düşen iş ve artık en yeni olmayan commit'in `ci`'ı yeniden çalıştırılmaz |
 
+macOS job'ları `macos-15-intel` üzerinde koşar: GitHub'da Apple silicon makine (`macos-latest`) azdır, onu isteyen iş saatlerce bekledi ya da iptal oldu. İki
+mimari de orada derlenir; doğrudan çalıştırılarak denenen Intel olanıdır.
+
 ## long-tests.yml {#long-tests-yml}
 
-Job'lar `ubuntu-24.04` üzerinde paralel çalışır. Daha yeni bir push, çalışan push run'ını iptal eder; zamanlanmış ve elle
+Job'lar `ubuntu-24.04` üzerinde paralel çalışır. Daha yeni bir commit, öncekinin run'ını iptal eder; zamanlanmış ve elle
 başlatılan run'lar iptal edilmez.
 
 | Job | Çalıştırdığı | Gereken | Yaklaşık süre |
