@@ -1,9 +1,12 @@
 package api
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/onuragtas/openlog/internal/auth"
@@ -39,7 +42,14 @@ func TestOperatorOnADevice(t *testing.T) {
 	}
 	elevateDevice(t, phone)
 	for _, x := range calls {
-		if rec := phone.do(x.method, x.path, x.body); rec.Code != x.want {
+		rec := phone.do(x.method, x.path, x.body)
+		if strings.HasSuffix(x.path, "/deletion") { // asked for each time
+			if rec.Code != 403 || errorCodeOf(t, rec.Body.Bytes()) != string(auth.CodeConfirmationRequired) {
+				t.Errorf("deletion without a proof of its own: %d %s", rec.Code, rec.Body)
+			}
+			rec = confirmedDevice(t, phone, x.method, x.path, x.body)
+		}
+		if rec.Code != x.want {
 			t.Errorf("after: %s %s: %d, want %d: %s", x.method, x.path, rec.Code, x.want, rec.Body)
 		}
 	}
@@ -77,8 +87,50 @@ func TestInstallationOnADevice(t *testing.T) {
 	if rec := phone.do("POST", "/api/v1/installation/backup/key", nil); rec.Code >= 300 {
 		t.Fatalf("key: %d %s", rec.Code, rec.Body)
 	}
+	// Where the backups go is asked for each time.
+	target := map[string]any{"backup": map[string]any{"s3": map[string]any{"url": "https://s3.example.com/b/"}}}
+	if rec := phone.do("PATCH", path, target); rec.Code != 403 || errorCodeOf(t, rec.Body.Bytes()) != string(auth.CodeConfirmationRequired) {
+		t.Fatalf("target: %d %s", rec.Code, rec.Body)
+	}
+	if rec := phone.do("PATCH", path, map[string]any{"backup": map[string]any{"recipients": []string{}}}); rec.Code != 403 {
+		t.Fatalf("recipients: %d %s", rec.Code, rec.Body)
+	}
+	if rec := confirmedDevice(t, phone, "PATCH", path, target); rec.Code != 200 {
+		t.Fatalf("target: %d %s", rec.Code, rec.Body)
+	}
 	if a := f.actors[0]; a.Device != "Work phone" || !a.Elevated || !a.Superadmin {
 		t.Errorf("actor = %+v", a)
+	}
+}
+
+func TestOwnDataOnADevice(t *testing.T) {
+	env, fd, _, _, m := newPrivacyEnv(t)
+	phone, _ := deviceLogin(t, env, "Work phone")
+	for _, path := range []string{"/api/v1/account/privacy", "/api/v1/account/data-exports"} {
+		if rec := phone.do("GET", path, nil); rec.Code != 200 {
+			t.Errorf("%s: %d %s", path, rec.Code, rec.Body)
+		}
+	}
+	for _, path := range []string{"/api/v1/data-exports", "/api/v1/data-exports/e-own/download", "/api/v1/data-exports/e-mine/download"} {
+		if rec := phone.do("GET", path, nil); rec.Code != 403 || errorCodeOf(t, rec.Body.Bytes()) != string(auth.CodeStepUpRequired) {
+			t.Errorf("%s: %d %s", path, rec.Code, rec.Body)
+		}
+	}
+	elevateDevice(t, phone)
+	for path, want := range map[string]int{"/api/v1/data-exports": 200, "/api/v1/data-exports/e-own/download": 200,
+		"/api/v1/data-exports/e-mine/download": 200, "/api/v1/data-exports/e-other/download": 404} {
+		if rec := phone.do("GET", path, nil); rec.Code != want {
+			t.Errorf("%s: %d, want %d", path, rec.Code, want)
+		}
+	}
+	// The proof of the request stands for the password in the body.
+	const del = "/api/v1/orgs/current/deletion"
+	body := map[string]any{"confirm_name": "Org A"}
+	if rec := phone.do("POST", del, body); rec.Code != 403 || errorCodeOf(t, rec.Body.Bytes()) != string(auth.CodeConfirmationRequired) {
+		t.Errorf("deletion: %d %s", rec.Code, rec.Body)
+	}
+	if rec := confirmedDevice(t, phone, "POST", del, body); rec.Code != 202 || len(fd.scheduled) != 1 || fd.scheduled[0].OrgID != m.Org.ID {
+		t.Errorf("deletion: %d %s", rec.Code, rec.Body)
 	}
 }
 
@@ -111,6 +163,27 @@ func elevateDevice(t *testing.T, c *client) {
 	if rec := c.do("POST", "/api/v1/auth/device/elevation", map[string]any{"password": ownerPassword}); rec.Code != 200 {
 		t.Fatalf("elevation: %d %s", rec.Code, rec.Body)
 	}
+}
+
+// confirmedDevice sends a request with a proof for it alone.
+func confirmedDevice(t *testing.T, c *client, method, path string, body any) *httptest.ResponseRecorder {
+	t.Helper()
+	rec := c.do("POST", "/api/v1/auth/device/elevation", map[string]any{"password": ownerPassword, "request": method + " " + path})
+	if rec.Code != 200 {
+		t.Fatalf("confirmation: %d %s", rec.Code, rec.Body)
+	}
+	proof := decode[map[string]any](t, rec)["confirmation"].(string)
+	b, err := json.Marshal(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest(method, path, bytes.NewReader(b))
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("Authorization", "Bearer "+c.bearer)
+	r.Header.Set(auth.HeaderConfirmation, proof)
+	out := httptest.NewRecorder()
+	c.h.ServeHTTP(out, r)
+	return out
 }
 
 func errorCodeOf(t *testing.T, b []byte) string {

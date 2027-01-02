@@ -94,9 +94,9 @@ func (s *Server) privacyRoutes(mux *http.ServeMux) {
 		}))
 	}
 	// session: a person's own data and account.
-	session := func(pattern string, h accountFunc) {
+	session := func(pattern string, a auth.Action, h accountFunc) {
 		person(pattern, func(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
-			if ae := authorize(p, auth.ActManageOwnAccount); ae != nil {
+			if ae := authorize(p, a); ae != nil {
 				return ae
 			}
 			return h(w, r, p)
@@ -110,10 +110,10 @@ func (s *Server) privacyRoutes(mux *http.ServeMux) {
 			return h(w, r, p)
 		})
 	}
-	session("GET /api/v1/account/privacy", s.accountPrivacy)
-	session("POST /api/v1/account/delete", s.deleteAccount)
-	session("POST /api/v1/orgs/current/deletion", s.scheduleOrgDeletion)
-	session("POST /api/v1/org-deletions/{id}/cancel", s.cancelOrgDeletion)
+	session("GET /api/v1/account/privacy", auth.ActUseOwnAccount, s.accountPrivacy)
+	session("POST /api/v1/account/delete", auth.ActDeleteOwnAccount, s.deleteAccount)
+	person("POST /api/v1/orgs/current/deletion", s.scheduleOrgDeletion)
+	session("POST /api/v1/org-deletions/{id}/cancel", auth.ActManageOwnAccount, s.cancelOrgDeletion)
 	super("POST /api/v1/admin/orgs/{org}/deletion", s.adminScheduleOrgDeletion)
 	super("GET /api/v1/admin/org-deletions", s.adminListOrgDeletions)
 	super("POST /api/v1/admin/org-deletions/{id}/cancel", s.adminCancelOrgDeletion)
@@ -121,8 +121,8 @@ func (s *Server) privacyRoutes(mux *http.ServeMux) {
 	if s.privacy.Exports == nil {
 		return
 	}
-	session("GET /api/v1/account/data-exports", s.listPersonalExports)
-	session("POST /api/v1/account/data-exports", s.requestPersonalExport)
+	session("GET /api/v1/account/data-exports", auth.ActUseOwnAccount, s.listPersonalExports)
+	session("POST /api/v1/account/data-exports", auth.ActManageOwnAccount, s.requestPersonalExport)
 	person("GET /api/v1/data-exports", s.listOrgExports)
 	person("POST /api/v1/data-exports", s.requestOrgExport)
 	person("GET /api/v1/data-exports/{id}", s.getExport)
@@ -415,6 +415,9 @@ func (s *Server) cancelOrgDeletion(w http.ResponseWriter, r *http.Request, p *au
 }
 
 func (s *Server) adminScheduleOrgDeletion(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
+	if ae := confirmEach(p); ae != nil { // like auth.ActDeleteOrganization
+		return ae
+	}
 	var in struct {
 		Reason    string `json:"reason"`
 		Immediate bool   `json:"immediate"`

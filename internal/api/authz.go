@@ -59,8 +59,11 @@ func authorizeOr(p *auth.Principal, a auth.Action, refusal string) *apiError {
 	return &apiError{http.StatusForbidden, "permission_denied", refusal}
 }
 
-// needsStepUp reports whether a device session may do it after a step-up (D-181).
-func (e *apiError) needsStepUp() bool { return e != nil && e.code == string(auth.CodeStepUpRequired) }
+// needsStepUp reports whether a device session may do it after the person proved themselves, for ten minutes (D-181) or for this request
+// alone (D-198).
+func (e *apiError) needsStepUp() bool {
+	return e != nil && (e.code == string(auth.CodeStepUpRequired) || e.code == string(auth.CodeConfirmationRequired))
+}
 
 // offered reports whether a console offers what ae refuses: it does when nothing refuses it, or only a step-up is missing.
 func offered(ae *apiError) bool { return ae == nil || ae.needsStepUp() }

@@ -432,6 +432,12 @@ func (s *Server) patchInstallation(w http.ResponseWriter, r *http.Request, p *au
 	if err := decodeJSON(r, &in); err != nil {
 		return err
 	}
+	// Where the backups go and who can open them: a copy of every account of the server, each day from then on.
+	if b := in.Backup; b != nil && (len(b.S3) > 0 || b.Recipients != nil) {
+		if ae := confirmEach(p); ae != nil {
+			return ae
+		}
+	}
 	ctx := r.Context()
 	var channels []sysnotice.Channel
 	if in.Notices != nil {

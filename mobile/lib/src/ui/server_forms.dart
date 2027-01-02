@@ -259,6 +259,15 @@ class _BackupScreenState extends _ServerFormState<BackupScreen> {
   bool get _secretNeeded =>
       s3SecretNeeded(_b.s3, url: _url.text, key: _key.text);
 
+  bool get _targetChanged {
+    final old = _b.s3;
+    if (!_copy || old == null) return _copy != (old != null);
+    return _url.text.trim() != old.url ||
+        _region.text.trim() != old.region ||
+        _key.text.trim() != old.accessKeyId ||
+        _secret.text.isNotEmpty;
+  }
+
   bool get _keepValid {
     final n = int.tryParse(_keep.text.trim());
     return n != null && n >= 1 && n <= 365;
@@ -276,7 +285,9 @@ class _BackupScreenState extends _ServerFormState<BackupScreen> {
     if (!fixedByServer(_src.at)) 'at': _at,
     if (!fixedByServer(_src.keepDays))
       'keep_days': int.parse(_keep.text.trim()),
-    if (!_copyFixed)
+    // Where the copies go is confirmed with the password each time, so it is
+    // sent only when it is what was changed.
+    if (!_copyFixed && _targetChanged)
       's3': !_copy
           ? null
           : {

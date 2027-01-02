@@ -168,6 +168,15 @@ func (s *Server) operatorAccess(p *auth.Principal, refusal string) *apiError {
 	return nil
 }
 
+// confirmEach asks a device session for a proof for this one request, for a change that outlives the ten minutes of a step-up (D-198). Who
+// may do it at all is decided before.
+func confirmEach(p *auth.Principal) *apiError {
+	if err := auth.Allow(p, auth.Permission{UserOnly: true, StepUp: true, Fresh: true}); err != nil {
+		return denyError(err)
+	}
+	return nil
+}
+
 // operatorAddress reports whether the address of p is an operator's, whatever kind of session p has. Alone it permits nothing.
 func (s *Server) operatorAddress(p *auth.Principal) bool {
 	u := s.usage
