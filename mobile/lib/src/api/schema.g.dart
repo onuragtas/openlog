@@ -2280,6 +2280,215 @@ enum AbuseFlagStatus {
   }
 }
 
+/// OverviewStatusState of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum OverviewStatusState {
+  ok('ok'),
+  attention('attention'),
+  partial('partial'),
+  newValue('new'),
+  unknown('');
+
+  const OverviewStatusState(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static OverviewStatusState fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// OverviewFirstState of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum OverviewFirstState {
+  ok('ok'),
+  empty('empty'),
+  failed('failed'),
+  unknown('');
+
+  const OverviewFirstState(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static OverviewFirstState fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// OverviewChangesState of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum OverviewChangesState {
+  ok('ok'),
+  empty('empty'),
+  failed('failed'),
+  unknown('');
+
+  const OverviewChangesState(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static OverviewChangesState fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// OverviewAnomaliesState of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum OverviewAnomaliesState {
+  ok('ok'),
+  empty('empty'),
+  failed('failed'),
+  unknown('');
+
+  const OverviewAnomaliesState(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static OverviewAnomaliesState fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// OverviewMachinesState of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum OverviewMachinesState {
+  ok('ok'),
+  empty('empty'),
+  failed('failed'),
+  unknown('');
+
+  const OverviewMachinesState(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static OverviewMachinesState fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// OverviewApplicationsState of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum OverviewApplicationsState {
+  ok('ok'),
+  empty('empty'),
+  failed('failed'),
+  unknown('');
+
+  const OverviewApplicationsState(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static OverviewApplicationsState fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// OverviewSecurityState of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum OverviewSecurityState {
+  ok('ok'),
+  empty('empty'),
+  failed('failed'),
+  unknown('');
+
+  const OverviewSecurityState(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static OverviewSecurityState fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// OverviewChecksState of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum OverviewChecksState {
+  ok('ok'),
+  empty('empty'),
+  failed('failed'),
+  unknown('');
+
+  const OverviewChecksState(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static OverviewChecksState fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// UserLanguage of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -4784,6 +4993,83 @@ enum OperatorSSOConnectionProtocol {
   }
 }
 
+/// OverviewGapKind of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum OverviewGapKind {
+  unread('unread'),
+  sensorSilent('sensor_silent'),
+  unknown('');
+
+  const OverviewGapKind(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static OverviewGapKind fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// OverviewItemSeverity of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum OverviewItemSeverity {
+  critical('critical'),
+  warning('warning'),
+  unknown('');
+
+  const OverviewItemSeverity(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static OverviewItemSeverity fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// OverviewJobStatus of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum OverviewJobStatus {
+  ok('ok'),
+  failed('failed'),
+  late('late'),
+  waiting('waiting'),
+  unknown('');
+
+  const OverviewJobStatus(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static OverviewJobStatus fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// UsageSignalSignal of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -6406,6 +6692,132 @@ enum ApmAgentUpgradeNotesItem {
     }
     return unknown;
   }
+}
+
+/// `Overview` of the openlog API contract.
+class Overview {
+  const Overview({
+    required this.range,
+    required this.from,
+    required this.to,
+    required this.generatedAt,
+    required this.stepSeconds,
+    required this.times,
+    required this.unread,
+    required this.newValue,
+    required this.status,
+    required this.first,
+    required this.changes,
+    this.anomalies,
+    required this.machines,
+    required this.applications,
+    this.security,
+    required this.checks,
+  });
+
+  factory Overview.fromJson(Object? json, [String path = 'Overview']) {
+    final m = _obj(json, path);
+    return Overview(
+      range: _req(m, 'range', path, _str),
+      from: _req(m, 'from', path, _time),
+      to: _req(m, 'to', path, _time),
+      generatedAt: _req(m, 'generated_at', path, _time),
+      stepSeconds: _req(m, 'step_seconds', path, _int),
+      times: _req(m, 'times', path, (v, p) => _list<int>(v, p, _int)),
+      unread: _req(m, 'unread', path, (v, p) => _list<String>(v, p, _str)),
+      newValue: _req(m, 'new', path, _bool),
+      status: _req(m, 'status', path, (v, p) => OverviewStatus.fromJson(v, p)),
+      first: _req(m, 'first', path, (v, p) => OverviewFirst.fromJson(v, p)),
+      changes: _req(
+        m,
+        'changes',
+        path,
+        (v, p) => OverviewChanges.fromJson(v, p),
+      ),
+      anomalies: _opt(
+        m,
+        'anomalies',
+        path,
+        (v, p) => OverviewAnomalies.fromJson(v, p),
+      ),
+      machines: _req(
+        m,
+        'machines',
+        path,
+        (v, p) => OverviewMachines.fromJson(v, p),
+      ),
+      applications: _req(
+        m,
+        'applications',
+        path,
+        (v, p) => OverviewApplications.fromJson(v, p),
+      ),
+      security: _opt(
+        m,
+        'security',
+        path,
+        (v, p) => OverviewSecurity.fromJson(v, p),
+      ),
+      checks: _req(m, 'checks', path, (v, p) => OverviewChecks.fromJson(v, p)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'range': range,
+    'from': from.toUtc().toIso8601String(),
+    'to': to.toUtc().toIso8601String(),
+    'generated_at': generatedAt.toUtc().toIso8601String(),
+    'step_seconds': stepSeconds,
+    'times': times,
+    'unread': unread,
+    'new': newValue,
+    'status': status.toJson(),
+    'first': first.toJson(),
+    'changes': changes.toJson(),
+    if (anomalies != null) 'anomalies': anomalies!.toJson(),
+    'machines': machines.toJson(),
+    'applications': applications.toJson(),
+    if (security != null) 'security': security!.toJson(),
+    'checks': checks.toJson(),
+  };
+
+  final String range;
+  final DateTime from;
+  final DateTime to;
+  final DateTime generatedAt;
+  final int stepSeconds;
+  final List<int> times;
+  final List<String> unread;
+  final bool newValue;
+  final OverviewStatus status;
+  final OverviewFirst first;
+  final OverviewChanges changes;
+  final OverviewAnomalies? anomalies;
+  final OverviewMachines machines;
+  final OverviewApplications applications;
+  final OverviewSecurity? security;
+  final OverviewChecks checks;
+}
+
+/// `OverviewLayout` of the openlog API contract.
+class OverviewLayout {
+  const OverviewLayout({required this.order, required this.hidden});
+
+  factory OverviewLayout.fromJson(
+    Object? json, [
+    String path = 'OverviewLayout',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewLayout(
+      order: _req(m, 'order', path, (v, p) => _list<String>(v, p, _str)),
+      hidden: _req(m, 'hidden', path, (v, p) => _list<String>(v, p, _str)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'order': order, 'hidden': hidden};
+
+  final List<String> order;
+  final List<String> hidden;
 }
 
 /// `AuthConfig` of the openlog API contract.
@@ -20875,6 +21287,504 @@ class SupportSession {
   final DateTime? endedAt;
 }
 
+/// `OverviewStatus` of the openlog API contract.
+class OverviewStatus {
+  const OverviewStatus({
+    required this.state,
+    required this.total,
+    required this.counts,
+    required this.gaps,
+  });
+
+  factory OverviewStatus.fromJson(
+    Object? json, [
+    String path = 'OverviewStatus',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewStatus(
+      state: _req(m, 'state', path, OverviewStatusState.fromJson),
+      total: _req(m, 'total', path, _int),
+      counts: _req(
+        m,
+        'counts',
+        path,
+        (v, p) =>
+            _list<OverviewCount>(v, p, (v, p) => OverviewCount.fromJson(v, p)),
+      ),
+      gaps: _req(
+        m,
+        'gaps',
+        path,
+        (v, p) =>
+            _list<OverviewGap>(v, p, (v, p) => OverviewGap.fromJson(v, p)),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'state': state.wire,
+    'total': total,
+    'counts': [for (final e in counts) e.toJson()],
+    'gaps': [for (final e in gaps) e.toJson()],
+  };
+
+  final OverviewStatusState state;
+  final int total;
+  final List<OverviewCount> counts;
+  final List<OverviewGap> gaps;
+}
+
+/// `OverviewFirst` of the openlog API contract.
+class OverviewFirst {
+  const OverviewFirst({
+    required this.state,
+    required this.total,
+    required this.items,
+  });
+
+  factory OverviewFirst.fromJson(
+    Object? json, [
+    String path = 'OverviewFirst',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewFirst(
+      state: _req(m, 'state', path, OverviewFirstState.fromJson),
+      total: _req(m, 'total', path, _int),
+      items: _req(
+        m,
+        'items',
+        path,
+        (v, p) =>
+            _list<OverviewItem>(v, p, (v, p) => OverviewItem.fromJson(v, p)),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'state': state.wire,
+    'total': total,
+    'items': [for (final e in items) e.toJson()],
+  };
+
+  final OverviewFirstState state;
+  final int total;
+  final List<OverviewItem> items;
+}
+
+/// `OverviewChanges` of the openlog API contract.
+class OverviewChanges {
+  const OverviewChanges({
+    required this.state,
+    required this.total,
+    required this.items,
+  });
+
+  factory OverviewChanges.fromJson(
+    Object? json, [
+    String path = 'OverviewChanges',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewChanges(
+      state: _req(m, 'state', path, OverviewChangesState.fromJson),
+      total: _req(m, 'total', path, _int),
+      items: _req(
+        m,
+        'items',
+        path,
+        (v, p) => _list<OverviewChange>(
+          v,
+          p,
+          (v, p) => OverviewChange.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'state': state.wire,
+    'total': total,
+    'items': [for (final e in items) e.toJson()],
+  };
+
+  final OverviewChangesState state;
+  final int total;
+  final List<OverviewChange> items;
+}
+
+/// `OverviewAnomalies` of the openlog API contract.
+class OverviewAnomalies {
+  const OverviewAnomalies({
+    required this.state,
+    required this.total,
+    required this.items,
+    this.coverage,
+  });
+
+  factory OverviewAnomalies.fromJson(
+    Object? json, [
+    String path = 'OverviewAnomalies',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewAnomalies(
+      state: _req(m, 'state', path, OverviewAnomaliesState.fromJson),
+      total: _req(m, 'total', path, _int),
+      items: _req(
+        m,
+        'items',
+        path,
+        (v, p) => _list<OverviewAnomalyChart>(
+          v,
+          p,
+          (v, p) => OverviewAnomalyChart.fromJson(v, p),
+        ),
+      ),
+      coverage: _opt(
+        m,
+        'coverage',
+        path,
+        (v, p) => OverviewAnomalyCoverage.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'state': state.wire,
+    'total': total,
+    'items': [for (final e in items) e.toJson()],
+    if (coverage != null) 'coverage': coverage!.toJson(),
+  };
+
+  final OverviewAnomaliesState state;
+  final int total;
+  final List<OverviewAnomalyChart> items;
+  final OverviewAnomalyCoverage? coverage;
+}
+
+/// `OverviewMachines` of the openlog API contract.
+class OverviewMachines {
+  const OverviewMachines({
+    required this.state,
+    required this.running,
+    required this.silent,
+    this.containers,
+    this.cpu,
+    this.memory,
+    this.disk,
+    this.network,
+    required this.disks,
+  });
+
+  factory OverviewMachines.fromJson(
+    Object? json, [
+    String path = 'OverviewMachines',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewMachines(
+      state: _req(m, 'state', path, OverviewMachinesState.fromJson),
+      running: _req(m, 'running', path, _int),
+      silent: _req(m, 'silent', path, _int),
+      containers: _opt(m, 'containers', path, _int),
+      cpu: _opt(m, 'cpu', path, (v, p) => OverviewFleetChart.fromJson(v, p)),
+      memory: _opt(
+        m,
+        'memory',
+        path,
+        (v, p) => OverviewFleetChart.fromJson(v, p),
+      ),
+      disk: _opt(m, 'disk', path, (v, p) => OverviewFleetChart.fromJson(v, p)),
+      network: _opt(
+        m,
+        'network',
+        path,
+        (v, p) => OverviewFleetChart.fromJson(v, p),
+      ),
+      disks: _req(
+        m,
+        'disks',
+        path,
+        (v, p) =>
+            _list<OverviewDisk>(v, p, (v, p) => OverviewDisk.fromJson(v, p)),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'state': state.wire,
+    'running': running,
+    'silent': silent,
+    'containers': ?containers,
+    if (cpu != null) 'cpu': cpu!.toJson(),
+    if (memory != null) 'memory': memory!.toJson(),
+    if (disk != null) 'disk': disk!.toJson(),
+    if (network != null) 'network': network!.toJson(),
+    'disks': [for (final e in disks) e.toJson()],
+  };
+
+  final OverviewMachinesState state;
+  final int running;
+  final int silent;
+  final int? containers;
+  final OverviewFleetChart? cpu;
+  final OverviewFleetChart? memory;
+  final OverviewFleetChart? disk;
+  final OverviewFleetChart? network;
+  final List<OverviewDisk> disks;
+}
+
+/// `OverviewApplications` of the openlog API contract.
+class OverviewApplications {
+  const OverviewApplications({
+    required this.state,
+    required this.services,
+    this.requests,
+    this.errorRate,
+    this.p95Ms,
+    this.visits,
+    required this.slowest,
+    required this.failing,
+    required this.newErrors,
+    required this.newErrorGroups,
+  });
+
+  factory OverviewApplications.fromJson(
+    Object? json, [
+    String path = 'OverviewApplications',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewApplications(
+      state: _req(m, 'state', path, OverviewApplicationsState.fromJson),
+      services: _req(m, 'services', path, _int),
+      requests: _opt(
+        m,
+        'requests',
+        path,
+        (v, p) => OverviewCompared.fromJson(v, p),
+      ),
+      errorRate: _opt(
+        m,
+        'error_rate',
+        path,
+        (v, p) => OverviewCompared.fromJson(v, p),
+      ),
+      p95Ms: _opt(m, 'p95_ms', path, (v, p) => OverviewCompared.fromJson(v, p)),
+      visits: _opt(
+        m,
+        'visits',
+        path,
+        (v, p) => OverviewCompared.fromJson(v, p),
+      ),
+      slowest: _req(
+        m,
+        'slowest',
+        path,
+        (v, p) => _list<OverviewService>(
+          v,
+          p,
+          (v, p) => OverviewService.fromJson(v, p),
+        ),
+      ),
+      failing: _req(
+        m,
+        'failing',
+        path,
+        (v, p) => _list<OverviewService>(
+          v,
+          p,
+          (v, p) => OverviewService.fromJson(v, p),
+        ),
+      ),
+      newErrors: _req(m, 'new_errors', path, _int),
+      newErrorGroups: _req(
+        m,
+        'new_error_groups',
+        path,
+        (v, p) => _list<OverviewErrorGroup>(
+          v,
+          p,
+          (v, p) => OverviewErrorGroup.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'state': state.wire,
+    'services': services,
+    if (requests != null) 'requests': requests!.toJson(),
+    if (errorRate != null) 'error_rate': errorRate!.toJson(),
+    if (p95Ms != null) 'p95_ms': p95Ms!.toJson(),
+    if (visits != null) 'visits': visits!.toJson(),
+    'slowest': [for (final e in slowest) e.toJson()],
+    'failing': [for (final e in failing) e.toJson()],
+    'new_errors': newErrors,
+    'new_error_groups': [for (final e in newErrorGroups) e.toJson()],
+  };
+
+  final OverviewApplicationsState state;
+  final int services;
+  final OverviewCompared? requests;
+  final OverviewCompared? errorRate;
+  final OverviewCompared? p95Ms;
+  final OverviewCompared? visits;
+  final List<OverviewService> slowest;
+  final List<OverviewService> failing;
+  final int newErrors;
+  final List<OverviewErrorGroup> newErrorGroups;
+}
+
+/// `OverviewSecurity` of the openlog API contract.
+class OverviewSecurity {
+  const OverviewSecurity({
+    required this.state,
+    required this.critical,
+    required this.high,
+    required this.overdue,
+    required this.dueSoon,
+    required this.attacks,
+    required this.hosts,
+    required this.withoutSensor,
+    required this.silentSensors,
+    required this.silentNames,
+    required this.days,
+    required this.opened,
+    required this.fixed,
+  });
+
+  factory OverviewSecurity.fromJson(
+    Object? json, [
+    String path = 'OverviewSecurity',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewSecurity(
+      state: _req(m, 'state', path, OverviewSecurityState.fromJson),
+      critical: _req(m, 'critical', path, _int),
+      high: _req(m, 'high', path, _int),
+      overdue: _req(m, 'overdue', path, _int),
+      dueSoon: _req(m, 'due_soon', path, _int),
+      attacks: _req(m, 'attacks', path, _int),
+      hosts: _req(m, 'hosts', path, _int),
+      withoutSensor: _req(m, 'without_sensor', path, _int),
+      silentSensors: _req(m, 'silent_sensors', path, _int),
+      silentNames: _req(
+        m,
+        'silent_names',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      days: _req(m, 'days', path, (v, p) => _list<String>(v, p, _str)),
+      opened: _req(m, 'opened', path, (v, p) => _list<int>(v, p, _int)),
+      fixed: _req(m, 'fixed', path, (v, p) => _list<int>(v, p, _int)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'state': state.wire,
+    'critical': critical,
+    'high': high,
+    'overdue': overdue,
+    'due_soon': dueSoon,
+    'attacks': attacks,
+    'hosts': hosts,
+    'without_sensor': withoutSensor,
+    'silent_sensors': silentSensors,
+    'silent_names': silentNames,
+    'days': days,
+    'opened': opened,
+    'fixed': fixed,
+  };
+
+  final OverviewSecurityState state;
+  final int critical;
+  final int high;
+  final int overdue;
+  final int dueSoon;
+  final int attacks;
+  final int hosts;
+  final int withoutSensor;
+  final int silentSensors;
+  final List<String> silentNames;
+  final List<String> days;
+  final List<int> opened;
+  final List<int> fixed;
+}
+
+/// `OverviewChecks` of the openlog API contract.
+class OverviewChecks {
+  const OverviewChecks({
+    required this.state,
+    required this.syntheticsTotal,
+    required this.syntheticsFailing,
+    required this.synthetics,
+    required this.jobsTotal,
+    required this.jobsFailing,
+    required this.jobs,
+    required this.slosTotal,
+    required this.slos,
+    this.backup,
+  });
+
+  factory OverviewChecks.fromJson(
+    Object? json, [
+    String path = 'OverviewChecks',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewChecks(
+      state: _req(m, 'state', path, OverviewChecksState.fromJson),
+      syntheticsTotal: _req(m, 'synthetics_total', path, _int),
+      syntheticsFailing: _req(m, 'synthetics_failing', path, _int),
+      synthetics: _req(
+        m,
+        'synthetics',
+        path,
+        (v, p) =>
+            _list<OverviewCheck>(v, p, (v, p) => OverviewCheck.fromJson(v, p)),
+      ),
+      jobsTotal: _req(m, 'jobs_total', path, _int),
+      jobsFailing: _req(m, 'jobs_failing', path, _int),
+      jobs: _req(
+        m,
+        'jobs',
+        path,
+        (v, p) =>
+            _list<OverviewJob>(v, p, (v, p) => OverviewJob.fromJson(v, p)),
+      ),
+      slosTotal: _req(m, 'slos_total', path, _int),
+      slos: _req(
+        m,
+        'slos',
+        path,
+        (v, p) =>
+            _list<OverviewSLO>(v, p, (v, p) => OverviewSLO.fromJson(v, p)),
+      ),
+      backup: _opt(m, 'backup', path, (v, p) => OverviewBackup.fromJson(v, p)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'state': state.wire,
+    'synthetics_total': syntheticsTotal,
+    'synthetics_failing': syntheticsFailing,
+    'synthetics': [for (final e in synthetics) e.toJson()],
+    'jobs_total': jobsTotal,
+    'jobs_failing': jobsFailing,
+    'jobs': [for (final e in jobs) e.toJson()],
+    'slos_total': slosTotal,
+    'slos': [for (final e in slos) e.toJson()],
+    if (backup != null) 'backup': backup!.toJson(),
+  };
+
+  final OverviewChecksState state;
+  final int syntheticsTotal;
+  final int syntheticsFailing;
+  final List<OverviewCheck> synthetics;
+  final int jobsTotal;
+  final int jobsFailing;
+  final List<OverviewJob> jobs;
+  final int slosTotal;
+  final List<OverviewSLO> slos;
+  final OverviewBackup? backup;
+}
+
 /// `User` of the openlog API contract.
 class User {
   const User({
@@ -31631,6 +32541,702 @@ class OperatorAuditEntry {
   final DateTime createdAt;
 }
 
+/// `OverviewCount` of the openlog API contract.
+class OverviewCount {
+  const OverviewCount({required this.kind, required this.count});
+
+  factory OverviewCount.fromJson(
+    Object? json, [
+    String path = 'OverviewCount',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewCount(
+      kind: _req(m, 'kind', path, _str),
+      count: _req(m, 'count', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'kind': kind, 'count': count};
+
+  final String kind;
+  final int count;
+}
+
+/// `OverviewGap` of the openlog API contract.
+class OverviewGap {
+  const OverviewGap({
+    required this.kind,
+    required this.name,
+    required this.count,
+    this.since,
+  });
+
+  factory OverviewGap.fromJson(Object? json, [String path = 'OverviewGap']) {
+    final m = _obj(json, path);
+    return OverviewGap(
+      kind: _req(m, 'kind', path, OverviewGapKind.fromJson),
+      name: _req(m, 'name', path, _str),
+      count: _req(m, 'count', path, _int),
+      since: _opt(m, 'since', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'kind': kind.wire,
+    'name': name,
+    'count': count,
+    if (since != null) 'since': since!.toUtc().toIso8601String(),
+  };
+
+  final OverviewGapKind kind;
+  final String name;
+  final int count;
+  final DateTime? since;
+}
+
+/// `OverviewItem` of the openlog API contract.
+class OverviewItem {
+  const OverviewItem({
+    required this.kind,
+    required this.severity,
+    required this.id,
+    required this.name,
+    required this.count,
+    required this.names,
+    this.since,
+    required this.reason,
+    required this.ruleId,
+    required this.title,
+    required this.hostId,
+    required this.mountpoint,
+    this.value,
+    this.fullAt,
+    this.dueAt,
+    required this.overdue,
+    required this.taken,
+    required this.takenBy,
+    this.incident,
+    this.anomaly,
+    this.deployment,
+  });
+
+  factory OverviewItem.fromJson(Object? json, [String path = 'OverviewItem']) {
+    final m = _obj(json, path);
+    return OverviewItem(
+      kind: _req(m, 'kind', path, _str),
+      severity: _req(m, 'severity', path, OverviewItemSeverity.fromJson),
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+      count: _req(m, 'count', path, _int),
+      names: _req(m, 'names', path, (v, p) => _list<String>(v, p, _str)),
+      since: _opt(m, 'since', path, _time),
+      reason: _req(m, 'reason', path, _str),
+      ruleId: _req(m, 'rule_id', path, _str),
+      title: _req(m, 'title', path, _str),
+      hostId: _req(m, 'host_id', path, _str),
+      mountpoint: _req(m, 'mountpoint', path, _str),
+      value: _opt(m, 'value', path, _num),
+      fullAt: _opt(m, 'full_at', path, _time),
+      dueAt: _opt(m, 'due_at', path, _time),
+      overdue: _req(m, 'overdue', path, _bool),
+      taken: _req(m, 'taken', path, _bool),
+      takenBy: _req(m, 'taken_by', path, _str),
+      incident: _opt(
+        m,
+        'incident',
+        path,
+        (v, p) => AlertIncident.fromJson(v, p),
+      ),
+      anomaly: _opt(
+        m,
+        'anomaly',
+        path,
+        (v, p) => OverviewAnomaly.fromJson(v, p),
+      ),
+      deployment: _opt(
+        m,
+        'deployment',
+        path,
+        (v, p) => OverviewDeployment.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'kind': kind,
+    'severity': severity.wire,
+    'id': id,
+    'name': name,
+    'count': count,
+    'names': names,
+    if (since != null) 'since': since!.toUtc().toIso8601String(),
+    'reason': reason,
+    'rule_id': ruleId,
+    'title': title,
+    'host_id': hostId,
+    'mountpoint': mountpoint,
+    'value': ?value,
+    if (fullAt != null) 'full_at': fullAt!.toUtc().toIso8601String(),
+    if (dueAt != null) 'due_at': dueAt!.toUtc().toIso8601String(),
+    'overdue': overdue,
+    'taken': taken,
+    'taken_by': takenBy,
+    if (incident != null) 'incident': incident!.toJson(),
+    if (anomaly != null) 'anomaly': anomaly!.toJson(),
+    if (deployment != null) 'deployment': deployment!.toJson(),
+  };
+
+  final String kind;
+  final OverviewItemSeverity severity;
+  final String id;
+  final String name;
+  final int count;
+  final List<String> names;
+  final DateTime? since;
+  final String reason;
+  final String ruleId;
+  final String title;
+  final String hostId;
+  final String mountpoint;
+  final double? value;
+  final DateTime? fullAt;
+  final DateTime? dueAt;
+  final bool overdue;
+  final bool taken;
+  final String takenBy;
+  final AlertIncident? incident;
+  final OverviewAnomaly? anomaly;
+  final OverviewDeployment? deployment;
+}
+
+/// `OverviewChange` of the openlog API contract.
+class OverviewChange {
+  const OverviewChange({
+    required this.kind,
+    required this.at,
+    required this.name,
+    required this.hostId,
+    required this.hostCount,
+    required this.environment,
+    required this.serviceNamespace,
+    required this.version,
+    required this.previousVersion,
+    required this.rollback,
+    required this.category,
+    required this.changeKind,
+    required this.count,
+    required this.names,
+    required this.durationSeconds,
+    this.incident,
+  });
+
+  factory OverviewChange.fromJson(
+    Object? json, [
+    String path = 'OverviewChange',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewChange(
+      kind: _req(m, 'kind', path, _str),
+      at: _req(m, 'at', path, _time),
+      name: _req(m, 'name', path, _str),
+      hostId: _req(m, 'host_id', path, _str),
+      hostCount: _req(m, 'host_count', path, _int),
+      environment: _req(m, 'environment', path, _str),
+      serviceNamespace: _req(m, 'service_namespace', path, _str),
+      version: _req(m, 'version', path, _str),
+      previousVersion: _req(m, 'previous_version', path, _str),
+      rollback: _req(m, 'rollback', path, _bool),
+      category: _req(m, 'category', path, _str),
+      changeKind: _req(m, 'change_kind', path, _str),
+      count: _req(m, 'count', path, _int),
+      names: _req(m, 'names', path, (v, p) => _list<String>(v, p, _str)),
+      durationSeconds: _req(m, 'duration_seconds', path, _int),
+      incident: _opt(
+        m,
+        'incident',
+        path,
+        (v, p) => AlertIncident.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'kind': kind,
+    'at': at.toUtc().toIso8601String(),
+    'name': name,
+    'host_id': hostId,
+    'host_count': hostCount,
+    'environment': environment,
+    'service_namespace': serviceNamespace,
+    'version': version,
+    'previous_version': previousVersion,
+    'rollback': rollback,
+    'category': category,
+    'change_kind': changeKind,
+    'count': count,
+    'names': names,
+    'duration_seconds': durationSeconds,
+    if (incident != null) 'incident': incident!.toJson(),
+  };
+
+  final String kind;
+  final DateTime at;
+  final String name;
+  final String hostId;
+  final int hostCount;
+  final String environment;
+  final String serviceNamespace;
+  final String version;
+  final String previousVersion;
+  final bool rollback;
+  final String category;
+  final String changeKind;
+  final int count;
+  final List<String> names;
+  final int durationSeconds;
+  final AlertIncident? incident;
+}
+
+/// `OverviewAnomalyChart` of the openlog API contract.
+class OverviewAnomalyChart {
+  const OverviewAnomalyChart({required this.anomaly, this.series});
+
+  factory OverviewAnomalyChart.fromJson(
+    Object? json, [
+    String path = 'OverviewAnomalyChart',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewAnomalyChart(
+      anomaly: _req(
+        m,
+        'anomaly',
+        path,
+        (v, p) => OverviewAnomaly.fromJson(v, p),
+      ),
+      series: _opt(
+        m,
+        'series',
+        path,
+        (v, p) => _list<OverviewAnomalyPoint>(
+          v,
+          p,
+          (v, p) => OverviewAnomalyPoint.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'anomaly': anomaly.toJson(),
+    if (series != null) 'series': [for (final e in series!) e.toJson()],
+  };
+
+  final OverviewAnomaly anomaly;
+  final List<OverviewAnomalyPoint>? series;
+}
+
+/// `OverviewAnomalyCoverage` of the openlog API contract.
+class OverviewAnomalyCoverage {
+  const OverviewAnomalyCoverage({
+    required this.watched,
+    required this.learning,
+    this.learningUntil,
+  });
+
+  factory OverviewAnomalyCoverage.fromJson(
+    Object? json, [
+    String path = 'OverviewAnomalyCoverage',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewAnomalyCoverage(
+      watched: _req(m, 'watched', path, _int),
+      learning: _req(m, 'learning', path, _int),
+      learningUntil: _opt(m, 'learning_until', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'watched': watched,
+    'learning': learning,
+    if (learningUntil != null)
+      'learning_until': learningUntil!.toUtc().toIso8601String(),
+  };
+
+  final int watched;
+  final int learning;
+  final DateTime? learningUntil;
+}
+
+/// `OverviewFleetChart` of the openlog API contract.
+class OverviewFleetChart {
+  const OverviewFleetChart({
+    required this.hosts,
+    required this.restCount,
+    required this.restLow,
+    required this.restHigh,
+  });
+
+  factory OverviewFleetChart.fromJson(
+    Object? json, [
+    String path = 'OverviewFleetChart',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewFleetChart(
+      hosts: _req(
+        m,
+        'hosts',
+        path,
+        (v, p) =>
+            _list<OverviewLine>(v, p, (v, p) => OverviewLine.fromJson(v, p)),
+      ),
+      restCount: _req(m, 'rest_count', path, _int),
+      restLow: _req(
+        m,
+        'rest_low',
+        path,
+        (v, p) => _list<double?>(v, p, _nullable<double>(_num)),
+      ),
+      restHigh: _req(
+        m,
+        'rest_high',
+        path,
+        (v, p) => _list<double?>(v, p, _nullable<double>(_num)),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'hosts': [for (final e in hosts) e.toJson()],
+    'rest_count': restCount,
+    'rest_low': restLow,
+    'rest_high': restHigh,
+  };
+
+  final List<OverviewLine> hosts;
+  final int restCount;
+  final List<double?> restLow;
+  final List<double?> restHigh;
+}
+
+/// `OverviewDisk` of the openlog API contract.
+class OverviewDisk {
+  const OverviewDisk({
+    required this.hostId,
+    required this.hostName,
+    required this.mountpoint,
+    required this.used,
+    this.fullAt,
+  });
+
+  factory OverviewDisk.fromJson(Object? json, [String path = 'OverviewDisk']) {
+    final m = _obj(json, path);
+    return OverviewDisk(
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      mountpoint: _req(m, 'mountpoint', path, _str),
+      used: _req(m, 'used', path, _num),
+      fullAt: _opt(m, 'full_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'host_name': hostName,
+    'mountpoint': mountpoint,
+    'used': used,
+    if (fullAt != null) 'full_at': fullAt!.toUtc().toIso8601String(),
+  };
+
+  final String hostId;
+  final String hostName;
+  final String mountpoint;
+  final double used;
+  final DateTime? fullAt;
+}
+
+/// `OverviewCompared` of the openlog API contract.
+class OverviewCompared {
+  const OverviewCompared({
+    this.value,
+    this.previous,
+    required this.values,
+    required this.previousValues,
+  });
+
+  factory OverviewCompared.fromJson(
+    Object? json, [
+    String path = 'OverviewCompared',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewCompared(
+      value: _opt(m, 'value', path, _num),
+      previous: _opt(m, 'previous', path, _num),
+      values: _req(
+        m,
+        'values',
+        path,
+        (v, p) => _list<double?>(v, p, _nullable<double>(_num)),
+      ),
+      previousValues: _req(
+        m,
+        'previous_values',
+        path,
+        (v, p) => _list<double?>(v, p, _nullable<double>(_num)),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'value': ?value,
+    'previous': ?previous,
+    'values': values,
+    'previous_values': previousValues,
+  };
+
+  final double? value;
+  final double? previous;
+  final List<double?> values;
+  final List<double?> previousValues;
+}
+
+/// `OverviewService` of the openlog API contract.
+class OverviewService {
+  const OverviewService({
+    required this.serviceName,
+    required this.serviceNamespace,
+    required this.environment,
+    required this.requests,
+    this.p95Ms,
+    required this.errorRate,
+  });
+
+  factory OverviewService.fromJson(
+    Object? json, [
+    String path = 'OverviewService',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewService(
+      serviceName: _req(m, 'service_name', path, _str),
+      serviceNamespace: _req(m, 'service_namespace', path, _str),
+      environment: _req(m, 'environment', path, _str),
+      requests: _req(m, 'requests', path, _num),
+      p95Ms: _opt(m, 'p95_ms', path, _num),
+      errorRate: _req(m, 'error_rate', path, _num),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'service_name': serviceName,
+    'service_namespace': serviceNamespace,
+    'environment': environment,
+    'requests': requests,
+    'p95_ms': ?p95Ms,
+    'error_rate': errorRate,
+  };
+
+  final String serviceName;
+  final String serviceNamespace;
+  final String environment;
+  final double requests;
+  final double? p95Ms;
+  final double errorRate;
+}
+
+/// `OverviewErrorGroup` of the openlog API contract.
+class OverviewErrorGroup {
+  const OverviewErrorGroup({
+    required this.groupId,
+    required this.serviceName,
+    required this.serviceNamespace,
+    required this.environment,
+    required this.errorType,
+    required this.message,
+    required this.firstSeen,
+    required this.count,
+  });
+
+  factory OverviewErrorGroup.fromJson(
+    Object? json, [
+    String path = 'OverviewErrorGroup',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewErrorGroup(
+      groupId: _req(m, 'group_id', path, _str),
+      serviceName: _req(m, 'service_name', path, _str),
+      serviceNamespace: _req(m, 'service_namespace', path, _str),
+      environment: _req(m, 'environment', path, _str),
+      errorType: _req(m, 'error_type', path, _str),
+      message: _req(m, 'message', path, _str),
+      firstSeen: _req(m, 'first_seen', path, _time),
+      count: _req(m, 'count', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'group_id': groupId,
+    'service_name': serviceName,
+    'service_namespace': serviceNamespace,
+    'environment': environment,
+    'error_type': errorType,
+    'message': message,
+    'first_seen': firstSeen.toUtc().toIso8601String(),
+    'count': count,
+  };
+
+  final String groupId;
+  final String serviceName;
+  final String serviceNamespace;
+  final String environment;
+  final String errorType;
+  final String message;
+  final DateTime firstSeen;
+  final int count;
+}
+
+/// `OverviewCheck` of the openlog API contract.
+class OverviewCheck {
+  const OverviewCheck({
+    required this.id,
+    required this.name,
+    this.passing,
+    this.uptime,
+    required this.bars,
+  });
+
+  factory OverviewCheck.fromJson(
+    Object? json, [
+    String path = 'OverviewCheck',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewCheck(
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+      passing: _opt(m, 'passing', path, _bool),
+      uptime: _opt(m, 'uptime', path, _num),
+      bars: _req(
+        m,
+        'bars',
+        path,
+        (v, p) => _list<double?>(v, p, _nullable<double>(_num)),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'passing': ?passing,
+    'uptime': ?uptime,
+    'bars': bars,
+  };
+
+  final String id;
+  final String name;
+  final bool? passing;
+  final double? uptime;
+  final List<double?> bars;
+}
+
+/// `OverviewJob` of the openlog API contract.
+class OverviewJob {
+  const OverviewJob({
+    required this.id,
+    required this.name,
+    required this.status,
+    this.lastAt,
+  });
+
+  factory OverviewJob.fromJson(Object? json, [String path = 'OverviewJob']) {
+    final m = _obj(json, path);
+    return OverviewJob(
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+      status: _req(m, 'status', path, OverviewJobStatus.fromJson),
+      lastAt: _opt(m, 'last_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'status': status.wire,
+    if (lastAt != null) 'last_at': lastAt!.toUtc().toIso8601String(),
+  };
+
+  final String id;
+  final String name;
+  final OverviewJobStatus status;
+  final DateTime? lastAt;
+}
+
+/// `OverviewSLO` of the openlog API contract.
+class OverviewSLO {
+  const OverviewSLO({
+    required this.id,
+    required this.name,
+    required this.objective,
+    this.used,
+    required this.met,
+  });
+
+  factory OverviewSLO.fromJson(Object? json, [String path = 'OverviewSLO']) {
+    final m = _obj(json, path);
+    return OverviewSLO(
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+      objective: _req(m, 'objective', path, _num),
+      used: _opt(m, 'used', path, _num),
+      met: _req(m, 'met', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'objective': objective,
+    'used': ?used,
+    'met': met,
+  };
+
+  final String id;
+  final String name;
+  final double objective;
+  final double? used;
+  final bool met;
+}
+
+/// `OverviewBackup` of the openlog API contract.
+class OverviewBackup {
+  const OverviewBackup({
+    this.lastSuccessAt,
+    this.testedAt,
+    required this.problem,
+  });
+
+  factory OverviewBackup.fromJson(
+    Object? json, [
+    String path = 'OverviewBackup',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewBackup(
+      lastSuccessAt: _opt(m, 'last_success_at', path, _time),
+      testedAt: _opt(m, 'tested_at', path, _time),
+      problem: _req(m, 'problem', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    if (lastSuccessAt != null)
+      'last_success_at': lastSuccessAt!.toUtc().toIso8601String(),
+    if (testedAt != null) 'tested_at': testedAt!.toUtc().toIso8601String(),
+    'problem': problem,
+  };
+
+  final DateTime? lastSuccessAt;
+  final DateTime? testedAt;
+  final String problem;
+}
+
 /// 0 or absent = unlimited (retention_days absent = table default)
 class PlanLimits {
   const PlanLimits({
@@ -34029,6 +35635,189 @@ class SecurityCheckWatchDecoyTablesItem {
   final List<String>? readers;
 }
 
+/// `OverviewAnomaly` of the openlog API contract.
+class OverviewAnomaly {
+  const OverviewAnomaly({
+    required this.id,
+    required this.area,
+    required this.subject,
+    required this.signal,
+    required this.direction,
+    required this.state,
+    required this.severity,
+    this.value,
+    this.normalLow,
+    this.normalHigh,
+    this.ratio,
+    required this.unit,
+    required this.startedAt,
+    this.endedAt,
+  });
+
+  factory OverviewAnomaly.fromJson(
+    Object? json, [
+    String path = 'OverviewAnomaly',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewAnomaly(
+      id: _req(m, 'id', path, _str),
+      area: _req(m, 'area', path, _str),
+      subject: _req(
+        m,
+        'subject',
+        path,
+        (v, p) => OverviewAnomalySubject.fromJson(v, p),
+      ),
+      signal: _req(m, 'signal', path, _str),
+      direction: _req(m, 'direction', path, _str),
+      state: _req(m, 'state', path, _str),
+      severity: _req(m, 'severity', path, _str),
+      value: _opt(m, 'value', path, _num),
+      normalLow: _opt(m, 'normal_low', path, _num),
+      normalHigh: _opt(m, 'normal_high', path, _num),
+      ratio: _opt(m, 'ratio', path, _num),
+      unit: _req(m, 'unit', path, _str),
+      startedAt: _req(m, 'started_at', path, _time),
+      endedAt: _opt(m, 'ended_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'area': area,
+    'subject': subject.toJson(),
+    'signal': signal,
+    'direction': direction,
+    'state': state,
+    'severity': severity,
+    'value': ?value,
+    'normal_low': ?normalLow,
+    'normal_high': ?normalHigh,
+    'ratio': ?ratio,
+    'unit': unit,
+    'started_at': startedAt.toUtc().toIso8601String(),
+    if (endedAt != null) 'ended_at': endedAt!.toUtc().toIso8601String(),
+  };
+
+  final String id;
+  final String area;
+  final OverviewAnomalySubject subject;
+  final String signal;
+  final String direction;
+  final String state;
+  final String severity;
+  final double? value;
+  final double? normalLow;
+  final double? normalHigh;
+  final double? ratio;
+  final String unit;
+  final DateTime startedAt;
+  final DateTime? endedAt;
+}
+
+/// `OverviewDeployment` of the openlog API contract.
+class OverviewDeployment {
+  const OverviewDeployment({
+    required this.service,
+    required this.version,
+    required this.previousVersion,
+    required this.at,
+  });
+
+  factory OverviewDeployment.fromJson(
+    Object? json, [
+    String path = 'OverviewDeployment',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewDeployment(
+      service: _req(m, 'service', path, _str),
+      version: _req(m, 'version', path, _str),
+      previousVersion: _req(m, 'previous_version', path, _str),
+      at: _req(m, 'at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'service': service,
+    'version': version,
+    'previous_version': previousVersion,
+    'at': at.toUtc().toIso8601String(),
+  };
+
+  final String service;
+  final String version;
+  final String previousVersion;
+  final DateTime at;
+}
+
+/// `OverviewAnomalyPoint` of the openlog API contract.
+class OverviewAnomalyPoint {
+  const OverviewAnomalyPoint({
+    required this.t,
+    this.value,
+    this.normalLow,
+    this.normalHigh,
+  });
+
+  factory OverviewAnomalyPoint.fromJson(
+    Object? json, [
+    String path = 'OverviewAnomalyPoint',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewAnomalyPoint(
+      t: _req(m, 't', path, _int),
+      value: _opt(m, 'value', path, _num),
+      normalLow: _opt(m, 'normal_low', path, _num),
+      normalHigh: _opt(m, 'normal_high', path, _num),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    't': t,
+    'value': ?value,
+    'normal_low': ?normalLow,
+    'normal_high': ?normalHigh,
+  };
+
+  final int t;
+  final double? value;
+  final double? normalLow;
+  final double? normalHigh;
+}
+
+/// `OverviewLine` of the openlog API contract.
+class OverviewLine {
+  const OverviewLine({
+    required this.hostId,
+    required this.hostName,
+    required this.values,
+  });
+
+  factory OverviewLine.fromJson(Object? json, [String path = 'OverviewLine']) {
+    final m = _obj(json, path);
+    return OverviewLine(
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      values: _req(
+        m,
+        'values',
+        path,
+        (v, p) => _list<double?>(v, p, _nullable<double>(_num)),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'host_name': hostName,
+    'values': values,
+  };
+
+  final String hostId;
+  final String hostName;
+  final List<double?> values;
+}
+
 /// `DashboardWidgetLayout` of the openlog API contract.
 class DashboardWidgetLayout {
   const DashboardWidgetLayout({
@@ -34244,6 +36033,41 @@ class ComplianceCheck {
   final int open;
   final int accepted;
   final List<String>? sources;
+}
+
+/// `OverviewAnomalySubject` of the openlog API contract.
+class OverviewAnomalySubject {
+  const OverviewAnomalySubject({
+    required this.type,
+    required this.id,
+    required this.name,
+    this.environment,
+  });
+
+  factory OverviewAnomalySubject.fromJson(
+    Object? json, [
+    String path = 'OverviewAnomalySubject',
+  ]) {
+    final m = _obj(json, path);
+    return OverviewAnomalySubject(
+      type: _req(m, 'type', path, _str),
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+      environment: _opt(m, 'environment', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'type': type,
+    'id': id,
+    'name': name,
+    'environment': ?environment,
+  };
+
+  final String type;
+  final String id;
+  final String name;
+  final String? environment;
 }
 
 /// `SecurityRuleRow` of the openlog API contract.

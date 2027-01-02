@@ -50,7 +50,7 @@ describe("InvitationSso", () => {
     expect(screen.getByRole("heading", { name: "Sign in with single sign-on" })).toBeInTheDocument();
     expect(screen.getByLabelText("Work e-mail")).toHaveValue("new.hire@openlog.local");
     await user.click(screen.getByRole("button", { name: "Continue" }));
-    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/alerts/incidents"));
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/overview"));
   });
 
   it("explains that another organization's invitation needs another address", () => {

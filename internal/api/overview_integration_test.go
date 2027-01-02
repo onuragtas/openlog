@@ -4,6 +4,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"os"
@@ -132,6 +133,13 @@ func TestOverviewOnTheDatabases(t *testing.T) {
 	// Another tenant has something of its own.
 	must(conn.Exec(ctx, `INSERT INTO openlog.hosts_local (tenant_id, host_id, host_name, last_seen) VALUES ('`+tenantB+`', 'secret', 'secret-host', now64(3))`))
 
+	raw, err := os.ReadFile("../../docs/contracts/openapi.yaml")
+	must(err)
+	var openapi struct {
+		Components struct{ Schemas contract }
+	}
+	must(yaml.Unmarshal(raw, &openapi))
+	spec := openapi.Components.Schemas
 	get := func(c *client, rng string) (overviewDoc, string) {
 		t.Helper()
 		rec := c.do("GET", "/api/v1/overview?range="+rng, nil)
@@ -147,6 +155,9 @@ func TestOverviewOnTheDatabases(t *testing.T) {
 		must(conn.Exec(ctx, "SYSTEM FLUSH LOGS"))
 		from := time.Now()
 		doc, body := get(a, rng)
+		var plain any
+		must(json.Unmarshal([]byte(body), &plain))
+		spec.check(t, rng, map[string]any{"$ref": "#/components/schemas/Overview"}, plain)
 		took := time.Since(from)
 		must(conn.Exec(ctx, "SYSTEM FLUSH LOGS"))
 		var queries, rows, bytes, slowest, mem uint64

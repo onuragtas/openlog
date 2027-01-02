@@ -1,6 +1,6 @@
-// The main menu (D-167): eight groups in the order of the questions. What is wrong comes first, what it runs on and in next, and what
+// The main menu (D-167, D-205): nine entries in the order of the questions. The overview and what is wrong come first, what it runs on and in next, and what
 // is set up once last. The mobile drawer has the same groups (mobile/lib/src/ui/nav_drawer.dart).
-import { Activity, Bell, BellRing, Boxes, CalendarClock, Container, Database, Flame, LayoutDashboard, LineChart, type LucideIcon, MonitorSmartphone, Plug, Radar, Rocket, ScrollText, SearchCode, Server, Settings, ShieldAlert, ShieldHalf, Ship, Target, Waypoints, Wallet } from "lucide-react";
+import { Activity, Bell, BellRing, Boxes, CalendarClock, Container, Database, Flame, Gauge, LayoutDashboard, LineChart, type LucideIcon, MonitorSmartphone, Plug, Radar, Rocket, ScrollText, SearchCode, Server, Settings, ShieldAlert, ShieldHalf, Ship, Target, Waypoints, Wallet } from "lucide-react";
 
 export interface NavItem {
   to: string;
@@ -20,6 +20,7 @@ export type NavNode = NavItem | { group: NavGroupId; items: NavItem[] };
 const under = (path: string, to: string) => path === to || path.startsWith(`${to}/`);
 
 export const NAV: readonly NavNode[] = [
+  { to: "/overview", icon: Gauge, label: "nav.overview" },
   // The other tabs of the alerts section are set up once, and are in the last group.
   { to: "/alerts/incidents", icon: Bell, label: "nav.incidents" },
   {

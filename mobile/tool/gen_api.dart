@@ -25,6 +25,8 @@ import 'package:yaml/yaml.dart';
 /// What to generate. Only what the app parses, resolved transitively through
 /// `$ref`, so the file stays the size of the app's needs rather than the API's.
 const schemaTargets = <String>[
+  'Overview', // the start page
+  'OverviewLayout', // and how somebody arranged it
   'AuthConfig', // the server handshake: is this an openlog server, and what does its sign-in screen look like
   'Me', // who am I, which organizations, which role
   'Organization', // the organization itself: its name, its ids, its language

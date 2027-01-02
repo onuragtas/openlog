@@ -34,6 +34,7 @@ const ROUTES = [
   "/traces/4bf92f3577b34da6a3ce929d0e0e4736",
   "/inventory?category=package",
   "/fleet",
+  "/overview",
   "/alerts/incidents",
   "/alerts/incidents/i0000000-0000-4000-8000-000000000001",
   "/alerts/rules",
