@@ -208,7 +208,7 @@ func TestOverviewCache(t *testing.T) {
 	var c overviewCache
 	var made atomic.Int32
 	slow := func() ([]byte, error) { made.Add(1); time.Sleep(20 * time.Millisecond); return []byte("x"), nil }
-	a, b := overviewKey{org: "a"}, overviewKey{org: "a", security: true}
+	a, b := overviewKey{org: "a", rng: "24h"}, overviewKey{org: "a", rng: "24h", security: true}
 	var wg sync.WaitGroup
 	for range 20 {
 		wg.Add(1)
@@ -219,14 +219,14 @@ func TestOverviewCache(t *testing.T) {
 		t.Errorf("made %d times for 20 readers", made.Load())
 	}
 	_, _ = c.get(context.Background(), overviewNow, b, slow)
-	_, _ = c.get(context.Background(), overviewNow.Add(overviewFresh), a, slow)
+	_, _ = c.get(context.Background(), overviewNow.Add(overviewRanges["24h"].fresh), a, slow)
 	if made.Load() != 3 {
 		t.Errorf("another role and a later reader get their own: %d", made.Load())
 	}
-	if _, err := c.get(context.Background(), overviewNow, overviewKey{org: "z"}, func() ([]byte, error) { return nil, errors.New("no") }); err == nil {
+	if _, err := c.get(context.Background(), overviewNow, overviewKey{org: "z", rng: "24h"}, func() ([]byte, error) { return nil, errors.New("no") }); err == nil {
 		t.Error("the error is lost")
 	}
-	if got, err := c.get(context.Background(), overviewNow, overviewKey{org: "z"}, slow); err != nil || string(got) != "x" {
+	if got, err := c.get(context.Background(), overviewNow, overviewKey{org: "z", rng: "24h"}, slow); err != nil || string(got) != "x" {
 		t.Error("an error was kept")
 	}
 }

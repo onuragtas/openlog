@@ -136,9 +136,6 @@ const (
 	ActWriteSavedViews  Action = "saved_views.write"
 	ActManageSavedViews Action = "saved_views.manage"
 
-	// ActArrangeOverview is the order of the sections on one's own start page (D-205). A key has no such page.
-	ActArrangeOverview Action = "overview.arrange"
-
 	// Service level objectives and synthetic checks (slo.md, api.md "Synthetic monitoring").
 	ActWriteSLOs       Action = "slos.write"
 	ActWriteSynthetics Action = "synthetics.write"
@@ -212,7 +209,8 @@ const (
 	// organization: sign out, change the password or language, list and revoke sessions, export
 	// or delete personal data. It needs no membership, and no API key can do it.
 	ActManageOwnAccount Action = "account.manage"
-	// ActUseOwnAccount is the part of it that a phone does without a step-up: seeing one's sessions, the language, the verification e-mail.
+	// ActUseOwnAccount is the part of it that a phone does without a step-up: seeing one's sessions, the language, the verification e-mail, the order
+	// of the start page.
 	ActUseOwnAccount Action = "account.use"
 	// ActProtectOwnAccount is how the account is protected: password, second factor, recovery codes.
 	ActProtectOwnAccount Action = "account.protect"
@@ -286,7 +284,6 @@ var matrix = map[Action]Permission{
 	ActManageDashboards:          {Min: RoleAdmin},
 	ActWriteSavedViews:           {Min: RoleMember},
 	ActManageSavedViews:          {Min: RoleAdmin},
-	ActArrangeOverview:           {Min: RoleViewer, UserOnly: true, Device: true},
 	ActWriteSLOs:                 {Min: RoleMember},
 	ActWriteSynthetics:           {Min: RoleMember},
 	ActManageIntegrationSettings: {Min: RoleAdmin, StepUp: true},

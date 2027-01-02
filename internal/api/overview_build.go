@@ -296,6 +296,8 @@ func (s *Server) buildOverview(o *overviewRun, rng string, key overviewKey) over
 		since := formatTime(sec.v.silentSince)
 		gaps = append(gaps, overviewUnknownJSON{Kind: "sensor_silent", Name: sec.v.silentNames[0], Count: sec.v.silent, Since: &since})
 	}
+	slices.Sort(o.failed)
+	out.Unread = append([]string{}, o.failed...)
 	out.Status = overviewStatus(items, gaps, out.New)
 	return out
 }
@@ -422,7 +424,7 @@ func shorten(values []*float64) []*float64 {
 func (o *overviewRun) applications(now, before overviewPart[overviewTraffic], services overviewPart[[]*apmServiceJSON], visits, visitsBefore overviewPart[overviewVisits],
 	newErrors overviewPart[overviewNewErrors]) overviewApplicationsJSON {
 	out := overviewApplicationsJSON{Services: len(services.v), Slowest: []overviewServiceJSON{}, Failing: []overviewServiceJSON{}, NewErrorGroups: []overviewErrorJSON{}}
-	out.State = sectionState(services.err != nil, len(services.v) > 0 || visits.v.apps > 0)
+	out.State = sectionState(services.err != nil, services.err == nil && (len(services.v) > 0 || visits.v.apps > 0))
 	if out.State != overviewOK {
 		return out
 	}

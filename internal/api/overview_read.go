@@ -200,7 +200,7 @@ func (o *overviewRun) readDisks(r *http.Request) ([]overviewDisk, error) {
 	}
 	// A few minutes of every hour are enough to see where a disk is going.
 	rows, err = o.sc.Query(r.Context(), minuteRange(base("host_id", mount+" AS mp", "toStartOfHour(timestamp) AS t", "sum(value_sum) / sum(value_count) AS used"),
-		o.now.Add(-diskHistory), o.now).Where("host_id IN ({hosts:Array(String)})").Param("hosts", hosts).
+		o.now.Add(-diskHistory), o.now).Where("host_id IN ({ids:Array(String)})").Param("ids", hosts).
 		Where("toMinute(timestamp) < 5").GroupBy("host_id", "mp", "t").OrderBy("t").Limit(1_000_000))
 	if err != nil {
 		return nil, err
@@ -269,7 +269,7 @@ func (o *overviewRun) readTraffic(r *http.Request, back time.Duration) (overview
 }
 
 func (o *overviewRun) readServices(r *http.Request) ([]*apmServiceJSON, error) {
-	services, _, err := o.s.loadServices(r, o.sc, o.from, o.to, o.step, nil, nil, "")
+	services, _, err := o.s.loadServices(r, o.sc, o.from, o.to, o.step, nil, nil, "", false)
 	return services, err
 }
 

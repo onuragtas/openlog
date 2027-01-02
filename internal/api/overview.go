@@ -24,8 +24,6 @@ const (
 	overviewPartTimeout = 6 * time.Second
 	// overviewParallel bounds the parts of one answer that are read at the same time.
 	overviewParallel = 6
-	// overviewFresh is how long an answer serves everybody of the organization who may see the same.
-	overviewFresh = 15 * time.Second
 	// overviewSLOFresh is the same for error budgets, which are read over their whole window of up to 90 days.
 	overviewSLOFresh = 2 * time.Minute
 	// maxOverviewCached bounds the answers kept.
@@ -33,10 +31,11 @@ const (
 )
 
 // overviewRanges are the ranges with the width of a bucket. Each range is a whole number of buckets.
-var overviewRanges = map[string]struct{ span, step time.Duration }{
-	"1h":  {time.Hour, time.Minute},
-	"24h": {24 * time.Hour, 15 * time.Minute},
-	"7d":  {7 * 24 * time.Hour, 2 * time.Hour},
+// fresh is how long an answer serves everybody of the organization who may see the same.
+var overviewRanges = map[string]struct{ span, step, fresh time.Duration }{
+	"1h":  {time.Hour, time.Minute, 15 * time.Second},
+	"24h": {24 * time.Hour, 15 * time.Minute, 20 * time.Second},
+	"7d":  {7 * 24 * time.Hour, 2 * time.Hour, time.Minute},
 }
 
 // Section states.
@@ -98,7 +97,7 @@ func (s *Server) getOverviewLayout(w http.ResponseWriter, r *http.Request, p *au
 }
 
 func (s *Server) putOverviewLayout(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
-	if ae := authorize(p, auth.ActArrangeOverview); ae != nil {
+	if ae := authorize(p, auth.ActUseOwnAccount); ae != nil {
 		return ae
 	}
 	var in overviewLayoutJSON
@@ -127,6 +126,8 @@ type overviewJSON struct {
 	// Times are the starts of the buckets; every values list of the answer has one entry for each, null = no data. The last bucket is
 	// not over yet.
 	Times []int64 `json:"times"`
+	// Unread names the parts that could not be read, for the sections that are there without them.
+	Unread []string `json:"unread"`
 	// New: nothing has ever reported to this organization.
 	New          bool                     `json:"new"`
 	Status       overviewStatusJSON       `json:"status"`
@@ -267,10 +268,10 @@ func (c *overviewCache) get(ctx context.Context, now time.Time, key overviewKey,
 		c.entries = map[overviewKey]*overviewEntry{}
 	}
 	e := c.entries[key]
-	mine := e == nil || (!e.at.IsZero() && now.Sub(e.at) >= overviewFresh)
+	mine := e == nil || (!e.at.IsZero() && now.Sub(e.at) >= overviewRanges[key.rng].fresh)
 	if mine {
 		for k, x := range c.entries {
-			if !x.at.IsZero() && now.Sub(x.at) >= overviewFresh {
+			if !x.at.IsZero() && now.Sub(x.at) >= overviewRanges[k.rng].fresh {
 				delete(c.entries, k)
 			}
 		}

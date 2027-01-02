@@ -408,7 +408,7 @@ func (s *Server) apmServices(w http.ResponseWriter, r *http.Request, sc *query.S
 	qp := r.URL.Query()
 	ns, env := optionalParam(qp, "namespace"), optionalParam(qp, "environment")
 	search := qp.Get("q")
-	services, environments, err := s.loadServices(r, sc, from, to, step, ns, env, search)
+	services, environments, err := s.loadServices(r, sc, from, to, step, ns, env, search, true)
 	if err != nil {
 		return err
 	}
@@ -421,8 +421,9 @@ func (s *Server) apmServices(w http.ResponseWriter, r *http.Request, sc *query.S
 	return nil
 }
 
-// loadServices returns the services seen since from with their numbers over [from, to), and the environments there are.
-func (s *Server) loadServices(r *http.Request, sc *query.Scope, from, to time.Time, step time.Duration, ns, env *string, search string) ([]*apmServiceJSON, []string, error) {
+// loadServices returns the services seen since from with their numbers over [from, to), and the environments there are. The sparklines are a
+// statement of their own.
+func (s *Server) loadServices(r *http.Request, sc *query.Scope, from, to time.Time, step time.Duration, ns, env *string, search string, withSparkline bool) ([]*apmServiceJSON, []string, error) {
 	idCols := []string{"service_name", "service_namespace", "deployment_environment"}
 
 	// The environment and the search are applied to the rows below and not here, so that this statement also says which environments
@@ -482,29 +483,31 @@ func (s *Server) loadServices(r *http.Request, sc *query.Scope, from, to time.Ti
 		if err := trows.Err(); err != nil {
 			return nil, nil, err
 		}
-		spark := minuteRange(sc.From(query.ApmTransactions1m).Columns(cols(idCols,
-			[]string{"toStartOfInterval(timestamp, toIntervalSecond({step:UInt32})) AS t", "sum(requests) AS a_req"})...), from, to).
-			Param("step", uint32(step/time.Second)).GroupBy(append(idCols, "t")...).OrderBy("t")
-		applyScope(spark, ns, env)
-		srows, err := sc.Query(r.Context(), spark)
-		if err != nil {
-			return nil, nil, err
-		}
-		for srows.Next() {
-			var id serviceIdentity
-			var t time.Time
-			var req float64
-			if err := srows.Scan(&id.ServiceName, &id.ServiceNamespace, &id.Environment, &t, &req); err != nil {
-				srows.Close()
+		if withSparkline {
+			spark := minuteRange(sc.From(query.ApmTransactions1m).Columns(cols(idCols,
+				[]string{"toStartOfInterval(timestamp, toIntervalSecond({step:UInt32})) AS t", "sum(requests) AS a_req"})...), from, to).
+				Param("step", uint32(step/time.Second)).GroupBy(append(idCols, "t")...).OrderBy("t")
+			applyScope(spark, ns, env)
+			srows, err := sc.Query(r.Context(), spark)
+			if err != nil {
 				return nil, nil, err
 			}
-			if sv := byKey[id.key()]; sv != nil {
-				sv.Sparkline = append(sv.Sparkline, [2]float64{float64(t.UnixMilli()), req / step.Minutes()})
+			for srows.Next() {
+				var id serviceIdentity
+				var t time.Time
+				var req float64
+				if err := srows.Scan(&id.ServiceName, &id.ServiceNamespace, &id.Environment, &t, &req); err != nil {
+					srows.Close()
+					return nil, nil, err
+				}
+				if sv := byKey[id.key()]; sv != nil {
+					sv.Sparkline = append(sv.Sparkline, [2]float64{float64(t.UnixMilli()), req / step.Minutes()})
+				}
 			}
-		}
-		srows.Close()
-		if err := srows.Err(); err != nil {
-			return nil, nil, err
+			srows.Close()
+			if err := srows.Err(); err != nil {
+				return nil, nil, err
+			}
 		}
 		for _, sv := range services {
 			tMs, _ := s.apdexTMs(settings, sv.key())
