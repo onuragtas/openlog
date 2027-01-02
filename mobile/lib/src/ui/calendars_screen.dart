@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../calendar_dates.dart';
+import '../roles.dart';
 import '../sections.dart';
 import '../session.dart';
 import 'failure_text.dart';
@@ -48,6 +49,7 @@ class _CalendarsScreenState extends State<CalendarsScreen> {
     final l = L.of(context);
     final c = widget.calendars;
     final theme = Theme.of(context);
+    final manages = can(widget.session.me?.role, 'alerts.manage');
 
     return Scaffold(
       appBar: AppBar(
@@ -87,7 +89,9 @@ class _CalendarsScreenState extends State<CalendarsScreen> {
                   baseUrl: widget.session.baseUrl ?? '',
                 ),
                 const SizedBox(height: 8),
-                if (editing == null)
+                if (!manages)
+                  const SizedBox.shrink()
+                else if (editing == null)
                   Align(
                     alignment: Alignment.centerLeft,
                     child: OutlinedButton.icon(
@@ -126,7 +130,9 @@ class _CalendarsScreenState extends State<CalendarsScreen> {
                     _CalendarCard(
                       calendar: cal,
                       busy: c.busy == cal.id,
-                      onEdit: () => setState(() => _editing = cal.id),
+                      onEdit: manages
+                          ? () => setState(() => _editing = cal.id)
+                          : null,
                       onDelete: () => _confirmDelete(context, c, cal),
                     ),
               ],
@@ -185,7 +191,9 @@ class _CalendarCard extends StatelessWidget {
 
   final AlertHolidayCalendar calendar;
   final bool busy;
-  final VoidCallback onEdit;
+
+  /// Null for somebody who may not change calendars.
+  final VoidCallback? onEdit;
   final VoidCallback onDelete;
 
   @override
@@ -232,33 +240,34 @@ class _CalendarCard extends StatelessWidget {
                   ),
                 ),
               ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: busy
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+            if (onEdit != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: busy
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TextButton(
+                            key: Key('calendar-edit-${calendar.id}'),
+                            onPressed: onEdit,
+                            child: Text(l.calendarsEdit),
+                          ),
+                          TextButton(
+                            key: Key('calendar-delete-${calendar.id}'),
+                            onPressed: onDelete,
+                            child: Text(l.calendarsDelete),
+                          ),
+                        ],
                       ),
-                    )
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        TextButton(
-                          key: Key('calendar-edit-${calendar.id}'),
-                          onPressed: onEdit,
-                          child: Text(l.calendarsEdit),
-                        ),
-                        TextButton(
-                          key: Key('calendar-delete-${calendar.id}'),
-                          onPressed: onDelete,
-                          child: Text(l.calendarsDelete),
-                        ),
-                      ],
-                    ),
-            ),
+              ),
           ],
         ),
       ),

@@ -84,6 +84,7 @@ Future<Sections> showForm(
   final sections = Sections(client: server.client);
   await tester.pumpWidget(
     MaterialApp(
+      key: UniqueKey(), // a second form in one test starts over
       localizationsDelegates: L.localizationsDelegates,
       supportedLocales: L.supportedLocales,
       locale: Locale(locale),
