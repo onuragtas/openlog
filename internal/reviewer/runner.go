@@ -19,7 +19,9 @@ const (
 	idlePoll = 20 * time.Second
 	// statusEvery is how often it asks Claude Code whether somebody is signed in, which starts a program. A sign-in is seen at once (touched), and a
 	// review that fails for it too.
-	statusEvery    = 30 * time.Minute
+	statusEvery = 30 * time.Minute
+	// retryTool is how often it asks again after Claude Code did not start: right after a restart of the host the disk can be too busy for that.
+	retryTool      = time.Minute
 	updateEvery    = 24 * time.Hour
 	retryInstall   = 10 * time.Minute
 	heartbeatEvery = 15 * time.Second
@@ -177,8 +179,8 @@ func (r *Runner) current() string {
 		}
 		return stateNotInstalled
 	}
-	if r.state == stateReady {
-		return r.orBusy(stateReady)
+	if r.state == stateReady || r.state == stateToolFailed {
+		return r.orBusy(r.state) // a host that is too busy for a review is so for the start of the tool
 	}
 	return r.state
 }
@@ -211,7 +213,11 @@ func (r *Runner) prepare(ctx context.Context) {
 	if st, err := os.Stat(r.cfg.touched()); err == nil && !st.ModTime().Equal(r.touched) {
 		r.touched, r.looked = st.ModTime(), time.Time{}
 	}
-	if r.state == "" || now.Sub(r.looked) > statusEvery || r.looked.IsZero() {
+	every := statusEvery
+	if r.state == stateToolFailed {
+		every = retryTool
+	}
+	if r.state == "" || now.Sub(r.looked) > every || r.looked.IsZero() {
 		r.look(ctx)
 	}
 }
@@ -332,6 +338,9 @@ var testWork = Work{System: "This is a test of a connection.", Prompt: "Answer w
 	AnswerSchema: json.RawMessage(`{"type":"object","additionalProperties":false,"required":["ok"],"properties":{"ok":{"type":"boolean"}}}`)}
 
 func (r *Runner) test(ctx context.Context) {
+	if r.state == stateToolFailed {
+		r.look(ctx) // whoever presses the button asks how it is now
+	}
 	started := time.Now()
 	code, model := r.current(), ""
 	if code == stateReady || code == stateBusy {

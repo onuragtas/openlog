@@ -160,7 +160,8 @@ class _ReviewerCardState extends State<_ReviewerCard>
                 'Claude Code: '
                 '${r.toolVersion.isEmpty ? l.ownReviewerNotInstalled : r.toolVersion}',
               ),
-              if (r.state != 'idle' && r.toolVersion.isNotEmpty)
+              if ((working || r.state == 'signed_out') &&
+                  r.toolVersion.isNotEmpty)
                 Text(
                   '${l.ownReviewerSignedIn}: '
                   '${working ? l.ownReviewerYes : l.ownReviewerNo}',

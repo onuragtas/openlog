@@ -111,6 +111,8 @@ sudo docker compose -p openlog exec openlog-reviewer openlog-reviewer update
 sudo docker compose -p openlog logs openlog-reviewer
 ```
 
+Sayfa aracın başlamadığını söylüyorsa inceleyici her dakika yeniden dener; örneğin sunucu yeniden başlatmadan sonra hâlâ meşgulse. **İnceleyiciyi test et** hemen dener.
+
 `status`, organizasyonunla ilgili hiçbir şey göndermeden Claude Code'un kurulu ve oturumun açık olup olmadığını söyler.
 
 ### Sunucunda ne yapabilir {#what-it-can-do-on-your-server}

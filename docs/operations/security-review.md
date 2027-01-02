@@ -111,6 +111,8 @@ sudo docker compose -p openlog exec openlog-reviewer openlog-reviewer update
 sudo docker compose -p openlog logs openlog-reviewer
 ```
 
+When the page says that the tool does not start, the reviewer tries again every minute, for example while the server is still busy after a restart. **Test the reviewer** tries at once.
+
 `status` says whether Claude Code is installed and signed in, without sending anything about your organization.
 
 ### What it can do on your server

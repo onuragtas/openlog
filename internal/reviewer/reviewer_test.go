@@ -302,6 +302,30 @@ func TestStatesAndTheSignIn(t *testing.T) {
 	}
 }
 
+// After a restart of the host the disk can be too busy to start the tool within a minute. That is no reason to stay away for half an hour.
+func TestAToolThatDidNotStartIsTriedAgainSoon(t *testing.T) {
+	f := newFake(t)
+	r, _, _ := setup(t, f, "", true)
+	f.wanted = true
+	turns(r, t.Context(), 1)
+	r.state, r.looked = stateToolFailed, time.Now()
+	turns(r, t.Context(), 1)
+	if last := f.polls[len(f.polls)-1]; last["state"] != stateToolFailed {
+		t.Fatalf("%+v", last)
+	}
+	r.looked = time.Now().Add(-retryTool - time.Second)
+	turns(r, t.Context(), 1)
+	if last := f.polls[len(f.polls)-1]; last["state"] != stateReady {
+		t.Fatalf("%+v", last)
+	}
+	// Who asks for a test has it looked at now, and does not get the old answer.
+	r.state, r.looked, f.test = stateToolFailed, time.Now(), true
+	turns(r, t.Context(), 2)
+	if last := f.polls[len(f.polls)-1]; last["state"] != stateReady || len(f.tests) != 1 || f.tests[0]["error_code"] != "" {
+		t.Fatalf("%+v %+v", last, f.tests)
+	}
+}
+
 func TestOpenlogEndsAReview(t *testing.T) {
 	f := newFake(t)
 	r, _, _ := setup(t, f, "slow", true)

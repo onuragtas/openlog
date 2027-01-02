@@ -62,7 +62,7 @@ function ReviewerCard({ reviewer: r, saved }: { reviewer: SecurityReviewer; save
           <>
             <dt className="text-muted-foreground">Claude Code</dt>
             <dd>{r.tool_version || t("security.review.own.notInstalled")}</dd>
-            {r.state !== "idle" && r.tool_version && (
+            {(working || r.state === "signed_out") && r.tool_version && (
               <>
                 <dt className="text-muted-foreground">{t("security.review.own.signedIn")}</dt>
                 <dd>{t(working ? "security.review.own.yes" : "security.review.own.no")}</dd>
