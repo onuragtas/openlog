@@ -10,7 +10,7 @@ openlog installation; it touches none of them.
 
 ## Same as the web
 
-The two consoles are one product: same abilities, same answers, not the same layout. What a person sets up once at a desk stays on the web, and `.claude/skills/parity-check/parity-exceptions.txt` lists it with the reasons. `.claude/skills/parity-check/check-parity.py` reports the rest of any gap.
+The two consoles are one product: same abilities, same answers, not the same layout. That includes setting things up; sensitive changes ask for the password first (D-181, D-198). What only one of the two can do, such as the cookie session of a browser, is listed in `.claude/skills/parity-check/parity-exceptions.txt` with the reason.
 
 ## What is here
 

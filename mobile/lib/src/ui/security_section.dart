@@ -5,8 +5,6 @@
 // ISO 27001, the addresses blocked at the firewall, the organization's own
 // checks, what the rules have learned, the kept log lines about logins, and what
 // is set up once.
-//
-// Choosing what is scanned stays on the web.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
