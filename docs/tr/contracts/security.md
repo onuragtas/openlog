@@ -144,12 +144,14 @@ openlog'un kendi yazdığı metinleri kural id'siyle Türkçe de gösterir (`web
 |---|---|
 | `openlog.ssh-login-new-source` host için yeni bir adresten SSH girişi; katı kipte beklenmeyen her giriş | high |
 | `openlog.ssh-success-after-failures` 30 dk içinde aynı adresten 5 başarısız denemeden sonra parolayla giriş | critical |
+| `openlog.ssh-guessing-inside` özel bir adresten (10/8, 172.16/12, 192.168/16, 100.64/10, fc00::/7) 10 dk içinde 20'den fazla başarısız SSH girişi; internetten gelen gürültüdür, bildirilmez | high |
 | `openlog.ssh-password-login` parolayla SSH girişi | medium |
 | `openlog.ssh-login-listed` zararlı yazılım yöneten sunucular ya da suç ağları listesindeki (§13) bir adresten SSH girişi | critical |
 | `openlog.ssh-login-tor` Tor üzerinden SSH girişi; hesap başına tek bulgu | high |
 | `openlog.ssh-decoy-account` yem SSH hesabı denendi ([security-operations.md](security-operations.md) §1); ad yazılana kadar kapalı | critical |
 | `openlog.sudo-new-user` bir kullanıcının ilk sudo kullanımı; katı kipte beklenmeyen her kullanım | medium |
 | `openlog.sudo-refused` sudo reddedildi ya da 3 yanlış parola | high |
+| `openlog.su-refused` su bir kullanıcı için 10 dk içinde 3 kez reddedildi | high |
 | `openlog.account-created` login shell'i olan hesap oluşturuldu | high |
 | `openlog.account-root-id` kullanıcı id'si 0 olan ikinci hesap | critical |
 | `openlog.privileged-group` sudo, wheel, docker… grubuna üye eklendi | high |

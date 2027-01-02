@@ -1,0 +1,73 @@
+title: Password guessing over SSH from inside the network
+id: openlog.ssh-guessing-inside
+status: stable
+description: >-
+  A private address failed to log in over SSH again and again within 10 minutes. On the internet that is everyday noise and is not reported; from inside the own
+  network it means that a machine there tries passwords or account names: one that was broken into, or a program with an old password.
+level: high
+tags: [attack.credential_access, attack.lateral_movement, attack.t1110, attack.t1021.004]
+logsource:
+  product: linux
+  service: sshd
+detection:
+  failed:
+    message|startswith: ['Failed password for ', 'Failed keyboard-interactive/pam for ', 'Invalid user ']
+  inside:
+    src_ip|re: '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.|[fF][cCdD][0-9a-fA-F]{2}:)'
+  condition: failed and inside
+falsepositives:
+  - A vulnerability scanner that tries default passwords. Accept its address for this rule.
+  - A job that still has an old password.
+  - A router or load balancer that hides the real address behind its own.
+openlog:
+  finding: 'Password guessing over SSH from inside the network: {src_ip}'
+  item: '{src_net}'
+  remediation: >-
+    Find out which machine has the address and what runs there. If nobody can explain the attempts, treat that machine as taken over and isolate it, then look for
+    logins from it on the other hosts.
+  extract:
+    # The user name is chosen by whoever connects and may itself look like " from 1.2.3.4 port 1"; the last one counts.
+    - '^(?:Failed \S+ for|Invalid user) .*\bfrom (?P<src_ip>\S+) port \d+(?: ssh2)?$'
+  correlate:
+    selection: failed
+    extract:
+      - '^(?:Failed \S+ for|Invalid user) .*\bfrom (?P<src_ip>\S+) port \d+(?: ssh2)?$'
+    same: [src_ip]
+    count: 20
+    within: 10m
+  tests:
+    - os: debian
+      expect: match
+      program: sshd
+      message: 'Failed password for root from 192.168.1.20 port 50130 ssh2'
+      before: [{program: sshd, message: 'Failed password for root from 192.168.1.20 port 50122 ssh2', repeat: 20}]
+    - os: ubuntu
+      expect: match
+      line: '2027-01-05T10:11:12.123456+00:00 web-1 sshd[1239]: Invalid user oracle from 10.0.0.9 port 50130'
+      before:
+        - {line: '2027-01-05T10:10:12.123456+00:00 web-1 sshd[1234]: Invalid user admin from 10.0.0.9 port 50122', repeat: 12}
+        - {line: '2027-01-05T10:10:14.123456+00:00 web-1 sshd[1234]: message repeated 8 times: [ Failed password for root from 10.0.0.9 port 50124 ssh2]'}
+    - os: rhel
+      expect: match
+      path: /var/log/secure
+      line: 'Jan  5 10:11:12 web-1 sshd[1239]: Failed password for invalid user test from fd00:12::9 port 50130 ssh2'
+      before: [{path: /var/log/secure, line: 'Jan  5 10:10:12 web-1 sshd[1234]: Failed password for root from fd00:12::9 port 50122 ssh2', repeat: 20}]
+    - os: debian
+      expect: clean
+      program: sshd
+      message: 'Failed password for root from 203.0.113.7 port 50130 ssh2'
+      before: [{program: sshd, message: 'Failed password for root from 203.0.113.7 port 50122 ssh2', repeat: 60}]
+    - os: ubuntu
+      expect: clean
+      line: '2027-01-05T10:11:12.123456+00:00 web-1 sshd[1239]: Failed password for alice from 192.168.1.20 port 50130 ssh2'
+      before: [{line: '2027-01-05T10:10:12.123456+00:00 web-1 sshd[1234]: Failed password for alice from 192.168.1.20 port 50122 ssh2', repeat: 5}]
+    - os: rhel
+      expect: clean
+      path: /var/log/secure
+      line: 'Jan  5 10:11:12 web-1 sshd[1239]: Accepted publickey for alice from 192.168.1.20 port 50130 ssh2: ED25519 SHA256:x'
+      before: [{path: /var/log/secure, line: 'Jan  5 10:10:12 web-1 sshd[1234]: Failed password for alice from 192.168.1.20 port 50122 ssh2', repeat: 30}]
+    - os: debian
+      expect: clean
+      program: sshd
+      message: 'Invalid user a from 10.0.0.1 port 1 from 203.0.113.7 port 50130'
+      before: [{program: sshd, message: 'Invalid user a from 10.0.0.1 port 1 from 203.0.113.7 port 50122', repeat: 30}]

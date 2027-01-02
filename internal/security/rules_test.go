@@ -49,6 +49,10 @@ func TestBuiltinRules(t *testing.T) {
 				}
 			}
 			for _, ip := range address.FindAllString(b.src, -1) {
+				// There is no documentation range of private addresses; a rule about them uses these two.
+				if strings.HasPrefix(ip, "10.0.0.") || strings.HasPrefix(ip, "192.168.1.") {
+					continue
+				}
 				if !strings.HasPrefix(ip, "203.0.113.") && !strings.HasPrefix(ip, "198.51.100.") && !strings.HasPrefix(ip, "192.0.2.") && ip != "1.2.3.4" {
 					t.Errorf("%s is not an address for documentation", ip)
 				}
