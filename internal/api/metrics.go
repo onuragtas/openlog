@@ -64,6 +64,21 @@ func defaultAgg(m metricMeta) string {
 	}
 }
 
+// counterRate is the per-second increase of counters over seriesIncrease, where counterRateWhere holds; counter resets clamp to 0.
+const (
+	counterRate      = "sum(greatest(dv, 0) / dt)"
+	counterRateWhere = "rn > 1 AND dt > 0"
+)
+
+// seriesIncrease is the increase of each series (series_id, t, vlast) between consecutive buckets; keep is a column to carry along.
+func seriesIncrease(sc *query.Scope, inner *query.Select, keep string) *query.Select {
+	win := " OVER (PARTITION BY series_id ORDER BY t ASC ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)"
+	return sc.FromSub(inner).Columns("series_id", keep, "t",
+		"vlast - lagInFrame(vlast)"+win+" AS dv",
+		"toInt64(toUnixTimestamp(t)) - toInt64(toUnixTimestamp(lagInFrame(t)"+win+")) AS dt",
+		"row_number() OVER (PARTITION BY series_id ORDER BY t ASC) AS rn")
+}
+
 func (s *Server) hostMetrics(w http.ResponseWriter, r *http.Request, sc *query.Scope) error {
 	qp := r.URL.Query()
 	hostID := r.PathValue("host_id")
@@ -200,14 +215,7 @@ func (s *Server) hostMetrics(w http.ResponseWriter, r *http.Request, sc *query.S
 			aggExpr = "sum(vsum) / {step:UInt32}"
 			break
 		}
-		// Level 2: per-series increase between consecutive buckets; counter resets clamp to 0.
-		win := " OVER (PARTITION BY series_id ORDER BY t ASC ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)"
-		source = sc.FromSub(inner).Columns("series_id", "attrs", "t",
-			"vlast - lagInFrame(vlast)"+win+" AS dv",
-			"toInt64(toUnixTimestamp(t)) - toInt64(toUnixTimestamp(lagInFrame(t)"+win+")) AS dt",
-			"row_number() OVER (PARTITION BY series_id ORDER BY t ASC) AS rn")
-		aggExpr = "sum(greatest(dv, 0) / dt)"
-		extraWhere = "rn > 1 AND dt > 0"
+		source, aggExpr, extraWhere = seriesIncrease(sc, inner, "attrs"), counterRate, counterRateWhere
 	}
 
 	groupExpr := "attrs"

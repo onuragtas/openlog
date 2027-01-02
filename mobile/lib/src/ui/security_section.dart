@@ -93,11 +93,15 @@ class SecuritySection extends StatefulWidget {
     required this.sections,
     required this.active,
     required this.onTab,
+    this.ask,
   });
 
   final SessionController session;
   final Sections sections;
   final bool active;
+
+  /// The page another screen asks for, by its name here.
+  final ValueNotifier<String?>? ask;
 
   /// Tells the shell which page is open, so its refresh reloads that one.
   final ValueChanged<String> onTab;
@@ -130,6 +134,16 @@ class _SecuritySectionState extends State<SecuritySection>
         WidgetsBinding.instance.addPostFrameCallback((_) => _showChip());
         widget.onTab(_page);
       });
+    widget.ask?.addListener(_answer);
+    _answer();
+  }
+
+  void _answer() {
+    final page = widget.ask?.value;
+    if (page == null) return;
+    // Asked once: the same page can be asked for again after another was read.
+    widget.ask!.value = null;
+    _open(page);
   }
 
   /// Brings the mark of the open page into view, also after a swipe.
@@ -147,6 +161,7 @@ class _SecuritySectionState extends State<SecuritySection>
 
   @override
   void dispose() {
+    widget.ask?.removeListener(_answer);
     _pages.dispose();
     _groupTabs.dispose();
     super.dispose();

@@ -5517,6 +5517,926 @@ class LTr extends L {
   String get navTemplates => 'Şablonlar';
 
   @override
+  String get navOverview => 'Genel bakış';
+
+  @override
+  String get overviewTitle => 'Genel bakış';
+
+  @override
+  String get overviewRange1h => 'Son 1 saat';
+
+  @override
+  String get overviewRange24h => 'Son 24 saat';
+
+  @override
+  String get overviewRange7d => 'Son 7 gün';
+
+  @override
+  String get overviewStatusOk => 'Her şey yolunda';
+
+  @override
+  String get overviewStatusOkDetail =>
+      'Açık olay yok, çalışmayan bir şey yok, süresi geçen bir iş yok.';
+
+  @override
+  String get overviewStatusPartial => 'Acil bir şey yok ama her şey bilinmiyor';
+
+  @override
+  String overviewStatusAttention(int count) {
+    return '$count şeye bakmak gerekiyor';
+  }
+
+  @override
+  String get overviewStatusRest => 'Geri kalan her şey yolunda.';
+
+  @override
+  String get overviewStatusTaken => 'Geri kalanla ilgilenen biri var.';
+
+  @override
+  String get overviewStatusNew => 'Henüz veri yok';
+
+  @override
+  String get overviewStatusNewDetail =>
+      'Bir makine ya da uygulama veri gönderir göndermez durumu burada yazar.';
+
+  @override
+  String overviewStatusCountsIncident(int count) {
+    return '$count açık olay';
+  }
+
+  @override
+  String overviewStatusCountsAnomaly(int count) {
+    return '$count ani değişim';
+  }
+
+  @override
+  String overviewStatusCountsAttack(int count) {
+    return '$count süren saldırı';
+  }
+
+  @override
+  String overviewStatusCountsFinding(int count) {
+    return '$count kritik ya da süresi dolan bulgu';
+  }
+
+  @override
+  String overviewStatusCountsHostSilent(int count) {
+    return '$count sessiz sunucu';
+  }
+
+  @override
+  String overviewStatusCountsDisk(int count) {
+    return '$count dolan disk';
+  }
+
+  @override
+  String overviewStatusCountsCheck(int count) {
+    return '$count başarısız kontrol';
+  }
+
+  @override
+  String overviewStatusCountsJob(int count) {
+    return '$count sorunlu iş';
+  }
+
+  @override
+  String overviewStatusCountsBackup(int count) {
+    return 'openlog\'un kendi yedeği';
+  }
+
+  @override
+  String overviewStatusCountsSlo(int count) {
+    return '$count bitmek üzere olan hata payı';
+  }
+
+  @override
+  String overviewStatusSensor(String name, String time, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count sunucunun güvenlik sensörü sessiz; $name $time önce sustu.',
+      one: '$name sunucusunun güvenlik sensörü $time önce sustu.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewStatusUnread(String parts) {
+    return 'Şu an okunamadı: $parts.';
+  }
+
+  @override
+  String get overviewStatusPartsHosts => 'sunucular';
+
+  @override
+  String get overviewStatusPartsIncidents => 'olaylar';
+
+  @override
+  String get overviewStatusPartsAnomalies => 'ani değişimler';
+
+  @override
+  String get overviewStatusPartsDisks => 'diskler';
+
+  @override
+  String get overviewStatusPartsSecurity => 'güvenlik';
+
+  @override
+  String get overviewStatusPartsChecks => 'kontroller';
+
+  @override
+  String get overviewStatusPartsJobs => 'zamanlanmış işler';
+
+  @override
+  String get overviewStatusPartsSlos => 'hata payları';
+
+  @override
+  String get overviewStatusPartsBackup => 'yedek';
+
+  @override
+  String get overviewTimeNow => 'şimdi';
+
+  @override
+  String overviewTimeMinutes(int n) {
+    return '$n dk';
+  }
+
+  @override
+  String overviewTimeHours(int n) {
+    return '$n sa';
+  }
+
+  @override
+  String overviewTimeDays(int count) {
+    return '$count gün';
+  }
+
+  @override
+  String overviewUpdated(String time) {
+    return '$time itibarıyla';
+  }
+
+  @override
+  String overviewAll(int count) {
+    return '$count satırın hepsini göster';
+  }
+
+  @override
+  String get overviewFewer => 'Daha az göster';
+
+  @override
+  String get overviewFailed =>
+      'Bu bölüm şu an okunamadı. Sayfanın geri kalanı güncel.';
+
+  @override
+  String get overviewChartFailed => 'Şu an okunamadı.';
+
+  @override
+  String get overviewChartEmpty => 'Bu aralıkta veri yok';
+
+  @override
+  String get overviewFirstTitle => 'Önce bunlar';
+
+  @override
+  String overviewFirstSince(String time) {
+    return 'başlangıç $time';
+  }
+
+  @override
+  String overviewFirstAfter(String time, String service, String version) {
+    return '$service $version yayına alındıktan $time sonra başladı';
+  }
+
+  @override
+  String overviewFirstTakenBy(String name) {
+    return '$name ilgileniyor';
+  }
+
+  @override
+  String get overviewFirstTaken => 'üstlenildi ya da susturuldu';
+
+  @override
+  String overviewFirstMore(String names, int count) {
+    return '$names ve $count tane daha';
+  }
+
+  @override
+  String get overviewFirstSeverityCritical => 'Kritik';
+
+  @override
+  String get overviewFirstSeverityWarning => 'Uyarı';
+
+  @override
+  String overviewFirstIncidents(int count, String name) {
+    return '$count olay: $name';
+  }
+
+  @override
+  String overviewFirstAnomalyUp(String name, String signal, String ratio) {
+    return '$name: $signal normalin $ratio katı';
+  }
+
+  @override
+  String overviewFirstAnomalyDown(String name, String signal, String share) {
+    return '$name: $signal normalden $share düşük';
+  }
+
+  @override
+  String overviewFirstAnomalies(int count) {
+    return '$count ani değişim';
+  }
+
+  @override
+  String overviewFirstAttack(String name, String title) {
+    return '$name sunucusuna saldırı: $title';
+  }
+
+  @override
+  String overviewFirstAttacks(int count) {
+    return '$count saldırı sürüyor';
+  }
+
+  @override
+  String overviewFirstFindings(int count) {
+    return '$count bulgu kritik ya da süresi doluyor';
+  }
+
+  @override
+  String get overviewFirstDueOverdue => 'düzeltme süresi geçti';
+
+  @override
+  String get overviewFirstDueToday => 'düzeltme süresi bugün doluyor';
+
+  @override
+  String get overviewFirstDueTomorrow => 'düzeltme süresi yarın doluyor';
+
+  @override
+  String overviewFirstHostSilent(String name) {
+    return '$name veri göndermiyor';
+  }
+
+  @override
+  String overviewFirstHostsSilent(int count) {
+    return '$count sunucu veri göndermiyor';
+  }
+
+  @override
+  String overviewFirstDisk(String name, String mount, String used) {
+    return '$name: $mount diski $used dolu';
+  }
+
+  @override
+  String overviewFirstDisks(int count) {
+    return '$count disk doluyor';
+  }
+
+  @override
+  String overviewFirstFull(String time) {
+    return 'Bu hızla $time sonra dolar';
+  }
+
+  @override
+  String overviewFirstCheck(String name) {
+    return 'Kontrol başarısız: $name';
+  }
+
+  @override
+  String overviewFirstChecks(int count) {
+    return '$count kontrol başarısız';
+  }
+
+  @override
+  String overviewFirstJobLate(String name) {
+    return 'İş haber vermedi: $name';
+  }
+
+  @override
+  String overviewFirstJobFailed(String name) {
+    return 'İş başarısız oldu: $name';
+  }
+
+  @override
+  String overviewFirstJobs(int count) {
+    return '$count iş başarısız oldu ya da haber vermedi';
+  }
+
+  @override
+  String get overviewFirstBackupLate => 'openlog\'un yakın tarihli yedeği yok';
+
+  @override
+  String get overviewFirstBackupRestoreTest =>
+      'openlog\'un yedeği denemede geri yüklenemedi';
+
+  @override
+  String overviewFirstSlo(String name, String used) {
+    return '$name: hata payının $used kadarı kullanıldı';
+  }
+
+  @override
+  String overviewFirstSlos(int count) {
+    return '$count hata payı bitmek üzere';
+  }
+
+  @override
+  String get overviewChangesTitle1h => 'Son 1 saatte ne değişti';
+
+  @override
+  String get overviewChangesTitle24h => 'Son 24 saatte ne değişti';
+
+  @override
+  String get overviewChangesTitle7d => 'Son 7 günde ne değişti';
+
+  @override
+  String overviewChangesDeployment(String name, String version) {
+    return '$name $version yayına alındı';
+  }
+
+  @override
+  String overviewChangesRollback(String name, String version) {
+    return '$name $version sürümüne geri döndü';
+  }
+
+  @override
+  String overviewChangesFrom(String version) {
+    return 'önceki sürüm $version';
+  }
+
+  @override
+  String overviewChangesOpenlog(String version) {
+    return 'openlog $version sürümüne güncellendi';
+  }
+
+  @override
+  String overviewChangesAgents(String version) {
+    return 'Agent\'lar $version sürümüne güncellendi';
+  }
+
+  @override
+  String overviewChangesAgentCount(int count) {
+    return '$count sunucu';
+  }
+
+  @override
+  String overviewChangesHostNew(String name) {
+    return 'Yeni sunucu: $name';
+  }
+
+  @override
+  String overviewChangesHostGone(String name) {
+    return 'Sunucu artık yok: $name';
+  }
+
+  @override
+  String get overviewChangesHostGoneHint => 'o zamandan beri veri göndermedi';
+
+  @override
+  String overviewChangesIncident(String name) {
+    return 'Olay kapandı: $name';
+  }
+
+  @override
+  String overviewChangesLasted(String time) {
+    return '$time sürdü';
+  }
+
+  @override
+  String overviewChangesHosts(int count) {
+    return '$count sunucu';
+  }
+
+  @override
+  String overviewChangesInventoryPackageAdded(int count) {
+    return '$count paket kuruldu';
+  }
+
+  @override
+  String overviewChangesInventoryPackageRemoved(int count) {
+    return '$count paket kaldırıldı';
+  }
+
+  @override
+  String overviewChangesInventoryPackageChanged(int count) {
+    return '$count paket güncellendi';
+  }
+
+  @override
+  String overviewChangesInventoryContainerAdded(int count) {
+    return '$count yeni container';
+  }
+
+  @override
+  String overviewChangesInventoryContainerRemoved(int count) {
+    return '$count container kalktı';
+  }
+
+  @override
+  String overviewChangesInventoryContainerChanged(int count) {
+    return '$count container değişti';
+  }
+
+  @override
+  String overviewChangesInventoryServiceAdded(int count) {
+    return '$count yeni sistem servisi';
+  }
+
+  @override
+  String overviewChangesInventoryServiceRemoved(int count) {
+    return '$count sistem servisi kalktı';
+  }
+
+  @override
+  String overviewChangesInventoryServiceChanged(int count) {
+    return '$count sistem servisinin ayarı değişti';
+  }
+
+  @override
+  String overviewChangesInventoryUserAdded(int count) {
+    return '$count yeni kullanıcı';
+  }
+
+  @override
+  String overviewChangesInventoryUserRemoved(int count) {
+    return '$count kullanıcı silindi';
+  }
+
+  @override
+  String overviewChangesInventoryUserChanged(int count) {
+    return '$count kullanıcı değişti';
+  }
+
+  @override
+  String overviewChangesInventoryListeningPortAdded(int count) {
+    return '$count port açıldı';
+  }
+
+  @override
+  String overviewChangesInventoryListeningPortRemoved(int count) {
+    return '$count port kapandı';
+  }
+
+  @override
+  String overviewChangesInventoryListeningPortChanged(int count) {
+    return '$count portu başka bir program kullanıyor';
+  }
+
+  @override
+  String overviewChangesInventoryOtherAdded(int count) {
+    return '$count sistem ayarı eklendi';
+  }
+
+  @override
+  String overviewChangesInventoryOtherRemoved(int count) {
+    return '$count sistem ayarı kalktı';
+  }
+
+  @override
+  String overviewChangesInventoryOtherChanged(int count) {
+    return '$count sistem ayarı değişti';
+  }
+
+  @override
+  String get overviewAnomaliesTitle => 'Ani değişimler';
+
+  @override
+  String get overviewAnomaliesAll => 'Hepsi';
+
+  @override
+  String get overviewAnomaliesHint => 'bu saatte olağan olana göre';
+
+  @override
+  String overviewAnomaliesNone(int count) {
+    return 'Olağan dışı bir şey yok. $count değer izleniyor.';
+  }
+
+  @override
+  String overviewAnomaliesLearning(String time) {
+    return 'openlog neyin normal olduğunu hâlâ öğreniyor; en geç $time tarihinde biter.';
+  }
+
+  @override
+  String overviewAnomaliesLearningSome(int count, String time) {
+    return '$count değer daha öğreniliyor; en geç $time tarihinde biter.';
+  }
+
+  @override
+  String overviewAnomaliesUp(String ratio) {
+    return '$ratio katı';
+  }
+
+  @override
+  String overviewAnomaliesDown(String share) {
+    return '$share düştü';
+  }
+
+  @override
+  String get overviewAnomaliesOver => 'Normale döndü';
+
+  @override
+  String overviewAnomaliesNow(String value, String low, String high) {
+    return 'Şu an $value, bu saatte normali $low – $high.';
+  }
+
+  @override
+  String overviewAnomaliesEnded(String value, String low, String high) {
+    return 'Ölçülen $value, normali $low – $high.';
+  }
+
+  @override
+  String get overviewAnomaliesNormal => 'normal aralık';
+
+  @override
+  String get overviewAnomaliesValue => 'ölçülen';
+
+  @override
+  String get overviewAnomaliesSignalsResponseTime => 'cevap süresi';
+
+  @override
+  String get overviewAnomaliesSignalsRequests => 'istek sayısı';
+
+  @override
+  String get overviewAnomaliesSignalsErrorRate => 'hata oranı';
+
+  @override
+  String get overviewAnomaliesSignalsVisitors => 'ziyaretçi';
+
+  @override
+  String get overviewAnomaliesSignalsPageViews => 'sayfa görüntüleme';
+
+  @override
+  String get overviewAnomaliesSignalsPageLoad => 'sayfa açılış süresi';
+
+  @override
+  String get overviewAnomaliesSignalsBrowserErrors => 'tarayıcı hataları';
+
+  @override
+  String get overviewAnomaliesSignalsCpu => 'CPU';
+
+  @override
+  String get overviewAnomaliesSignalsMemory => 'bellek';
+
+  @override
+  String get overviewAnomaliesSignalsDisk => 'disk kullanımı';
+
+  @override
+  String get overviewAnomaliesSignalsNetworkIn => 'gelen trafik';
+
+  @override
+  String get overviewAnomaliesSignalsNetworkOut => 'giden trafik';
+
+  @override
+  String get overviewAnomaliesSignalsLogLines => 'log satırı';
+
+  @override
+  String get overviewAnomaliesSignalsLogErrors => 'hata satırı';
+
+  @override
+  String overviewAnomaliesPerMinute(String value) {
+    return 'dakikada $value';
+  }
+
+  @override
+  String get overviewMachinesTitle => 'Makineler';
+
+  @override
+  String overviewMachinesLink(int count) {
+    return '$count sunucu';
+  }
+
+  @override
+  String get overviewMachinesRunning => 'çalışıyor';
+
+  @override
+  String get overviewMachinesSilent => 'sessiz';
+
+  @override
+  String get overviewMachinesContainers => 'container';
+
+  @override
+  String get overviewMachinesEmpty => 'Henüz veri gönderen bir sunucu yok.';
+
+  @override
+  String get overviewMachinesStart => 'İlk sunucuyu ekle';
+
+  @override
+  String get overviewMachinesCpu => 'CPU';
+
+  @override
+  String get overviewMachinesMemory => 'Bellek';
+
+  @override
+  String get overviewMachinesDisk => 'En dolu disk';
+
+  @override
+  String get overviewMachinesNetwork => 'Ağ';
+
+  @override
+  String overviewMachinesBusiest(String name, String value) {
+    return '$name $value';
+  }
+
+  @override
+  String overviewMachinesRest(int count) {
+    return 'diğer $count sunucu';
+  }
+
+  @override
+  String get overviewMachinesDisks => 'En dolu diskler';
+
+  @override
+  String overviewMachinesFullIn(String time) {
+    return '$time sonra dolar';
+  }
+
+  @override
+  String get overviewApplicationsTitle => 'Uygulamalar';
+
+  @override
+  String overviewApplicationsLink(int count) {
+    return '$count servis';
+  }
+
+  @override
+  String get overviewApplicationsEmpty =>
+      'Henüz trace gönderen bir uygulama yok.';
+
+  @override
+  String get overviewApplicationsStart => 'Uygulama bağla';
+
+  @override
+  String get overviewApplicationsRequests => 'Dakikadaki istek';
+
+  @override
+  String get overviewApplicationsErrorRate => 'Hata oranı';
+
+  @override
+  String get overviewApplicationsP95 => 'Cevap süresi (p95)';
+
+  @override
+  String get overviewApplicationsVisits => 'Ziyaret';
+
+  @override
+  String get overviewApplicationsBefore1h => 'önceki saat';
+
+  @override
+  String get overviewApplicationsBefore24h => 'önceki gün';
+
+  @override
+  String get overviewApplicationsBefore7d => 'önceki hafta';
+
+  @override
+  String get overviewApplicationsBeforeTo1h => 'önceki saate';
+
+  @override
+  String get overviewApplicationsBeforeTo24h => 'önceki güne';
+
+  @override
+  String get overviewApplicationsBeforeTo7d => 'önceki haftaya';
+
+  @override
+  String get overviewApplicationsCurrent => 'bu dönem';
+
+  @override
+  String overviewApplicationsMore(String share, String beforeTo) {
+    return '$beforeTo göre $share fazla';
+  }
+
+  @override
+  String overviewApplicationsLess(String share, String beforeTo) {
+    return '$beforeTo göre $share az';
+  }
+
+  @override
+  String overviewApplicationsSame(String before) {
+    return '$before ile aynı';
+  }
+
+  @override
+  String get overviewApplicationsSlowest => 'En yavaş servisler';
+
+  @override
+  String get overviewApplicationsFailing => 'En çok hata veren servisler';
+
+  @override
+  String get overviewApplicationsNoFailing => 'Hiçbir servis hata vermedi.';
+
+  @override
+  String overviewApplicationsNewErrors(int count) {
+    return '$count yeni hata';
+  }
+
+  @override
+  String get overviewApplicationsNoNewErrors => 'Yeni hata yok';
+
+  @override
+  String get overviewSecurityTitle => 'Güvenlik';
+
+  @override
+  String get overviewSecurityLink => 'Bulgular';
+
+  @override
+  String get overviewSecurityCritical => 'kritik';
+
+  @override
+  String get overviewSecurityHigh => 'yüksek';
+
+  @override
+  String overviewSecurityAttacks(int count) {
+    return 'süren saldırı';
+  }
+
+  @override
+  String get overviewSecurityOverdue => 'süresi geçen';
+
+  @override
+  String get overviewSecurityDueSoon => 'bugün dolan';
+
+  @override
+  String get overviewSecurityEmpty =>
+      'Henüz hiçbir sunucuda güvenlik sensörü yok.';
+
+  @override
+  String get overviewSecurityStart => 'Nasıl kurulur?';
+
+  @override
+  String get overviewSecurityTrend => 'Bulgular, son 30 gün';
+
+  @override
+  String get overviewSecurityOpened => 'açılan';
+
+  @override
+  String get overviewSecurityFixed => 'düzeltilen';
+
+  @override
+  String overviewSecurityCovered(String watched, int count) {
+    return '$count Linux sunucusundan $watched tanesi izleniyor';
+  }
+
+  @override
+  String overviewSecuritySilent(String names, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sensör sessiz: $names',
+      one: '$names sunucusunun sensörü sessiz',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewChecksTitle => 'Kontroller';
+
+  @override
+  String get overviewChecksEmpty =>
+      'Henüz kontrol, zamanlanmış iş ya da SLO kurulmadı.';
+
+  @override
+  String get overviewChecksStart => 'Sitenize bir kontrol ekleyin';
+
+  @override
+  String get overviewChecksSynthetics => 'Site kontrolleri';
+
+  @override
+  String get overviewChecksJobs => 'Zamanlanmış işler';
+
+  @override
+  String get overviewChecksSlos => 'Hedefler (SLO)';
+
+  @override
+  String get overviewChecksBackup => 'openlog\'un kendi yedeği';
+
+  @override
+  String overviewChecksAllGood(int count) {
+    return '$count tanesi de iyi';
+  }
+
+  @override
+  String overviewChecksFailing(String failing, int count) {
+    return '$count taneden $failing tanesi başarısız';
+  }
+
+  @override
+  String overviewChecksHistory(
+    String name,
+    String uptime,
+    String failed,
+    int count,
+  ) {
+    return '$name: $uptime ayakta, aralığın $count parçasından $failed tanesinde hata var';
+  }
+
+  @override
+  String get overviewChecksStatusOk => 'zamanında';
+
+  @override
+  String get overviewChecksStatusFailed => 'başarısız';
+
+  @override
+  String get overviewChecksStatusLate => 'haber vermedi';
+
+  @override
+  String get overviewChecksStatusWaiting => 'henüz çalışmadı';
+
+  @override
+  String overviewChecksUsed(String used) {
+    return 'hata payının $used kadarı kullanıldı';
+  }
+
+  @override
+  String get overviewChecksNoRequests => 'henüz istek yok';
+
+  @override
+  String overviewChecksBackupAt(String time) {
+    return 'sonuncusu $time önce';
+  }
+
+  @override
+  String get overviewChecksBackupNever => 'henüz yok';
+
+  @override
+  String overviewChecksTested(String time) {
+    return 'geri yükleme $time önce denendi';
+  }
+
+  @override
+  String get overviewChecksUntested => 'geri yükleme hiç denenmedi';
+
+  @override
+  String get overviewChecksBudget => 'kullanılan hata payı';
+
+  @override
+  String get overviewChecksProblemLate => 'gecikti';
+
+  @override
+  String get overviewChecksProblemRestoreTest =>
+      'geri yükleme denemesi başarısız';
+
+  @override
+  String get overviewNewTitle => 'İlk sunucunuzu ekleyin';
+
+  @override
+  String get overviewNewText =>
+      'Tek komut agent\'ı kurar. Makine, diskleri, container\'ları ve logları bir dakika sonra burada olur.';
+
+  @override
+  String get overviewNewButton => 'Sunucu ekle';
+
+  @override
+  String get overviewNewOther =>
+      'Ya da bir uygulama, web sitesi veya veritabanıyla başlayın';
+
+  @override
+  String get overviewEditButton => 'Düzenle';
+
+  @override
+  String get overviewEditTitle => 'Bu sayfayı düzenle';
+
+  @override
+  String get overviewEditHint =>
+      'Bir bölümü sürükleyin ya da oklarla taşıyın. Bu düzen yalnızca sizin için geçerlidir, web\'de de telefonda da.';
+
+  @override
+  String get overviewEditSectionsFirst => 'Önce bunlar';
+
+  @override
+  String get overviewEditSectionsChanges => 'Ne değişti';
+
+  @override
+  String get overviewEditSectionsAnomalies => 'Ani değişimler';
+
+  @override
+  String get overviewEditSectionsMachines => 'Makineler';
+
+  @override
+  String get overviewEditSectionsApplications => 'Uygulamalar';
+
+  @override
+  String get overviewEditSectionsSecurity => 'Güvenlik';
+
+  @override
+  String get overviewEditSectionsChecks => 'Kontroller';
+
+  @override
+  String overviewEditUp(String name) {
+    return '$name bölümünü yukarı al';
+  }
+
+  @override
+  String overviewEditDown(String name) {
+    return '$name bölümünü aşağı al';
+  }
+
+  @override
+  String overviewEditShow(String name) {
+    return '$name bölümünü göster';
+  }
+
+  @override
+  String get overviewEditReset => 'Olağan sıra';
+
+  @override
+  String get overviewEditSaveFailed => 'Değişikliğiniz kaydedilemedi.';
+
+  @override
   String get navIncidents => 'Olaylar';
 
   @override

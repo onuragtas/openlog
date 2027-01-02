@@ -35,7 +35,7 @@ export function LoginPage() {
   const authConfig = useQuery(authConfigQuery()).data;
   const signupEnabled = authConfig?.signup_enabled === true;
   const ssoEnabled = authConfig?.sso_enabled === true;
-  const target = search.redirect && search.redirect.startsWith("/") && !search.redirect.startsWith("//") ? search.redirect : "/alerts/incidents";
+  const target = search.redirect && search.redirect.startsWith("/") && !search.redirect.startsWith("//") ? search.redirect : "/overview";
 
   const enter = (me: Me) => {
     queryClient.clear();

@@ -53,7 +53,7 @@ export function InvitePage() {
       const me = await acceptInvitation(token, password, name.trim(), needsCode ? code : undefined);
       setSelectedOrg(me.organizations.find((o) => o.name === info.organization_name)?.id ?? null);
       queryClient.clear();
-      router.history.push("/alerts/incidents");
+      router.history.push("/overview");
     } catch (err) {
       setPending(false);
       if (!(err instanceof ApiError)) setError(t("login.unreachable"));

@@ -4,6 +4,51 @@
  */
 
 export interface paths {
+    "/api/v1/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The start page in one answer
+         * @description What needs somebody, what changed, and how the machines, the applications, the security and the checks are (api.md "Overview", D-205).
+         *     The parts are read next to each other with a deadline each. One that fails is named in `unread` and the others are still there.
+         *     `security` is left out for roles that may not read findings, `anomalies` by a server that does not look for sudden changes.
+         *     An answer is kept for 15 seconds to a minute, by organization, range and what the role may see.
+         */
+        get: operations["getOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/me/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the caller arranged the start page in this organization; the usual order for an API key */
+        get: operations["getOverviewLayout"];
+        /**
+         * Arrange the start page. Signed-in people only, any role
+         * @description Kept per person and organization, for the web and the phone. What is not a section is dropped. A section that is missing in `order`
+         *     is put after the one it usually follows. The answer is the layout as it was kept.
+         */
+        put: operations["putOverviewLayout"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hosts": {
         parameters: {
             query?: never;
@@ -16474,6 +16519,345 @@ export interface components {
             /** @description Series or rows were cut */
             truncated: boolean;
         };
+        OverviewLayout: {
+            order: string[];
+            hidden: string[];
+        };
+        Overview: {
+            range: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            /** Format: date-time */
+            generated_at: string;
+            step_seconds: number;
+            /** @description Starts of the buckets in unix milliseconds. Every values list has one entry for each, null = no data. The last bucket is not over yet */
+            times: number[];
+            /** @description Parts that could not be read */
+            unread: string[];
+            /** @description Nothing has ever reported to this organization */
+            new: boolean;
+            status: components["schemas"]["OverviewStatus"];
+            first: components["schemas"]["OverviewFirst"];
+            changes: components["schemas"]["OverviewChanges"];
+            anomalies?: components["schemas"]["OverviewAnomalies"];
+            machines: components["schemas"]["OverviewMachines"];
+            applications: components["schemas"]["OverviewApplications"];
+            security?: components["schemas"]["OverviewSecurity"];
+            checks: components["schemas"]["OverviewChecks"];
+        };
+        OverviewStatus: {
+            /**
+             * @description partial = nothing is known to be wrong, but not everything is known
+             * @enum {string}
+             */
+            state: "ok" | "attention" | "partial" | "new";
+            /** @description Lines of first that nobody works on */
+            total: number;
+            counts: components["schemas"]["OverviewCount"][];
+            gaps: components["schemas"]["OverviewGap"][];
+        };
+        OverviewCount: {
+            /** @description As kind of OverviewItem */
+            kind: string;
+            count: number;
+        };
+        OverviewGap: {
+            /** @enum {string} */
+            kind: "unread" | "sensor_silent";
+            /** @description The part that could not be read, or a host whose sensor is silent */
+            name: string;
+            count: number;
+            /** Format: date-time */
+            since: string | null;
+        };
+        OverviewFirst: {
+            /**
+             * @description empty = there is nothing of this kind, failed = it could not be read now
+             * @enum {string}
+             */
+            state: "ok" | "empty" | "failed";
+            /** @description Lines there are; items has at most 30 of them */
+            total: number;
+            items: components["schemas"]["OverviewItem"][];
+        };
+        OverviewItem: {
+            /** @description incident, anomaly, attack, finding, host_silent, disk, check, job, backup or slo. Others may follow */
+            kind: string;
+            /** @enum {string} */
+            severity: "critical" | "warning";
+            /** @description Of what the line is about; empty when it stands for several */
+            id: string;
+            name: string;
+            /** @description How many things the line stands for */
+            count: number;
+            names: string[];
+            /** Format: date-time */
+            since: string | null;
+            /** @description A check: its error. A job: late or failed. A backup: late or restore_test */
+            reason: string;
+            rule_id: string;
+            /** @description Of a finding or an attack, in English; the consoles translate built-in rules by rule_id */
+            title: string;
+            host_id: string;
+            mountpoint: string;
+            /** @description Used share of a disk or an error budget */
+            value: number | null;
+            /**
+             * Format: date-time
+             * @description When the disk is full if it goes on like this
+             */
+            full_at: string | null;
+            /** Format: date-time */
+            due_at: string | null;
+            overdue: boolean;
+            /** @description Somebody works on it, or it is muted */
+            taken: boolean;
+            taken_by: string;
+            incident: components["schemas"]["AlertIncident"] | null;
+            anomaly: components["schemas"]["OverviewAnomaly"] | null;
+            deployment: components["schemas"]["OverviewDeployment"] | null;
+        };
+        OverviewDeployment: {
+            service: string;
+            version: string;
+            previous_version: string;
+            /** Format: date-time */
+            at: string;
+        };
+        OverviewChanges: {
+            /**
+             * @description empty = there is nothing of this kind, failed = it could not be read now
+             * @enum {string}
+             */
+            state: "ok" | "empty" | "failed";
+            total: number;
+            items: components["schemas"]["OverviewChange"][];
+        };
+        OverviewChange: {
+            /** @description deployment, openlog_update, agent_update, inventory, host_new, host_gone or incident_ended. Others may follow */
+            kind: string;
+            /** Format: date-time */
+            at: string;
+            name: string;
+            host_id: string;
+            /** @description More than 1: names are hosts */
+            host_count: number;
+            environment: string;
+            service_namespace: string;
+            version: string;
+            previous_version: string;
+            rollback: boolean;
+            category: string;
+            /** @description added, removed or changed */
+            change_kind: string;
+            count: number;
+            names: string[];
+            duration_seconds: number;
+            incident: components["schemas"]["AlertIncident"] | null;
+        };
+        OverviewAnomalies: {
+            /**
+             * @description empty = there is nothing of this kind, failed = it could not be read now
+             * @enum {string}
+             */
+            state: "ok" | "empty" | "failed";
+            total: number;
+            items: components["schemas"]["OverviewAnomalyChart"][];
+            coverage: components["schemas"]["OverviewAnomalyCoverage"] | null;
+        };
+        OverviewAnomalyCoverage: {
+            watched: number;
+            learning: number;
+            /** Format: date-time */
+            learning_until: string | null;
+        };
+        OverviewAnomalyChart: {
+            anomaly: components["schemas"]["OverviewAnomaly"];
+            series: components["schemas"]["OverviewAnomalyPoint"][] | null;
+        };
+        OverviewAnomalyPoint: {
+            /** @description Unix milliseconds */
+            t: number;
+            value: number | null;
+            normal_low?: number | null;
+            normal_high?: number | null;
+        };
+        OverviewAnomaly: {
+            id: string;
+            area: string;
+            subject: components["schemas"]["OverviewAnomalySubject"];
+            signal: string;
+            direction: string;
+            state: string;
+            severity: string;
+            value: number | null;
+            normal_low: number | null;
+            normal_high: number | null;
+            ratio: number | null;
+            unit: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            ended_at?: string | null;
+        };
+        OverviewAnomalySubject: {
+            type: string;
+            id: string;
+            name: string;
+            environment?: string;
+        };
+        OverviewMachines: {
+            /**
+             * @description empty = there is nothing of this kind, failed = it could not be read now
+             * @enum {string}
+             */
+            state: "ok" | "empty" | "failed";
+            running: number;
+            /** @description Sent nothing for 15 minutes, but something in the last day */
+            silent: number;
+            containers: number | null;
+            cpu: components["schemas"]["OverviewFleetChart"] | null;
+            memory: components["schemas"]["OverviewFleetChart"] | null;
+            disk: components["schemas"]["OverviewFleetChart"] | null;
+            network: components["schemas"]["OverviewFleetChart"] | null;
+            disks: components["schemas"]["OverviewDisk"][];
+        };
+        OverviewFleetChart: {
+            /** @description The busiest, on average over the range */
+            hosts: components["schemas"]["OverviewLine"][];
+            rest_count: number;
+            rest_low: (number | null)[];
+            rest_high: (number | null)[];
+        };
+        OverviewLine: {
+            host_id: string;
+            host_name: string;
+            values: (number | null)[];
+        };
+        OverviewDisk: {
+            host_id: string;
+            host_name: string;
+            mountpoint: string;
+            used: number;
+            /** Format: date-time */
+            full_at: string | null;
+        };
+        OverviewCompared: {
+            value: number | null;
+            /** @description The same over the period before; null without data */
+            previous: number | null;
+            values: (number | null)[];
+            previous_values: (number | null)[];
+        };
+        OverviewApplications: {
+            /**
+             * @description empty = there is nothing of this kind, failed = it could not be read now
+             * @enum {string}
+             */
+            state: "ok" | "empty" | "failed";
+            services: number;
+            /** @description Per minute */
+            requests: components["schemas"]["OverviewCompared"] | null;
+            error_rate: components["schemas"]["OverviewCompared"] | null;
+            p95_ms: components["schemas"]["OverviewCompared"] | null;
+            /** @description Sessions of browser applications */
+            visits: components["schemas"]["OverviewCompared"] | null;
+            slowest: components["schemas"]["OverviewService"][];
+            failing: components["schemas"]["OverviewService"][];
+            new_errors: number;
+            new_error_groups: components["schemas"]["OverviewErrorGroup"][];
+        };
+        OverviewService: {
+            service_name: string;
+            service_namespace: string;
+            environment: string;
+            requests: number;
+            p95_ms: number | null;
+            error_rate: number;
+        };
+        OverviewErrorGroup: {
+            group_id: string;
+            service_name: string;
+            service_namespace: string;
+            environment: string;
+            error_type: string;
+            message: string;
+            /** Format: date-time */
+            first_seen: string;
+            count: number;
+        };
+        OverviewSecurity: {
+            /**
+             * @description empty = there is nothing of this kind, failed = it could not be read now
+             * @enum {string}
+             */
+            state: "ok" | "empty" | "failed";
+            critical: number;
+            high: number;
+            overdue: number;
+            /** @description Due within a day, not overdue */
+            due_soon: number;
+            attacks: number;
+            /** @description Linux hosts */
+            hosts: number;
+            without_sensor: number;
+            silent_sensors: number;
+            silent_names: string[];
+            /** @description The last 30 days (UTC), whatever the range */
+            days: string[];
+            opened: number[];
+            fixed: number[];
+        };
+        OverviewChecks: {
+            /**
+             * @description empty = there is nothing of this kind, failed = it could not be read now
+             * @enum {string}
+             */
+            state: "ok" | "empty" | "failed";
+            synthetics_total: number;
+            synthetics_failing: number;
+            synthetics: components["schemas"]["OverviewCheck"][];
+            jobs_total: number;
+            jobs_failing: number;
+            jobs: components["schemas"]["OverviewJob"][];
+            slos_total: number;
+            slos: components["schemas"]["OverviewSLO"][];
+            backup: components["schemas"]["OverviewBackup"] | null;
+        };
+        OverviewCheck: {
+            id: string;
+            name: string;
+            passing: boolean | null;
+            uptime: number | null;
+            /** @description Share of good runs in equal parts of the range */
+            bars: (number | null)[];
+        };
+        OverviewJob: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            status: "ok" | "failed" | "late" | "waiting";
+            /** Format: date-time */
+            last_at: string | null;
+        };
+        OverviewSLO: {
+            id: string;
+            name: string;
+            objective: number;
+            /** @description Used share of the error budget, 1 = all of it */
+            used: number | null;
+            met: boolean;
+        };
+        OverviewBackup: {
+            /** Format: date-time */
+            last_success_at: string | null;
+            /** Format: date-time */
+            tested_at: string | null;
+            /** @description late, restore_test or empty */
+            problem: string;
+        };
         AlertIncident: {
             id: string;
             /** @description null when the rule was deleted */
@@ -17740,6 +18124,82 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getOverview: {
+        parameters: {
+            query?: {
+                range?: "1h" | "24h" | "7d";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            500: components["responses"]["Internal"];
+            504: components["responses"]["Timeout"];
+        };
+    };
+    getOverviewLayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewLayout"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            500: components["responses"]["Internal"];
+        };
+    };
+    putOverviewLayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverviewLayout"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewLayout"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["Internal"];
+        };
+    };
     listHosts: {
         parameters: {
             query?: {

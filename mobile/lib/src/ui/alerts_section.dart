@@ -25,6 +25,9 @@ const alertsTabCount = 7;
 /// The tab with the rules, which the drawer has an entry of its own for.
 const alertsRulesTab = 2;
 
+/// The tab with the sudden changes.
+const alertsAnomaliesTab = 1;
+
 class AlertsSection extends StatefulWidget {
   const AlertsSection({
     super.key,

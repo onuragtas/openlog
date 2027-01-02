@@ -23,6 +23,7 @@ import { decodeFilterState, encodeFilterState, type CompactFilterState } from "@
 import { POD_PHASES, WORKLOAD_HEALTHS, WORKLOAD_KINDS, type PodPhaseParam, type WorkloadHealthParam, type WorkloadKind } from "@/lib/kubernetes";
 
 // Screens are code-split per route (uPlot only loads with host detail).
+const OverviewPage = lazyRouteComponent(() => import("@/routes/overview"), "OverviewPage");
 const HostsPage = lazyRouteComponent(() => import("@/routes/hosts"), "HostsPage");
 const CostsPage = lazyRouteComponent(() => import("@/routes/costs"), "CostsPage");
 const HostDetailPage = lazyRouteComponent(() => import("@/routes/host-detail"), "HostDetailPage");
@@ -216,10 +217,12 @@ const indexRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/",
   beforeLoad: () => {
-    // What is on fire comes first, as on the phone (D-167).
-    throw redirect({ to: "/alerts/incidents" });
+    throw redirect({ to: "/overview" });
   },
 });
+
+// The start page (routes/overview.tsx, D-205). Its ranges are fewer than those of the other pages.
+const overviewRoute = createRoute({ getParentRoute: () => appRoute, path: "/overview", component: OverviewPage });
 
 export interface HostsSearch {
   q?: string;
@@ -1346,6 +1349,7 @@ export const routeTree = rootRoute.addChildren([
   statusRoute,
   appRoute.addChildren([
     indexRoute,
+    overviewRoute,
     hostsRoute,
     costsRoute,
     hostDetailRoute,

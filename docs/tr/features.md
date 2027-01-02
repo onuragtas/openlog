@@ -2,7 +2,7 @@
 
 Ürünün ekran ekran turu: her menü ve her sekme.
 
-Konsol ve mobil uygulama **olaylarla** açılır; menü, henüz kimsenin üstlenmediği olayları sayar. Menünün geri kalanı yedi maddedir: Altyapı, Uygulamalar, Keşfet, Kontroller,
+Konsol ve mobil uygulama **genel bakışla** açılır. Menüde hemen altında **olaylar** durur, yanında henüz kimsenin üstlenmediği olayların sayısıyla. Menünün geri kalanı yedi maddedir: Altyapı, Uygulamalar, Keşfet, Kontroller,
 Güvenlik, Panolar ve Yönetim. Bir grup açılınca ekranları görünür ve siz kapatana kadar açık kalır.
 
 Burada anlatılan her şey mevcut sürümde yapılmış ve yayınlanmış durumda.
@@ -13,6 +13,24 @@ openlog **OTLP** konuşur, başka bir şey değil: ajanlar OpenTelemetry dağıt
 
 > Ekran görüntüleri demo veri setinden alındı, yani içlerindeki makineler, servisler ve incident'lar kurgusal. Ekranlar, sütunlar ve kontroller
 > gerçek.
+
+---
+
+## Genel bakış {#overview}
+
+Başlangıç sayfası üç soruya cevap verir: şu an bir sorun var mı, ne değişti, her şey nasıl. Kurulacak bir şey yoktur.
+
+- **En üstte bir cümle:** "Her şey yolunda" ya da "3 şeye bakmak gerekiyor" ve bunların ne olduğu. Bilemediğini de söyler; örneğin iki saattir susan bir güvenlik sensörünü.
+- **Önce bunlar:** olaylar, ani değişimler, saldırılar, kritik ya da süresi bugün dolan bulgular, sessiz sunucular, yakında dolacak diskler, başarısız kontroller ve işler, bitmek üzere olan hata payları. Bir şey tek satırdır; ne zamandan beri
+  sürdüğünü ve hemen öncesinde bir deploy olduysa onu da söyler.
+- **Ne değişti:** deploy'lar, openlog ve agent güncellemeleri, paketler, container'lar, sistem servisleri, kullanıcılar, gelen ve giden sunucular, kapanan olaylar.
+- **Ani değişimler:** birden olağanın çok dışına çıkan değerler, normal aralıklarının üstünde çizilir.
+- **Makineler ve Uygulamalar:** en yoğun sunucuların CPU, bellek, disk ve ağı adıyla, diğerleri bant olarak; en dolu diskler ve dolacakları gün. İstek, hata oranı, cevap süresi ve ziyaretler bir önceki dönemle yan yana; en yavaş ve en çok hata veren
+  servisler, yeni hatalar.
+- **Güvenlik** (yalnızca bulguları okuyabilen roller) **ve Kontroller:** açık bulgular ve saldırılar, izlenmeyen sunucular, son 30 günde açılan ve düzeltilen bulgular; geçmişiyle site kontrolleri, zamanlanmış işler, hedefler ve yedek.
+
+Her sayı ve grafik, aynı aralıkla arkasındaki sayfaya götürür: son 1 saat, 24 saat ya da 7 gün. **Düzenle** ile bölümleri sürükleyerek ya da düğmelerle taşır, istemediğinizi gizlersiniz. Düzen sizin için sunucuda saklanır, telefonda da aynı görünür.
+Yeni bir kurulum bunun yerine ilk sunucunun nasıl ekleneceğini gösterir.
 
 ---
 

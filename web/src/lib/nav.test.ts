@@ -4,9 +4,10 @@ import { activeGroup, isActive, NAV } from "./nav";
 
 const items = NAV.flatMap((n) => ("group" in n ? n.items : [n]));
 
-it("has the incidents first, in eight entries, and every label in both languages", () => {
-  expect(NAV).toHaveLength(8);
-  expect(NAV[0]).toMatchObject({ to: "/alerts/incidents" });
+it("has the overview and the incidents first, in nine entries, and every label in both languages", () => {
+  expect(NAV).toHaveLength(9);
+  expect(NAV[0]).toMatchObject({ to: "/overview" });
+  expect(NAV[1]).toMatchObject({ to: "/alerts/incidents" });
   for (const lng of ["en", "tr"]) for (const i of items) expect(i18n.exists(i.label, { lng, fallbackLng: [] }), `${lng} ${i.label}`).toBe(true);
 });
 

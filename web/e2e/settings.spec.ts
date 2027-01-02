@@ -84,7 +84,7 @@ test("invitation link signs the new member in", async ({ page }) => {
   await page.getByLabel("Password", { exact: true }).fill("a long enough password");
   await page.getByLabel("Repeat password").fill("a long enough password");
   await page.getByRole("button", { name: "Accept invitation" }).click();
-  await expect(page).toHaveURL(/\/alerts\/incidents/);
+  await expect(page).toHaveURL(/\/overview/);
 
   await page.goto("/invite#token=oli_wrong");
   await expect(page.getByRole("alert")).toContainText("invalid");

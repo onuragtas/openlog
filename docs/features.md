@@ -2,7 +2,7 @@
 
 A tour of the product, screen by screen — every menu and every tab.
 
-The console and the mobile app open on the **incidents**, and the menu counts the ones nobody has taken yet. The rest of the menu is seven more entries: Infrastructure,
+The console and the mobile app open on the **overview**. Right below it in the menu are the **incidents**, with the number of those nobody has taken yet. The rest of the menu is seven more entries: Infrastructure,
 Applications, Explore, Checks, Security, Dashboards and Administration. A group opens to its screens, and stays open if you leave it so.
 Everything here is built and shipped in the current release; the things deliberately left out are named at the
 end, because a feature list that only lists wins is not one you can plan against.
@@ -12,6 +12,24 @@ portable and the platform has no private wire format to lock you in.
 
 > The screenshots are captured from the demo dataset, so the hosts, services and incidents in them are
 > fictional. The screens, columns and controls are the real ones.
+
+---
+
+## Overview
+
+The start page answers three questions: is something wrong now, what changed, and how is everything. There is nothing to set up.
+
+- **A sentence on top:** "Everything is fine", or "3 things need you" with what they are. It also says what it cannot know, such as a security sensor that has been silent for two hours.
+- **First these:** incidents, sudden changes, attacks, findings that are critical or due today, silent hosts, disks that will soon be full, failing checks and jobs, error budgets that are nearly used up. One thing is one line, with since when and, if there
+  was one shortly before, the deployment that may be the reason.
+- **What changed:** deployments, updates of openlog and its agents, packages, containers, system services, users, new and gone hosts, incidents that are over.
+- **Sudden changes:** what is suddenly far from usual, drawn over its usual range.
+- **Machines and Applications:** CPU, memory, disk and network of the busiest hosts by name with the others as a band, the fullest disks with the day they will be full; requests, error rate, response time and visits next to the period before, the slowest
+  and most failing services and new errors.
+- **Security** (only for roles that may read findings) **and Checks:** open findings and attacks, what is not watched, findings opened and fixed in the last 30 days; uptime checks with their history, jobs, objectives and the backup.
+
+Every number and chart leads to the page behind it, with the same range: the last hour, 24 hours or 7 days. **Edit** hides and moves sections, by dragging or with buttons. That is kept for you on the server, so the phone shows the same.
+A new installation shows how to add the first host instead.
 
 ---
 

@@ -143,6 +143,8 @@ type Filter struct {
 	SubjectID   string
 	AssigneeID  string
 	Overdue     bool
+	// DueBefore keeps the undecided findings that are due before it, overdue ones included; zero = all.
+	DueBefore time.Time
 	// Query is a case-insensitive substring of the title, the item, the rule or the subject.
 	Query string
 
@@ -180,6 +182,9 @@ func (f Filter) where(orgID string) (string, []any) {
 		if c.v != "" {
 			add(c.col+" = ?", c.v)
 		}
+	}
+	if !f.DueBefore.IsZero() {
+		add(statusExpr+` IN ('open', 'acknowledged') AND `+dueExpr+` < ?`, f.DueBefore)
 	}
 	if f.Overdue {
 		conds = append(conds, overdueExpr)

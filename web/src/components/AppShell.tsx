@@ -193,7 +193,7 @@ export function AppShell() {
           <OrgSwitcher className="mr-auto" />
           <AddDataButton />
           {showRange && <UrlTimeRangePicker />}
-          {showRange && <UrlAutoRefreshControl />}
+          {(showRange || pathname === "/overview") && <UrlAutoRefreshControl />}
           <div className="hidden items-center gap-2 md:flex">
             <AccountLanguageSwitch />
             <ThemeToggle />

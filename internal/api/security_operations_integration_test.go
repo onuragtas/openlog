@@ -39,7 +39,11 @@ func (c contract) check(t *testing.T, where string, s map[string]any, v any) {
 			t.Fatalf("%s: no schema %s", where, name)
 		}
 	}
-	if options, ok := s["oneOf"].([]any); ok { // something or null
+	options, ok := s["oneOf"].([]any)
+	if !ok {
+		options, ok = s["anyOf"].([]any)
+	}
+	if ok { // something or null
 		for _, o := range options {
 			if o := o.(map[string]any); (o["type"] == "null") == (v == nil) {
 				s = o

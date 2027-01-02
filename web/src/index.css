@@ -37,6 +37,13 @@
   --sidebar: oklch(0.975 0.004 260);
   --chart-grid: oklch(0.92 0.005 260);
   --chart-axis: oklch(0.5 0.015 260);
+  /* lines that are told apart, in this order: neighbours stay distinct with a color vision deficiency */
+  --series-1: #2563eb;
+  --series-2: #ea580c;
+  --series-3: #0891b2;
+  --series-4: #db2777;
+  --series-5: #65a30d;
+  --series-6: #7c3aed;
 }
 
 @media not print {
@@ -66,6 +73,8 @@
     --sidebar: oklch(0.19 0.009 260);
     --chart-grid: oklch(0.28 0.01 260);
     --chart-axis: oklch(0.68 0.012 260);
+    --series-1: #3b82f6;
+    --series-6: #8b5cf6;
   }
 }
 

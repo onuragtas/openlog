@@ -6,11 +6,15 @@ import '../../l10n/app_localizations.dart';
 import '../api/client.dart';
 import '../api/schema.g.dart';
 import '../auto_refresh.dart';
+import '../list_controller.dart';
+import '../overview.dart';
 import '../roles.dart';
 import '../sections.dart';
 import '../session.dart';
 import '../storage/prefs.dart';
+import '../time_range.dart';
 import 'alerts_section.dart';
+import 'anomalies_screen.dart';
 import 'dashboards_screen.dart';
 import 'databases_section.dart';
 import 'edit_page.dart';
@@ -25,6 +29,8 @@ import 'containers_screen.dart';
 import 'costs_screen.dart';
 import 'fleet_screen.dart';
 import 'host_screen.dart';
+import 'host_changes_screen.dart';
+import 'incident_screen.dart';
 import 'infra_sort.dart';
 import 'integrations_screen.dart';
 import 'kubernetes_screen.dart';
@@ -34,8 +40,12 @@ import 'metrics_screen.dart';
 import 'monitor_form_screens.dart';
 import 'monitor_screens.dart';
 import 'operator_screen.dart';
+import 'overview_screen.dart';
 import 'rum_screen.dart';
+import 'security_attacks_screen.dart';
+import 'security_finding_screen.dart';
 import 'security_section.dart';
+import 'service_screen.dart';
 import 'step_up_sheet.dart';
 import 'traces_screen.dart';
 import 'vuln_work.dart';
@@ -65,9 +75,9 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
-  /// The app opens on what is firing, as the web does. Asked by name rather
+  /// The app opens on the overview, as the web does. Asked by name rather
   /// than written as a number, which was wrong twice as sections were added.
-  int _tab = navIndex(NavId.alerts);
+  int _tab = navIndex(NavId.overview);
 
   /// Which tab of the alerts section is open, so the app bar's refresh
   /// button reloads that one rather than all six.
@@ -77,6 +87,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   /// The tab the drawer asks the alerts section for.
   final _askAlertsTab = ValueNotifier<int?>(null);
+
+  /// The page the overview asks the security section for.
+  final _askSecurityPage = ValueNotifier<String?>(null);
 
   /// The same for the security section.
   String _securityTab = 'findings';
@@ -112,6 +125,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     // is open above this one.
     widget.sections.client.onStepUp = () async =>
         mounted && await askStepUp(context, widget.session);
+    widget.sections.overview.addListener(_withoutOverview);
     _auto.addListener(_retime);
     widget.sections.range.addListener(_retime);
     // What this device chose last time. The window is deliberately not
@@ -123,12 +137,127 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void dispose() {
     _timer.stop();
     widget.sections.client.onStepUp = null;
+    widget.sections.overview.removeListener(_withoutOverview);
     _askAlertsTab.dispose();
+    _askSecurityPage.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _auto.removeListener(_retime);
     widget.sections.range.removeListener(_retime);
     if (widget.autoRefresh == null) _auto.dispose();
     super.dispose();
+  }
+
+  /// An older server has no start page: the app opens on the incidents there,
+  /// as it did before.
+  void _withoutOverview() {
+    if (widget.sections.overview.notOffered &&
+        navItems[_tab].id == NavId.overview) {
+      setState(() => _tab = navIndex(NavId.alerts));
+    }
+  }
+
+  /// Opens what a line of the start page is about. The window of that page is
+  /// what the next one shows, as the web's links do.
+  void _openPlace(Place p) {
+    final s = widget.sections;
+    final session = widget.session;
+    if (s.range.choose(TimeRange.preset(s.overview.range))) s.markRangeStale();
+    void page(Widget screen) => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => screen));
+    void tab(NavId id) => setState(() => _tab = navIndex(id));
+    void sorted<T>(PagedListController<T> list, NavId id) {
+      if (p.sort.isNotEmpty && list.sort != p.sort) list.setSort(p.sort);
+      tab(id);
+    }
+
+    void security(String name) {
+      _askSecurityPage.value = name;
+      tab(NavId.security);
+    }
+
+    final id = p.id;
+    switch (p.kind) {
+      case PlaceKind.incidents:
+        if (id.isNotEmpty) {
+          return page(
+            IncidentScreen(
+              session: session,
+              sections: s,
+              incidentId: id,
+              ruleName: p.name,
+            ),
+          );
+        }
+        _askAlertsTab.value = 0;
+        tab(NavId.alerts);
+      case PlaceKind.anomalies:
+        if (id.isNotEmpty) {
+          return page(
+            AnomalyScreen(session: session, sections: s, anomalyId: id),
+          );
+        }
+        _askAlertsTab.value = alertsAnomaliesTab;
+        tab(NavId.alerts);
+      case PlaceKind.attacks:
+        page(
+          id.isEmpty
+              ? SecurityAttacksScreen(session: session, sections: s)
+              : SecurityAttackScreen(session: session, sections: s, id: id),
+        );
+      case PlaceKind.findings:
+        if (id.isEmpty) return security('findings');
+        page(SecurityFindingScreen(session: session, sections: s, id: id));
+      case PlaceKind.sensors:
+        security('sensors');
+      case PlaceKind.report:
+        security('report');
+      case PlaceKind.hosts:
+        if (id.isEmpty) return sorted(s.hosts, NavId.hosts);
+        page(
+          HostScreen(
+            session: session,
+            sections: s,
+            hostId: id,
+            hostName: p.name,
+          ),
+        );
+      case PlaceKind.hostChanges:
+        page(
+          HostChangesScreen(
+            session: session,
+            sections: s,
+            hostId: id,
+            hostName: p.name,
+          ),
+        );
+      case PlaceKind.containers:
+        tab(NavId.containers);
+      case PlaceKind.synthetics:
+        if (id.isEmpty) return tab(NavId.synthetics);
+        page(
+          SyntheticScreen(session: session, sections: s, id: id, name: p.name),
+        );
+      case PlaceKind.jobs:
+        if (id.isEmpty) return tab(NavId.jobs);
+        page(JobScreen(session: session, sections: s, id: id, name: p.name));
+      case PlaceKind.slos:
+        if (id.isEmpty) return tab(NavId.slos);
+        page(SloScreen(session: session, sections: s, id: id, name: p.name));
+      case PlaceKind.services:
+        if (id.isEmpty) return sorted(s.services, NavId.apm);
+        page(ServiceScreen(session: session, sections: s, serviceName: id));
+      case PlaceKind.errors:
+        tab(NavId.apm);
+      case PlaceKind.rum:
+        tab(NavId.rum);
+      case PlaceKind.fleet:
+        tab(NavId.fleet);
+      case PlaceKind.server:
+        tab(NavId.settings);
+      case PlaceKind.addData:
+        tab(NavId.addData);
+    }
   }
 
   /// What the drawer offers only to some: the operator console, and signing out
@@ -232,6 +361,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   /// What the app bar's refresh reloads, in the drawer's order.
   List<Future<void> Function()?> _refreshers(Sections s) => [
+    s.overview.refresh,
     s.onboarding.refresh,
     s.hosts.refresh,
     s.containers.refresh,
@@ -266,6 +396,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final refreshers = _refreshers(s);
 
     final titles = [
+      l.overviewTitle,
       l.navAddData,
       l.navHosts,
       l.navContainers,
@@ -300,13 +431,15 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
           // top bar. Changing it is a different question, so what was
           // loaded for the old one is marked stale and the section on
           // view asks again.
-          RangeChip(
-            controller: s.range,
-            onPick: () {
-              s.markRangeStale();
-              _refreshVisible();
-            },
-          ),
+          // The start page offers windows of its own.
+          if (navItems[_tab].id != NavId.overview)
+            RangeChip(
+              controller: s.range,
+              onPick: () {
+                s.markRangeStale();
+                _refreshVisible();
+              },
+            ),
           if (refreshers[_tab] != null)
             RefreshControl(
               auto: _auto,
@@ -323,9 +456,10 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         if (open && navItems[_tab].id != NavId.alerts) s.alerts.refresh();
       },
       drawer: ListenableBuilder(
-        listenable: s.alerts,
+        listenable: Listenable.merge([s.alerts, s.overview]),
         builder: (context, _) => NavDrawer(
           selected: _tab,
+          overview: !s.overview.notOffered,
           opened: _openGroups,
           openIncidents: s.alerts.counts?.open ?? 0,
           alertRules: navItems[_tab].id == NavId.alerts && _alertsTab > 0,
@@ -381,9 +515,21 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   /// section load when a different one is looked at.
   List<Widget> _bodies(SessionController session, Sections s) {
     final out = <Widget>[];
-    void add(Widget Function(bool active) build) =>
-        out.add(build(_tab == out.length));
+    void add(Widget Function(bool active) build) {
+      final active = _tab == out.length;
+      // A spinner nobody sees does not have to turn.
+      out.add(TickerMode(enabled: active, child: build(active)));
+    }
 
+    add(
+      (active) => OverviewBody(
+        key: const Key('overview-body'),
+        session: session,
+        sections: s,
+        active: active,
+        onOpen: _openPlace,
+      ),
+    );
     add(
       (active) => AddDataBody(
         key: const Key('add-data-body'),
@@ -587,6 +733,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         session: session,
         sections: s,
         active: active,
+        ask: _askSecurityPage,
         onTab: (i) => setState(() => _securityTab = i),
       ),
     );

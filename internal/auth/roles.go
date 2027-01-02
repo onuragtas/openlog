@@ -209,7 +209,8 @@ const (
 	// organization: sign out, change the password or language, list and revoke sessions, export
 	// or delete personal data. It needs no membership, and no API key can do it.
 	ActManageOwnAccount Action = "account.manage"
-	// ActUseOwnAccount is the part of it that a phone does without a step-up: seeing one's sessions, the language, the verification e-mail.
+	// ActUseOwnAccount is the part of it that a phone does without a step-up: seeing one's sessions, the language, the verification e-mail, the order
+	// of the start page.
 	ActUseOwnAccount Action = "account.use"
 	// ActProtectOwnAccount is how the account is protected: password, second factor, recovery codes.
 	ActProtectOwnAccount Action = "account.protect"

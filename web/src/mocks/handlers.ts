@@ -19,6 +19,7 @@ import { browserKeyHandlers } from "./browserKeys";
 import { profileHandlers } from "./profiles";
 import { rumHandlers } from "./rum";
 import { dbHandlers } from "./db";
+import { overviewHandlers } from "./overview";
 import { sloHandlers } from "./slos";
 import { jobHandlers } from "./jobs";
 import { changeHandlers } from "./changes";
@@ -358,6 +359,7 @@ export const handlers = [
   ...apmHandlers,
   ...alertHandlers,
   ...anomalyHandlers, // mocks/anomalies.ts: sudden changes found without a rule (D-204)
+  ...overviewHandlers,
   ...sloHandlers, // mocks/slos.ts: service level objectives, error budgets and burn rates (D-125)
   ...syntheticHandlers, // mocks/synthetics.ts: scheduled outside-in checks (D-132)
   ...jobHandlers, // mocks/jobs.ts: cron and heartbeat monitoring (D-141)

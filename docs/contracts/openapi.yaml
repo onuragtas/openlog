@@ -23,6 +23,8 @@ tags:
     description: Single sign-on (OIDC, SAML 2.0), claimed e-mail domains, role mappings and SCIM tokens (api.md "Single sign-on")
   - name: organization
   - name: keys
+  - name: overview
+    description: The start page of the consoles (api.md "Overview", D-205)
   - name: hosts
   - name: metrics
   - name: inventory
@@ -85,6 +87,65 @@ tags:
     description: How full the ClickHouse disks are and the levels they are reported at (operations/disk-space.md)
 
 paths:
+  /api/v1/overview:
+    get:
+      tags: [overview]
+      operationId: getOverview
+      summary: The start page in one answer
+      description: |
+        What needs somebody, what changed, and how the machines, the applications, the security and the checks are (api.md "Overview", D-205).
+        The parts are read next to each other with a deadline each. One that fails is named in `unread` and the others are still there.
+        `security` is left out for roles that may not read findings, `anomalies` by a server that does not look for sudden changes.
+        An answer is kept for 15 seconds to a minute, by organization, range and what the role may see.
+      parameters:
+        - { name: range, in: query, schema: { type: string, enum: [1h, 24h, 7d], default: 24h } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Overview" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "500": { $ref: "#/components/responses/Internal" }
+        "504": { $ref: "#/components/responses/Timeout" }
+
+  /api/v1/users/me/overview:
+    get:
+      tags: [overview]
+      operationId: getOverviewLayout
+      summary: How the caller arranged the start page in this organization; the usual order for an API key
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OverviewLayout" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "500": { $ref: "#/components/responses/Internal" }
+    put:
+      tags: [overview]
+      operationId: putOverviewLayout
+      summary: Arrange the start page. Signed-in people only, any role
+      description: |
+        Kept per person and organization, for the web and the phone. What is not a section is dropped. A section that is missing in `order`
+        is put after the one it usually follows. The answer is the layout as it was kept.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OverviewLayout" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OverviewLayout" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "500": { $ref: "#/components/responses/Internal" }
+
   /api/v1/hosts:
     get:
       tags: [hosts]
@@ -21586,6 +21647,351 @@ components:
                   minItems: 3
                   maxItems: 3
         truncated: { type: boolean, description: Series or rows were cut }
+
+    OverviewLayout:
+      type: object
+      required: [order, hidden]
+      properties:
+        order: { type: array, items: { type: string } }
+        hidden: { type: array, items: { type: string } }
+
+    Overview:
+      type: object
+      required: [range, from, to, generated_at, step_seconds, times, unread, new, status, first, changes, machines, applications, checks]
+      properties:
+        range: { type: string }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        generated_at: { type: string, format: date-time }
+        step_seconds: { type: integer }
+        times: { type: array, items: { type: integer }, description: "Starts of the buckets in unix milliseconds. Every values list has one entry for each, null = no data. The last bucket is not over yet" }
+        unread: { type: array, items: { type: string }, description: "Parts that could not be read" }
+        new: { type: boolean, description: "Nothing has ever reported to this organization" }
+        status: { $ref: "#/components/schemas/OverviewStatus" }
+        first: { $ref: "#/components/schemas/OverviewFirst" }
+        changes: { $ref: "#/components/schemas/OverviewChanges" }
+        anomalies: { $ref: "#/components/schemas/OverviewAnomalies" }
+        machines: { $ref: "#/components/schemas/OverviewMachines" }
+        applications: { $ref: "#/components/schemas/OverviewApplications" }
+        security: { $ref: "#/components/schemas/OverviewSecurity" }
+        checks: { $ref: "#/components/schemas/OverviewChecks" }
+
+    OverviewStatus:
+      type: object
+      required: [state, total, counts, gaps]
+      properties:
+        state: { type: string, enum: [ok, attention, partial, new], description: "partial = nothing is known to be wrong, but not everything is known" }
+        total: { type: integer, description: "Lines of first that nobody works on" }
+        counts: { type: array, items: { $ref: "#/components/schemas/OverviewCount" } }
+        gaps: { type: array, items: { $ref: "#/components/schemas/OverviewGap" } }
+
+    OverviewCount:
+      type: object
+      required: [kind, count]
+      properties:
+        kind: { type: string, description: "As kind of OverviewItem" }
+        count: { type: integer }
+
+    OverviewGap:
+      type: object
+      required: [kind, name, count, since]
+      properties:
+        kind: { type: string, enum: [unread, sensor_silent] }
+        name: { type: string, description: "The part that could not be read, or a host whose sensor is silent" }
+        count: { type: integer }
+        since: { type: [string, "null"], format: date-time }
+
+    OverviewFirst:
+      type: object
+      required: [state, total, items]
+      properties:
+        state: { type: string, enum: [ok, empty, failed], description: "empty = there is nothing of this kind, failed = it could not be read now" }
+        total: { type: integer, description: "Lines there are; items has at most 30 of them" }
+        items: { type: array, items: { $ref: "#/components/schemas/OverviewItem" } }
+
+    OverviewItem:
+      type: object
+      required: [kind, severity, id, name, count, names, since, reason, rule_id, title, host_id, mountpoint, value, full_at, due_at, overdue, taken, taken_by, incident, anomaly, deployment]
+      properties:
+        kind: { type: string, description: "incident, anomaly, attack, finding, host_silent, disk, check, job, backup or slo. Others may follow" }
+        severity: { type: string, enum: [critical, warning] }
+        id: { type: string, description: "Of what the line is about; empty when it stands for several" }
+        name: { type: string }
+        count: { type: integer, description: "How many things the line stands for" }
+        names: { type: array, items: { type: string } }
+        since: { type: [string, "null"], format: date-time }
+        reason: { type: string, description: "A check: its error. A job: late or failed. A backup: late or restore_test" }
+        rule_id: { type: string }
+        title: { type: string, description: "Of a finding or an attack, in English; the consoles translate built-in rules by rule_id" }
+        host_id: { type: string }
+        mountpoint: { type: string }
+        value: { type: [number, "null"], description: "Used share of a disk or an error budget" }
+        full_at: { type: [string, "null"], format: date-time, description: "When the disk is full if it goes on like this" }
+        due_at: { type: [string, "null"], format: date-time }
+        overdue: { type: boolean }
+        taken: { type: boolean, description: "Somebody works on it, or it is muted" }
+        taken_by: { type: string }
+        incident: { oneOf: [{ $ref: "#/components/schemas/AlertIncident" }, { type: "null" }] }
+        anomaly: { oneOf: [{ $ref: "#/components/schemas/OverviewAnomaly" }, { type: "null" }] }
+        deployment: { oneOf: [{ $ref: "#/components/schemas/OverviewDeployment" }, { type: "null" }] }
+
+    OverviewDeployment:
+      type: object
+      required: [service, version, previous_version, at]
+      properties:
+        service: { type: string }
+        version: { type: string }
+        previous_version: { type: string }
+        at: { type: string, format: date-time }
+
+    OverviewChanges:
+      type: object
+      required: [state, total, items]
+      properties:
+        state: { type: string, enum: [ok, empty, failed], description: "empty = there is nothing of this kind, failed = it could not be read now" }
+        total: { type: integer }
+        items: { type: array, items: { $ref: "#/components/schemas/OverviewChange" } }
+
+    OverviewChange:
+      type: object
+      required: [kind, at, name, host_id, host_count, environment, service_namespace, version, previous_version, rollback, category, change_kind, count, names, duration_seconds, incident]
+      properties:
+        kind: { type: string, description: "deployment, openlog_update, agent_update, inventory, host_new, host_gone or incident_ended. Others may follow" }
+        at: { type: string, format: date-time }
+        name: { type: string }
+        host_id: { type: string }
+        host_count: { type: integer, description: "More than 1: names are hosts" }
+        environment: { type: string }
+        service_namespace: { type: string }
+        version: { type: string }
+        previous_version: { type: string }
+        rollback: { type: boolean }
+        category: { type: string }
+        change_kind: { type: string, description: "added, removed or changed" }
+        count: { type: integer }
+        names: { type: array, items: { type: string } }
+        duration_seconds: { type: integer }
+        incident: { oneOf: [{ $ref: "#/components/schemas/AlertIncident" }, { type: "null" }] }
+
+    OverviewAnomalies:
+      type: object
+      required: [state, total, items, coverage]
+      properties:
+        state: { type: string, enum: [ok, empty, failed], description: "empty = there is nothing of this kind, failed = it could not be read now" }
+        total: { type: integer }
+        items: { type: array, items: { $ref: "#/components/schemas/OverviewAnomalyChart" } }
+        coverage: { oneOf: [{ $ref: "#/components/schemas/OverviewAnomalyCoverage" }, { type: "null" }] }
+
+    OverviewAnomalyCoverage:
+      type: object
+      required: [watched, learning, learning_until]
+      properties:
+        watched: { type: integer }
+        learning: { type: integer }
+        learning_until: { type: [string, "null"], format: date-time }
+
+    OverviewAnomalyChart:
+      type: object
+      required: [anomaly, series]
+      properties:
+        anomaly: { $ref: "#/components/schemas/OverviewAnomaly" }
+        series: { type: [array, "null"], items: { $ref: "#/components/schemas/OverviewAnomalyPoint" } }
+
+    OverviewAnomalyPoint:
+      type: object
+      required: [t, value]
+      properties:
+        t: { type: integer, description: "Unix milliseconds" }
+        value: { type: [number, "null"] }
+        normal_low: { type: [number, "null"] }
+        normal_high: { type: [number, "null"] }
+
+    OverviewAnomaly:
+      type: object
+      required: [id, area, subject, signal, direction, state, severity, value, normal_low, normal_high, ratio, unit, started_at]
+      properties:
+        id: { type: string }
+        area: { type: string }
+        subject: { $ref: "#/components/schemas/OverviewAnomalySubject" }
+        signal: { type: string }
+        direction: { type: string }
+        state: { type: string }
+        severity: { type: string }
+        value: { type: [number, "null"] }
+        normal_low: { type: [number, "null"] }
+        normal_high: { type: [number, "null"] }
+        ratio: { type: [number, "null"] }
+        unit: { type: string }
+        started_at: { type: string, format: date-time }
+        ended_at: { type: [string, "null"], format: date-time }
+
+    OverviewAnomalySubject:
+      type: object
+      required: [type, id, name]
+      properties:
+        type: { type: string }
+        id: { type: string }
+        name: { type: string }
+        environment: { type: string }
+
+    OverviewMachines:
+      type: object
+      required: [state, running, silent, containers, cpu, memory, disk, network, disks]
+      properties:
+        state: { type: string, enum: [ok, empty, failed], description: "empty = there is nothing of this kind, failed = it could not be read now" }
+        running: { type: integer }
+        silent: { type: integer, description: "Sent nothing for 15 minutes, but something in the last day" }
+        containers: { type: [integer, "null"] }
+        cpu: { oneOf: [{ $ref: "#/components/schemas/OverviewFleetChart" }, { type: "null" }] }
+        memory: { oneOf: [{ $ref: "#/components/schemas/OverviewFleetChart" }, { type: "null" }] }
+        disk: { oneOf: [{ $ref: "#/components/schemas/OverviewFleetChart" }, { type: "null" }] }
+        network: { oneOf: [{ $ref: "#/components/schemas/OverviewFleetChart" }, { type: "null" }] }
+        disks: { type: array, items: { $ref: "#/components/schemas/OverviewDisk" } }
+
+    OverviewFleetChart:
+      type: object
+      required: [hosts, rest_count, rest_low, rest_high]
+      properties:
+        hosts: { type: array, items: { $ref: "#/components/schemas/OverviewLine" }, description: "The busiest, on average over the range" }
+        rest_count: { type: integer }
+        rest_low: { type: array, items: { type: [number, "null"] } }
+        rest_high: { type: array, items: { type: [number, "null"] } }
+
+    OverviewLine:
+      type: object
+      required: [host_id, host_name, values]
+      properties:
+        host_id: { type: string }
+        host_name: { type: string }
+        values: { type: array, items: { type: [number, "null"] } }
+
+    OverviewDisk:
+      type: object
+      required: [host_id, host_name, mountpoint, used, full_at]
+      properties:
+        host_id: { type: string }
+        host_name: { type: string }
+        mountpoint: { type: string }
+        used: { type: number }
+        full_at: { type: [string, "null"], format: date-time }
+
+    OverviewCompared:
+      type: object
+      required: [value, previous, values, previous_values]
+      properties:
+        value: { type: [number, "null"] }
+        previous: { type: [number, "null"], description: "The same over the period before; null without data" }
+        values: { type: array, items: { type: [number, "null"] } }
+        previous_values: { type: array, items: { type: [number, "null"] } }
+
+    OverviewApplications:
+      type: object
+      required: [state, services, requests, error_rate, p95_ms, visits, slowest, failing, new_errors, new_error_groups]
+      properties:
+        state: { type: string, enum: [ok, empty, failed], description: "empty = there is nothing of this kind, failed = it could not be read now" }
+        services: { type: integer }
+        requests: { oneOf: [{ $ref: "#/components/schemas/OverviewCompared" }, { type: "null" }], description: "Per minute" }
+        error_rate: { oneOf: [{ $ref: "#/components/schemas/OverviewCompared" }, { type: "null" }] }
+        p95_ms: { oneOf: [{ $ref: "#/components/schemas/OverviewCompared" }, { type: "null" }] }
+        visits: { oneOf: [{ $ref: "#/components/schemas/OverviewCompared" }, { type: "null" }], description: "Sessions of browser applications" }
+        slowest: { type: array, items: { $ref: "#/components/schemas/OverviewService" } }
+        failing: { type: array, items: { $ref: "#/components/schemas/OverviewService" } }
+        new_errors: { type: integer }
+        new_error_groups: { type: array, items: { $ref: "#/components/schemas/OverviewErrorGroup" } }
+
+    OverviewService:
+      type: object
+      required: [service_name, service_namespace, environment, requests, p95_ms, error_rate]
+      properties:
+        service_name: { type: string }
+        service_namespace: { type: string }
+        environment: { type: string }
+        requests: { type: number }
+        p95_ms: { type: [number, "null"] }
+        error_rate: { type: number }
+
+    OverviewErrorGroup:
+      type: object
+      required: [group_id, service_name, service_namespace, environment, error_type, message, first_seen, count]
+      properties:
+        group_id: { type: string }
+        service_name: { type: string }
+        service_namespace: { type: string }
+        environment: { type: string }
+        error_type: { type: string }
+        message: { type: string }
+        first_seen: { type: string, format: date-time }
+        count: { type: integer }
+
+    OverviewSecurity:
+      type: object
+      required: [state, critical, high, overdue, due_soon, attacks, hosts, without_sensor, silent_sensors, silent_names, days, opened, fixed]
+      properties:
+        state: { type: string, enum: [ok, empty, failed], description: "empty = there is nothing of this kind, failed = it could not be read now" }
+        critical: { type: integer }
+        high: { type: integer }
+        overdue: { type: integer }
+        due_soon: { type: integer, description: "Due within a day, not overdue" }
+        attacks: { type: integer }
+        hosts: { type: integer, description: "Linux hosts" }
+        without_sensor: { type: integer }
+        silent_sensors: { type: integer }
+        silent_names: { type: array, items: { type: string } }
+        days: { type: array, items: { type: string }, description: "The last 30 days (UTC), whatever the range" }
+        opened: { type: array, items: { type: integer } }
+        fixed: { type: array, items: { type: integer } }
+
+    OverviewChecks:
+      type: object
+      required: [state, synthetics_total, synthetics_failing, synthetics, jobs_total, jobs_failing, jobs, slos_total, slos, backup]
+      properties:
+        state: { type: string, enum: [ok, empty, failed], description: "empty = there is nothing of this kind, failed = it could not be read now" }
+        synthetics_total: { type: integer }
+        synthetics_failing: { type: integer }
+        synthetics: { type: array, items: { $ref: "#/components/schemas/OverviewCheck" } }
+        jobs_total: { type: integer }
+        jobs_failing: { type: integer }
+        jobs: { type: array, items: { $ref: "#/components/schemas/OverviewJob" } }
+        slos_total: { type: integer }
+        slos: { type: array, items: { $ref: "#/components/schemas/OverviewSLO" } }
+        backup: { oneOf: [{ $ref: "#/components/schemas/OverviewBackup" }, { type: "null" }] }
+
+    OverviewCheck:
+      type: object
+      required: [id, name, passing, uptime, bars]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        passing: { type: [boolean, "null"] }
+        uptime: { type: [number, "null"] }
+        bars: { type: array, items: { type: [number, "null"] }, description: "Share of good runs in equal parts of the range" }
+
+    OverviewJob:
+      type: object
+      required: [id, name, status, last_at]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [ok, failed, late, waiting] }
+        last_at: { type: [string, "null"], format: date-time }
+
+    OverviewSLO:
+      type: object
+      required: [id, name, objective, used, met]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        objective: { type: number }
+        used: { type: [number, "null"], description: "Used share of the error budget, 1 = all of it" }
+        met: { type: boolean }
+
+    OverviewBackup:
+      type: object
+      required: [last_success_at, tested_at, problem]
+      properties:
+        last_success_at: { type: [string, "null"], format: date-time }
+        tested_at: { type: [string, "null"], format: date-time }
+        problem: { type: string, description: "late, restore_test or empty" }
 
     AlertIncident:
       type: object

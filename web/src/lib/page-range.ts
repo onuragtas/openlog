@@ -1,5 +1,5 @@
 /** Sections whose screens show the present state, or bring a time filter of their own. */
-const SECTIONS = ["/traces", "/settings", "/inventory", "/fleet", "/alerts", "/security", "/add-data", "/vulnerabilities", "/slos", "/jobs", "/synthetics", "/operator", "/integrations/cloud"];
+const SECTIONS = ["/traces", "/settings", "/inventory", "/fleet", "/alerts", "/security", "/add-data", "/vulnerabilities", "/slos", "/jobs", "/synthetics", "/operator", "/integrations/cloud", "/overview"];
 /** Lists of the present state whose detail screens do have charts. */
 const LISTS = ["/hosts", "/dashboards"];
 /** Tabs of a host that are about its latest inventory, or have their own time filter. */

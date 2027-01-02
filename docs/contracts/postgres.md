@@ -967,6 +967,16 @@ Visibility is filtered in SQL (`visibility = 'org' OR created_by = viewer OR (cr
 500 views per organization is checked in the insert statement (`INSERT … SELECT … WHERE count < 500`; concurrent creates
 may exceed it by a few rows). Audit: `saved_view.{create,update,delete}`.
 
+## Overview layouts (`0181_overview_layout`)
+
+How people arranged the start page ([api.md](api.md#overview), code: `internal/overview`, D-205).
+
+| Table | Key | Content |
+|---|---|---|
+| `overview_layouts` | `(user_id, org_id)`, both cascade | `section_order` and `hidden` (text arrays of at most 32 section names), `updated_at` |
+
+Without a row the page has its usual order. An older api pod does not know the table and has no such endpoint.
+
 ## Sizing and operations
 
 - Connections: every ingest and api pod opens a pool of at most `OPENLOG_POSTGRES_MAX_CONNS` (default 10).

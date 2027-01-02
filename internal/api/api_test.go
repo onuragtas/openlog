@@ -106,6 +106,7 @@ func TestEveryEndpointIsTenantScoped(t *testing.T) {
 	h := s.Handler()
 	paths := []string{
 		"/api/v1/logs?attr.log.file.path=/var/log/nginx/access.log&attr.openlog.discovery.id=nginx",
+		"/api/v1/overview?range=7d",
 		"/api/v1/hosts",
 		"/api/v1/hosts/h1",
 		"/api/v1/metrics/names?host_id=h1",

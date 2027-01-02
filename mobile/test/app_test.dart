@@ -12,6 +12,7 @@ import 'package:openlog_mobile/src/api/schema.g.dart';
 import 'package:openlog_mobile/src/alerts.dart';
 import 'package:openlog_mobile/src/dashboards.dart';
 import 'package:openlog_mobile/src/detail.dart';
+import 'package:openlog_mobile/src/overview.dart';
 import 'package:openlog_mobile/src/sections.dart';
 import 'package:openlog_mobile/src/logs.dart';
 import 'package:openlog_mobile/src/query.dart';
@@ -216,10 +217,23 @@ class ScriptedHosts extends HostsController {
   }
 }
 
+/// The start page of a server that does not have one: the app opens on the
+/// incidents there, which is where the tests of the other screens begin.
+class NoOverview extends OverviewController {
+  NoOverview() : super(OpenlogClient(baseUrl: 'http://127.0.0.1:1'));
+
+  @override
+  Future<void> refresh() async {
+    loaded = notOffered = true;
+    notifyListeners();
+  }
+}
+
 /// The signed-in app with every section scripted, which is what the shell
 /// needs: it builds all of them at once so moving between them keeps state.
 Widget signedInApp(
   SessionController session, {
+  OverviewController? overview,
   AlertsController? alerts,
   ServicesController? services,
   LogsController? logs,
@@ -240,6 +254,7 @@ Widget signedInApp(
     // Never reached: every controller below is either scripted or one of the
     // plain ones, which this test never refreshes.
     client: OpenlogClient(baseUrl: 'http://127.0.0.1:1'),
+    overview: overview ?? NoOverview(),
     alerts: alerts ?? ScriptedAlerts(),
     services: services ?? ScriptedServices(),
     logs: logs ?? ScriptedLogs(),
@@ -1806,7 +1821,9 @@ void main() {
     }
   });
 
-  testWidgets('the app opens on what is firing', (tester) async {
+  testWidgets('with an older server the app opens on what is firing', (
+    tester,
+  ) async {
     final session = ScriptedSession(stage: SessionStage.signedIn)..me = me();
     await tester.pumpWidget(
       signedInApp(
@@ -1825,6 +1842,8 @@ void main() {
 
     // Not a number written next to the tab list: that number was wrong twice.
     expect(find.byKey(const Key('incident-i1')), findsOneWidget);
+    await openDrawer(tester);
+    expect(find.byKey(const Key('nav-Overview')), findsNothing);
   });
 
   testWidgets('the alerts section has the web\'s tabs, in the web\'s order', (
