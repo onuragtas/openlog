@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"regexp"
 	"time"
 )
 
@@ -10,8 +11,7 @@ const (
 	EBPFProfilerModeOff    = "off"
 	EBPFProfilerModeManual = "manual"
 	EBPFProfilerModeAuto   = "auto"
-	// EBPFProfilerModeUpdate keeps current what is installed, and never installs it. Only for a component whose packages can be taken over (the security
-	// sensor).
+	// EBPFProfilerModeUpdate keeps current what is installed, whoever installed it, and never installs it.
 	EBPFProfilerModeUpdate = "update"
 )
 
@@ -26,15 +26,12 @@ const (
 	DefaultEBPFProfilerHealthCheckAfter = 2 * time.Minute
 )
 
-// EBPFProfilerConfig configures keeping the whole-host CPU profiler current (docs/contracts/ebpf-profiler.md,
-// D-149).
-//
-// Mode auto only acts where the profiler is not owned by a package: install.sh installs the .deb or .rpm by
-// default, and a root with no marker file of this agent is left alone. So the two paths never fight over the
-// same installation — the package covers hosts installed with install.sh, this covers the rest.
+// EBPFProfilerConfig configures keeping the whole-host CPU profiler current (docs/contracts/ebpf-profiler.md §8,
+// D-149, D-191). An installation made by the .deb or .rpm is kept current too: the package's files stay as they are,
+// newer versions go next to them.
 type EBPFProfilerConfig struct {
-	// Mode: off (an installation made by this agent is removed), manual (report only) or auto (default:
-	// install and keep current where no package owns it).
+	// Mode: update (default: keep an installed one current, never install it), auto (also install it), manual
+	// (report only) or off (what this agent installed is removed; a package is left at its own version).
 	Mode string `yaml:"mode"`
 	// Version: "agent" (the infra agent's version; default) or a SemVer version.
 	Version string `yaml:"version"`
@@ -49,8 +46,18 @@ type EBPFProfilerConfig struct {
 
 func defaultEBPFProfiler() EBPFProfilerConfig {
 	return EBPFProfilerConfig{
-		Mode: EBPFProfilerModeAuto, Version: EBPFProfilerVersionAgent, RemoteConfig: true,
+		Mode: EBPFProfilerModeUpdate, Version: EBPFProfilerVersionAgent, RemoteConfig: true,
 		HealthCheckAfter: Duration(DefaultEBPFProfilerHealthCheckAfter), InstallRoot: DefaultEBPFProfilerRoot,
+	}
+}
+
+// shippedProfilerMode is the mode line of the config.yaml that the packages installed up to 0.1.177. It was the default of its time and nobody's decision.
+var shippedProfilerMode = regexp.MustCompile(`(?m)^ebpf_profiler:[^\n]*\n  mode: auto +# auto = install/upgrade where no package owns it; manual = report only; off = remove the managed install\r?$`)
+
+// applyShipped reads a section nobody touched as the default. Otherwise every host with such a file would get a profiler, also where somebody removed it.
+func (p *EBPFProfilerConfig) applyShipped(file []byte) {
+	if p.Mode == EBPFProfilerModeAuto && shippedProfilerMode.Match(file) {
+		p.Mode = EBPFProfilerModeUpdate
 	}
 }
 
@@ -58,17 +65,9 @@ func defaultEBPFProfiler() EBPFProfilerConfig {
 func (p *EBPFProfilerConfig) validate(name string) []error {
 	var errs []error
 	switch p.Mode {
-	case EBPFProfilerModeOff, EBPFProfilerModeManual, EBPFProfilerModeAuto:
-	case EBPFProfilerModeUpdate:
-		if name != "security_agent" {
-			errs = append(errs, fmt.Errorf("%s.mode must be %q, %q or %q", name, EBPFProfilerModeOff, EBPFProfilerModeManual, EBPFProfilerModeAuto))
-		}
+	case EBPFProfilerModeOff, EBPFProfilerModeManual, EBPFProfilerModeUpdate, EBPFProfilerModeAuto:
 	default:
-		modes := fmt.Sprintf("%q, %q or %q", EBPFProfilerModeOff, EBPFProfilerModeManual, EBPFProfilerModeAuto)
-		if name == "security_agent" {
-			modes = fmt.Sprintf("%q, %q, %q or %q", EBPFProfilerModeOff, EBPFProfilerModeManual, EBPFProfilerModeUpdate, EBPFProfilerModeAuto)
-		}
-		errs = append(errs, fmt.Errorf("%s.mode must be %s", name, modes))
+		errs = append(errs, fmt.Errorf("%s.mode must be %q, %q, %q or %q", name, EBPFProfilerModeOff, EBPFProfilerModeManual, EBPFProfilerModeUpdate, EBPFProfilerModeAuto))
 	}
 	if p.Version == "" {
 		errs = append(errs, fmt.Errorf("%s.version must be %q or a version", name, EBPFProfilerVersionAgent))

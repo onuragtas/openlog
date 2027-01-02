@@ -6200,5 +6200,34 @@
   "notifyCritical": "Critical only",
   "notifyHigh": "Critical and high",
   "notifyMedium": "Critical, high and medium",
-  "notifyLow": "Everything except info"
+  "notifyLow": "Everything except info",
+  "profilerTitle": "Whole-host profiler",
+  "profilerVersionUnknown": "Version not reported",
+  "profilerRunning": "Running",
+  "profilerNotRunning": "Not running",
+  "profilerBehind": "Older than the infra agent ({version})",
+  "@profilerBehind": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "profilerSoon": "The infra agent updates it within a few minutes.",
+  "profilerRolledBack": "{version} did not run on this host, so the version before it is back. The next release is tried again.",
+  "@profilerRolledBack": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "profilerFailed": "The update to {version} did not work.",
+  "@profilerFailed": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  }
 }

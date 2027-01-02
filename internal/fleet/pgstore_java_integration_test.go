@@ -72,7 +72,8 @@ func TestPGStoreJavaAgent(t *testing.T) {
 		JavaAgent: &fleet.JavaAgentReport{Mode: "auto", Source: "remote", Capable: true, Managed: true, CurrentVersion: "0.9.1",
 			Status: "restart_pending", LinkPath: "/opt/openlog/openlog-javaagent.jar", LinkState: "managed",
 			JVMs:   []fleet.JavaJVM{{PID: 4242, Name: "java", AgentPath: "/opt/openlog/openlog-javaagent.jar", LoadedVersion: "0.9.0", Managed: true, RestartPending: true}},
-			Update: &fleet.JavaAgentUpdate{Operation: "upgrade", Version: "0.9.1", State: "applied"}}}
+			Update: &fleet.JavaAgentUpdate{Operation: "upgrade", Version: "0.9.1", State: "applied"}},
+		EBPFProfiler: &fleet.EBPFProfilerReport{Managed: "package", CurrentVersion: "0.9.0", Status: "held"}}
 	if err := st.UpsertHosts(ctx, []fleet.HostRecord{{TenantID: tenant, Report: rep, SyncAt: time.Now()}}); err != nil {
 		t.Fatal(err)
 	}
@@ -80,6 +81,9 @@ func TestPGStoreJavaAgent(t *testing.T) {
 	if err != nil || h.JavaAgent == nil || h.JavaAgent.Status != "restart_pending" || len(h.JavaAgent.JVMs) != 1 ||
 		!h.JavaAgent.JVMs[0].RestartPending || h.JavaAgent.Update == nil || h.PHPAgent != nil {
 		t.Fatalf("stored host java_agent = %+v, %v", h.JavaAgent, err)
+	}
+	if p := h.EBPFProfiler; p == nil || p.CurrentVersion != "0.9.0" || p.Status != "held" || !p.Behind(h.Version) { // 0164
+		t.Fatalf("stored host ebpf_profiler = %+v", p)
 	}
 	// An agent that stops reporting the section clears it.
 	rep.JavaAgent = nil

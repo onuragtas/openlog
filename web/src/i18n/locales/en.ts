@@ -568,6 +568,16 @@ export const en = {
       forget: "Forget host",
       forgetConfirm: "Forget: the next key is bound",
     },
+    profiler: {
+      title: "Whole-host profiler",
+      versionUnknown: "Version not reported",
+      running: "Running",
+      notRunning: "Not running",
+      behind: "Older than the infra agent ({{version}})",
+      soon: "The infra agent updates it within a few minutes.",
+      rolledBack: "{{version}} did not run on this host, so the version before it is back. The next release is tried again.",
+      failed: "The update to {{version}} did not work.",
+    },
     javaPanel: {
       title: "Java agent",
       description: "JVMs on this host that load the openlog Java agent and the jar the infra agent keeps current.",

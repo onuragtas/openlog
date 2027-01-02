@@ -165,6 +165,9 @@ type env struct {
 	// unitActive is what the injected UnitActive reports; restarts counts hand-overs to the privileged step.
 	unitActive bool
 	restarts   int
+	// unit is what the injected Unit reports; disabled makes "is-enabled" fail, stopped "is-active".
+	unit              Unit
+	disabled, stopped bool
 	// component is what apply handles; the zero value is the profiler.
 	component Component
 }
@@ -185,6 +188,10 @@ func newEnv(t *testing.T) *env {
 			t.Fatal(err)
 		}
 	}
+	if err := os.WriteFile(filepath.Join(base, "etc", "passwd"), []byte("root:x:0:0::/root:/bin/sh\nopenlog-ebpf:x:990:990::/:/bin/sh\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e.unit = Unit{File: "enabled", Active: "active"}
 	e.cfg = config.EBPFProfilerConfig{Mode: config.EBPFProfilerModeAuto, Version: config.EBPFProfilerVersionAgent,
 		RemoteConfig: true, HealthCheckAfter: config.Duration(time.Minute), InstallRoot: e.root}
 	return e
@@ -198,6 +205,9 @@ func (e *env) sys() *update.Sys {
 			e.runLog = append(e.runLog, line)
 			if e.failActive != "" && strings.Contains(line, "is-active") && InstalledVersion(e.root) == e.failActive {
 				return errors.New("inactive (exit status 3)")
+			}
+			if (e.disabled && strings.Contains(line, "is-enabled")) || (e.stopped && strings.Contains(line, "is-active")) {
+				return errors.New("exit status 1")
 			}
 			return nil
 		}}
@@ -277,6 +287,7 @@ func (e *env) manager(osName string, mod func(*Options)) *Manager {
 		Now:        func() time.Time { return e.now },
 		UnitActive: func(context.Context) bool { return e.unitActive },
 		Restart:    func() { e.restarts++ },
+		Unit:       func(context.Context) Unit { return e.unit },
 		Tick:       time.Hour}
 	if mod != nil {
 		mod(&o)

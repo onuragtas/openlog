@@ -22,9 +22,8 @@ type Component struct {
 	Contract string
 	// Account is created when it does not exist. The packages do that in their preinstall script; "" = the operator's business.
 	Account string
-	// TakesOverPackage: an installation made by the .deb or .rpm is kept current too. Its files stay where they are: new versions go next to them, and the way
-	// back from a version that does not run is the packaged one.
-	TakesOverPackage bool
+	// HostDecides: a service that the host's owner stopped, disabled or gave a unit of their own is left as it is, and the report says so.
+	HostDecides bool
 	// OptOutName is the marker in the configuration directory with which a host refuses the component.
 	OptOutName string
 }
@@ -36,10 +35,10 @@ func (c Component) OptOut(configDir string) string {
 
 // Profiler is the whole-host CPU profiler.
 var Profiler = Component{Name: lib.ComponentEBPFProfiler, Title: "profiler", Binary: BinaryRel, UnitFile: UnitRel, UnitName: UnitName,
-	StateSubdir: StateSubdir, StatusFile: StatusFile, Contract: "ebpf-profiler.md", OptOutName: OptOutFile}
+	StateSubdir: StateSubdir, StatusFile: StatusFile, Contract: "ebpf-profiler.md", Account: "openlog-ebpf", HostDecides: true, OptOutName: OptOutFile}
 
 // SecurityAgent is the security sensor.
-var SecurityAgent = Component{TakesOverPackage: true, Name: lib.ComponentSecurityAgent, Title: "security sensor", Binary: "openlog-security-agent",
+var SecurityAgent = Component{Name: lib.ComponentSecurityAgent, Title: "security sensor", Binary: "openlog-security-agent",
 	UnitFile: "packaging/systemd/openlog-security-agent.service", UnitName: "openlog-security-agent.service", StateSubdir: "security-agent",
 	StatusFile: "security-agent-status.json", Contract: "security-sensor.md", Account: "openlog-security",
 	OptOutName: "no-security-agent"}

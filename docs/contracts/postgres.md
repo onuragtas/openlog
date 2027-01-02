@@ -376,7 +376,8 @@ not report one), `php_access` (`0064_php_access`, jsonb: the `php_access` sectio
 group, PHP-FPM pools and whether their users may write `php.sock`, php-agent.md §1 — at most 512 pools; NULL when the
 agent does not report one), `java_agent` (`0086_java_agent_fleet`, jsonb: the `java_agent` section of the last sync
 request — managed jar version, link state, JVMs with loaded version and `restart_pending`, last operation — at most 64
-JVMs; NULL when the agent does not report one).
+JVMs; NULL when the agent does not report one), `ebpf_profiler` (`0164_host_ebpf_profiler`, jsonb: the whole-host profiler's
+version, owner, state, reason and last operation from the same request; NULL when the agent does not report one).
 
 Written **only by ingest, asynchronously**: sync requests are answered from memory; reports are queued per pod
 (coalesced per host, bounded by `OPENLOG_FLEET_REPORT_QUEUE_SIZE`, the oldest report is dropped when full:

@@ -1,6 +1,6 @@
 # Sözleşme: Tüm host CPU profiling'i (eBPF, v1) {#contract-whole-host-cpu-profiling-ebpf-v1}
 
-Kararlar: D-148 (D-149 ile geçersiz kılındı), D-149. Bileşen: `agents/ebpf`. İlgili: [profiles.md](/tr/contracts/profiles) (bunun ürettiği profiles sinyali),
+Kararlar: D-148 (D-149 ile geçersiz kılındı), D-149, D-191. Bileşen: `agents/ebpf`. İlgili: [profiles.md](/tr/contracts/profiles) (bunun ürettiği profiles sinyali),
 [semantic-conventions.md](/tr/contracts/semantic-conventions) §2 (süreç attribute'ları).
 
 **Bu ayrı bir bileşendir, altyapı ajanının bir modu değil.** Bilerek kurulur, altyapı ajanının bilerek sahip olmadığı yetkilerle çalışır
@@ -136,23 +136,43 @@ unwinding gerekir ve bu kendi sözleşmesidir. Olduğu yerde dil ajanının kend
 
 ## 8. Güncel tutmak {#_8-keeping-it-current}
 
-`install.sh` paketi kurar; o andan itibaren bileşeni ajanın kendi sürümünde **altyapı ajanı** tutar (D-149), PHP ve Java ajanı kurulumlarıyla aynı bileşen yöneticisini kullanarak.
+`install.sh` paketi kurar; o andan itibaren bileşeni ajanın kendi sürümünde **altyapı ajanı** tutar (D-149, D-191), güvenlik sensörüyle aynı bileşen yöneticisini kullanarak.
 `-reconcile` **kullanmaz**: o adım bilerek çevrimdışıdır (HTTP yok, güven anahtarı yok, imzalı manifest yok), yani sürüm alıp doğrulayamaz.
 
 `config.yaml`:
 
 ```yaml
 ebpf_profiler:
-  mode: auto                     # auto = kur/yükselt; manual = yalnızca raporla; off = ajanın kurduğunu kaldır
+  mode: update                   # update = kurulu olanı güncel tut; auto = yoksa kur da; manual = dokunma; off = pakete dön ya da kaldır
   version: agent                 # agent = ajanın kendi sürümü, ya da örneğin 0.9.1
-  remote_config: true            # Fleet sayfasının mode/version değerleri bunların yerine geçer
+  remote_config: true            # fleet bir gün ayar gönderirse bunların yerine geçer
   health_check_after: 2m         # geçişten sonra: servisin çalıştığını kontrol et, çalışmıyorsa rollback yap
   install_root: /opt/openlog/ebpf-profiler
 ```
 
-**Ajanın yapmadığı bir kuruluma asla dokunulmaz.** Ajanın kendi install root'u bir işaretçi dosya taşır; onsuz bir kök `dpkg`/`rpm`'e veya bir kişiye aittir, `unmanaged` olarak raporlanır
-ve paket yöneticisine bırakılır. Aynı sebeple `/usr/lib/systemd/system` içindeki paketli bir unit, üzerine yazılmak yerine kurulumu durdurur: ajanın kendi unit'i, tarball kurulumlarının
-kendininkini tuttuğu `/etc/systemd/system`'e gider.
+**Kurulu olan, kim kurmuş olursa olsun güncel tutulur; kendiliğinden hiçbir şey kurulmaz.** Varsayılan `update`'tir. 0.1.177'ye kadarki paketler `config.yaml`'a
+`mode: auto` satırını `auto = install/upgrade where no package owns it …` yorumuyla yazdı; birebir o satır kimsenin kararı değildir ve varsayılan sayılır. Profilleyici yokken ajanın
+kurmasını istiyorsan `mode: auto` satırını o yorum olmadan yaz. Bunun için `/etc/openlog-ebpf-profiler/openlog-ebpf-profiler.env` de gerekir.
+
+**Paketin dosyalarına dokunulmaz.** Yeni sürümler yanlarına, `versions/<v>/` içine gider; `current` çalışan sürümü gösterir; o sürümün unit'i `/etc/systemd/system`'e yazılır ve
+`/usr/lib` içindeki paketli unit'in önüne geçer. Böylece `dpkg --verify` ve `rpm -V` raporlayacak bir şey bulmaz. Yetkiler ve sınırlar her sürümün unit'iyle gelir; drop-in'ler
+(`systemctl edit`) geçerli kalır. Paketi kurmak ya da yükseltmek, az önce kurulanı çalıştırır; ajandan eskiyse ajan onu yine günceller. Paketi kaldırmak her şeyi kaldırır; 0.1.177'ye
+kadarki bir paket `/etc` içindeki unit'i bırakır, onu altyapı ajanı bir sonraki başlangıcında siler. Ajan kadar yeni ya da daha yeni bir pakete dokunulmaz.
+
+0.1.177'ye kadarki bir pakette `/usr/bin/openlog-ebpf-profiler` paketli programı başlatmaya devam eder, çünkü o link pakete aittir. Çalışan program
+`/opt/openlog/ebpf-profiler/current/openlog-ebpf-profiler`'dır.
+
+**Son söz sunucunun sahibinindir.** Şu durumlarda profilleyici olduğu sürümde bırakılır ve sunucu sebebini raporlar:
+
+| Sunucuda | Yeniden güncellenmesi için |
+|---|---|
+| servis durdurulmuş, disable ya da mask edilmiş | `systemctl enable --now openlog-ebpf-profiler` (önce `systemctl unmask`) |
+| sunucunun kendi unit dosyası paketli unit'i gizliyor | değişiklikleri drop-in'e taşı, sonra `systemctl revert openlog-ebpf-profiler` |
+| `mode: manual` ya da `off` | modu değiştir |
+| `/etc/openlog-infra-agent/no-ebpf-profiler` var (`install.sh --no-ebpf-profiler`) | dosyayı sil ya da `install.sh --with-ebpf-profiler` çalıştır |
+
+`off` ya da işaret dosyası varken ajanın ekledikleri kaldırılır: paketli sürüm geri gelir, durdurulmuşsa çalıştırılmaz. *Hata vermiş* bir servis, birinin durdurduğu bir servis değildir;
+yeni sürümü alır.
 
 El sıkışma yetki sınırı boyunca bölünür, çünkü ajan yetkisiz çalışır:
 
@@ -166,12 +186,14 @@ El sıkışma yetki sınırı boyunca bölünür, çünkü ajan yetkisiz çalı�
 `state_dir` altındaki her şeyi ajan kullanıcısı yazar, yani yetkili adım için güvenilmezdir: imzayı yeniden doğrular, arşivi boyutunu ve sha256'sını kendisinin kontrol ettiği root'a ait
 bir dosyaya kopyalar ve açılan ağacı yalnızca root'a aitse kabul eder.
 
-Geçişten `health_check_after` sonra ajan, `current`'ın o sürümü gösterdiğini, binary'sinin ve manifest'inin yerinde olduğunu ve servisin çalıştığını doğrular; aksi halde önceki sürüme rollback ister,
-o sürümün diskte tutulmasının sebebi de bu. Rollback edilmiş bir sürüm asla otomatik yeniden denenmez, başarısız olan da bir saat içinde denenmez. İmzalı sha256 bu noktada **yeniden kontrol edilmez**:
+Geçişten `health_check_after` sonra ajan, `current`'ın o sürümü gösterdiğini, binary'sinin ve manifest'inin yerinde olduğunu ve servisin birden fazla yeniden başlamadan o binary'yi
+çalıştırdığını doğrular; aksi halde önceki sürüme (o sürümün diskte tutulmasının sebebi de bu) ya da paketli sürüme rollback ister. Rollback edilmiş bir sürüm, geri dönüş işe yaramasa
+bile asla otomatik yeniden denenmez; kurulumu başarısız olan da bir saat içinde denenmez. Her deneme altyapı ajanını yeniden başlatır; yeniden başlatma döngüsünü önleyen de budur. İmzalı sha256 bu noktada **yeniden kontrol edilmez**:
 açılmış binary'yi değil tarball'ı kapsar ve yetkili adım açmadan önce doğrulamıştır.
 
-Sync, iki yönde de bir `ebpf_profiler` bölümü taşır: host modu, kaynağı, install root'un sahibini, geçerli ve hedef sürümü, servisin çalışıp çalışmadığını ve son işlemi raporlar; backend fleet'in
-`mode`, `target_version` değerleri ve imzalı manifest ile cevap verebilir. Bileşen hiç kurulamadığında (Linux değil, container veya dev build, güvenilen anahtar yok veya yetkili pre-start adımı olmayan
+Sync, iki yönde de bir `ebpf_profiler` bölümü taşır: host modu, kaynağı, install root'un sahibini, geçerli ve hedef sürümü (paketli programa sürümü sorulur), servisin çalışıp
+çalışmadığını ve son işlemi raporlar. openlog bunu saklar, iki konsol da sunucunun sayfasında gösterir: sürüm, çalışıp çalışmadığı, altyapı ajanından eski olup olmadığı ve sebebi.
+Ajan fleet'in `mode`, `target_version` değerlerini ve imzalı manifest'i de kabul eder; bunları henüz hiçbir backend göndermez. Bileşen hiç kurulamadığında (Linux değil, container veya dev build, güvenilen anahtar yok veya yetkili pre-start adımı olmayan
 bir başlatma) host sessizce başarısız olmak yerine sebebiyle birlikte `capable: false` raporlar.
 
 ## 9. Hatalar {#_9-errors}

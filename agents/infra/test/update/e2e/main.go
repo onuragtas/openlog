@@ -90,8 +90,9 @@ func release(args []string) error {
 	corrupt := fs.Bool("corrupt", false, "flip a byte of the archive after signing (sha256 mismatch, same size)")
 	goos := fs.String("os", "linux", "target OS: linux, darwin (tar.gz) or windows (zip)")
 	layout := fs.String("layout", "flat", "flat or v (see the package comment)")
-	sensor := fs.String("sensor", "", "security sensor binary to release with the agent (component.sh)")
-	sensorUnit := fs.String("sensor-unit", "", "its systemd unit")
+	component := fs.String("component", "", "security-agent or ebpf-profiler: a component to release with the agent (component.sh)")
+	componentBin := fs.String("component-binary", "", "its program")
+	componentUnit := fs.String("component-unit", "", "its systemd unit")
 	fs.Parse(args)
 
 	seed, err := os.ReadFile(*seedFile)
@@ -144,16 +145,19 @@ func release(args []string) error {
 			SHA256: hex.EncodeToString(sum[:]), Size: int64(len(archive)),
 		}},
 	}
-	if *sensor != "" {
-		prog, err := os.ReadFile(*sensor)
+	if *component != "" {
+		prog, err := os.ReadFile(*componentBin)
 		if err != nil {
 			return err
 		}
-		unit, err := os.ReadFile(*sensorUnit)
+		unit, err := os.ReadFile(*componentUnit)
 		if err != nil {
 			return err
 		}
 		c := ebpfprofiler.SecurityAgent
+		if *component == ebpfprofiler.Profiler.Name {
+			c = ebpfprofiler.Profiler
+		}
 		top := c.TopDir(*version, *goos, *arch)
 		tgz, err := tarball(top, []string{c.Binary, c.UnitFile}, map[string]fileEntry{c.Binary: {prog, 0o755}, c.UnitFile: {unit, 0o644}})
 		if err != nil {

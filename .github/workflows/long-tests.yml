@@ -51,10 +51,14 @@ jobs:
             docker compose -p "$p" down -v --remove-orphans || true
           done
 
-  sensor-update:
-    name: security sensor kept current by the infra agent (systemd)
+  component-update:
+    name: ${{ matrix.component }} kept current by the infra agent (systemd)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [security-agent, ebpf-profiler]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
@@ -63,7 +67,8 @@ jobs:
           cache-dependency-path: |
             agents/infra/go.sum
             agents/security/go.sum
-      - run: ./agents/infra/test/update/component.sh
+            agents/ebpf/go.sum
+      - run: ./agents/infra/test/update/component.sh ${{ matrix.component }}
 
   infra-aptlists:
     name: infra agent against apt (Ubuntu 24.04, Debian 12)
@@ -229,7 +234,7 @@ jobs:
 
   report:
     name: report
-    needs: [go-integration, web-playwright, sensor-update, infra-aptlists, reviewer-e2e, updater-acceptance, mixed-version, install-server-test, backup-restore, tls-e2e, tiered-e2e, sso-e2e]
+    needs: [go-integration, web-playwright, component-update, infra-aptlists, reviewer-e2e, updater-acceptance, mixed-version, install-server-test, backup-restore, tls-e2e, tiered-e2e, sso-e2e]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

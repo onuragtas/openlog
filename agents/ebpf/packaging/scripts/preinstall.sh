@@ -9,6 +9,13 @@ set -e
 
 USER_NAME=openlog-ebpf
 
+# deb: installing again after "remove" is a first installation too, but postinst is told an old version as in an upgrade, and prerm has disabled the
+# service. Tell it.
+if [ "$1" = install ]; then
+	mkdir -p /opt/openlog/ebpf-profiler
+	: >/opt/openlog/ebpf-profiler/.first-install
+fi
+
 nologin=/usr/sbin/nologin
 [ -x "$nologin" ] || nologin=/sbin/nologin
 [ -x "$nologin" ] || nologin=/bin/false

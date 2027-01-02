@@ -21585,6 +21585,54 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Everything except info'**
   String get notifyLow;
+
+  /// No description provided for @profilerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole-host profiler'**
+  String get profilerTitle;
+
+  /// No description provided for @profilerVersionUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Version not reported'**
+  String get profilerVersionUnknown;
+
+  /// No description provided for @profilerRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get profilerRunning;
+
+  /// No description provided for @profilerNotRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Not running'**
+  String get profilerNotRunning;
+
+  /// No description provided for @profilerBehind.
+  ///
+  /// In en, this message translates to:
+  /// **'Older than the infra agent ({version})'**
+  String profilerBehind(String version);
+
+  /// No description provided for @profilerSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'The infra agent updates it within a few minutes.'**
+  String get profilerSoon;
+
+  /// No description provided for @profilerRolledBack.
+  ///
+  /// In en, this message translates to:
+  /// **'{version} did not run on this host, so the version before it is back. The next release is tried again.'**
+  String profilerRolledBack(String version);
+
+  /// No description provided for @profilerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The update to {version} did not work.'**
+  String profilerFailed(String version);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

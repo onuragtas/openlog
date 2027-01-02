@@ -9,6 +9,7 @@ import { hostQuery, metricQuery } from "@/api/queries";
 import { PHPAccessNotice } from "@/components/onboarding/PHPAccessNotice";
 import { HostIdentityPanel } from "@/components/fleet/HostIdentityPanel";
 import { JavaAgentPanel } from "@/components/fleet/JavaAgentPanel";
+import { ProfilerPanel } from "@/components/fleet/ProfilerPanel";
 import { usePermissions } from "@/lib/org-writable";
 import { can } from "@/api/roles";
 import { WriteGuard, WriteGuardLink } from "@/components/ReadOnly";
@@ -194,6 +195,8 @@ export function HostOverviewTab({ hostId }: { hostId: string }) {
       <HostIdentityPanel hostId={hostId} canManage={canManageFleet} />
       {/* JVMs with the openlog Java agent and the jar the infra agent keeps current (java-agent.md §2). */}
       {fleetHost?.java_agent && <JavaAgentPanel host={fleetHost} canManage={canManageFleet} />}
+      {/* The whole-host profiler, which the infra agent keeps at its own version (ebpf-profiler.md §8). */}
+      {fleetHost?.ebpf_profiler && <ProfilerPanel profiler={fleetHost.ebpf_profiler} agentVersion={fleetHost.agent.version} />}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {OVERVIEW_CHARTS.map((def) => (
           <MetricChartCard key={def.id} hostId={hostId} range={range} def={def} canAlert={canAlert} />

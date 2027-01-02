@@ -34904,6 +34904,7 @@ class FleetHost {
     required this.phpAgent,
     this.phpAccess,
     required this.javaAgent,
+    this.ebpfProfiler,
   });
 
   factory FleetHost.fromJson(Object? json, [String path = 'FleetHost']) {
@@ -34944,6 +34945,12 @@ class FleetHost {
         path,
         (v, p) => FleetHostJavaAgent.fromJson(v, p),
       ),
+      ebpfProfiler: _opt(
+        m,
+        'ebpf_profiler',
+        path,
+        (v, p) => FleetHostProfiler.fromJson(v, p),
+      ),
     );
   }
 
@@ -34963,6 +34970,7 @@ class FleetHost {
     'php_agent': phpAgent.toJson(),
     if (phpAccess != null) 'php_access': phpAccess!.toJson(),
     'java_agent': javaAgent.toJson(),
+    if (ebpfProfiler != null) 'ebpf_profiler': ebpfProfiler!.toJson(),
   };
 
   final String hostId;
@@ -34980,6 +34988,7 @@ class FleetHost {
   final FleetHostPHPAgent phpAgent;
   final FleetPHPAccess? phpAccess;
   final FleetHostJavaAgent javaAgent;
+  final FleetHostProfiler? ebpfProfiler;
 }
 
 /// `FleetHostAgent` of the openlog API contract.
@@ -38694,6 +38703,62 @@ class FleetHostJavaAgent {
   final FleetJavaOverride? override;
   final FleetHostJavaAgentStatus status;
   final String? statusTarget;
+}
+
+/// `FleetHostProfiler` of the openlog API contract.
+class FleetHostProfiler {
+  const FleetHostProfiler({
+    this.version,
+    required this.behind,
+    required this.managed,
+    required this.mode,
+    required this.active,
+    required this.state,
+    required this.detail,
+    this.update,
+  });
+
+  factory FleetHostProfiler.fromJson(
+    Object? json, [
+    String path = 'FleetHostProfiler',
+  ]) {
+    final m = _obj(json, path);
+    return FleetHostProfiler(
+      version: _opt(m, 'version', path, _str),
+      behind: _req(m, 'behind', path, _bool),
+      managed: _req(m, 'managed', path, _str),
+      mode: _req(m, 'mode', path, _str),
+      active: _req(m, 'active', path, _bool),
+      state: _req(m, 'state', path, _str),
+      detail: _req(m, 'detail', path, _str),
+      update: _opt(
+        m,
+        'update',
+        path,
+        (v, p) => FleetJavaAgentUpdate.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'version': ?version,
+    'behind': behind,
+    'managed': managed,
+    'mode': mode,
+    'active': active,
+    'state': state,
+    'detail': detail,
+    if (update != null) 'update': update!.toJson(),
+  };
+
+  final String? version;
+  final bool behind;
+  final String managed;
+  final String mode;
+  final bool active;
+  final String state;
+  final String detail;
+  final FleetJavaAgentUpdate? update;
 }
 
 /// A key other than the bound one that signed for the host.

@@ -86,6 +86,13 @@ It stays a separate package and a separate service because it holds capabilities
 not, and the installer says on the way out what was granted. It is verified against the same signed
 release manifest as the agent — size and SHA-256.
 
+Once installed it needs no care: the infra agent on the host brings it to its own version with every update, and
+goes back when a version does not run ([ebpf-profiler.md](../../docs/contracts/ebpf-profiler.md) §8). To switch it
+off, `sudo systemctl disable --now openlog-ebpf-profiler`; it then stays off and at its version. The console shows
+the version, and why it is behind when it is, on the page of the host. The unit starts
+`/opt/openlog/ebpf-profiler/current/openlog-ebpf-profiler`; if you copy the tarball there by hand, make the link:
+`ln -s . /opt/openlog/ebpf-profiler/current`.
+
 Where it cannot run — not Linux, or the tarball install method — it is skipped with a reason and the
 agent installs as usual. Naming it explicitly with `--with-ebpf-profiler` turns those same conditions
 into errors instead: someone who asked for it by name is owed a failure, not a silent no-op.

@@ -64,6 +64,13 @@ func Apply(ctx context.Context, o ApplyOptions) *Status {
 	if o.Sys == nil || !o.Sys.IsRoot() || o.StatusDir == "" || o.Config.InstallRoot == "" {
 		return nil
 	}
+	statusPath := filepath.Join(o.StatusDir, c.StatusFile)
+	var prev Status
+	if err := o.Sys.LoadTrustedJSON(statusPath, &prev); err != nil {
+		prev = Status{}
+	}
+	a := &applier{o: o, c: c, log: log, root: filepath.Clean(o.Config.InstallRoot), prev: prev}
+	a.forgetRemoved(ctx)
 	req, err := loadRequest(o.StateDir, c)
 	if err != nil {
 		if !errors.Is(err, fs.ErrNotExist) {
@@ -71,18 +78,12 @@ func Apply(ctx context.Context, o ApplyOptions) *Status {
 		}
 		return nil
 	}
-	statusPath := filepath.Join(o.StatusDir, c.StatusFile)
-	var prev Status
-	if err := o.Sys.LoadTrustedJSON(statusPath, &prev); err != nil {
-		prev = Status{}
-	}
 	// A request is handled once: the agent writes a new id for every decision.
 	if !requestID.MatchString(req.ID) || req.ID == prev.RequestID {
 		return nil
 	}
-	a := &applier{o: o, c: c, log: log, root: filepath.Clean(o.Config.InstallRoot), prev: prev}
 	st := &Status{RequestID: req.ID, At: o.Now().UTC(), Action: update.Truncate(req.Action, 32),
-		Target: update.Truncate(req.Version, 64), Previous: prev.Previous}
+		Target: update.Truncate(req.Version, 64), Previous: prev.Previous, UnitSHA256: prev.UnitSHA256}
 	a.st = st
 	st.Version = InstalledVersion(a.root)
 	a.handle(ctx, req)
@@ -105,6 +106,15 @@ type applier struct {
 	root string
 	prev Status
 	st   *Status
+	// fleet: this agent already managed the root before the request.
+	fleet bool
+	// keepDisabled: the service was not enabled before (hostState).
+	keepDisabled bool
+}
+
+func sha256Hex(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
 }
 
 func loadRequest(stateDir string, c Component) (Request, error) {
@@ -148,6 +158,7 @@ func (a *applier) ownership() (exists, fleet bool) {
 
 func (a *applier) handle(ctx context.Context, req Request) {
 	exists, fleet := a.ownership()
+	a.fleet = fleet
 	switch req.Action {
 	case ActionInstall:
 		if optedOut(a.o.OptOutFile) {
@@ -181,13 +192,56 @@ func (a *applier) handle(ctx context.Context, req Request) {
 	}
 }
 
-// packaged reports whether the .deb or .rpm of a component that takes over packages is installed: its program is at the top of the root.
+// packaged reports whether the .deb or .rpm is installed: its program is at the top of the root. Its files stay where they are: new versions go next to
+// them, and the way back from a version that does not run is the packaged one.
 func (a *applier) packaged() bool {
-	return a.c.TakesOverPackage && a.o.Sys.TrustedFile(filepath.Join(a.root, a.c.Binary)) == nil
+	return a.o.Sys.TrustedFile(filepath.Join(a.root, a.c.Binary)) == nil
 }
 
-// usePackage goes back to the packaged version and removes what this agent added next to it.
-func (a *applier) usePackage(ctx context.Context) error {
+// hostState looks how the host's owner left the service: one that does not start at boot is not enabled by an update, and one that does not run either
+// is not started. off says why it is left alone ("" = it is not switched off).
+func (a *applier) hostState(ctx context.Context) (off string) {
+	if !a.c.HostDecides || !a.systemdRunning() {
+		return ""
+	}
+	if t, err := os.Readlink(a.sysPath("/etc/systemd/system/" + a.c.UnitName)); err == nil && t == os.DevNull {
+		return "masked"
+	}
+	if a.run(ctx, "systemctl", "is-enabled", "--quiet", a.c.UnitName) == nil {
+		return ""
+	}
+	a.keepDisabled = true
+	if a.run(ctx, "systemctl", "is-active", "--quiet", a.c.UnitName) != nil {
+		return "disabled"
+	}
+	return ""
+}
+
+// savedUnit is the unit of an installation made by hand, in the install root: there is no package that has another one.
+const savedUnit = ".unit-before-openlog-infra-agent"
+
+// forgetRemoved removes the unit file this agent left in /etc when the package it had taken over is gone: packages up to 0.1.177 do not know about it,
+// and it would hide the unit of a package that is installed later.
+func (a *applier) forgetRemoved(ctx context.Context) {
+	p := a.sysPath("/etc/systemd/system/" + a.c.UnitName)
+	if !ownUnit(p, &a.prev) {
+		return
+	}
+	if _, err := os.Lstat(a.root); !errors.Is(err, fs.ErrNotExist) {
+		return
+	}
+	if err := os.Remove(p); err != nil {
+		a.log.Warn("unit of a removed package not deleted", "path", p, "error", err)
+		return
+	}
+	a.log.Info("unit of a removed package deleted", "path", p)
+	if a.systemdRunning() {
+		_ = a.run(ctx, "systemctl", "daemon-reload")
+	}
+}
+
+// usePackage goes back to the packaged version and removes what this agent added next to it. start is false for a service that the host's owner stopped.
+func (a *applier) usePackage(ctx context.Context, start bool) error {
 	tmp := filepath.Join(a.root, fmt.Sprintf(".current.%d.tmp", os.Getpid()))
 	os.Remove(tmp)
 	if err := os.Symlink(".", tmp); err != nil {
@@ -199,10 +253,16 @@ func (a *applier) usePackage(ctx context.Context) error {
 	}
 	update.SyncDir(a.root)
 	// The package's own unit is in /usr/lib; ours in /etc hides it.
-	if err := os.Remove(a.sysPath("/etc/systemd/system/" + a.c.UnitName)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	etc := a.sysPath("/etc/systemd/system/" + a.c.UnitName)
+	if b, err := update.ReadLimited(filepath.Join(a.root, savedUnit), 1<<20); err == nil {
+		if err := update.WriteFileAtomic(etc, b, 0o644); err != nil {
+			return err
+		}
+	} else if err := os.Remove(etc); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	for _, p := range []string{"versions", MarkerFile} {
+	a.st.UnitSHA256 = ""
+	for _, p := range []string{"versions", MarkerFile, savedUnit} {
 		if err := os.RemoveAll(filepath.Join(a.root, p)); err != nil {
 			return err
 		}
@@ -210,7 +270,7 @@ func (a *applier) usePackage(ctx context.Context) error {
 	if !a.systemdRunning() {
 		return nil
 	}
-	if err := a.run(ctx, "systemctl", "daemon-reload"); err != nil {
+	if err := a.run(ctx, "systemctl", "daemon-reload"); err != nil || !start {
 		return err
 	}
 	return a.start(ctx)
@@ -220,6 +280,7 @@ func (a *applier) usePackage(ctx context.Context) error {
 // not from the request; "" = there was none but the package.
 func (a *applier) rollback(ctx context.Context, want string) {
 	a.st.Operation = OpRollback
+	_ = a.hostState(ctx)
 	bad, prev := a.st.Version, a.prev.Previous
 	if want != prev {
 		a.reject("the version before this one is %q, not %q", prev, update.Truncate(want, 64))
@@ -231,7 +292,7 @@ func (a *applier) rollback(ctx context.Context, want string) {
 			a.reject("there is no version to go back to")
 			return
 		}
-		if err := a.usePackage(ctx); err != nil {
+		if err := a.usePackage(ctx, true); err != nil {
 			a.st.Result, a.st.Error = ResultFailed, update.Truncate("packaged version: "+err.Error(), 1024)
 			return
 		}
@@ -296,6 +357,12 @@ func (a *applier) install(ctx context.Context, req Request) {
 		a.reject("%v", err)
 		return
 	}
+	if cur != "" || a.packaged() {
+		if off := a.hostState(ctx); off != "" {
+			a.reject("%s is %s on this host; leaving it alone", a.c.UnitName, off)
+			return
+		}
+	}
 
 	versions := filepath.Join(a.root, "versions")
 	for _, d := range []string{a.root, versions} {
@@ -348,7 +415,7 @@ func (a *applier) install(ctx context.Context, req Request) {
 		}
 	}
 	if a.packaged() {
-		if err := a.usePackage(ctx); err != nil {
+		if err := a.usePackage(ctx, true); err != nil {
 			a.st.Error = update.Truncate(detail+"; packaged version: "+err.Error(), 1024)
 		}
 		a.st.Result, a.st.Version, a.st.Previous = ResultRolledBack, "", ""
@@ -432,7 +499,11 @@ func (a *applier) enable(ctx context.Context, ver string) (bool, string) {
 // start enables the unit and starts what current points at now. Restart, because after an upgrade the version before is still running. Without the order
 // of units, because this runs while the infra agent's own unit is starting: a unit that comes after it would wait for this step, and this step for it.
 func (a *applier) start(ctx context.Context) error {
-	for _, args := range [][]string{{"enable", a.c.UnitName}, {"--job-mode=ignore-dependencies", "restart", a.c.UnitName}} {
+	cmds := [][]string{{"enable", a.c.UnitName}, {"--job-mode=ignore-dependencies", "restart", a.c.UnitName}}
+	if a.keepDisabled {
+		cmds = cmds[1:]
+	}
+	for _, args := range cmds {
 		if err := a.run(ctx, "systemctl", args...); err != nil {
 			return fmt.Errorf("systemctl %s: %w", strings.Join(args, " "), err)
 		}
@@ -469,8 +540,8 @@ func (a *applier) account(ctx context.Context) error {
 }
 
 // installUnit writes the version's unit file to /etc/systemd/system, where install.sh and every other tarball
-// installation keeps its units (reconcile.go: "tarball installs manage /etc/systemd/system"). A packaged unit in
-// /usr/lib belongs to dpkg/rpm and stops the installation instead.
+// installation keeps its units (reconcile.go: "tarball installs manage /etc/systemd/system"). There it hides the unit of the
+// package, which belongs to dpkg/rpm and is not changed; drop-ins (systemctl edit) apply to either.
 func (a *applier) installUnit(ctx context.Context, ver string) error {
 	src := filepath.Join(a.root, "versions", ver, a.c.UnitFile)
 	data, err := update.ReadLimited(src, 1<<20)
@@ -479,20 +550,23 @@ func (a *applier) installUnit(ctx context.Context, ver string) error {
 	}
 	etc := "/etc/systemd/system/" + a.c.UnitName
 	usr := "/usr/lib/systemd/system/" + a.c.UnitName
-	target := ""
-	switch {
-	case a.exists(usr) && !a.c.TakesOverPackage:
-		// The .deb/.rpm owns that unit. This agent installs into its own root and never fights the package
-		// manager; a host with both is left to the operator (drop-ins: systemctl edit).
-		return fmt.Errorf("%s belongs to the package manager; not modified", usr)
-	case a.exists("/etc/systemd/system"):
-		target = etc
-	default:
+	if !a.exists("/etc/systemd/system") {
 		return errors.New("no systemd unit directory")
 	}
-	p := a.sysPath(target)
-	if cur, err := os.ReadFile(p); err == nil && string(cur) == string(data) {
+	p := a.sysPath(etc)
+	cur, err := os.ReadFile(p)
+	if err == nil && string(cur) == string(data) {
+		a.st.UnitSHA256 = sha256Hex(data)
 		return nil
+	}
+	if err == nil && a.packaged() && !a.fleet && !ownUnit(p, &a.prev) {
+		if a.exists(usr) {
+			if a.c.HostDecides {
+				return fmt.Errorf("%s was made on this host; not replaced", etc)
+			}
+		} else if err := update.WriteFileAtomic(filepath.Join(a.root, savedUnit), cur, 0o644); err != nil {
+			return fmt.Errorf("unit: %w", err)
+		}
 	}
 	if err := update.WriteFileAtomic(p, data, 0o644); err != nil {
 		return fmt.Errorf("unit: %w", err)
@@ -502,8 +576,8 @@ func (a *applier) installUnit(ctx context.Context, ver string) error {
 			return fmt.Errorf("unit: %w", err)
 		}
 	}
-	sum := sha256.Sum256(data)
-	a.log.Info("unit installed", "path", target, "sha256", hex.EncodeToString(sum[:]))
+	a.st.UnitSHA256 = sha256Hex(data)
+	a.log.Info("unit installed", "path", etc, "sha256", a.st.UnitSHA256)
 	if a.systemdRunning() {
 		if err := a.run(ctx, "systemctl", "daemon-reload"); err != nil {
 			return fmt.Errorf("daemon-reload: %w", err)
@@ -515,7 +589,8 @@ func (a *applier) installUnit(ctx context.Context, ver string) error {
 func (a *applier) uninstall(ctx context.Context) {
 	if a.packaged() {
 		// What the package brought is the package manager's to remove.
-		if err := a.usePackage(ctx); err != nil {
+		stopped := a.hostState(ctx) != "" || (a.c.HostDecides && a.systemdRunning() && a.run(ctx, "systemctl", "is-active", "--quiet", a.c.UnitName) != nil)
+		if err := a.usePackage(ctx, !stopped); err != nil {
 			a.st.Result, a.st.Error = ResultFailed, update.Truncate(err.Error(), 1024)
 			return
 		}

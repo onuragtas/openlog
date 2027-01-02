@@ -20424,6 +20424,23 @@ components:
           description: PHP-FPM pools and whether their users may send spans to php.sock (php-agent.md §1); null when not reported
           anyOf: [{ $ref: "#/components/schemas/FleetPHPAccess" }, { type: "null" }]
         java_agent: { $ref: "#/components/schemas/FleetHostJavaAgent" }
+        ebpf_profiler:
+          description: The whole-host profiler, which the infra agent keeps at its own version (ebpf-profiler.md §8); null when none is installed or it is not reported
+          anyOf: [{ $ref: "#/components/schemas/FleetHostProfiler" }, { type: "null" }]
+
+    FleetHostProfiler:
+      type: object
+      required: [version, behind, managed, mode, active, state, detail, update]
+      properties:
+        version: { type: [string, "null"], description: Installed version (null when not reported) }
+        behind: { type: boolean, description: Older than the infra agent of the host }
+        managed: { type: string, description: "fleet (the infra agent put this version there), package (the .deb or .rpm) or manual" }
+        mode: { type: string, description: "ebpf_profiler.mode of the host: update, auto, manual or off" }
+        active: { type: boolean, description: The service runs }
+        state: { type: string, description: "installed, staged, inactive, held (its owner stopped or disabled it, or gave it a unit of their own), unmanaged or error" }
+        detail: { type: string, description: "Explanation of state, with the command to run where there is one" }
+        update:
+          anyOf: [{ $ref: "#/components/schemas/FleetJavaAgentUpdate" }, { type: "null" }]
 
     FleetJavaOverride:
       type: object

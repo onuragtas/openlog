@@ -235,29 +235,6 @@ func TestApplyFirstInstallFailureLeavesNothing(t *testing.T) {
 	}
 }
 
-func TestApplyLeavesAPackagedUnitAlone(t *testing.T) {
-	skipUnsupported(t)
-	e := newEnv(t)
-	// install.sh installs the .deb/.rpm by default; that unit belongs to dpkg/rpm.
-	if err := os.WriteFile(e.pkgUnitPath(), []byte("[Unit]\n# packaged\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	e.stage("1.0.0", "")
-	st := e.apply(ActionInstall, "1.0.0")
-	if st.Result != ResultFailed || !strings.Contains(st.Error, "belongs to the package manager") {
-		t.Fatalf("packaged unit = %+v", st)
-	}
-	if b, _ := os.ReadFile(e.pkgUnitPath()); !strings.Contains(string(b), "packaged") {
-		t.Fatalf("the packaged unit was changed: %q", b)
-	}
-	if _, err := os.Stat(e.unitPath()); err == nil {
-		t.Fatal("a second unit was installed next to the packaged one")
-	}
-	if _, err := os.Stat(e.root); err == nil {
-		t.Fatal("the install root survived a failed installation")
-	}
-}
-
 // An extracted tree that is not root-owned is refused: the agent user must never be able to put a file into
 // the installation it later runs as root.
 func TestApplyRefusesATreeThatIsNotRootOwned(t *testing.T) {

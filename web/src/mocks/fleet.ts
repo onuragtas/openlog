@@ -147,6 +147,13 @@ function seedHosts(now: number): FleetHost[] {
     hosts.push({
       php_agent: seedPHP(i, container, version, now),
       java_agent: seedJava(i, container, now),
+      // The first host's owner stopped the service, so its profiler stays behind.
+      ebpf_profiler: container
+        ? null
+        : i === 0
+          ? { version: "0.1.0", behind: true, managed: "package", mode: "update", active: false, state: "held", update: null,
+              detail: "openlog-ebpf-profiler.service is disabled on this host, so the profiler is not updated; it is brought to the infra agent's version after: systemctl enable --now openlog-ebpf-profiler" }
+          : { version, behind: false, managed: "fleet", mode: "update", active: true, state: "installed", detail: "", update: null },
       php_access: container
         ? null
         : {

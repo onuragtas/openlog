@@ -569,6 +569,16 @@ export const tr: Messages = {
       forget: "Sunucuyu unut",
       forgetConfirm: "Unut: sonraki anahtar bağlanır",
     },
+    profiler: {
+      title: "Tüm makine profilleyicisi",
+      versionUnknown: "Sürüm bildirilmedi",
+      running: "Çalışıyor",
+      notRunning: "Çalışmıyor",
+      behind: "Infra agent'tan eski ({{version}})",
+      soon: "Infra agent onu birkaç dakika içinde günceller.",
+      rolledBack: "{{version}} bu sunucuda çalışmadı, önceki sürüme dönüldü. Bir sonraki sürüm yeniden denenir.",
+      failed: "{{version}} sürümüne güncelleme olmadı.",
+    },
     javaPanel: {
       title: "Java agent",
       description: "Bu sunucuda openlog Java agent'ını yükleyen JVM'ler ve infra agent'ın güncel tuttuğu jar.",

@@ -137,6 +137,7 @@ type syncRequest struct {
 	PHPAgent                   json.RawMessage `json:"php_agent"`
 	PHPAccess                  json.RawMessage `json:"php_access"`
 	JavaAgent                  json.RawMessage `json:"java_agent"`
+	EBPFProfiler               json.RawMessage `json:"ebpf_profiler"`
 }
 
 // SyncResponse is the sync answer.
@@ -247,6 +248,7 @@ func (s *SyncService) handleSync(w http.ResponseWriter, r *http.Request) {
 		PHPAgent:                   ParsePHPAgentReport(req.PHPAgent),
 		PHPAccess:                  ParsePHPAccessReport(req.PHPAccess),
 		JavaAgent:                  ParseJavaAgentReport(req.JavaAgent),
+		EBPFProfiler:               ParseEBPFProfilerReport(req.EBPFProfiler),
 	}
 	if u := req.Update; u != nil {
 		if st := clip(strings.TrimSpace(u.State), 32); st != "" {

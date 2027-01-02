@@ -4,9 +4,8 @@
 // into state_dir and writes a request; the privileged step ("-apply" of the next start) verifies everything
 // again, installs root-owned into install_root/versions/<v>/ and switches current to it.
 //
-// It never touches an installation it does not own. install.sh installs the .deb or .rpm by default, and a root
-// without this agent's marker file belongs to the package manager or to a person; the agent reports it and
-// leaves it alone.
+// An installation of the .deb or .rpm is taken over (D-180, D-191): its files are never changed, versions/<v>/ is put
+// next to them. Any other root without this agent's marker file belongs to a person and is left alone.
 package ebpfprofiler
 
 import (
@@ -107,6 +106,8 @@ const (
 	StatusUnmanaged = "unmanaged"
 	// StatusInactive: the profiler is installed, but its service is not running.
 	StatusInactive = "inactive"
+	// StatusHeld: the host's owner stopped or disabled the service, or gave it a unit of their own, so it is not updated.
+	StatusHeld = "held"
 )
 
 // Remote is the ebpf_profiler section of a sync response: the fleet's settings for this host.
@@ -129,7 +130,7 @@ type Report struct {
 	Capable bool   `json:"capable"`
 	Reason  string `json:"reason,omitempty"`
 	// Managed says who owns the install root (ManagedBy): none, fleet, package or manual. Unlike the Java agent
-	// this is not a yes/no, because install.sh installs the package by default and that root is left alone.
+	// this is not a yes/no, because install.sh installs the package by default.
 	Managed        string `json:"managed"`
 	CurrentVersion string `json:"current_version"`
 	TargetVersion  string `json:"target_version"`
@@ -173,6 +174,8 @@ type Status struct {
 	Previous string `json:"previous,omitempty"`
 	Error    string `json:"error,omitempty"`
 	Unit     string `json:"unit,omitempty"`
+	// UnitSHA256 is the unit file this agent has in /etc ("" = none), by which it knows its own again after the package and the marker are gone.
+	UnitSHA256 string `json:"unit_sha256,omitempty"`
 }
 
 // State is what the agent reports about itself.

@@ -379,6 +379,7 @@ func Parse(data []byte, cfg *Config) error {
 	if err := dec.Decode(cfg); err != nil && !errors.Is(err, io.EOF) {
 		return err
 	}
+	cfg.EBPFProfiler.applyShipped(data)
 	return nil
 }
 

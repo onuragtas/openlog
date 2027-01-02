@@ -17,6 +17,7 @@ import 'cost_host_screen.dart';
 import 'detail_scaffold.dart';
 import 'host_changes_screen.dart';
 import 'host_identity_screen.dart';
+import 'host_profiler_view.dart';
 import 'host_security_screen.dart';
 import 'host_tabs.dart';
 import 'list_scaffold.dart';
@@ -186,6 +187,18 @@ class _HostScreenState extends State<HostScreen> {
           title: l.identityTitle,
           children: [
             HostIdentityView(mode: identity.mode, host: identity.host),
+          ],
+        ),
+
+      if (_c.fleetHost case final fleet? when fleet.ebpfProfiler != null)
+        DetailSection(
+          key: const Key('host-profiler'),
+          title: l.profilerTitle,
+          children: [
+            HostProfilerView(
+              profiler: fleet.ebpfProfiler!,
+              agentVersion: fleet.agent.version,
+            ),
           ],
         ),
 

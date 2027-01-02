@@ -724,6 +724,10 @@ class HostController extends DetailController<Host> {
   /// endpoint, and then the section does not appear.
   HostIdentityAnswer? identity;
 
+  /// The host as its infra agent reports it in sync, for the whole-host
+  /// profiler. Null when the server does not know the host's agent.
+  FleetHost? fleetHost;
+
   @override
   String get forbiddenKind => 'sectionForbidden';
 
@@ -779,6 +783,17 @@ class HostController extends DetailController<Host> {
       rethrow;
     } on ApiException {
       // An older server, or one with static keys.
+    } on ApiShapeError {
+      // No answer it can read, no section.
+    }
+    fleetHost = null;
+    try {
+      final page = await _client.fleetHosts(q: hostId, limit: 50);
+      fleetHost = page.hosts.where((h) => h.hostId == hostId).firstOrNull;
+    } on ApiUnreachable {
+      rethrow;
+    } on ApiException {
+      // Not for this role, or a server without a fleet.
     } on ApiShapeError {
       // No answer it can read, no section.
     }

@@ -76,6 +76,12 @@ curl -fsSL .../install.sh | sudo sh -s -- --license-key KEY --endpoint URL --no-
 Altyapı ajanında olmayan yetkileri taşıdığı için ayrı bir paket ve ayrı bir servis olarak kalır, kurulum da çıkarken nelerin
 verildiğini söyler. Ajanla aynı imzalı sürüm manifest'ine karşı doğrulanır: boyut ve SHA-256.
 
+Kurulduktan sonra bakım istemez: makinedeki altyapı ajanı onu her güncellemeyle kendi sürümüne getirir, çalışmayan bir sürümden geri döner
+([ebpf-profiler.md](/tr/contracts/ebpf-profiler) §8). Kapatmak için `sudo systemctl disable --now openlog-ebpf-profiler`; kapalı ve olduğu sürümde
+kalır. Konsol sürümü ve gerideyse sebebini sunucunun sayfasında gösterir. Unit
+`/opt/openlog/ebpf-profiler/current/openlog-ebpf-profiler` programını başlatır; tarball'ı elle kopyalıyorsan linki de oluştur:
+`ln -s . /opt/openlog/ebpf-profiler/current`.
+
 Çalışamayacağı yerde (Linux değilse veya kurulum yöntemi tarball ise) bir gerekçeyle atlanır ve ajan her zamanki gibi kurulur.
 `--with-ebpf-profiler` ile açıkça istersen aynı koşullar hataya dönüşür: bunu adıyla isteyen biri, sessizce hiçbir şey yapılmamasını
 değil, hata almayı hak eder.

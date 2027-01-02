@@ -375,7 +375,8 @@ bildirmezse NULL), `php_access` (`0064_php_access`, jsonb: son sync isteğinin `
 grubu, PHP-FPM pool'ları ve kullanıcılarının `php.sock`'a yazıp yazamayacağı, php-agent.md §1), en fazla 512 pool; ajan
 bildirmezse NULL), `java_agent` (`0086_java_agent_fleet`, jsonb: son sync isteğinin `java_agent` bölümü
 (yönetilen jar sürümü, link durumu, yüklü sürüm ve `restart_pending` ile JVM'ler, son işlem), en fazla 64
-JVM; ajan bildirmezse NULL).
+JVM; ajan bildirmezse NULL), `ebpf_profiler` (`0164_host_ebpf_profiler`, jsonb: aynı istekten tüm makine profilleyicisinin
+sürümü, sahibi, durumu, sebebi ve son işlemi; ajan bildirmezse NULL).
 
 **Yalnızca ingest tarafından, asenkron** yazılır: sync istekleri bellekten yanıtlanır; raporlar pod başına kuyruğa alınır
 (host başına birleştirilir, `OPENLOG_FLEET_REPORT_QUEUE_SIZE` ile sınırlıdır, dolunca en eski rapor düşer:

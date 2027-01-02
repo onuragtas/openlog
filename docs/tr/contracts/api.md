@@ -1702,7 +1702,10 @@ bildirilen sürümle tam eşleşir, `state` bildirilen güncelleme durumuyla, `q
     "jvms": [{"pid": 4242, "name": "java", "command": "java -jar shop.jar", "agent_path": "/opt/openlog/openlog-javaagent.jar",
       "loaded_version": "0.3.0", "managed": true, "restart_pending": true, "started_at": "…", "container": false}],
     "update": {"operation": "upgrade", "version": "0.4.0", "state": "applied", "error": "", "changed_at": "…"} | null,
-    "override": {"mode": "auto", "updated_at": "…"} | null, "status": "up_to_date", "status_target": "0.4.0" | null}}],
+    "override": {"mode": "auto", "updated_at": "…"} | null, "status": "up_to_date", "status_target": "0.4.0" | null},
+  "ebpf_profiler": {"version": "0.1.164" | null, "behind": true, "managed": "package", "mode": "update", "active": false,
+    "state": "held", "detail": "openlog-ebpf-profiler.service is disabled on this host, …",
+    "update": {"operation": "upgrade", "version": "0.4.0", "state": "applied", "error": "", "changed_at": "…"} | null} | null}],
  "next_cursor": null}
 ```
 `php_agent.status`, PHP ajanı kararıdır (sync yanıtıyla aynı girdiler): `offer` (sonraki sync'inde `status_target` kurar),
@@ -1732,6 +1735,11 @@ ve host'u politikaya döndürür. Audit: `fleet.php_agent_override.set` (`detail
 `restart_pending` (JVM'ler hâlâ eski sürümü çalıştırıyor; yenisini yüklemek için o uygulamaları yeniden başlat; Windows:
 link kopyası kilitli), `unmanaged` (`link_path`, altyapı ajanının kurmadığı bir jar; `detail` nasıl devralınacağını açıklar), `error`, `not_found`; bildirilmemişse boş. `java_agent.status` karardır (sync yanıtıyla aynı girdiler): `offer`, `up_to_date`, `mode_off`, `manual`, `not_reported`, `not_capable`, `invalid_version`,
 `no_catalog`, `target_unavailable`, `no_artifact`, `already_failed`, `not_in_wave`, `outside_window`.
+
+`ebpf_profiler`, altyapı ajanının kendi sürümünde tuttuğu tüm makine profilleyicisidir ([ebpf-profiler.md](/tr/contracts/ebpf-profiler) §8); kurulu değilse ya da ajan
+bildirmiyorsa `null`. `behind`: host'un altyapı ajanından eski. `managed`: `fleet` (bu sürümü altyapı ajanı koydu) ya da `package`. `state`: `installed`, `staged`,
+`inactive` (çalışmıyor), `held` (host'un sahibi durdurdu, disable etti ya da kendi unit dosyasını koydu), `unmanaged` (mod ona dokunmuyor), `error`; `detail` açıklar.
+0.1.177'ye kadarki bir altyapı ajanının yanındaki paket için `version` `null`'dur.
 
 ### `PUT /api/v1/fleet/hosts/{host_id}/java-agent` `{"mode": "off"|"manual"|"auto"}` · `DELETE …/java-agent` {#put-api-v1-fleet-hosts-host-id-java-agent-mode-off-manual-auto-·-delete-java-agent}
 Politikanın `java_agent.mode` değeri yerine host'un Java ajanı modu; `auto` override wave'leri atlar (bakım

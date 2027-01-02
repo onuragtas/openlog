@@ -15426,6 +15426,25 @@ export interface components {
             /** @description PHP-FPM pools and whether their users may send spans to php.sock (php-agent.md §1); null when not reported */
             php_access: components["schemas"]["FleetPHPAccess"] | null;
             java_agent: components["schemas"]["FleetHostJavaAgent"];
+            /** @description The whole-host profiler, which the infra agent keeps at its own version (ebpf-profiler.md §8); null when none is installed or it is not reported */
+            ebpf_profiler?: components["schemas"]["FleetHostProfiler"] | null;
+        };
+        FleetHostProfiler: {
+            /** @description Installed version (null when not reported) */
+            version: string | null;
+            /** @description Older than the infra agent of the host */
+            behind: boolean;
+            /** @description fleet (the infra agent put this version there), package (the .deb or .rpm) or manual */
+            managed: string;
+            /** @description ebpf_profiler.mode of the host: update, auto, manual or off */
+            mode: string;
+            /** @description The service runs */
+            active: boolean;
+            /** @description installed, staged, inactive, held (its owner stopped or disabled it, or gave it a unit of their own), unmanaged or error */
+            state: string;
+            /** @description Explanation of state, with the command to run where there is one */
+            detail: string;
+            update: components["schemas"]["FleetJavaAgentUpdate"] | null;
         };
         FleetJavaOverride: {
             mode: components["schemas"]["FleetJavaAgentMode"];

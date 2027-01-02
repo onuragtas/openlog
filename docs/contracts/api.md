@@ -1730,7 +1730,10 @@ the reported version exactly, `state` the reported update state, `q` a substring
     "jvms": [{"pid": 4242, "name": "java", "command": "java -jar shop.jar", "agent_path": "/opt/openlog/openlog-javaagent.jar",
       "loaded_version": "0.3.0", "managed": true, "restart_pending": true, "started_at": "…", "container": false}],
     "update": {"operation": "upgrade", "version": "0.4.0", "state": "applied", "error": "", "changed_at": "…"} | null,
-    "override": {"mode": "auto", "updated_at": "…"} | null, "status": "up_to_date", "status_target": "0.4.0" | null}}],
+    "override": {"mode": "auto", "updated_at": "…"} | null, "status": "up_to_date", "status_target": "0.4.0" | null},
+  "ebpf_profiler": {"version": "0.1.164" | null, "behind": true, "managed": "package", "mode": "update", "active": false,
+    "state": "held", "detail": "openlog-ebpf-profiler.service is disabled on this host, …",
+    "update": {"operation": "upgrade", "version": "0.4.0", "state": "applied", "error": "", "changed_at": "…"} | null} | null}],
  "next_cursor": null}
 ```
 `php_agent.status` is the PHP agent decision (same inputs as the sync response): `offer` (installs `status_target`
@@ -1764,6 +1767,13 @@ link copy is locked), `unmanaged` (`link_path` is a jar the infra agent did not 
 adopt it), `error`, `not_found`; empty when not reported. `java_agent.status` is the decision (same inputs as the
 sync response): `offer`, `up_to_date`, `mode_off`, `manual`, `not_reported`, `not_capable`, `invalid_version`,
 `no_catalog`, `target_unavailable`, `no_artifact`, `already_failed`, `not_in_wave`, `outside_window`.
+
+`ebpf_profiler` is the whole-host profiler, which the infra agent keeps at its own version
+([ebpf-profiler.md](ebpf-profiler.md) §8); `null` when none is installed or the agent does not report it. `behind`: older
+than the infra agent of the host. `managed`: `fleet` (the infra agent put this version there) or `package`. `state`:
+`installed`, `staged`, `inactive` (not running), `held` (the host's owner stopped or disabled it, or gave it a unit file of
+their own), `unmanaged` (the mode leaves it alone), `error`; `detail` explains it. `version` is `null` for a package next to
+an infra agent up to 0.1.177.
 
 ### `PUT /api/v1/fleet/hosts/{host_id}/java-agent` `{"mode": "off"|"manual"|"auto"}` · `DELETE …/java-agent`
 The host's Java agent mode instead of the policy's `java_agent.mode`; an `auto` override skips waves (maintenance

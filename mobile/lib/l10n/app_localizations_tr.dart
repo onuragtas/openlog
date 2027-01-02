@@ -12690,4 +12690,34 @@ class LTr extends L {
 
   @override
   String get notifyLow => 'Bilgi dışında hepsi';
+
+  @override
+  String get profilerTitle => 'Tüm makine profilleyicisi';
+
+  @override
+  String get profilerVersionUnknown => 'Sürüm bildirilmedi';
+
+  @override
+  String get profilerRunning => 'Çalışıyor';
+
+  @override
+  String get profilerNotRunning => 'Çalışmıyor';
+
+  @override
+  String profilerBehind(String version) {
+    return 'Infra agent\'tan eski ($version)';
+  }
+
+  @override
+  String get profilerSoon => 'Infra agent onu birkaç dakika içinde günceller.';
+
+  @override
+  String profilerRolledBack(String version) {
+    return '$version bu sunucuda çalışmadı, önceki sürüme dönüldü. Bir sonraki sürüm yeniden denenir.';
+  }
+
+  @override
+  String profilerFailed(String version) {
+    return '$version sürümüne güncelleme olmadı.';
+  }
 }

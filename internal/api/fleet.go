@@ -214,6 +214,30 @@ type fleetHostJSON struct {
 	PHPAccess *fleet.PHPAccessReport `json:"php_access"`
 	// JavaAgent: JVMs with the openlog Java agent and the managed jar (fleet_java.go).
 	JavaAgent fleetHostJavaJSON `json:"java_agent"`
+	// EBPFProfiler is the whole-host profiler (null: none installed, or not reported).
+	EBPFProfiler *fleetHostProfilerJSON `json:"ebpf_profiler"`
+}
+
+// fleetHostProfilerJSON is the whole-host profiler of a host, which its infra agent keeps at its own version (ebpf-profiler.md §8).
+type fleetHostProfilerJSON struct {
+	Version *string `json:"version"`
+	// Behind: older than the infra agent of the host.
+	Behind  bool                   `json:"behind"`
+	Managed string                 `json:"managed"`
+	Mode    string                 `json:"mode"`
+	Active  bool                   `json:"active"`
+	State   string                 `json:"state"`
+	Detail  string                 `json:"detail"`
+	Update  *fleet.JavaAgentUpdate `json:"update"`
+}
+
+func hostProfilerResponse(h fleet.HostView) *fleetHostProfilerJSON {
+	r := h.EBPFProfiler
+	if !r.Installed() {
+		return nil
+	}
+	return &fleetHostProfilerJSON{Version: optString(r.CurrentVersion), Behind: r.Behind(h.Version), Managed: r.Managed, Mode: r.Mode, Active: r.Active,
+		State: r.Status, Detail: r.Detail, Update: r.Update}
 }
 
 func hostResponse(h fleet.HostView) fleetHostJSON {
@@ -232,6 +256,7 @@ func hostResponse(h fleet.HostView) fleetHostJSON {
 	out.PHPAgent = hostPHPResponse(h)
 	out.PHPAccess = h.PHPAccess
 	out.JavaAgent = hostJavaResponse(h)
+	out.EBPFProfiler = hostProfilerResponse(h)
 	return out
 }
 

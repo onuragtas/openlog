@@ -1,6 +1,7 @@
 package ebpfprofiler
 
 import (
+	"cmp"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -61,6 +62,8 @@ type Options struct {
 	UnitActive func(ctx context.Context) bool
 	// UnitRestarts is how often systemd had to start the service again since it was started (default: systemctl show).
 	UnitRestarts func(ctx context.Context) int
+	// Unit is what systemd knows about the service (default: systemctl show); only asked for a component with HostDecides.
+	Unit func(ctx context.Context) Unit
 
 	Now          func() time.Time
 	Log          *slog.Logger
@@ -81,8 +84,11 @@ type Manager struct {
 	current string
 	managed string
 	active  bool
-	seenAt  time.Time
-	fp      uint64
+	// pkgVersion is the version of the .deb or .rpm, held why the host's owner does not want an update ("" = they do).
+	pkgVersion, held string
+	pkgFile          string
+	seenAt           time.Time
+	fp               uint64
 
 	wake chan struct{}
 	kick chan struct{}
@@ -108,6 +114,9 @@ func NewManager(o Options) *Manager {
 	}
 	if o.UnitRestarts == nil {
 		o.UnitRestarts = o.Component.unitRestarts
+	}
+	if o.Unit == nil {
+		o.Unit = o.Component.unit
 	}
 	if o.RefreshEvery <= 0 {
 		o.RefreshEvery = time.Minute
@@ -165,6 +174,123 @@ func (c Component) unitRestarts(ctx context.Context) int {
 	return n
 }
 
+// Unit is the state of a service.
+type Unit struct {
+	// File is systemd's UnitFileState (enabled, disabled, masked, …), Active its ActiveState; both "" when it cannot say.
+	File, Active string
+	// Path is the unit file in use, Exe the program that runs.
+	Path, Exe string
+}
+
+func (c Component) unit(ctx context.Context) Unit {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	b, err := exec.CommandContext(ctx, "systemctl", "show", "--property=LoadState,UnitFileState,ActiveState,FragmentPath,MainPID", c.UnitName).Output()
+	if err != nil {
+		return Unit{}
+	}
+	v := map[string]string{}
+	for l := range strings.Lines(string(b)) {
+		if k, val, ok := strings.Cut(strings.TrimSpace(l), "="); ok {
+			v[k] = val
+		}
+	}
+	u := Unit{File: v["UnitFileState"], Active: v["ActiveState"], Path: v["FragmentPath"]}
+	switch v["LoadState"] {
+	case "masked":
+		u.File = "masked"
+	case "not-found":
+		return Unit{}
+	}
+	if pid := v["MainPID"]; pid != "" && pid != "0" {
+		u.Exe, _ = os.Readlink("/proc/" + pid + "/exe")
+	}
+	return u
+}
+
+// stopped says how the host's owner switched the service off ("" = they did not). One that failed is not stopped: a newer version may be what it needs.
+func (u Unit) stopped() string {
+	switch {
+	case strings.HasPrefix(u.File, "masked"):
+		return "is masked"
+	case u.File == "disabled" && u.Active != "active" && u.Active != "activating":
+		return "is disabled"
+	case u.Active == "inactive":
+		return "is stopped"
+	}
+	return ""
+}
+
+// hold explains why an installation that is there is not updated.
+func (m *Manager) hold(u Unit, managed string, st *Status) string {
+	name := m.o.Component.UnitName
+	short := strings.TrimSuffix(name, ".service")
+	if s := u.stopped(); s != "" {
+		cmd := "systemctl enable --now " + short
+		if s == "is masked" {
+			cmd = "systemctl unmask " + short + " && " + cmd
+		}
+		return fmt.Sprintf("%s %s on this host, so the %s is not updated; it is brought to the infra agent's version after: %s", name, s, m.o.Component.Title, cmd)
+	}
+	if managed == ManagedPackage && strings.HasPrefix(u.Path, "/etc/") {
+		if _, err := os.Lstat("/usr/lib/systemd/system/" + name); err == nil && !ownUnit(u.Path, st) {
+			return fmt.Sprintf("%s replaces the unit of the package on this host, so the %s is not updated; keep changes in a drop-in (systemctl edit %s) and run: systemctl revert %s",
+				u.Path, m.o.Component.Title, short, short)
+		}
+	}
+	return ""
+}
+
+// ownUnit reports whether the unit file at p is the one the privileged step put there.
+func ownUnit(p string, st *Status) bool {
+	if st == nil || st.UnitSHA256 == "" {
+		return false
+	}
+	b, err := update.ReadLimited(p, 1<<20)
+	return err == nil && sha256Hex(b) == st.UnitSHA256
+}
+
+// packageVersion asks the program of the .deb or .rpm for its version ("" = there is none, or it does not say). It is asked again when the file changes.
+func (m *Manager) packageVersion(ctx context.Context) string {
+	if !m.packaged() {
+		return ""
+	}
+	p := filepath.Join(m.o.Config.InstallRoot, m.o.Component.Binary)
+	fi, err := os.Stat(p)
+	if err != nil {
+		return ""
+	}
+	file := fmt.Sprintf("%d %s", fi.Size(), fi.ModTime())
+	m.mu.Lock()
+	known, v := m.pkgFile == file, m.pkgVersion
+	m.mu.Unlock()
+	if known {
+		return v
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	b, err := exec.CommandContext(ctx, p, "-version").Output()
+	if err != nil {
+		return ""
+	}
+	if f := strings.Fields(string(b)); len(f) > 1 && validVersion(f[1]) {
+		v = f[1]
+	} else {
+		v = ""
+	}
+	m.mu.Lock()
+	m.pkgFile = file
+	m.mu.Unlock()
+	return v
+}
+
+// atLeast reports whether version a is known and not older than b.
+func atLeast(a, b string) bool {
+	av, err1 := lib.ParseVersion(a)
+	bv, err2 := lib.ParseVersion(b)
+	return err1 == nil && err2 == nil && lib.Compare(av, bv) >= 0
+}
+
 // maxRestarts is how often a new version may be started again before its check. One that crashes over and over is running at some moments, and the check
 // looks at one moment.
 const maxRestarts = 1
@@ -180,12 +306,16 @@ func (m *Manager) loadInstall(ctx context.Context) {
 	// Without a Sys this only sees whether the marker is there, not whether it is root-owned; the privileged
 	// step checks that again before it changes anything.
 	managed := ManagedBy(nil, root)
-	active := false
-	if cur != "" && m.o.OS == "linux" {
+	pkg := m.packageVersion(ctx)
+	active, held := false, ""
+	if (cur != "" || m.packaged()) && m.o.OS == "linux" {
 		active = m.o.UnitActive(ctx)
 	}
+	if managed != ManagedNone && m.o.OS == "linux" && m.o.Component.HostDecides {
+		held = m.hold(m.o.Unit(ctx), managed, st)
+	}
 	m.mu.Lock()
-	m.status, m.current, m.managed, m.active = st, cur, managed, active
+	m.status, m.current, m.managed, m.active, m.pkgVersion, m.held = st, cur, managed, active, pkg, held
 	m.mu.Unlock()
 }
 
@@ -257,7 +387,7 @@ func (m *Manager) SetRemote(raw json.RawMessage) {
 		return
 	}
 	switch r.Mode {
-	case config.EBPFProfilerModeOff, config.EBPFProfilerModeManual, config.EBPFProfilerModeAuto:
+	case config.EBPFProfilerModeOff, config.EBPFProfilerModeManual, config.EBPFProfilerModeUpdate, config.EBPFProfilerModeAuto:
 	default:
 		m.log.Warn("ebpf_profiler section of the sync response ignored", "error", fmt.Sprintf("invalid mode %q", r.Mode))
 		return
@@ -316,12 +446,16 @@ func (m *Manager) Report() Report {
 	if !m.o.Capable {
 		r.Reason = m.o.Reason
 	}
-	if m.current != "" {
+	if r.CurrentVersion == "" {
+		r.CurrentVersion = m.pkgVersion
+	}
+	if m.current != "" || m.packaged() {
 		r.Unit = m.o.Component.UnitName
 	}
 	r.Status, r.Detail = m.statusLocked()
 	if m.st.Phase != "" {
-		r.Update = &UpdateReport{Operation: m.st.Operation, Version: m.st.Version, State: m.st.Phase, Error: m.st.Error}
+		// After a rollback the version that matters is the one that did not work.
+		r.Update = &UpdateReport{Operation: m.st.Operation, Version: cmp.Or(m.st.Failed, m.st.Version), State: m.st.Phase, Error: m.st.Error}
 		if !m.st.ChangedAt.IsZero() {
 			r.Update.ChangedAt = m.st.ChangedAt.UTC().Format(time.RFC3339)
 		}
@@ -330,20 +464,27 @@ func (m *Manager) Report() Report {
 }
 
 func (m *Manager) statusLocked() (string, string) {
+	e := m.effectiveLocked()
+	cur := m.current
+	if cur == "" {
+		cur = m.pkgVersion
+	}
 	switch {
-	case (m.managed == ManagedPackage && !m.takesOver(m.effectiveLocked())) || m.managed == ManagedManual:
-		return StatusUnmanaged, fmt.Sprintf("%s was not installed by the infra agent (install.sh installs the package by default) "+
-			"and is left alone; the package manager keeps it updated", m.o.Config.InstallRoot)
+	case (m.managed == ManagedPackage && !m.takesOver(e)) || m.managed == ManagedManual:
+		if m.packaged() {
+			return StatusUnmanaged, fmt.Sprintf("the package is left at its version, because the mode is %s on this host", e.mode)
+		}
+		return StatusUnmanaged, fmt.Sprintf("%s was not installed by the infra agent and is left alone", m.o.Config.InstallRoot)
+	case m.held != "" && e.mode != config.EBPFProfilerModeOff:
+		return StatusHeld, m.held
 	case m.st.Phase == StateFailed:
 		return StatusError, m.st.Error
 	case m.st.Phase == StateDownloading || m.st.Phase == StateRestarting:
 		return StatusStaged, ""
-	case m.current == "" && m.packaged():
-		return StatusInstalled, ""
-	case m.current == "":
+	case m.current == "" && !m.packaged():
 		return StatusNotFound, ""
 	case !m.active && m.o.OS == "linux":
-		return StatusInactive, fmt.Sprintf("%s is installed but %s is not running", m.current, m.o.Component.UnitName)
+		return StatusInactive, fmt.Sprintf("%s is installed but %s is not running", cmp.Or(cur, "the package"), m.o.Component.UnitName)
 	}
 	return StatusInstalled, ""
 }
@@ -384,7 +525,7 @@ func (m *Manager) refresh(ctx context.Context) {
 	m.loadInstall(ctx)
 	m.mu.Lock()
 	h := fnv.New64a()
-	fmt.Fprintf(h, "%s\x00%s\x00%t\x00%s", m.current, m.managed, m.active, m.st.Phase)
+	fmt.Fprintf(h, "%s\x00%s\x00%t\x00%s\x00%s\x00%s", m.current, m.managed, m.active, m.st.Phase, m.pkgVersion, m.held)
 	fp := h.Sum64()
 	changed := fp != m.fp
 	m.seenAt, m.fp = m.o.Now(), fp
@@ -399,7 +540,7 @@ func (m *Manager) Evaluate(ctx context.Context) {
 	m.refresh(ctx)
 	m.mu.Lock()
 	e := m.effectiveLocked()
-	st, cur, managed := m.st, m.current, m.managed
+	st, cur, managed, pkg := m.st, m.current, m.managed, m.pkgVersion
 	m.mu.Unlock()
 
 	switch st.Phase {
@@ -414,7 +555,7 @@ func (m *Manager) Evaluate(ctx context.Context) {
 	if !m.o.Capable {
 		return
 	}
-	// An installation this agent did not make belongs to the package manager or to a person.
+	// The package is only kept current where the configuration leaves that to the agent; any other installation belongs to a person.
 	if (managed == ManagedPackage && !m.takesOver(e)) || managed == ManagedManual {
 		return
 	}
@@ -438,7 +579,17 @@ func (m *Manager) Evaluate(ctx context.Context) {
 		if e.target == "" || e.target == cur {
 			return
 		}
+		if managed == ManagedPackage && atLeast(pkg, e.target) {
+			return // the package is as new, or the agent follows it in a moment
+		}
 		if !m.releaseAvailable(e) || m.blocked(st, e.target) || !m.mayRestart() {
+			return
+		}
+		m.loadInstall(ctx) // the owner may have stopped the service since the last look
+		m.mu.Lock()
+		held := m.held
+		m.mu.Unlock()
+		if held != "" {
 			return
 		}
 		m.install(ctx, e, cur)
@@ -448,23 +599,21 @@ func (m *Manager) Evaluate(ctx context.Context) {
 // takesOver reports whether an installation made by the package is kept current by this agent: it has to be one, and the host's configuration has to
 // leave that to the agent.
 func (m *Manager) takesOver(e effective) bool {
-	if !m.o.Component.TakesOverPackage || (e.mode != config.EBPFProfilerModeUpdate && e.mode != config.EBPFProfilerModeAuto) {
-		return false
-	}
-	return m.packaged()
+	return (e.mode == config.EBPFProfilerModeUpdate || e.mode == config.EBPFProfilerModeAuto) && m.packaged()
 }
 
 func (m *Manager) packaged() bool {
 	fi, err := os.Lstat(filepath.Join(m.o.Config.InstallRoot, m.o.Component.Binary))
-	return m.o.Component.TakesOverPackage && err == nil && fi.Mode().IsRegular()
+	return err == nil && fi.Mode().IsRegular()
 }
 
 func (m *Manager) mayRestart() bool { return m.o.CanRestart == nil || m.o.CanRestart() }
 
-// blocked: a rolled back version is never retried automatically, a failed one not within FailedRetryDelay.
+// blocked: a version that was rolled back is never retried automatically, also when going back did not work; one whose installation failed not
+// within FailedRetryDelay. Every try restarts the infra agent.
 func (m *Manager) blocked(st State, target string) bool {
 	if st.Action == ActionRollback && st.Failed == target {
-		return st.Phase == StateRolledBack || m.o.Now().Sub(st.ChangedAt) < FailedRetryDelay
+		return true
 	}
 	if st.Version != target || (st.Action != ActionInstall && st.Action != ActionRollback) {
 		return false
@@ -650,6 +799,19 @@ func (m *Manager) verify(ctx context.Context) {
 	m.mu.Lock()
 	st, c, cur, active := m.st, m.o.Config, m.current, m.active
 	m.mu.Unlock()
+	var unit Unit
+	if m.o.Component.HostDecides && m.o.OS == "linux" {
+		unit = m.o.Unit(ctx)
+	}
+	if s := unit.stopped(); s != "" {
+		// Going back would start what the host's owner stopped.
+		m.mu.Lock()
+		m.setLocked(StateApplied, "")
+		m.mu.Unlock()
+		m.log.Info(m.o.Component.Title+" not verified: the service "+s+" on this host", "version", st.Version)
+		m.invalidate()
+		return
+	}
 	var problems []string
 	v := st.Version
 	dir := filepath.Join(c.InstallRoot, "versions", v)
@@ -668,6 +830,9 @@ func (m *Manager) verify(ctx context.Context) {
 	}
 	if !active && m.o.OS == "linux" {
 		problems = append(problems, m.o.Component.UnitName+" is not running")
+	}
+	if real, err := filepath.EvalSymlinks(dir); err == nil && unit.Exe != "" && filepath.Dir(unit.Exe) != real {
+		problems = append(problems, fmt.Sprintf("%s runs %s (a drop-in that sets ExecStart?)", m.o.Component.UnitName, unit.Exe))
 	}
 	if n := m.o.UnitRestarts(ctx); m.o.OS == "linux" && n > maxRestarts {
 		problems = append(problems, fmt.Sprintf("%s had to be started again %d times", m.o.Component.UnitName, n))

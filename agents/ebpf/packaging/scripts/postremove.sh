@@ -11,6 +11,10 @@
 set -e
 
 ROOT=/opt/openlog/ebpf-profiler
+# The infra agent keeps the profiler current (docs/contracts/ebpf-profiler.md §8) and then has the unit of the newer version in /etc.
+if [ -f "$ROOT/.managed-by-openlog-infra-agent" ]; then
+	case "$1" in remove | 0 | purge) rm -f /etc/systemd/system/openlog-ebpf-profiler.service ;; esac
+fi
 
 case "$1" in
 remove | 0)

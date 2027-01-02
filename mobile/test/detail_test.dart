@@ -819,6 +819,7 @@ void main() {
         '/api/v1/apm/hosts/h1/services',
         '/api/v1/costs/hosts/h1',
         '/api/v1/host-identity/hosts/h1',
+        '/api/v1/fleet/hosts',
       ]);
       // What answers there is not a bill, so there is no cost card.
       expect(c.cost, isNull);

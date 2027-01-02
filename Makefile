@@ -347,8 +347,8 @@ release-ebpf-profiler: release-tool
 		$(RELEASE_TOOL) archive --out "$(RELEASE_DIR)/$$name.tar.gz" --prefix "$$name" "$$stage"; \
 	done
 
-# .deb/.rpm of the profiler. No embedded manifest and no signing key: this component does not update
-# itself, so it needs neither. Its artifacts still reach the signed release manifest, because
+# .deb/.rpm of the profiler. No embedded manifest and no signing key: the infra agent keeps this component
+# current and has both. Its artifacts still reach the signed release manifest, because
 # release-manifest lists whatever is in $(RELEASE_DIR) — which is why this must run before it.
 release-ebpf-packages: release-ebpf-profiler
 	@set -euo pipefail; scripts="$(RELEASE_STAGE)/ebpf-scripts"; rm -rf "$$scripts"; mkdir -p "$$scripts"; \

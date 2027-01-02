@@ -29,6 +29,7 @@ export type FleetPHPPoolAccess = S["FleetPHPPoolAccess"];
 export type FleetJavaAgentMode = S["FleetJavaAgentMode"];
 export type FleetJavaAgentPolicy = S["FleetJavaAgentPolicy"];
 export type FleetHostJavaAgent = S["FleetHostJavaAgent"];
+export type FleetHostProfiler = S["FleetHostProfiler"];
 export type FleetJavaJVM = S["FleetJavaJVM"];
 export type FleetJavaOverride = S["FleetJavaOverride"];
 export type FleetJavaStatus = FleetHostJavaAgent["status"];

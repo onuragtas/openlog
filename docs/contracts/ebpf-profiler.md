@@ -1,6 +1,6 @@
 # Contract: Whole-host CPU profiling (eBPF, v1)
 
-Decisions: D-148 (superseded by D-149), D-149. Component: `agents/ebpf`. Related: [profiles.md](profiles.md) (the profiles signal this
+Decisions: D-148 (superseded by D-149), D-149, D-191. Component: `agents/ebpf`. Related: [profiles.md](profiles.md) (the profiles signal this
 produces), [semantic-conventions.md](semantic-conventions.md) §2 (process attributes).
 
 **This is a separate component, not a mode of the infra agent.** It is installed on purpose, it runs with
@@ -157,26 +157,49 @@ contract. A language agent's own profiler is the better answer where one exists.
 ## 8. Keeping it current
 
 `install.sh` installs the package; from then on the **infra agent** keeps the component at the agent's own
-version (D-149), using the same component manager as the PHP and Java agent installations. It does **not**
-use `-reconcile`: that step is deliberately offline — no HTTP, no trust keys, no signed manifest — so it
-cannot fetch and verify a release.
+version (D-149, D-191), using the same component manager as the security sensor. It does **not** use
+`-reconcile`: that step is deliberately offline — no HTTP, no trust keys, no signed manifest — so it cannot
+fetch and verify a release.
 
 `config.yaml`:
 
 ```yaml
 ebpf_profiler:
-  mode: auto                     # auto = install/upgrade; manual = report only; off = remove what the agent installed
+  mode: update                   # update = keep an installed one current; auto = also install it; manual = leave it alone; off = back to the package, or remove it
   version: agent                 # agent = the agent's own version, or e.g. 0.9.1
-  remote_config: true            # the Fleet page's mode/version replace these
+  remote_config: true            # settings of the fleet, if it ever sends any, replace these
   health_check_after: 2m         # after a switch: check the service runs, roll back when it does not
   install_root: /opt/openlog/ebpf-profiler
 ```
 
-**An installation the agent did not make is never touched.** The agent's own install root carries a marker
-file; a root without it belongs to `dpkg`/`rpm` or to a person, is reported as `unmanaged` and left to the
-package manager. For the same reason a packaged unit in `/usr/lib/systemd/system` stops the installation
-instead of being overwritten: the agent's own unit goes to `/etc/systemd/system`, where tarball
-installations keep theirs.
+**What is installed is kept current, whoever installed it, and nothing is installed by itself.** `update` is the
+default. Packages up to 0.1.177 wrote `mode: auto` into `config.yaml` with the comment `auto = install/upgrade
+where no package owns it …`; that exact line was nobody's decision and is read as the default. To have the agent
+install the profiler where there is none, write `mode: auto` without that comment. That also needs
+`/etc/openlog-ebpf-profiler/openlog-ebpf-profiler.env`.
+
+**The package's files stay as they are.** Newer versions go next to them into `versions/<v>/`, `current` points at
+the one that runs, and its unit goes to `/etc/systemd/system`, where it takes precedence over the packaged one in
+`/usr/lib`. So `dpkg --verify` and `rpm -V` have nothing to report. Capabilities and limits come with the unit of
+each version; drop-ins (`systemctl edit`) go on applying. Installing or upgrading the package runs what was just
+installed, and the agent follows if that is older than itself. Removing the package removes everything; a package
+up to 0.1.177 leaves the unit in `/etc`, which the next start of the infra agent deletes. A package as new as the
+agent, or newer, is not touched.
+
+With a package up to 0.1.177, `/usr/bin/openlog-ebpf-profiler` goes on starting the packaged program, because that
+link belongs to the package. What runs is `/opt/openlog/ebpf-profiler/current/openlog-ebpf-profiler`.
+
+**The host's owner has the last word.** The profiler is left at its version, and the host reports why, while:
+
+| On the host | To have it updated again |
+|---|---|
+| the service is stopped, disabled or masked | `systemctl enable --now openlog-ebpf-profiler` (after `systemctl unmask`) |
+| a whole unit file of the host's own hides the packaged one | move the changes to a drop-in, then `systemctl revert openlog-ebpf-profiler` |
+| `mode: manual` or `off` | change the mode |
+| `/etc/openlog-infra-agent/no-ebpf-profiler` exists (`install.sh --no-ebpf-profiler`) | delete it, or run `install.sh --with-ebpf-profiler` |
+
+With `off` or the marker, what the agent added is removed: the packaged version is back, not running if it was
+stopped. A service that *failed* is not one somebody stopped, and gets the new version.
 
 The handshake is split across the privilege boundary, because the agent runs unprivileged:
 
@@ -192,14 +215,17 @@ step: it re-verifies the signature, copies the archive into a root-owned file wh
 checks itself, and accepts the extracted tree only if it is root-owned.
 
 `health_check_after` a switch the agent confirms that `current` points at the version, its binary and
-manifest are there, and the service is running; otherwise it asks for a rollback to the previous version,
-which is why that version is kept on disk. A rolled back version is never retried automatically, a failed
-one not within the hour. The signed sha256 is **not** re-checked at this point: it covers the tarball, not
+manifest are there, and the service runs that binary without having been started again more than once; otherwise
+it asks for a rollback to the previous version, which is why that version is kept on disk, or to the packaged one.
+A rolled back version is never retried automatically, also when going back did not work; one whose installation
+failed not within the hour. Every attempt restarts the infra agent, so this is also what rules out a restart loop. The signed sha256 is **not** re-checked at this point: it covers the tarball, not
 the extracted binary, and the privileged step verified it before extracting.
 
 Sync carries an `ebpf_profiler` section both ways: the host reports mode, source, who owns the install
-root, the current and target version, whether the service is running and the last operation; the backend
-may reply with the fleet's `mode`, `target_version` and a signed manifest. When the component cannot be
+root, the current and target version (the packaged program is asked for its own), whether the service is running
+and the last operation. Openlog stores it and both consoles show it on the page of the host: the version, whether it
+runs, whether it is older than the infra agent, and why. The agent also accepts the fleet's `mode`, `target_version`
+and a signed manifest, which no backend sends yet. When the component cannot be
 installed at all — not Linux, a container or dev build, no trusted keys, or a start without the privileged
 pre-start step — the host reports `capable: false` with the reason instead of failing quietly.
 

@@ -12762,4 +12762,34 @@ class LEn extends L {
 
   @override
   String get notifyLow => 'Everything except info';
+
+  @override
+  String get profilerTitle => 'Whole-host profiler';
+
+  @override
+  String get profilerVersionUnknown => 'Version not reported';
+
+  @override
+  String get profilerRunning => 'Running';
+
+  @override
+  String get profilerNotRunning => 'Not running';
+
+  @override
+  String profilerBehind(String version) {
+    return 'Older than the infra agent ($version)';
+  }
+
+  @override
+  String get profilerSoon => 'The infra agent updates it within a few minutes.';
+
+  @override
+  String profilerRolledBack(String version) {
+    return '$version did not run on this host, so the version before it is back. The next release is tried again.';
+  }
+
+  @override
+  String profilerFailed(String version) {
+    return 'The update to $version did not work.';
+  }
 }

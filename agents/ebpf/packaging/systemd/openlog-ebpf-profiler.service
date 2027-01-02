@@ -12,7 +12,8 @@ StartLimitBurst=5
 Type=simple
 User=openlog-ebpf
 Group=openlog-ebpf
-ExecStart=/opt/openlog/ebpf-profiler/openlog-ebpf-profiler
+# The package and the infra agent, which keeps newer versions next to the packaged one, both provide `current`.
+ExecStart=/opt/openlog/ebpf-profiler/current/openlog-ebpf-profiler
 EnvironmentFile=/etc/openlog-ebpf-profiler/openlog-ebpf-profiler.env
 Restart=always
 RestartSec=10

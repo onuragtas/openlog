@@ -5834,5 +5834,13 @@
   "notifyCritical": "Yalnızca kritik",
   "notifyHigh": "Kritik ve yüksek",
   "notifyMedium": "Kritik, yüksek ve orta",
-  "notifyLow": "Bilgi dışında hepsi"
+  "notifyLow": "Bilgi dışında hepsi",
+  "profilerTitle": "Tüm makine profilleyicisi",
+  "profilerVersionUnknown": "Sürüm bildirilmedi",
+  "profilerRunning": "Çalışıyor",
+  "profilerNotRunning": "Çalışmıyor",
+  "profilerBehind": "Infra agent'tan eski ({version})",
+  "profilerSoon": "Infra agent onu birkaç dakika içinde günceller.",
+  "profilerRolledBack": "{version} bu sunucuda çalışmadı, önceki sürüme dönüldü. Bir sonraki sürüm yeniden denenir.",
+  "profilerFailed": "{version} sürümüne güncelleme olmadı."
 }
