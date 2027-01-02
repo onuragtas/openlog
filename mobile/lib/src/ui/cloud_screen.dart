@@ -1,18 +1,22 @@
-// Cloud connections, read-only.
+// Cloud connections: the list, and the polls of one. The form that writes one
+// is in cloud_form_screen.dart.
 //
 // The web reaches these from the integrations page, and so does this app:
 // managed services have no agent to discover, so they are configured
-// rather than found. The list and one connection's polls are here; the
-// form that stores an access key is not -- that is the web's job, and the
-// screen says so instead of pretending the button is missing.
+// rather than found.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../cloud.dart';
+import '../roles.dart';
 import '../sections.dart';
 import '../session.dart';
+import 'cloud_form_screen.dart';
 import 'detail_scaffold.dart';
+import 'edit_page.dart';
+import 'form_labels.dart';
+import 'form_parts.dart' show ChoiceField;
 import 'list_scaffold.dart';
 import 'sections_screen.dart';
 import 'severity.dart';
@@ -28,6 +32,8 @@ class CloudScreen extends StatefulWidget {
 }
 
 class _CloudScreenState extends State<CloudScreen> {
+  bool get _manages => can(widget.session.me?.role, 'cloud_connections.manage');
+
   @override
   void initState() {
     super.initState();
@@ -65,15 +71,29 @@ class _CloudScreenState extends State<CloudScreen> {
                     ),
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  l.cloudManageOnWeb,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+              if (!_manages)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    l.cloudReadOnly,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
+                )
+              else if (c.secretsConfigured)
+                NewButton(
+                  key: const Key('cloud-new'),
+                  label: l.cloudNew,
+                  onPressed: () async {
+                    final saved = await openCloudForm(
+                      context,
+                      session: widget.session,
+                      client: c.client,
+                    );
+                    if (saved) await c.refresh();
+                  },
                 ),
-              ),
             ],
           ),
           emptyTitle: l.cloudEmpty,
@@ -110,10 +130,10 @@ String _stateLabel(L l, String state) => switch (state) {
   _ => l.cloudStateUnknown,
 };
 
-String _providerLabel(CloudProviderName p) => switch (p) {
+String cloudProviderName(CloudProviderName p) => switch (p) {
   CloudProviderName.aws => 'AWS',
   CloudProviderName.azure => 'Azure',
-  CloudProviderName.gcp => 'GCP',
+  CloudProviderName.gcp => 'Google Cloud',
   _ => p.wire,
 };
 
@@ -144,7 +164,7 @@ class _ConnectionCard extends StatelessWidget {
       onOpen: onOpen,
       title: c.name,
       subtitle: [
-        _providerLabel(c.provider),
+        cloudProviderName(c.provider),
         _scopeLabel(l, c.provider, c.scopes.length),
         l.cloudServices(c.services.length),
       ].join(' · '),
@@ -220,11 +240,48 @@ class _CloudConnectionScreenState extends State<CloudConnectionScreen> {
       builder: (context, _) => DetailScreen<CloudRunList>(
         controller: _c,
         baseUrl: widget.session.baseUrl ?? '',
-        title: widget.connection.name,
-        subtitle: _providerLabel(widget.connection.provider),
+        title: _c.value?.connection.name ?? widget.connection.name,
+        subtitle: cloudProviderName(widget.connection.provider),
+        actions: [
+          if (_c.value?.connection case final c?
+              when can(widget.session.me?.role, 'cloud_connections.manage'))
+            RecordMenu(
+              items: [
+                ('edit', l.channelFormEdit, () => _edit(c)),
+                ('delete', l.channelFormDelete, () => _delete(c)),
+              ],
+            ),
+        ],
         builder: (context, page) => _body(context, l, page),
       ),
     );
+  }
+
+  Future<void> _edit(CloudConnection c) async {
+    final saved = await openCloudForm(
+      context,
+      session: widget.session,
+      client: widget.sections.client,
+      connection: c,
+    );
+    if (!saved || !mounted) return;
+    await _c.refresh();
+    await widget.sections.cloud.refresh();
+  }
+
+  Future<void> _delete(CloudConnection c) async {
+    final l = L.of(context);
+    final gone = await confirmDelete(
+      context,
+      title: l.cloudDeleteTitle,
+      body: l.cloudDeleteBody(c.name),
+      action: l.channelFormDelete,
+      baseUrl: widget.session.baseUrl ?? '',
+      remove: () => widget.sections.client.deleteCloudConnection(c.id),
+    );
+    if (!gone || !mounted) return;
+    Navigator.of(context).pop();
+    await widget.sections.cloud.refresh();
   }
 
   List<Widget> _body(BuildContext context, L l, CloudRunList page) {
@@ -259,7 +316,9 @@ class _CloudConnectionScreenState extends State<CloudConnectionScreen> {
         Wrap(
           spacing: 6,
           runSpacing: 4,
-          children: [for (final s in c.services) Tag(label: s)],
+          children: [
+            for (final s in c.services) Tag(label: cloudServiceName(l, s)),
+          ],
         ),
       ],
 
@@ -271,6 +330,20 @@ class _CloudConnectionScreenState extends State<CloudConnectionScreen> {
       DetailSection(
         title: l.cloudRuns,
         children: [
+          if (c.scopes.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 8),
+              child: ChoiceField<String>(
+                key: const Key('cloud-run-scope'),
+                label: l.cloudDetailFilterScope,
+                value: _c.scope,
+                options: [
+                  ('', l.cloudDetailAllScopes),
+                  for (final s in c.scopes) (s, s),
+                ],
+                onChanged: _c.show,
+              ),
+            ),
           if (page.runs.isEmpty)
             Text(l.cloudNoRuns, key: const Key('cloud-no-runs'), style: muted)
           else

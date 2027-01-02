@@ -1,17 +1,25 @@
-// What an SLO row, a job monitor row and an advisory row open. Read-only:
-// writing these stays on the web, and each screen says so.
+// What an SLO row, a job monitor row and an advisory row open. The forms that
+// write the first two are in monitor_form_screens.dart.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
+import '../detail.dart';
 import '../infra_detail.dart';
+import '../monitor_forms.dart' show pingCommand, pingCommandWithStart;
+import '../roles.dart';
 import '../sections.dart';
 import '../session.dart';
+import '../secrets.dart' show shareText;
 import 'detail_scaffold.dart';
+import 'edit_page.dart';
+import 'form_parts.dart' show mutedText;
 import 'host_screen.dart';
 import 'infra_sort.dart';
 import 'list_paging.dart';
 import 'list_scaffold.dart';
+import 'log_detail_screen.dart' show copyToClipboard;
+import 'monitor_form_screens.dart';
 import 'severity.dart';
 import 'sparkline.dart';
 import 'theme.dart';
@@ -76,22 +84,56 @@ class _Tiles extends StatelessWidget {
   );
 }
 
-class _EditOnWeb extends StatelessWidget {
-  const _EditOnWeb();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 20),
-      child: Text(
-        L.of(context).detailEditOnWeb,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
+/// Changing or deleting the record of a screen, for who may. [refresh] is the
+/// list behind it, which shows what was changed.
+List<Widget> _recordActions<T>(
+  BuildContext context, {
+  required SessionController session,
+  required DetailController<T> controller,
+  required Future<void> Function() refresh,
+  required Widget Function(T) form,
+  required String deleteTitle,
+  required String deleteBody,
+  required Future<void> Function() remove,
+  List<(String, String, VoidCallback)> more = const [],
+}) {
+  final value = controller.value;
+  if (value == null || !atLeast(session.me?.role, Role.member)) return const [];
+  final l = L.of(context);
+  return [
+    RecordMenu(
+      items: [
+        (
+          'edit',
+          l.channelFormEdit,
+          () async {
+            if (!await openMonitorForm(context, form(value as T))) return;
+            await controller.refresh();
+            await refresh();
+          },
         ),
-      ),
-    );
-  }
+        ...more,
+        (
+          'delete',
+          l.channelFormDelete,
+          () async {
+            final navigator = Navigator.of(context);
+            final gone = await confirmDelete(
+              context,
+              title: deleteTitle,
+              body: deleteBody,
+              action: l.channelFormDelete,
+              baseUrl: session.baseUrl ?? '',
+              remove: remove,
+            );
+            if (!gone) return;
+            navigator.pop();
+            await refresh();
+          },
+        ),
+      ],
+    ),
+  ];
 }
 
 /// A controller made when a screen opens and disposed with it, the same way
@@ -155,6 +197,20 @@ class SloScreen extends StatelessWidget {
       controller: c,
       baseUrl: session.baseUrl ?? '',
       title: c.value?.slo.name ?? name,
+      actions: _recordActions<SloResults>(
+        context,
+        session: session,
+        controller: c,
+        refresh: sections.slos.refresh,
+        form: (r) => SloFormScreen(
+          session: session,
+          client: sections.client,
+          slo: r.slo,
+        ),
+        deleteTitle: L.of(context).sloDeleteTitle,
+        deleteBody: L.of(context).sloDeleteBody(name),
+        remove: () => sections.client.deleteSlo(id),
+      ),
       builder: (context, r) => _body(context, r),
     ),
   );
@@ -248,7 +304,6 @@ class SloScreen extends StatelessWidget {
           for (final b in r.burn) _BurnRow(window: b),
         ],
       ),
-      const _EditOnWeb(),
     ];
   }
 }
@@ -324,9 +379,39 @@ class JobScreen extends StatelessWidget {
       controller: c,
       baseUrl: session.baseUrl ?? '',
       title: c.value?.monitor.name ?? name,
+      actions: _recordActions<JobRunPage>(
+        context,
+        session: session,
+        controller: c,
+        refresh: sections.jobs.refresh,
+        form: (r) => JobFormScreen(
+          session: session,
+          client: sections.client,
+          monitor: r.monitor,
+        ),
+        deleteTitle: L.of(context).jobDeleteTitle,
+        deleteBody: L.of(context).jobDeleteBody(name),
+        remove: () => sections.client.deleteJobMonitor(id),
+        more: [
+          ('rotate', L.of(context).jobDetailRotate, () => _rotate(context, c)),
+        ],
+      ),
       builder: (context, r) => _body(context, r),
     ),
   );
+
+  Future<void> _rotate(BuildContext context, JobDetailController c) async {
+    final l = L.of(context);
+    final changed = await confirmDelete(
+      context,
+      title: l.jobRotateTitle,
+      body: l.jobRotateBody,
+      action: l.jobDetailRotate,
+      baseUrl: session.baseUrl ?? '',
+      remove: () => sections.client.rotateJobMonitor(id),
+    );
+    if (changed) await c.refresh();
+  }
 
   List<Widget> _body(BuildContext context, JobRunPage r) {
     final l = L.of(context);
@@ -369,9 +454,10 @@ class JobScreen extends StatelessWidget {
           m.enabled ? relativeTimeOf(l, m.state.expectedAt) : l.jobStatePaused,
         ),
       ]),
+      // A monitor nobody wired up is one that will report "missed".
       DetailSection(
-        title: l.jobPingUrl,
-        children: [SelectableText(m.pingUrl, style: theme.textTheme.bodySmall)],
+        title: l.jobDetailPingTitle,
+        children: [_PingCommands(url: m.pingUrl)],
       ),
       if (m.state.lastMessage.isNotEmpty)
         DetailSection(
@@ -393,8 +479,93 @@ class JobScreen extends StatelessWidget {
             _RunRow(run: run, key: Key('job-run-$i')),
         ],
       ),
-      const _EditOnWeb(),
     ];
+  }
+}
+
+/// What to put into the crontab, in the short form or with the start.
+class _PingCommands extends StatefulWidget {
+  const _PingCommands({required this.url});
+
+  final String url;
+
+  @override
+  State<_PingCommands> createState() => _PingCommandsState();
+}
+
+class _PingCommandsState extends State<_PingCommands> {
+  bool _start = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final url = widget.url;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _start ? l.jobDetailStartHint : l.jobDetailPingHint,
+          style: mutedText(context),
+        ),
+        const SizedBox(height: 8),
+        _Copyable(
+          id: 'command',
+          label: l.jobDetailCommand,
+          value: _start ? pingCommandWithStart(url) : pingCommand(url),
+        ),
+        TextButton(
+          key: const Key('job-start-command'),
+          onPressed: () => setState(() => _start = !_start),
+          child: Text(
+            _start ? l.jobDetailSimpleCommand : l.jobDetailStartCommand,
+          ),
+        ),
+        _Copyable(id: 'url', label: l.jobPingUrl, value: url),
+        Text(l.jobDetailTokenNote, style: mutedText(context)),
+      ],
+    );
+  }
+}
+
+class _Copyable extends StatelessWidget {
+  const _Copyable({required this.id, required this.label, required this.value});
+
+  final String id;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: mutedText(context)),
+              SelectableText(
+                value,
+                style: mono(Theme.of(context).textTheme.bodySmall),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          key: Key('job-copy-$id'),
+          tooltip: l.copy,
+          onPressed: () => copyToClipboard(context, value),
+          icon: const Icon(Icons.copy, size: 18),
+        ),
+        IconButton(
+          key: Key('job-share-$id'),
+          tooltip: l.share,
+          onPressed: () => shareText(value),
+          icon: const Icon(Icons.ios_share, size: 18),
+        ),
+      ],
+    );
   }
 }
 

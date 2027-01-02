@@ -38,6 +38,8 @@ final class SecretScreen {
         result(nil)
       case "share":
         result(self?.share(call.arguments as? String ?? "") ?? false)
+      case "timeZone":
+        result(TimeZone.current.identifier)
       default:
         result(FlutterMethodNotImplemented)
       }

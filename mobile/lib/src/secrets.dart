@@ -36,3 +36,8 @@ Future<void> copySecret(String text) => _call<void>('copy', text);
 /// Opens the phone's share sheet. Nothing is sent before the person picks
 /// somebody there.
 Future<void> shareText(String text) => _call<bool>('share', text);
+
+/// The time zone this phone is in, as `Europe/Istanbul`. Dart knows only an
+/// abbreviation, which no server can read back.
+Future<String> deviceTimeZone() async =>
+    await _call<String>('timeZone', null) ?? 'UTC';

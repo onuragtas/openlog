@@ -42,17 +42,21 @@ const endpointPlaceholders = <String, String>{
   'postgresql': '127.0.0.1:5432',
   'mongodb': '127.0.0.1:27017',
   'mssql': '127.0.0.1:1433',
-  'haproxy': 'http://127.0.0.1:8404/stats',
+  'haproxy': 'http://127.0.0.1:8404/;csv',
   'rabbitmq': 'http://127.0.0.1:15672',
   'elasticsearch': 'http://127.0.0.1:9200',
-  'jvm': 'http://127.0.0.1:9010',
-  'kafka': 'http://127.0.0.1:9404',
-  'php-fpm': '127.0.0.1:9000/status',
+  'jvm': 'http://127.0.0.1:8778/jolokia',
+  'kafka': 'http://127.0.0.1:8778/jolokia',
+  'php-fpm': 'unix:/run/php/php8.3-fpm.sock',
 };
 
 /// Whether this integration can be configured at all from here.
 bool isConfigurable(String integration) =>
     (configFields[integration] ?? const []).isNotEmpty;
+
+/// Whether the agent takes settings for it at all: `docker` and `iis` have
+/// nothing to fill in and can still be switched off.
+bool isKnownIntegration(String id) => configFields.containsKey(id);
 
 /// How far a saved change has got: the agent has to fetch it and report
 /// back, which takes a sync.
@@ -76,19 +80,6 @@ enum ApplyPhase {
   passwordsNoKey,
   passwordsNotApproved,
 }
-
-/// A saved password is not sent to a new endpoint (the server refuses it):
-/// it has to be entered again, or cleared. As on the web.
-bool passwordNeeded({
-  required IntegrationSetting? existing,
-  required String endpoint,
-  required String password,
-  required bool clearPassword,
-}) =>
-    (existing?.passwordSet ?? false) &&
-    !clearPassword &&
-    password.isEmpty &&
-    endpoint.trim() != existing!.endpoint;
 
 ApplyPhase applyPhase(IntegrationSettingsHost? host, bool saved) {
   if (host == null) return ApplyPhase.idle;
@@ -116,7 +107,6 @@ class IntegrationSettingsController extends ChangeNotifier {
   IntegrationSettingsHost? host;
 
   bool loading = false;
-  bool saving = false;
 
   /// True once something was saved here, so the screen can say the change
   /// is on its way rather than looking like nothing happened.
@@ -163,68 +153,195 @@ class IntegrationSettingsController extends ChangeNotifier {
     return null;
   }
 
-  /// Saves one instance's settings: a PUT when it exists, a POST when it
-  /// does not.
-  Future<bool> save({
-    required String integration,
-    required String instance,
-    required bool enabled,
-    String endpoint = '',
-    String username = '',
-    String database = '',
-    String? password,
-    bool clearPassword = false,
-  }) async {
-    final existing = settingFor(integration, instance);
-    final fields = configFields[integration] ?? const [];
-    final body = <String, Object?>{
-      'host_id': hostId,
-      'integration': integration,
-      'match': {'instance': instance},
-      'enabled': enabled,
-      if (fields.contains('endpoint')) 'endpoint': endpoint.trim(),
-      if (fields.contains('username')) 'username': username.trim(),
-      if (fields.contains('database')) ...{
-        'database': database.trim(),
-        // The list of databases is the web's field; this screen does not
-        // edit it, so it goes back as it was rather than emptied.
-        'databases': existing?.databases ?? const <String>[],
-      },
-      // Write-only, as the contract has it: "" clears, null keeps, and a
-      // value replaces.
-      if (fields.contains('password'))
-        'password': clearPassword
-            ? ''
-            : (password?.isEmpty ?? true)
-            ? null
-            : password,
-    };
+  /// The setting of this host for the whole integration: no match at all.
+  IntegrationSetting? wholeHost(String integration) => items
+      .where(
+        (s) =>
+            s.hostId == hostId &&
+            s.integration.wire == integration &&
+            !hasMatch(s.match),
+      )
+      .firstOrNull;
 
-    saving = true;
-    failure = null;
-    notifyListeners();
-    try {
-      if (existing == null) {
-        await client.createIntegrationSetting(body);
-      } else {
-        await client.updateIntegrationSetting(existing.id, body);
-      }
-      saved = true;
-      return true;
-    } on ApiUnreachable {
-      failure = const SessionFailure('unreachable', '');
-      return false;
-    } on ApiException catch (e) {
-      failure = switch (e.status) {
-        403 => const SessionFailure('fleetForbidden', ''),
-        409 => SessionFailure('integrationConflict', e.message),
-        _ => SessionFailure('unexpected', e.message),
-      };
-      return false;
-    } finally {
-      saving = false;
-      notifyListeners();
-      if (failure == null) await load();
+  IntegrationSetting? _allHosts(String integration) => items
+      .where(
+        (s) =>
+            s.hostId == null &&
+            s.integration.wire == integration &&
+            !hasMatch(s.match),
+      )
+      .firstOrNull;
+
+  /// Whether the integration is collected on this host at all: what the host's
+  /// own setting says, and else the one for all hosts.
+  bool enabledOnHost(String integration) =>
+      (wholeHost(integration) ?? _allHosts(integration))?.enabled ?? true;
+
+  /// Turns the integration on or off for the whole host, as the switch of the
+  /// web does: a setting that only said "off" is deleted rather than kept.
+  Future<void> setEnabledOnHost(String integration, {required bool on}) {
+    final s = wholeHost(integration);
+    if (s == null) {
+      return client.createIntegrationSetting({
+        'host_id': hostId,
+        'integration': integration,
+        'enabled': on,
+      });
     }
+    final plain =
+        s.endpoint.isEmpty &&
+        s.username.isEmpty &&
+        !s.passwordSet &&
+        s.database.isEmpty &&
+        s.databases.isEmpty;
+    if (on && plain && (_allHosts(integration)?.enabled ?? true)) {
+      return client.deleteIntegrationSetting(s.id);
+    }
+    return client.updateIntegrationSetting(
+      s.id,
+      (IntegrationDraft.of(s)..enabled = on).toInput(),
+    );
   }
+
+  /// Something was saved: the host gets it at its next sync.
+  Future<void> reload() {
+    saved = true;
+    return load();
+  }
+}
+
+bool hasMatch(IntegrationMatch m) =>
+    m.port != null ||
+    m.container.isNotEmpty ||
+    m.endpoint.isNotEmpty ||
+    m.instance.isNotEmpty;
+
+const _urlEndpoints = {
+  'nginx', 'apache', 'haproxy', 'rabbitmq', 'elasticsearch', 'jvm', 'kafka', //
+};
+
+/// Why an endpoint is refused: `url` or `hostPort`, or null. Empty is fine: the
+/// agent uses the one it discovered.
+String? endpointError(String integration, String endpoint) {
+  final v = endpoint.trim();
+  if (v.isEmpty) return null;
+  final socket = v.startsWith('unix:');
+  // HAProxy answers on a page or on its runtime socket.
+  if (_urlEndpoints.contains(integration) &&
+      !(integration == 'haproxy' && socket)) {
+    final uri = Uri.tryParse(v);
+    final ok =
+        uri != null &&
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
+        uri.host.isNotEmpty;
+    return ok ? null : 'url';
+  }
+  if (socket) return v.length > 6 && v[5] == '/' ? null : 'hostPort';
+  final m = RegExp(
+    r'^(\[[0-9a-fA-F:.]+\]|[^\s:[\]/]+):(\d{1,5})$',
+  ).firstMatch(v);
+  final port = int.tryParse(m?.group(2) ?? '') ?? 0;
+  return port >= 1 && port <= 65535 ? null : 'hostPort';
+}
+
+/// One setting as the form has it.
+class IntegrationDraft {
+  IntegrationDraft({
+    this.hostId,
+    this.integration = 'nginx',
+    this.instance = '',
+  }) : stored = null;
+
+  IntegrationDraft.of(IntegrationSetting s)
+    : stored = s,
+      hostId = s.hostId,
+      integration = s.integration.wire,
+      instance = s.match.instance,
+      port = s.match.port == null ? '' : '${s.match.port}',
+      container = s.match.container,
+      matchEndpoint = s.match.endpoint,
+      enabled = s.enabled,
+      endpoint = s.endpoint,
+      username = s.username,
+      database = s.database;
+
+  final IntegrationSetting? stored;
+
+  /// Null for every host of the organization.
+  String? hostId;
+  String integration;
+
+  /// What the setting is about; all of it empty is every instance.
+  String instance;
+  String port = '';
+  String container = '';
+  String matchEndpoint = '';
+
+  bool enabled = true;
+  String endpoint = '';
+  String username = '';
+  String password = '';
+  bool clearPassword = false;
+  String database = '';
+
+  List<String> get fields => configFields[integration] ?? const [];
+
+  /// A stored password is not sent to a new place, and the server refuses a
+  /// change that would do that: it is entered again, or removed.
+  bool get passwordNeeded {
+    final s = stored;
+    return s != null &&
+        s.passwordSet &&
+        fields.contains('password') &&
+        !clearPassword &&
+        password.isEmpty &&
+        (endpoint.trim() != s.endpoint ||
+            hostId != s.hostId ||
+            integration != s.integration.wire ||
+            instance.trim() != s.match.instance ||
+            port.trim() != (s.match.port == null ? '' : '${s.match.port}') ||
+            container.trim() != s.match.container ||
+            matchEndpoint.trim() != s.match.endpoint);
+  }
+
+  bool get portValid {
+    if (port.trim().isEmpty) return true;
+    final n = int.tryParse(port.trim()) ?? 0;
+    return n >= 1 && n <= 65535;
+  }
+
+  bool get valid =>
+      portValid &&
+      !passwordNeeded &&
+      endpointError(integration, endpoint) == null;
+
+  /// An `IntegrationSettingInput` of the contract. What the integration does
+  /// not use is left out: the server refuses it.
+  Map<String, Object?> toInput() => {
+    'host_id': hostId,
+    'integration': integration,
+    'match': {
+      if (port.trim().isNotEmpty) 'port': int.parse(port.trim()),
+      if (container.trim().isNotEmpty) 'container': container.trim(),
+      if (matchEndpoint.trim().isNotEmpty) 'endpoint': matchEndpoint.trim(),
+      if (instance.trim().isNotEmpty) 'instance': instance.trim(),
+    },
+    'enabled': enabled,
+    if (fields.contains('endpoint')) 'endpoint': endpoint.trim(),
+    if (fields.contains('username')) 'username': username.trim(),
+    if (fields.contains('database')) ...{
+      'database': database.trim(),
+      // Neither console edits the list, so it goes back as it was.
+      'databases': stored?.integration.wire == integration
+          ? stored!.databases
+          : const <String>[],
+    },
+    // Write-only: "" clears, null keeps and a value replaces.
+    if (fields.contains('password'))
+      'password': clearPassword
+          ? ''
+          : password.isEmpty
+          ? null
+          : password,
+  };
 }

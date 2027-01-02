@@ -6965,6 +6965,64 @@ class CloudRunList {
   final List<CloudRun> runs;
 }
 
+/// `CloudProviderCatalog` of the openlog API contract.
+class CloudProviderCatalog {
+  const CloudProviderCatalog({
+    required this.providers,
+    required this.secretsConfigured,
+    required this.testSupported,
+  });
+
+  factory CloudProviderCatalog.fromJson(
+    Object? json, [
+    String path = 'CloudProviderCatalog',
+  ]) {
+    final m = _obj(json, path);
+    return CloudProviderCatalog(
+      providers: _req(
+        m,
+        'providers',
+        path,
+        (v, p) =>
+            _list<CloudProvider>(v, p, (v, p) => CloudProvider.fromJson(v, p)),
+      ),
+      secretsConfigured: _req(m, 'secrets_configured', path, _bool),
+      testSupported: _req(m, 'test_supported', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'providers': [for (final e in providers) e.toJson()],
+    'secrets_configured': secretsConfigured,
+    'test_supported': testSupported,
+  };
+
+  final List<CloudProvider> providers;
+  final bool secretsConfigured;
+  final bool testSupported;
+}
+
+/// `CloudTestResult` of the openlog API contract.
+class CloudTestResult {
+  const CloudTestResult({required this.ok, required this.error});
+
+  factory CloudTestResult.fromJson(
+    Object? json, [
+    String path = 'CloudTestResult',
+  ]) {
+    final m = _obj(json, path);
+    return CloudTestResult(
+      ok: _req(m, 'ok', path, _bool),
+      error: _req(m, 'error', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'ok': ok, 'error': error};
+
+  final bool ok;
+  final String error;
+}
+
 /// `FleetPolicy` of the openlog API contract.
 class FleetPolicy {
   const FleetPolicy({
@@ -19540,6 +19598,80 @@ class CloudRun {
   final List<CloudServiceRun> services;
 }
 
+/// `CloudProvider` of the openlog API contract.
+class CloudProvider {
+  const CloudProvider({
+    required this.id,
+    required this.scopeLabel,
+    required this.credentials,
+    required this.services,
+  });
+
+  factory CloudProvider.fromJson(
+    Object? json, [
+    String path = 'CloudProvider',
+  ]) {
+    final m = _obj(json, path);
+    return CloudProvider(
+      id: _req(m, 'id', path, CloudProviderName.fromJson),
+      scopeLabel: _req(m, 'scope_label', path, _str),
+      credentials: _req(
+        m,
+        'credentials',
+        path,
+        (v, p) => _list<CloudCredentialField>(
+          v,
+          p,
+          (v, p) => CloudCredentialField.fromJson(v, p),
+        ),
+      ),
+      services: _req(
+        m,
+        'services',
+        path,
+        (v, p) => _list<CloudProviderServicesItem>(
+          v,
+          p,
+          (v, p) => CloudProviderServicesItem.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id.wire,
+    'scope_label': scopeLabel,
+    'credentials': [for (final e in credentials) e.toJson()],
+    'services': [for (final e in services) e.toJson()],
+  };
+
+  final CloudProviderName id;
+  final String scopeLabel;
+  final List<CloudCredentialField> credentials;
+  final List<CloudProviderServicesItem> services;
+}
+
+/// `CloudProviderServicesItem` of the openlog API contract.
+class CloudProviderServicesItem {
+  const CloudProviderServicesItem({required this.id, required this.metrics});
+
+  factory CloudProviderServicesItem.fromJson(
+    Object? json, [
+    String path = 'CloudProviderServicesItem',
+  ]) {
+    final m = _obj(json, path);
+    return CloudProviderServicesItem(
+      id: _req(m, 'id', path, _str),
+      metrics: _req(m, 'metrics', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'id': id, 'metrics': metrics};
+
+  final String id;
+  final int metrics;
+}
+
 /// `MaintenanceWindow` of the openlog API contract.
 class MaintenanceWindow {
   const MaintenanceWindow({
@@ -28398,6 +28530,37 @@ class CloudServiceRun {
   final String error;
 }
 
+/// One credential input of a provider. A field marked secret is a password input and is never prefilled.
+class CloudCredentialField {
+  const CloudCredentialField({
+    required this.key,
+    required this.required,
+    required this.secret,
+  });
+
+  factory CloudCredentialField.fromJson(
+    Object? json, [
+    String path = 'CloudCredentialField',
+  ]) {
+    final m = _obj(json, path);
+    return CloudCredentialField(
+      key: _req(m, 'key', path, _str),
+      required: _req(m, 'required', path, _bool),
+      secret: _req(m, 'secret', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'key': key,
+    'required': required,
+    'secret': secret,
+  };
+
+  final String key;
+  final bool required;
+  final bool secret;
+}
+
 /// `IntegrationMatch` of the openlog API contract.
 class IntegrationMatch {
   const IntegrationMatch({
@@ -30061,6 +30224,32 @@ class AlertRuleTypePage {
   };
 
   final List<AlertRuleTypeInfo> types;
+}
+
+/// `MetricNamePage` of the openlog API contract.
+class MetricNamePage {
+  const MetricNamePage({required this.names});
+
+  factory MetricNamePage.fromJson(
+    Object? json, [
+    String path = 'MetricNamePage',
+  ]) {
+    final m = _obj(json, path);
+    return MetricNamePage(
+      names: _req(
+        m,
+        'names',
+        path,
+        (v, p) => _list<MetricMeta>(v, p, (v, p) => MetricMeta.fromJson(v, p)),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'names': [for (final e in names) e.toJson()],
+  };
+
+  final List<MetricMeta> names;
 }
 
 /// `ApmErrorCommentPage` of the openlog API contract.

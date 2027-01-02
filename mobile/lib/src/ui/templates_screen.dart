@@ -1,21 +1,20 @@
-// Making an alert rule from a phone.
-//
-// Not the web's rule editor: that is a metric, an aggregation, a window, two
-// thresholds and a channel list, and filling it in on a phone would be worse
-// in every way. A template is the same rule with those choices already made
-// by someone who knew the metric, so what is left is a number and a target --
-// which is a form a thumb can finish.
+// Making an alert rule from a template: the choices are already made by
+// someone who knew the metric, so what is left is a number and a target. The
+// whole form is one tap away (rule_form_screen.dart).
 //
 // The rule is still the server's: it renders the template, it previews it,
 // and what gets stored is exactly what was previewed.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../alert_rules.dart' show RuleDraft;
 import '../api/schema.g.dart';
+import '../roles.dart';
 import '../sections.dart';
 import '../session.dart';
 import '../templates.dart';
 import 'failure_text.dart';
+import 'rule_form_screen.dart';
 import 'severity.dart';
 import 'sparkline.dart';
 
@@ -301,6 +300,16 @@ class _TemplateSetupScreenState extends State<TemplateSetupScreen> {
     super.dispose();
   }
 
+  Future<void> _customize(Map<String, Object?> rule) async {
+    final saved = await openRuleForm(
+      context,
+      session: widget.session,
+      sections: widget.sections,
+      draft: RuleDraft.fromJson(rule),
+    );
+    if (saved && mounted) Navigator.of(context).pop();
+  }
+
   String? _errorText(L l, ParamError? e) => switch (e?.kind) {
     'required' => l.templatesRequired,
     'number' => l.templatesNumber,
@@ -419,7 +428,8 @@ class _TemplateSetupScreenState extends State<TemplateSetupScreen> {
                   ),
                 ),
               )
-            else if (controller.rendered != null)
+            else if (controller.rendered case final rendered?
+                when can(widget.session.me?.role, 'alerts.write')) ...[
               Padding(
                 padding: const EdgeInsets.only(top: 14),
                 child: FilledButton.icon(
@@ -431,6 +441,18 @@ class _TemplateSetupScreenState extends State<TemplateSetupScreen> {
                   label: Text(l.templatesCreate),
                 ),
               ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const Key('template-customize'),
+                  onPressed: controller.busy
+                      ? null
+                      : () => _customize(rendered.rule),
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: Text(l.templatesCustomize),
+                ),
+              ),
+            ],
           ],
         ),
       ),

@@ -16,9 +16,6 @@ class LEn extends L {
       'This server does not offer this yet. It comes with a newer openlog on the server.';
 
   @override
-  String get detailEditOnWeb => 'Changing this is done on the web.';
-
-  @override
   String get infraSortName => 'Name';
 
   @override
@@ -214,6 +211,84 @@ class LEn extends L {
   String get sloBurnShort => 'Short window';
 
   @override
+  String get sloCheckLatency =>
+      'Enter a whole number of milliseconds between 1 and 600000.';
+
+  @override
+  String get sloCheckObjective =>
+      'Enter a percentage of at least 50 and below 100.';
+
+  @override
+  String get sloCheckRequired => 'Required.';
+
+  @override
+  String sloDeleteBody(String name) {
+    return '“$name” and its error budget are gone. Burn rate rules that watch it stop working.';
+  }
+
+  @override
+  String get sloDeleteTitle => 'Delete this SLO?';
+
+  @override
+  String get sloFormCreate => 'Create SLO';
+
+  @override
+  String get sloFormCreateTitle => 'New SLO';
+
+  @override
+  String get sloFormDescription => 'Description';
+
+  @override
+  String get sloFormEditTitle => 'Edit SLO';
+
+  @override
+  String get sloFormEnvironment => 'Environment';
+
+  @override
+  String get sloFormEnvironmentHint => 'Empty = every environment';
+
+  @override
+  String get sloFormLatencyThreshold => 'Latency threshold (ms)';
+
+  @override
+  String get sloFormName => 'Name';
+
+  @override
+  String get sloFormNamespace => 'Namespace';
+
+  @override
+  String get sloFormNamespaceHint => 'Empty = every namespace';
+
+  @override
+  String get sloFormObjective => 'Objective (%)';
+
+  @override
+  String get sloFormObjectiveHint =>
+      'At least 50 and below 100, for example 99.9';
+
+  @override
+  String get sloFormSave => 'Save';
+
+  @override
+  String get sloFormService => 'Service';
+
+  @override
+  String get sloFormSliType => 'SLI';
+
+  @override
+  String get sloFormWindow => 'Rolling window';
+
+  @override
+  String get sloHintAvailability => 'Good = requests that did not fail.';
+
+  @override
+  String get sloHintLatency =>
+      'Good = requests at or below the threshold, counted from the stored duration histogram.';
+
+  @override
+  String get sloNew => 'New SLO';
+
+  @override
   String get jobStateOk => 'OK';
 
   @override
@@ -289,6 +364,150 @@ class LEn extends L {
 
   @override
   String get jobExit => 'Exit';
+
+  @override
+  String get jobCheckCron =>
+      'Enter five fields (minute hour day month weekday) or a macro such as @daily.';
+
+  @override
+  String get jobCheckGrace => 'Enter a number of seconds between 0 and 86400.';
+
+  @override
+  String get jobCheckInterval =>
+      'Enter a number of seconds between 60 and 7776000.';
+
+  @override
+  String get jobCheckRequired => 'Enter a name.';
+
+  @override
+  String get jobCheckTimeZone =>
+      'Enter an IANA time zone such as Europe/Istanbul.';
+
+  @override
+  String jobDeleteBody(String name) {
+    return 'The ping URL of “$name” stops working, and a missed run is not noticed any more.';
+  }
+
+  @override
+  String get jobDeleteTitle => 'Delete this monitor?';
+
+  @override
+  String get jobDetailCommand => 'Command';
+
+  @override
+  String get jobDetailPingHint =>
+      'Put this at the end of the crontab line. \$? is the exit status of the command before it, so one line reports both that the job ran and whether it worked.';
+
+  @override
+  String get jobDetailPingTitle => 'How the job reports';
+
+  @override
+  String get jobDetailRotate => 'New ping URL';
+
+  @override
+  String get jobDetailSimpleCommand => 'Show the one-line version';
+
+  @override
+  String get jobDetailStartCommand => 'Also report the start';
+
+  @override
+  String get jobDetailStartHint =>
+      'Reporting the start makes an overrun visible: a run that began and never reported an end is not the same as a run that never began.';
+
+  @override
+  String get jobDetailTokenNote =>
+      'The URL is public by construction — it lives in a crontab. What it authorizes is this monitor\'s own status; if it leaks, replace it with “New ping URL”.';
+
+  @override
+  String get jobFormCreate => 'Create monitor';
+
+  @override
+  String get jobFormCreateTitle => 'New job monitor';
+
+  @override
+  String get jobFormCron => 'Cron expression';
+
+  @override
+  String get jobFormCronHint =>
+      'Five fields (minute hour day month weekday) or a macro such as @daily. The same line as the crontab that runs the job.';
+
+  @override
+  String get jobFormDescription => 'Description';
+
+  @override
+  String get jobFormDescriptionHint =>
+      'What the job does, shown next to an alert about it.';
+
+  @override
+  String get jobFormEditTitle => 'Edit monitor';
+
+  @override
+  String get jobFormEnabled => 'Expect this job to report';
+
+  @override
+  String get jobFormEnabledHint =>
+      'Turning this off stops the missed-run checks; the ping URL keeps working.';
+
+  @override
+  String get jobFormGrace => 'Grace period';
+
+  @override
+  String get jobFormGraceHint =>
+      'How long after the expected time a report may still arrive before the run counts as missed.';
+
+  @override
+  String get jobFormInterval => 'Report at least every';
+
+  @override
+  String get jobFormIntervalHint =>
+      '60 seconds to 90 days. Measured from the last report, not from a fixed grid.';
+
+  @override
+  String get jobFormKind => 'Schedule type';
+
+  @override
+  String get jobFormName => 'Name';
+
+  @override
+  String get jobFormSave => 'Save';
+
+  @override
+  String get jobFormTags => 'Tags';
+
+  @override
+  String get jobFormTagsHint =>
+      'Comma separated; they group the monitors in the list.';
+
+  @override
+  String get jobFormTimeZone => 'Time zone';
+
+  @override
+  String get jobFormTimeZoneHint =>
+      'The zone the expression is read in, so a nightly job keeps its local hour across a daylight-saving change.';
+
+  @override
+  String get jobKindCron => 'Cron schedule';
+
+  @override
+  String get jobKindHintCron =>
+      'The crontab expression that starts the job; openlog expects a report at each occurrence.';
+
+  @override
+  String get jobKindHintInterval =>
+      'The job reports at least this often, whenever it runs — what a daemon\'s heartbeat is.';
+
+  @override
+  String get jobKindInterval => 'Heartbeat';
+
+  @override
+  String get jobNew => 'New monitor';
+
+  @override
+  String get jobRotateBody =>
+      'The old address stops working at once. Put the new one into the crontab, or the runs count as missed.';
+
+  @override
+  String get jobRotateTitle => 'Replace the ping URL?';
 
   @override
   String get vulnSeverityCritical => 'Critical';
@@ -959,6 +1178,35 @@ class LEn extends L {
 
   @override
   String get cancel => 'Cancel';
+
+  @override
+  String get editDiscardBody => 'What you changed here is lost.';
+
+  @override
+  String get editDiscardKeep => 'Keep editing';
+
+  @override
+  String get editDiscardLeave => 'Leave';
+
+  @override
+  String get editDiscardTitle => 'Leave without saving?';
+
+  @override
+  String get editPickFromList => 'Pick from a list';
+
+  @override
+  String get editUnit => 'Unit';
+
+  @override
+  String recordCopyOf(String name) {
+    return '$name (copy)';
+  }
+
+  @override
+  String get recordDuplicate => 'Duplicate';
+
+  @override
+  String get recordRetry => 'Try again';
 
   @override
   String errorUnexpected(String detail) {
@@ -1916,10 +2164,6 @@ class LEn extends L {
   }
 
   @override
-  String get integConfigureOnWeb =>
-      'Configure on the web; this screen reads what the agents report.';
-
-  @override
   String get navProfiles => 'Profiling';
 
   @override
@@ -2183,8 +2427,723 @@ class LEn extends L {
   String get ruleCancel => 'Cancel';
 
   @override
-  String get ruleEditOnWeb =>
-      'Thresholds, conditions and channels are edited on the web.';
+  String ruleCheckAnomalySamples(int count) {
+    return 'This lookback gives only $count baseline samples.';
+  }
+
+  @override
+  String get ruleCheckAnomalySeason =>
+      'The window must divide the season evenly (an hour, a day or a week).';
+
+  @override
+  String get ruleCheckFilterValues => 'Enter at least one value.';
+
+  @override
+  String get ruleCheckLabelKey =>
+      'Use letters, digits, dots, dashes and underscores.';
+
+  @override
+  String get ruleCheckNumber => 'Enter a number.';
+
+  @override
+  String get ruleCheckOqlQuery =>
+      'This query cannot be used in an alert rule (see below).';
+
+  @override
+  String ruleCheckRange(String min, String max) {
+    return 'Must be between $min and $max.';
+  }
+
+  @override
+  String get ruleCheckRecoverySide =>
+      'Must not be on the breaching side of the threshold.';
+
+  @override
+  String get ruleCheckRenotify => '0 (never) or between 5 minutes and 7 days.';
+
+  @override
+  String get ruleCheckRequired => 'Required.';
+
+  @override
+  String get ruleCheckUrl => 'Enter an http(s) URL.';
+
+  @override
+  String ruleDeleteBody(String name) {
+    return '“$name” stops evaluating for good, and its open incidents are resolved.';
+  }
+
+  @override
+  String get ruleDeleteTitle => 'Delete this rule?';
+
+  @override
+  String get ruleFormAddChannel => 'Add a channel';
+
+  @override
+  String get ruleFormAddFilter => 'Add filter';
+
+  @override
+  String get ruleFormAddLabel => 'Add label';
+
+  @override
+  String get ruleFormAggregation => 'Aggregation';
+
+  @override
+  String get ruleFormAggregationsAvg => 'average';
+
+  @override
+  String get ruleFormAggregationsCount => 'count';
+
+  @override
+  String get ruleFormAggregationsLast => 'last';
+
+  @override
+  String get ruleFormAggregationsMax => 'maximum';
+
+  @override
+  String get ruleFormAggregationsMin => 'minimum';
+
+  @override
+  String get ruleFormAggregationsP50 => 'p50';
+
+  @override
+  String get ruleFormAggregationsP95 => 'p95';
+
+  @override
+  String get ruleFormAggregationsP99 => 'p99';
+
+  @override
+  String get ruleFormAggregationsRate => 'rate per second';
+
+  @override
+  String get ruleFormAggregationsSum => 'sum';
+
+  @override
+  String get ruleFormAnomalyHint =>
+      'The baseline is the median of the same seasonal slot over the lookback. The value is the deviation divided by the band, so the rule fires at 1 — exactly the sensitivity in standard deviations away from normal.';
+
+  @override
+  String get ruleFormAnomalyPreviewHint =>
+      'The chart shows the deviation, not the raw signal: the line at 1 is the edge of the baseline band.';
+
+  @override
+  String get ruleFormAnomalySignalsApm => 'APM service';
+
+  @override
+  String get ruleFormAnomalySignalsMetric => 'metric';
+
+  @override
+  String get ruleFormAnySeverity => 'any';
+
+  @override
+  String get ruleFormApmMetric => 'APM metric';
+
+  @override
+  String get ruleFormApmMetricsApdex => 'Apdex';
+
+  @override
+  String get ruleFormApmMetricsAvgMs => 'average latency (ms)';
+
+  @override
+  String get ruleFormApmMetricsErrorRate => 'error rate';
+
+  @override
+  String get ruleFormApmMetricsErrors => 'errors';
+
+  @override
+  String get ruleFormApmMetricsP50Ms => 'p50 latency (ms)';
+
+  @override
+  String get ruleFormApmMetricsP95Ms => 'p95 latency (ms)';
+
+  @override
+  String get ruleFormApmMetricsP99Ms => 'p99 latency (ms)';
+
+  @override
+  String get ruleFormApmMetricsThroughput => 'throughput (requests/min)';
+
+  @override
+  String get ruleFormAuto => 'automatic';
+
+  @override
+  String get ruleFormChangeCategory => 'What to watch';
+
+  @override
+  String get ruleFormChangeHint =>
+      'Fires once for each change the comparison of two inventory snapshots records, and resolves when it leaves the window. The agent takes a snapshot every hour and when ports, packages or units change.';
+
+  @override
+  String get ruleFormChangeKinds => 'Kinds of change';
+
+  @override
+  String get ruleFormChannelDisabled => 'disabled';
+
+  @override
+  String get ruleFormChannels => 'Notification channels';
+
+  @override
+  String get ruleFormCreate => 'Create rule';
+
+  @override
+  String get ruleFormDescription => 'Description';
+
+  @override
+  String get ruleFormDimensions => 'Attribute dimensions';
+
+  @override
+  String get ruleFormDimensionsHint =>
+      'Comma-separated, e.g. attr.cpu.mode, resource.env';
+
+  @override
+  String get ruleFormDirection => 'Alert when the signal is';
+
+  @override
+  String get ruleFormDirectionsBoth => 'outside the band';
+
+  @override
+  String get ruleFormDirectionsLower => 'below the band';
+
+  @override
+  String get ruleFormDirectionsUpper => 'above the band';
+
+  @override
+  String get ruleFormEditTitle => 'Edit alert rule';
+
+  @override
+  String get ruleFormEnabled => 'Enabled';
+
+  @override
+  String get ruleFormEnvironment => 'Environment';
+
+  @override
+  String get ruleFormEnvironmentHint => 'Empty = all environments';
+
+  @override
+  String get ruleFormErrorEventHint =>
+      'An incident opens per error group when the event is detected; \"for at least\" does not apply.';
+
+  @override
+  String get ruleFormErrorMatch => 'Error type or message contains';
+
+  @override
+  String get ruleFormEvent => 'Event';
+
+  @override
+  String get ruleFormEventHint =>
+      'Event rules open an incident when the change is detected; \"for at least\" does not apply.';
+
+  @override
+  String get ruleFormEventsNewGroup => 'a new error group appeared';
+
+  @override
+  String get ruleFormEventsPortOpened => 'a new listening port opened';
+
+  @override
+  String get ruleFormEventsRegressed => 'a resolved error group regressed';
+
+  @override
+  String get ruleFormEventsServiceDisappeared =>
+      'a discovered service disappeared';
+
+  @override
+  String get ruleFormFieldsAttr => 'attribute';
+
+  @override
+  String get ruleFormFieldsHostId => 'host id';
+
+  @override
+  String get ruleFormFieldsHostName => 'host name';
+
+  @override
+  String get ruleFormFieldsResource => 'resource attribute';
+
+  @override
+  String get ruleFormFieldsServiceName => 'service name';
+
+  @override
+  String get ruleFormFilterField => 'Field';
+
+  @override
+  String get ruleFormFilterKey => 'Attribute key';
+
+  @override
+  String get ruleFormFilterOp => 'Operator';
+
+  @override
+  String get ruleFormFilterValues => 'Values';
+
+  @override
+  String get ruleFormFilterValuesHint => 'Comma-separated for in / not in';
+
+  @override
+  String get ruleFormFilters => 'Filters';
+
+  @override
+  String get ruleFormFixErrors => 'Fix the highlighted fields.';
+
+  @override
+  String get ruleFormFlapping => 'Flapping protection';
+
+  @override
+  String get ruleFormFlappingHint =>
+      'A signal that fires this often keeps its incident open until it has been calm for the hold time';
+
+  @override
+  String get ruleFormFlappingHold => 'Hold recovery';
+
+  @override
+  String get ruleFormFlappingTransitions => 'Openings';
+
+  @override
+  String get ruleFormFlappingWindow => 'Within';
+
+  @override
+  String get ruleFormFor => 'For at least';
+
+  @override
+  String get ruleFormForHint =>
+      'The condition must hold this long before an incident opens';
+
+  @override
+  String get ruleFormGroupBy => 'One series per';
+
+  @override
+  String get ruleFormGroupEnvironment => 'environment';
+
+  @override
+  String get ruleFormGroupHost => 'host';
+
+  @override
+  String get ruleFormGroupNamespace => 'namespace';
+
+  @override
+  String get ruleFormGroupService => 'service';
+
+  @override
+  String get ruleFormGroupTransaction => 'transaction';
+
+  @override
+  String get ruleFormInterval => 'Evaluate every';
+
+  @override
+  String get ruleFormKeyPattern => 'Item key';
+
+  @override
+  String get ruleFormKeyPatternHint =>
+      'Text in the key, for example ssh. With * for any text it has to match the whole key. Empty is every item.';
+
+  @override
+  String ruleFormLabelKey(String n) {
+    return 'Label key $n';
+  }
+
+  @override
+  String ruleFormLabelValue(String n) {
+    return 'Label value $n';
+  }
+
+  @override
+  String get ruleFormLabels => 'Labels';
+
+  @override
+  String get ruleFormLookback => 'Expected within';
+
+  @override
+  String get ruleFormLookbackDays => 'Baseline lookback (days)';
+
+  @override
+  String get ruleFormMatch => 'Item key contains';
+
+  @override
+  String get ruleFormMetric => 'Metric';
+
+  @override
+  String get ruleFormMetricPick =>
+      'Type a name, or pick one of the metrics reported in the last 24 hours';
+
+  @override
+  String get ruleFormMinCount => 'Minimum occurrences in the window';
+
+  @override
+  String get ruleFormMinDeviation => 'Minimum deviation';
+
+  @override
+  String get ruleFormMinDeviationHint =>
+      'Absolute change below which nothing alerts (0 = off)';
+
+  @override
+  String get ruleFormMinRequests => 'Minimum requests in the window';
+
+  @override
+  String get ruleFormMinSamples => 'Minimum baseline samples';
+
+  @override
+  String get ruleFormMissingBreach => 'treat as breaching';
+
+  @override
+  String get ruleFormMissingData => 'When data is missing';
+
+  @override
+  String get ruleFormMissingKeep => 'keep the current state';
+
+  @override
+  String get ruleFormMissingOk => 'treat as recovered';
+
+  @override
+  String get ruleFormName => 'Name';
+
+  @override
+  String get ruleFormNewTitle => 'New alert rule';
+
+  @override
+  String get ruleFormNoChannels =>
+      'No channels yet. Admins create them under Channels.';
+
+  @override
+  String get ruleFormNoChannelsYet =>
+      'No channels yet. Add one here; the rule stays as it is.';
+
+  @override
+  String get ruleFormOperator => 'Alert when value is';
+
+  @override
+  String get ruleFormOperatorsGt => 'above';
+
+  @override
+  String get ruleFormOperatorsGte => 'at or above';
+
+  @override
+  String get ruleFormOperatorsLt => 'below';
+
+  @override
+  String get ruleFormOperatorsLte => 'at or below';
+
+  @override
+  String get ruleFormOpsContains => 'contains';
+
+  @override
+  String get ruleFormOpsEq => 'equals';
+
+  @override
+  String get ruleFormOpsIn => 'in';
+
+  @override
+  String get ruleFormOpsNeq => 'not equals';
+
+  @override
+  String get ruleFormOpsNotIn => 'not in';
+
+  @override
+  String get ruleFormOqlQuery => 'OQL query';
+
+  @override
+  String get ruleFormOqlQueryHint =>
+      'Exactly one column; FACET attributes become series. The window replaces SINCE/UNTIL.';
+
+  @override
+  String get ruleFormQuery => 'Log text contains';
+
+  @override
+  String get ruleFormRecoveryFor => 'Recovered for at least';
+
+  @override
+  String get ruleFormRecoveryHint => 'Empty = the threshold (hysteresis off)';
+
+  @override
+  String get ruleFormRecoveryThreshold => 'Recovery threshold';
+
+  @override
+  String ruleFormRemoveFilter(String n) {
+    return 'Remove filter $n';
+  }
+
+  @override
+  String ruleFormRemoveLabel(String n) {
+    return 'Remove label $n';
+  }
+
+  @override
+  String get ruleFormRenotify => 'Re-notify every';
+
+  @override
+  String get ruleFormRenotifyHint => '0 = never; stops when acknowledged';
+
+  @override
+  String get ruleFormRunbook => 'Runbook URL';
+
+  @override
+  String get ruleFormSave => 'Save rule';
+
+  @override
+  String get ruleFormSaved => 'Rule saved';
+
+  @override
+  String get ruleFormSeasonalitiesDaily => 'daily';
+
+  @override
+  String get ruleFormSeasonalitiesHourly => 'hourly';
+
+  @override
+  String get ruleFormSeasonalitiesNone => 'none (recent history)';
+
+  @override
+  String get ruleFormSeasonalitiesWeekly => 'weekly';
+
+  @override
+  String get ruleFormSeasonality => 'Seasonality';
+
+  @override
+  String get ruleFormSectionsCondition => 'Condition';
+
+  @override
+  String get ruleFormSectionsEvaluation => 'Evaluation';
+
+  @override
+  String get ruleFormSectionsNotifications => 'Notifications';
+
+  @override
+  String get ruleFormSensitivity => 'Sensitivity (σ)';
+
+  @override
+  String get ruleFormSensitivityHint =>
+      'Half the band width in standard deviations; 3 is a good start';
+
+  @override
+  String get ruleFormSeriesAggregation => 'Across series';
+
+  @override
+  String get ruleFormSeriesAggregationsAvg => 'average';
+
+  @override
+  String get ruleFormSeriesAggregationsMax => 'maximum';
+
+  @override
+  String get ruleFormSeriesAggregationsMin => 'minimum';
+
+  @override
+  String get ruleFormSeriesAggregationsSum => 'sum';
+
+  @override
+  String get ruleFormServiceName => 'Service';
+
+  @override
+  String get ruleFormServiceNameAllHint => 'Empty = every service';
+
+  @override
+  String get ruleFormSeverity => 'Severity';
+
+  @override
+  String get ruleFormSeverityMin => 'Minimum severity';
+
+  @override
+  String get ruleFormSignal => 'Signal';
+
+  @override
+  String get ruleFormSignalsHost => 'host (any telemetry)';
+
+  @override
+  String get ruleFormSignalsLog => 'logs';
+
+  @override
+  String get ruleFormSignalsMetric => 'metric';
+
+  @override
+  String get ruleFormThreshold => 'Threshold';
+
+  @override
+  String get ruleFormTransactionHint => 'Empty = all transactions';
+
+  @override
+  String get ruleFormTransactionName => 'Transaction';
+
+  @override
+  String get ruleFormType => 'Rule type';
+
+  @override
+  String get ruleFormUnexplainedOnly =>
+      'Leave out what a package installation, upgrade or removal explains';
+
+  @override
+  String get ruleFormUnitsD => 'days';
+
+  @override
+  String get ruleFormUnitsH => 'hours';
+
+  @override
+  String get ruleFormUnitsM => 'minutes';
+
+  @override
+  String get ruleFormUnitsS => 'seconds';
+
+  @override
+  String get ruleFormUseQuery => 'Use this query';
+
+  @override
+  String get ruleFormWindow => 'Window';
+
+  @override
+  String get ruleOqlColumns => 'The query must return exactly one column.';
+
+  @override
+  String get ruleOqlCompare => 'COMPARE WITH is not supported in alert rules.';
+
+  @override
+  String get ruleOqlHistogram => 'histogram() is not supported in alert rules.';
+
+  @override
+  String get ruleOqlSince => 'Remove SINCE: the window sets the range.';
+
+  @override
+  String get ruleOqlTimeseries =>
+      'Remove TIMESERIES: the rule evaluates its own window.';
+
+  @override
+  String get ruleOqlUntil => 'Remove UNTIL: the window sets the range.';
+
+  @override
+  String get ruleOqlVariables =>
+      'Dashboard variables are not supported in alert rules.';
+
+  @override
+  String get rulePreviewApproximate =>
+      'Values are approximate: the preview step is coarser than the evaluation.';
+
+  @override
+  String get rulePreviewChartTitle =>
+      'Preview of the rule condition with threshold and would-fire periods';
+
+  @override
+  String rulePreviewHoursOption(int count) {
+    return 'last $count h';
+  }
+
+  @override
+  String get rulePreviewInvalid => 'Complete the condition to see a preview.';
+
+  @override
+  String get rulePreviewLoading => 'Evaluating the rule…';
+
+  @override
+  String rulePreviewMoreSeries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count more series not shown',
+      one: '+$count more series not shown',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rulePreviewNoSeries =>
+      'No data matches this condition in the range.';
+
+  @override
+  String rulePreviewRecoveryLine(String value) {
+    return 'recovery $value';
+  }
+
+  @override
+  String get rulePreviewSeries => 'value';
+
+  @override
+  String rulePreviewThresholdLine(String value) {
+    return 'threshold $value';
+  }
+
+  @override
+  String get rulePreviewTitle => 'Preview';
+
+  @override
+  String get rulePreviewTruncated => 'More series match than are shown.';
+
+  @override
+  String rulePreviewWouldFire(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Would have opened $count incidents in this range.',
+      one: 'Would have opened $count incident in this range.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rulePreviewWouldFireBand => 'would be firing';
+
+  @override
+  String get ruleSloFactor => 'Factor (×)';
+
+  @override
+  String get ruleSloFast => 'Fast window';
+
+  @override
+  String get ruleSloLong => 'Long window';
+
+  @override
+  String get ruleSloNoSlos => 'No SLOs yet: create one on the SLOs page first.';
+
+  @override
+  String get ruleSloShort => 'Short window';
+
+  @override
+  String get ruleSloSlo => 'SLO';
+
+  @override
+  String get ruleSloSloHint =>
+      'The objective whose error budget this rule watches.';
+
+  @override
+  String get ruleSloSlow => 'Slow window';
+
+  @override
+  String get ruleSloWindowsHint =>
+      'A window alerts when the budget burns at least `factor` times too fast over both windows.';
+
+  @override
+  String get ruleTypeHelpAnomaly =>
+      'Alert when a signal leaves the band of its own recent history instead of a fixed threshold.';
+
+  @override
+  String get ruleTypeHelpApm => 'Error rate, latency or Apdex of a service.';
+
+  @override
+  String get ruleTypeHelpApmError =>
+      'Alert when a new error group appears or a resolved group regresses.';
+
+  @override
+  String get ruleTypeHelpApmNoData =>
+      'Alert when a service stops reporting transactions.';
+
+  @override
+  String get ruleTypeHelpDiscovery =>
+      'Alert when a discovered service disappears or a new port opens.';
+
+  @override
+  String get ruleTypeHelpInventoryChange =>
+      'Alert when a port, user, package, service or another inventory item is added, removed or changed on a host.';
+
+  @override
+  String get ruleTypeHelpLogMatch =>
+      'Count log records that match text and severity.';
+
+  @override
+  String get ruleTypeHelpMetricThreshold =>
+      'Aggregate a metric over a window and compare it with a threshold.';
+
+  @override
+  String get ruleTypeHelpNoData =>
+      'Alert when a host, metric or log stream stops reporting.';
+
+  @override
+  String get ruleTypeHelpOql =>
+      'Compare the single value of an OQL query with a threshold, one series per FACET group.';
+
+  @override
+  String get ruleTypeHelpSloBurn =>
+      'Alert when an SLO\'s error budget burns too fast over two windows at once.';
+
+  @override
+  String get ruleTypeUnavailable => 'coming soon';
 
   @override
   String get navChannels => 'Channels';
@@ -2231,8 +3190,201 @@ class LEn extends L {
   String get channelOff => 'off';
 
   @override
-  String get channelEditOnWeb =>
-      'Channels are created and edited on the web; here you can check one still works.';
+  String channelDeleteBody(String name) {
+    return 'Nothing is sent to “$name” any more, also not by the rules that name it.';
+  }
+
+  @override
+  String get channelDeleteTitle => 'Delete this channel?';
+
+  @override
+  String get channelFormApiKey => 'API key';
+
+  @override
+  String get channelFormApiKeyHint =>
+      'Opsgenie API key with alert create permission';
+
+  @override
+  String get channelFormBotToken => 'Bot token';
+
+  @override
+  String get channelFormBotTokenHint =>
+      'The token @BotFather gives when you create a bot';
+
+  @override
+  String get channelFormButtons => 'Buttons under security findings';
+
+  @override
+  String get channelFormButtonsHint =>
+      'Lets people acknowledge findings from the chat. openlog then reads the messages of this bot, and no other program may read them at the same time, so use a bot of its own. Who may press a button is set under Security → Settings.';
+
+  @override
+  String get channelFormChatId => 'Chat ID';
+
+  @override
+  String get channelFormChatIdHelpDocs => 'The whole guide';
+
+  @override
+  String get channelFormChatIdHelpLink =>
+      'In a private group or channel, copy the link of a message. In https://t.me/c/1234567890/57 the ID is -1001234567890: -100 and the first number.';
+
+  @override
+  String get channelFormChatIdHelpStart =>
+      'Let the bot in: press Start in a private chat, add it to the group, or make it an administrator of the channel. A public channel or group needs no number, only its @name.';
+
+  @override
+  String get channelFormChatIdHelpTitle => 'How do I find the chat ID?';
+
+  @override
+  String get channelFormChatIdHelpUpdates =>
+      'Anywhere else, write to the bot and ask Telegram what it saw, with the command in the guide: it keeps the token out of your history. The ID is chat.id, with its minus sign.';
+
+  @override
+  String get channelFormChatIdHint =>
+      'A number, negative for groups and channels, or @name of a public channel. Add the bot to the chat first.';
+
+  @override
+  String get channelFormCreate => 'Create channel';
+
+  @override
+  String get channelFormDelete => 'Delete';
+
+  @override
+  String get channelFormEdit => 'Edit';
+
+  @override
+  String get channelFormEnabled => 'Enabled';
+
+  @override
+  String get channelFormGeneratedSecret =>
+      'HMAC secret for verifying X-Openlog-Signature';
+
+  @override
+  String get channelFormHmacHint => 'Leave empty to generate one';
+
+  @override
+  String get channelFormHmacSecret => 'HMAC secret';
+
+  @override
+  String get channelFormLanguage => 'Language of its messages';
+
+  @override
+  String get channelFormLanguageDefault => 'As set for the organization';
+
+  @override
+  String get channelFormLanguageHint =>
+      'For security messages without a choice: the language set under Security, Settings. Other alerts are in English then.';
+
+  @override
+  String get channelFormName => 'Name';
+
+  @override
+  String get channelFormNew => 'New channel';
+
+  @override
+  String get channelFormPriority => 'Priority';
+
+  @override
+  String get channelFormPriorityAuto => 'From the severity (P1/P3/P5)';
+
+  @override
+  String get channelFormReadOnly =>
+      'Only admins can create, change or test channels.';
+
+  @override
+  String get channelFormRegion => 'Region';
+
+  @override
+  String get channelFormResponderTeam => 'Responder team';
+
+  @override
+  String get channelFormRoutingKey => 'Integration key';
+
+  @override
+  String get channelFormRoutingKeyHint =>
+      'Events API v2 integration key of the PagerDuty service';
+
+  @override
+  String get channelFormSave => 'Save channel';
+
+  @override
+  String get channelFormSaveAndTest => 'Save and send a test';
+
+  @override
+  String get channelFormSmtpFrom => 'From address';
+
+  @override
+  String get channelFormSmtpHost => 'SMTP host';
+
+  @override
+  String get channelFormSmtpOverride => 'Use a different SMTP server';
+
+  @override
+  String get channelFormSmtpPassword => 'SMTP password';
+
+  @override
+  String get channelFormSmtpPort => 'SMTP port';
+
+  @override
+  String get channelFormSmtpTls => 'TLS';
+
+  @override
+  String get channelFormSmtpUsername => 'SMTP username';
+
+  @override
+  String get channelFormTags => 'Tags';
+
+  @override
+  String get channelFormTagsHint =>
+      'Comma-separated; openlog always adds openlog and severity:<level>.';
+
+  @override
+  String get channelFormTesting => 'Saving and sending a test…';
+
+  @override
+  String get channelFormThreadId => 'Topic ID';
+
+  @override
+  String get channelFormThreadIdHint =>
+      'Optional: a topic of a group with topics';
+
+  @override
+  String get channelFormTo => 'Recipients';
+
+  @override
+  String get channelFormToHint => 'Comma-separated e-mail addresses';
+
+  @override
+  String get channelFormType => 'Type';
+
+  @override
+  String get channelFormTypesEmail => 'E-mail';
+
+  @override
+  String get channelFormTypesOpsgenie => 'Opsgenie';
+
+  @override
+  String get channelFormTypesPagerduty => 'PagerDuty';
+
+  @override
+  String get channelFormTypesSlack => 'Slack';
+
+  @override
+  String get channelFormTypesTeams => 'Microsoft Teams';
+
+  @override
+  String get channelFormTypesTelegram => 'Telegram';
+
+  @override
+  String get channelFormTypesWebhook => 'Webhook';
+
+  @override
+  String get channelFormUrl => 'Webhook URL';
+
+  @override
+  String channelFormUrlKeep(String hint) {
+    return 'Stored: $hint. Leave empty to keep it.';
+  }
 
   @override
   String get sessionsTitle => 'Signed in on';
@@ -2432,8 +3584,107 @@ class LEn extends L {
   }
 
   @override
-  String get routesEditOnWeb =>
-      'Conditions and channels are edited on the web.';
+  String routeDeleteBody(String name) {
+    return 'Incidents that matched “$name” go on to the next rule.';
+  }
+
+  @override
+  String get routeDeleteTitle => 'Delete this routing rule?';
+
+  @override
+  String get routeFormAddLabel => 'Add matcher';
+
+  @override
+  String get routeFormAddService => 'Add a service from the list';
+
+  @override
+  String get routeFormChannels => 'Channels';
+
+  @override
+  String get routeFormChannelsHint => 'Create a notification channel first.';
+
+  @override
+  String get routeFormConditions => 'Conditions';
+
+  @override
+  String get routeFormCreate => 'Create routing rule';
+
+  @override
+  String get routeFormDays => 'Days';
+
+  @override
+  String get routeFormDescription =>
+      'The first matching rule decides which channels an incident reaches. Without a match the channels of the alert rule are notified.';
+
+  @override
+  String get routeFormEnabled => 'Enabled';
+
+  @override
+  String get routeFormEndTime => 'To (local time)';
+
+  @override
+  String get routeFormEndTimeHint => 'Earlier than the start = next day.';
+
+  @override
+  String get routeFormIsDefault => 'Default route (matches every incident)';
+
+  @override
+  String routeFormLabelName(String n) {
+    return 'Label $n';
+  }
+
+  @override
+  String routeFormLabelOp(String n) {
+    return 'Operator $n';
+  }
+
+  @override
+  String routeFormLabelValue(String n) {
+    return 'Value $n';
+  }
+
+  @override
+  String get routeFormLabels => 'Label matchers';
+
+  @override
+  String get routeFormName => 'Name';
+
+  @override
+  String get routeFormNew => 'New routing rule';
+
+  @override
+  String get routeFormReadOnly =>
+      'Only admins can create, change or reorder routing rules.';
+
+  @override
+  String routeFormRemoveLabel(String n) {
+    return 'Remove matcher $n';
+  }
+
+  @override
+  String get routeFormRuleTypes => 'Rule types';
+
+  @override
+  String get routeFormSave => 'Save routing rule';
+
+  @override
+  String get routeFormServices => 'Services';
+
+  @override
+  String get routeFormServicesHint =>
+      'Comma-separated service names; empty = any service.';
+
+  @override
+  String get routeFormSeverities => 'Severities';
+
+  @override
+  String get routeFormStartTime => 'From (local time)';
+
+  @override
+  String get routeFormTimeWindowToggle => 'Only inside a time window';
+
+  @override
+  String get routeFormTimezone => 'Time zone';
 
   @override
   String get calendarsTitle => 'Holiday calendars';
@@ -2625,6 +3876,217 @@ class LEn extends L {
   String get syntheticStateUnknown => 'Unknown';
 
   @override
+  String get syntheticAssertionContains => 'Body contains';
+
+  @override
+  String get syntheticAssertionJsonPath => 'JSON path equals';
+
+  @override
+  String get syntheticAssertionNone => 'None';
+
+  @override
+  String get syntheticAssertionNotContains => 'Body does not contain';
+
+  @override
+  String get syntheticCheckAssertionPath =>
+      'Enter a dotted path such as data.items.0.status.';
+
+  @override
+  String get syntheticCheckAssertionValue => 'Required for this assertion.';
+
+  @override
+  String get syntheticCheckExpectedStatus =>
+      'Enter up to 10 status codes between 100 and 599.';
+
+  @override
+  String get syntheticCheckHeaders =>
+      'Enter one header per line, as Name: value.';
+
+  @override
+  String get syntheticCheckHostPort =>
+      'Enter host:port, e.g. shop.example.com:443.';
+
+  @override
+  String get syntheticCheckHostname => 'Enter a name such as shop.example.com.';
+
+  @override
+  String get syntheticCheckInterval => 'Enter 5 to 86400 seconds.';
+
+  @override
+  String get syntheticCheckRequired => 'Required.';
+
+  @override
+  String get syntheticCheckTimeout =>
+      'Enter 500 to 60000 milliseconds, not longer than the interval.';
+
+  @override
+  String get syntheticCheckUrl =>
+      'Enter an http or https URL without credentials.';
+
+  @override
+  String get syntheticCheckWarningDays =>
+      'Enter a whole number of days between 0 and 365.';
+
+  @override
+  String syntheticDeleteBody(String name) {
+    return '“$name” is not run any more.';
+  }
+
+  @override
+  String get syntheticDeleteTitle => 'Delete this check?';
+
+  @override
+  String get syntheticFormAssertionPath => 'JSON path';
+
+  @override
+  String get syntheticFormAssertionPathHint =>
+      'For example data.items.0.status';
+
+  @override
+  String get syntheticFormAssertionType => 'Body assertion';
+
+  @override
+  String get syntheticFormAssertionValue => 'Expected value';
+
+  @override
+  String get syntheticFormAssertionValueHint =>
+      'Empty with a JSON path: the path only has to exist';
+
+  @override
+  String get syntheticFormBody => 'Request body';
+
+  @override
+  String get syntheticFormCreate => 'Create check';
+
+  @override
+  String get syntheticFormCreateTitle => 'New check';
+
+  @override
+  String get syntheticFormDnsExpected => 'Expected answers';
+
+  @override
+  String get syntheticFormDnsExpectedHint =>
+      'Comma separated. Empty means any answer counts; otherwise every listed answer must be resolved.';
+
+  @override
+  String get syntheticFormEditTitle => 'Edit check';
+
+  @override
+  String get syntheticFormEnabled => 'Enabled';
+
+  @override
+  String get syntheticFormEnabledHint =>
+      'A paused check keeps its history but is not run.';
+
+  @override
+  String get syntheticFormExpectedStatus => 'Expected status codes';
+
+  @override
+  String get syntheticFormExpectedStatusHint =>
+      'Comma separated; the run fails on any other code';
+
+  @override
+  String get syntheticFormHeaders => 'Request headers';
+
+  @override
+  String get syntheticFormHeadersHint =>
+      'One per line, as Name: value. Values such as tokens are stored and never shown again; enter a header again to change it.';
+
+  @override
+  String get syntheticFormHostPort => 'Host and port';
+
+  @override
+  String get syntheticFormHostPortHint =>
+      'host:port — the port is explicit, so the check means what you wrote (e.g. shop.example.com:443).';
+
+  @override
+  String get syntheticFormHostname => 'Hostname';
+
+  @override
+  String get syntheticFormHostnameHint =>
+      'The name to resolve, without a scheme or a path.';
+
+  @override
+  String get syntheticFormInterval => 'Interval';
+
+  @override
+  String get syntheticFormIntervalHint => '5 seconds to 1 day';
+
+  @override
+  String get syntheticFormMethod => 'Method';
+
+  @override
+  String get syntheticFormName => 'Name';
+
+  @override
+  String get syntheticFormRecordType => 'Record';
+
+  @override
+  String get syntheticFormSave => 'Save';
+
+  @override
+  String get syntheticFormSecretHeaderRemove => 'Remove';
+
+  @override
+  String syntheticFormSecretHeaderRemoveLabel(String name) {
+    return 'Remove the header $name';
+  }
+
+  @override
+  String get syntheticFormSecretHeaderSet => 'set, value not shown';
+
+  @override
+  String get syntheticFormTimeout => 'Timeout (ms)';
+
+  @override
+  String get syntheticFormTimeoutHint =>
+      '500–60000, and not longer than the interval';
+
+  @override
+  String get syntheticFormType => 'Check type';
+
+  @override
+  String get syntheticFormUrl => 'URL';
+
+  @override
+  String get syntheticFormWarningDays => 'Warn before (days)';
+
+  @override
+  String get syntheticFormWarningDaysHint =>
+      'The check fails while the certificate expires within this many days, so the alert arrives before the outage. 0 = only an expired certificate fails.';
+
+  @override
+  String get syntheticKindDns => 'DNS record';
+
+  @override
+  String get syntheticKindHintDns =>
+      'Resolves a name and compares the answer with what you expect.';
+
+  @override
+  String get syntheticKindHintHttp =>
+      'Requests a URL and checks the status code, the body and how long it took.';
+
+  @override
+  String get syntheticKindHintTcp =>
+      'Opens a connection to a port and closes it again; nothing is written to the socket.';
+
+  @override
+  String get syntheticKindHintTls =>
+      'Completes the handshake and fails while the certificate is expired, untrusted, or expiring soon.';
+
+  @override
+  String get syntheticKindHttp => 'HTTP request';
+
+  @override
+  String get syntheticKindTcp => 'TCP port';
+
+  @override
+  String get syntheticKindTls => 'TLS certificate';
+
+  @override
+  String get syntheticNew => 'New check';
+
+  @override
   String get templatesEmpty => 'No ready-made rules in this category.';
 
   @override
@@ -2635,6 +4097,9 @@ class LEn extends L {
 
   @override
   String get templatesCreate => 'Create rule';
+
+  @override
+  String get templatesCustomize => 'Customize in editor';
 
   @override
   String templatesCreated(String name) {
@@ -4823,10 +6288,6 @@ class LEn extends L {
       'This installation has no OPENLOG_SECRETS_KEY, so credentials cannot be stored and no connection can exist.';
 
   @override
-  String get cloudManageOnWeb =>
-      'Connections and credentials are set up on the web.';
-
-  @override
   String get cloudNoCredentials => 'No credentials';
 
   @override
@@ -4915,6 +6376,231 @@ class LEn extends L {
 
   @override
   String get cloudNoRuns => 'No polls yet.';
+
+  @override
+  String get cloudCheckCredentials => 'Required for this provider.';
+
+  @override
+  String get cloudCheckInterval => 'Enter 60 to 86400 seconds.';
+
+  @override
+  String get cloudCheckMaxCalls => 'Enter 1 to 5000.';
+
+  @override
+  String get cloudCheckMaxMetrics => 'Enter 100 to 200000.';
+
+  @override
+  String get cloudCheckRequired => 'Required.';
+
+  @override
+  String get cloudCheckScopes =>
+      'Enter at least one scope; letters, digits, \'-\', \'_\' and \'.\' only.';
+
+  @override
+  String get cloudCheckServices => 'Choose at least one service.';
+
+  @override
+  String get cloudCredentialAccessKeyId => 'Access key ID';
+
+  @override
+  String get cloudCredentialClientEmail => 'Service account e-mail';
+
+  @override
+  String get cloudCredentialClientId => 'Application (client) ID';
+
+  @override
+  String get cloudCredentialClientSecret => 'Client secret';
+
+  @override
+  String get cloudCredentialPrivateKey => 'Private key (PEM)';
+
+  @override
+  String get cloudCredentialSecretAccessKey => 'Secret access key';
+
+  @override
+  String get cloudCredentialSessionToken => 'Session token (optional)';
+
+  @override
+  String get cloudCredentialTenantId => 'Directory (tenant) ID';
+
+  @override
+  String get cloudCredentialTokenUri => 'Token URI (optional)';
+
+  @override
+  String cloudDeleteBody(String name) {
+    return '“$name” is not polled any more, and its stored credentials are deleted.';
+  }
+
+  @override
+  String get cloudDeleteTitle => 'Delete this connection?';
+
+  @override
+  String get cloudDetailAllScopes => 'All scopes';
+
+  @override
+  String get cloudDetailFilterScope => 'Scope';
+
+  @override
+  String get cloudFormCreate => 'Create connection';
+
+  @override
+  String get cloudFormCreateTitle => 'New cloud connection';
+
+  @override
+  String get cloudFormCredentialsKept =>
+      'Credentials are stored. Leave the fields empty to keep them, or enter new ones to replace them.';
+
+  @override
+  String get cloudFormCredentialsNever =>
+      'Credentials are stored encrypted and are never shown again.';
+
+  @override
+  String get cloudFormCredentialsTitle => 'Credentials';
+
+  @override
+  String get cloudFormEditTitle => 'Edit cloud connection';
+
+  @override
+  String get cloudFormEnabled => 'Enabled';
+
+  @override
+  String get cloudFormEnabledHint =>
+      'A paused connection keeps its settings but is not polled.';
+
+  @override
+  String get cloudFormInterval => 'Poll interval';
+
+  @override
+  String get cloudFormIntervalHint =>
+      '1 minute to 1 day; every scope is polled on its own schedule';
+
+  @override
+  String get cloudFormLimitsTitle => 'Schedule and limits';
+
+  @override
+  String get cloudFormMaxCalls => 'Provider requests per poll';
+
+  @override
+  String get cloudFormMaxCallsHint =>
+      '1–5000; these APIs are billed per request';
+
+  @override
+  String get cloudFormMaxMetrics => 'Data points per poll';
+
+  @override
+  String get cloudFormMaxMetricsHint =>
+      '100–200000; reaching it makes the poll partial';
+
+  @override
+  String get cloudFormName => 'Name';
+
+  @override
+  String get cloudFormProvider => 'Provider';
+
+  @override
+  String get cloudFormSave => 'Save';
+
+  @override
+  String get cloudFormScopesHint => 'One per line, for example eu-central-1';
+
+  @override
+  String get cloudFormServices => 'Services';
+
+  @override
+  String get cloudFormServicesHint => 'What to collect from this account';
+
+  @override
+  String get cloudFormTest => 'Test connection';
+
+  @override
+  String cloudFormTestOk(String scope) {
+    return 'The credentials can read metrics of this $scope.';
+  }
+
+  @override
+  String get cloudFormTesting => 'Testing…';
+
+  @override
+  String get cloudNew => 'New connection';
+
+  @override
+  String get cloudReadOnly =>
+      'Your role can see cloud connections but not change them.';
+
+  @override
+  String get cloudScopeManyProject => 'Projects';
+
+  @override
+  String get cloudScopeManyRegion => 'Regions';
+
+  @override
+  String get cloudScopeManyScope => 'Scopes';
+
+  @override
+  String get cloudScopeManySubscription => 'Subscriptions';
+
+  @override
+  String get cloudScopeOneProject => 'Project';
+
+  @override
+  String get cloudScopeOneRegion => 'Region';
+
+  @override
+  String get cloudScopeOneScope => 'Scope';
+
+  @override
+  String get cloudScopeOneSubscription => 'Subscription';
+
+  @override
+  String get cloudServiceAzureCosmos => 'Cosmos DB';
+
+  @override
+  String get cloudServiceAzureFunctions => 'Functions';
+
+  @override
+  String get cloudServiceAzureSql => 'Azure SQL';
+
+  @override
+  String get cloudServiceAzureStorage => 'Storage accounts';
+
+  @override
+  String get cloudServiceAzureVm => 'Virtual machines';
+
+  @override
+  String get cloudServiceCloudFunctions => 'Cloud Functions';
+
+  @override
+  String get cloudServiceCloudSql => 'Cloud SQL';
+
+  @override
+  String get cloudServiceDynamodb => 'DynamoDB';
+
+  @override
+  String get cloudServiceElasticache => 'ElastiCache';
+
+  @override
+  String get cloudServiceElb => 'Load balancers';
+
+  @override
+  String get cloudServiceGce => 'Compute Engine';
+
+  @override
+  String get cloudServiceGcs => 'Cloud Storage';
+
+  @override
+  String get cloudServiceLambda => 'Lambda';
+
+  @override
+  String get cloudServicePubsub => 'Pub/Sub';
+
+  @override
+  String get cloudServiceRds => 'RDS';
+
+  @override
+  String get cloudServiceS3 => 'S3';
+
+  @override
+  String get cloudServiceSqs => 'SQS';
 
   @override
   String get fleetRollout => 'Rollout';
@@ -5052,25 +6738,6 @@ class LEn extends L {
   String get integConfigure => 'Configure';
 
   @override
-  String get integCollect => 'Collect from this instance';
-
-  @override
-  String get integEndpoint => 'Endpoint';
-
-  @override
-  String get integUsername => 'User';
-
-  @override
-  String get integPassword => 'Password';
-
-  @override
-  String get integPasswordKeep => 'Leave empty to keep the stored password.';
-
-  @override
-  String get integPasswordAgain =>
-      'The endpoint changed. Enter the password again: a saved password is not sent to a new place.';
-
-  @override
   String get integPasswordsIdentityOff =>
       'Settings with a password are not sent to this host: host identity is off. An admin can switch it to observe in the web console, on the Fleet page.';
 
@@ -5083,15 +6750,6 @@ class LEn extends L {
       'Settings with a password are not sent to this host yet. An admin approves it in the web console, on the host\'s Overview tab.';
 
   @override
-  String get integPasswordClear => 'Clear the stored password';
-
-  @override
-  String get integDatabase => 'Database';
-
-  @override
-  String get integSave => 'Save';
-
-  @override
   String get integApplySent => 'Sent; the agent picks it up at its next sync.';
 
   @override
@@ -5100,6 +6758,150 @@ class LEn extends L {
   @override
   String get integRemoteOff =>
       'Remote configuration is off on this agent, so a setting saved here is not applied.';
+
+  @override
+  String get integAllHosts => 'All hosts';
+
+  @override
+  String get integCollectAny => 'Collect metrics';
+
+  @override
+  String get integDeleteBody =>
+      'The agent goes back to what it discovers, and a stored password is deleted.';
+
+  @override
+  String get integDeleteTitle => 'Delete this setting?';
+
+  @override
+  String get integMatchContainer => 'Container';
+
+  @override
+  String get integMatchEndpoint => 'Discovered endpoint';
+
+  @override
+  String get integMatchHint => 'Leave all of it empty for every instance.';
+
+  @override
+  String get integMatchInstance => 'Instance';
+
+  @override
+  String get integMatchPort => 'Port';
+
+  @override
+  String get integMatchTitle => 'Only for';
+
+  @override
+  String get integPanelConfigClearPassword => 'Remove the saved password';
+
+  @override
+  String get integPanelConfigDatabase => 'Database';
+
+  @override
+  String get integPanelConfigDatabasePlaceholder => 'postgres';
+
+  @override
+  String get integPanelConfigEnabled => 'Collect metrics from this instance';
+
+  @override
+  String get integPanelConfigEndpoint => 'Endpoint';
+
+  @override
+  String get integPanelConfigEndpointHelp =>
+      'host:port or unix:/path. Leave empty to use the discovered endpoint.';
+
+  @override
+  String get integPanelConfigEndpointHelpMssql =>
+      'host:port of the SQL Server, which can also be a remote server. Leave empty to use the discovered endpoint.';
+
+  @override
+  String get integPanelConfigEndpointHelpNginx =>
+      'URL of the stub_status page. Leave empty to let the agent find it.';
+
+  @override
+  String get integPanelConfigErrorsHostPort =>
+      'Enter host:port or unix:/absolute/path.';
+
+  @override
+  String get integPanelConfigErrorsUrl => 'Enter an http:// or https:// URL.';
+
+  @override
+  String integPanelConfigHostToggle(String name) {
+    return 'Collect $name metrics on this host';
+  }
+
+  @override
+  String integPanelConfigHostToggleHelp(String name, String host) {
+    return 'Turning this off disables the $name integration for every instance on $host.';
+  }
+
+  @override
+  String integPanelConfigIntro(String host) {
+    return 'Saved settings are sent to the agent on $host with its next check-in (within a few minutes). No SSH or restart is needed.';
+  }
+
+  @override
+  String get integPanelConfigNoKey =>
+      'The server has no OPENLOG_SECRETS_KEY, so passwords cannot be saved.';
+
+  @override
+  String get integPanelConfigNoSettings =>
+      'No configuration needed: this integration has no settings. If the problem persists, check the service and the agent log.';
+
+  @override
+  String get integPanelConfigPassword => 'Password';
+
+  @override
+  String get integPanelConfigPasswordAgain =>
+      'The endpoint changed. Enter the password again: a saved password is not sent to a new place.';
+
+  @override
+  String get integPanelConfigPasswordSet =>
+      'A password is saved. Leave empty to keep it.';
+
+  @override
+  String get integPanelConfigReadOnly =>
+      'Only admins and owners can change integration settings.';
+
+  @override
+  String get integPanelConfigSave => 'Save and send to agent';
+
+  @override
+  String get integPanelConfigUsername => 'Username';
+
+  @override
+  String integPanelManualIntro(String path, String host) {
+    return 'Alternatively, add this to $path on $host and restart the agent:';
+  }
+
+  @override
+  String get integPanelManualTitle => 'Manual configuration (config.yaml)';
+
+  @override
+  String get integSettingHost => 'For';
+
+  @override
+  String get integSettingIntegration => 'Integration';
+
+  @override
+  String get integSettingTitle => 'Integration setting';
+
+  @override
+  String get integSettingsEmpty =>
+      'No settings yet: the agents use what they discover.';
+
+  @override
+  String get integSettingsHint =>
+      'A setting for all hosts is the default. One for a host comes after it, and the most specific one wins.';
+
+  @override
+  String get integSettingsNew => 'New setting';
+
+  @override
+  String get integSettingsOpenHint =>
+      'Endpoints and credentials for all hosts or for one.';
+
+  @override
+  String get integSettingsTitle => 'Integration settings';
 
   @override
   String integrationConflict(String message) {

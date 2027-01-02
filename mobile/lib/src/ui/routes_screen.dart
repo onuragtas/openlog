@@ -9,9 +9,13 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
+import '../roles.dart';
 import '../sections.dart';
 import '../session.dart';
+import 'edit_page.dart';
+import 'form_parts.dart' show mutedText;
 import 'failure_text.dart';
+import 'route_form_screen.dart';
 import 'rule_screen.dart' show ruleTypeLabel;
 import 'severity.dart';
 
@@ -47,7 +51,24 @@ class _RoutesBodyState extends State<RoutesBody> {
   void _loadIfVisible() {
     final c = widget.sections.routes;
     if (!widget.active || c.loaded || c.loadingFirst) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) => c.refresh());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      c.refresh();
+      final channels = widget.sections.channels;
+      if (!channels.loaded && !channels.loadingFirst) channels.refresh();
+    });
+  }
+
+  Future<void> _delete(AlertRoutingRule rule) async {
+    final l = L.of(context);
+    final gone = await confirmDelete(
+      context,
+      title: l.routeDeleteTitle,
+      body: l.routeDeleteBody(rule.name),
+      action: l.channelFormDelete,
+      baseUrl: widget.session.baseUrl ?? '',
+      remove: () => widget.sections.client.deleteAlertRoutingRule(rule.id),
+    );
+    if (gone) await widget.sections.routes.refresh();
   }
 
   @override
@@ -55,9 +76,10 @@ class _RoutesBodyState extends State<RoutesBody> {
     final l = L.of(context);
     final c = widget.sections.routes;
     final theme = Theme.of(context);
+    final manages = can(widget.session.me?.role, 'alerts.manage');
 
     return ListenableBuilder(
-      listenable: c,
+      listenable: Listenable.merge([c, widget.sections.channels]),
       builder: (context, _) {
         if (c.loadingFirst) {
           return const Center(child: CircularProgressIndicator());
@@ -71,6 +93,21 @@ class _RoutesBodyState extends State<RoutesBody> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text(l.routeFormDescription, style: mutedText(context)),
+                    const SizedBox(height: 8),
+                    if (manages)
+                      NewButton(
+                        key: const Key('routes-new'),
+                        label: l.routeFormNew,
+                        onPressed: () => openRouteForm(
+                          context,
+                          session: widget.session,
+                          sections: widget.sections,
+                        ),
+                      )
+                    else
+                      Text(l.routeFormReadOnly, style: mutedText(context)),
+                    const SizedBox(height: 8),
                     Text(
                       c.items.isEmpty ? l.routesEmpty : l.routesOrder,
                       key: const Key('routes-order-note'),
@@ -89,6 +126,8 @@ class _RoutesBodyState extends State<RoutesBody> {
                 child: ReorderableListView.builder(
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
                   itemCount: c.items.length,
+                  // Only the handle moves a row, and only for who may.
+                  buildDefaultDragHandles: false,
                   onReorder: c.move,
                   itemBuilder: (context, i) {
                     final rule = c.items[i];
@@ -97,6 +136,19 @@ class _RoutesBodyState extends State<RoutesBody> {
                       rule: rule,
                       index: i,
                       busy: c.busy == rule.id,
+                      channels: [
+                        for (final id in rule.channelIds)
+                          for (final ch in widget.sections.channels.items)
+                            if (ch.id == id) ch.name,
+                      ],
+                      manages: manages,
+                      onEdit: () => openRouteForm(
+                        context,
+                        session: widget.session,
+                        sections: widget.sections,
+                        rule: rule,
+                      ),
+                      onDelete: () => _delete(rule),
                       onToggle: () =>
                           c.setEnabled(rule, enabled: !rule.enabled),
                     );
@@ -117,12 +169,22 @@ class _RouteCard extends StatelessWidget {
     required this.rule,
     required this.index,
     required this.busy,
+    required this.channels,
+    required this.manages,
+    required this.onEdit,
+    required this.onDelete,
     required this.onToggle,
   });
 
   final AlertRoutingRule rule;
   final int index;
   final bool busy;
+
+  /// The names of its channels, as far as this app has read them.
+  final List<String> channels;
+  final bool manages;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
   final VoidCallback onToggle;
 
   @override
@@ -177,7 +239,12 @@ class _RouteCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(describeMatch(l, rule.match), style: muted),
-                  Text(l.routesChannels(rule.channelIds.length), style: muted),
+                  Text(
+                    channels.isEmpty
+                        ? l.routesChannels(rule.channelIds.length)
+                        : channels.join(', '),
+                    style: muted,
+                  ),
                 ],
               ),
             ),
@@ -193,18 +260,32 @@ class _RouteCard extends StatelessWidget {
                 : Switch(
                     key: Key('route-switch-${rule.id}'),
                     value: rule.enabled,
-                    onChanged: (_) => onToggle(),
+                    onChanged: manages ? (_) => onToggle() : null,
                   ),
-            ReorderableDragStartListener(
-              index: index,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Icon(
-                  Icons.drag_handle,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+            if (manages)
+              Column(
+                children: [
+                  RecordMenu(
+                    key: Key('route-menu-${rule.id}'),
+                    items: [
+                      ('edit', L.of(context).channelFormEdit, onEdit),
+                      ('delete', L.of(context).channelFormDelete, onDelete),
+                    ],
+                  ),
+                  // The default one matches everything and is always last.
+                  if (!rule.isDefault)
+                    ReorderableDragStartListener(
+                      index: index,
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Icon(
+                          Icons.drag_handle,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-            ),
           ],
         ),
       ),

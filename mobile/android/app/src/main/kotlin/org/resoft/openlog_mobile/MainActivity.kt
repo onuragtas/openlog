@@ -10,11 +10,12 @@ import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.util.TimeZone
 
 class MainActivity : FlutterActivity() {
     /**
      * What lib/src/secrets.dart asks of the platform: keeping a screen that shows or takes a secret out of the
-     * recent apps and of screenshots, copying one marked as sensitive, and the share sheet.
+     * recent apps and of screenshots, copying one marked as sensitive, the share sheet, and the name of the time zone.
      */
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -37,6 +38,7 @@ class MainActivity : FlutterActivity() {
                     startActivity(Intent.createChooser(send, null))
                     result.success(true)
                 }
+                "timeZone" -> result.success(TimeZone.getDefault().id)
                 else -> result.notImplemented()
             }
         }

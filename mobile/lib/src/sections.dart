@@ -1554,12 +1554,8 @@ class AlertRulesController extends SectionController<AlertRule> {
   }
 }
 
-/// The notification channels, and the one thing worth doing to them from a
-/// phone: finding out whether they still reach anyone.
-///
-/// Creating and editing a channel means typing a webhook URL or an SMTP
-/// password, which is neither pleasant nor wise on a phone; those stay on the
-/// web. Testing one before a shift is exactly a phone job.
+/// The notification channels, and whether they still reach anyone. The form
+/// that writes one is a screen of its own.
 class AlertChannelsController extends SectionController<AlertChannel> {
   AlertChannelsController(super.client);
 
@@ -1790,8 +1786,12 @@ class AlertRoutesController extends SectionController<AlertRoutingRule> {
     final rules = (await client.alertRoutingRules()).routingRules;
     // Evaluation order, which is what `position` means. Not sorted by name,
     // not filtered: a search box that hid a route would hide the reason a
-    // page went somewhere.
-    return [...rules]..sort((a, b) => a.position.compareTo(b.position));
+    // page went somewhere. The default one is tried last, wherever it is
+    // stored (alerting.md §5.6).
+    return [...rules]..sort((a, b) {
+      if (a.isDefault != b.isDefault) return a.isDefault ? 1 : -1;
+      return a.position.compareTo(b.position);
+    });
   }
 
   /// Moves the rule at [from] to [to] and saves the whole order.
@@ -1799,10 +1799,12 @@ class AlertRoutesController extends SectionController<AlertRoutingRule> {
   /// The list is reordered locally first so the row follows the finger, then
   /// the server is told; a failure reloads, which puts it back.
   Future<void> move(int from, int to) async {
-    if (from == to) return;
+    // Nothing comes after the default one.
+    final movable = items.where((r) => !r.isDefault).length;
+    final target = (to > from ? to - 1 : to).clamp(0, movable - 1);
+    if (from >= movable || target == from) return;
     final next = [...items];
-    final moved = next.removeAt(from);
-    next.insert(to > from ? to - 1 : to, moved);
+    next.insert(target, next.removeAt(from));
     items = next;
     reordering = true;
     failure = null;
