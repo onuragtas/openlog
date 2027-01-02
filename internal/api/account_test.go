@@ -59,6 +59,8 @@ type client struct {
 	csrf   string
 	bearer string
 	org    string
+	// confirmation goes with every request; it is good for one.
+	confirmation string
 }
 
 func (c *client) do(method, path string, body any) *httptest.ResponseRecorder {
@@ -83,6 +85,9 @@ func (c *client) do(method, path string, body any) *httptest.ResponseRecorder {
 	}
 	if c.org != "" {
 		req.Header.Set(auth.HeaderOrg, c.org)
+	}
+	if c.confirmation != "" {
+		req.Header.Set(auth.HeaderConfirmation, c.confirmation)
 	}
 	rec := httptest.NewRecorder()
 	c.h.ServeHTTP(rec, req)

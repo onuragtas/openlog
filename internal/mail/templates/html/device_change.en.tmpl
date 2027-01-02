@@ -1,0 +1,2 @@
+{{define "content"}}<p>{{.Change}}</p><p>It was done on the device <strong>{{.Device}}</strong>{{if .OrgName}} in the organization <strong>{{.OrgName}}</strong>{{end}} on {{date .At}}{{if .IP}} from {{.IP}}{{end}}, after the password was entered again.</p><p>If this was not you, change your password in the web console now. That signs every device out. Then undo the change. If you can no longer sign in, ask an administrator of your organization or the operator of this server.</p>{{end}}
+{{define "linkLabel"}}Open settings{{end}}

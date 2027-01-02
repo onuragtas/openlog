@@ -436,6 +436,11 @@ type Store interface {
 	GetElevation(ctx context.Context, sessionID, orgID string, now time.Time) (Elevation, error)
 	// DeleteElevation ends it; nil when there is none.
 	DeleteElevation(ctx context.Context, sessionID string) error
+	// SetConfirmation stores c in place of an earlier one of the session. ErrNotFound like SetElevation.
+	SetConfirmation(ctx context.Context, c Confirmation) error
+	// TakeConfirmation returns the confirmation and deletes it, so that it works once; ErrNotFound when the session has none with this token
+	// that has not expired at now.
+	TakeConfirmation(ctx context.Context, sessionID string, tokenHash []byte, now time.Time) (Confirmation, error)
 }
 
 // MaxSignInOrigins and MaxFailureSources bound what a store keeps per user (and hour).

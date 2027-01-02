@@ -25,6 +25,8 @@ const (
 	CodeTwoFactorCodeWrong Code = "two_factor_code_wrong"
 	// CodeStepUpRequired: a device session has to prove again who holds it before it may do this (HTTP 403, elevation.go).
 	CodeStepUpRequired Code = "step_up_required"
+	// CodeConfirmationRequired: the same for this one request, whether the session is elevated or not (HTTP 403).
+	CodeConfirmationRequired Code = "confirmation_required"
 	// CodeWrongPassword: the password given to prove that again is not right (HTTP 403: the session goes on).
 	CodeWrongPassword Code = "wrong_password"
 )
@@ -65,6 +67,7 @@ var (
 	ErrTwoFactorCodeRequired = &Error{Code: CodeTwoFactorCodeRequired}
 	ErrTwoFactorCodeWrong    = &Error{Code: CodeTwoFactorCodeWrong}
 	ErrStepUpRequired        = &Error{Code: CodeStepUpRequired}
+	ErrConfirmationRequired  = &Error{Code: CodeConfirmationRequired}
 	ErrWrongPassword         = &Error{Code: CodeWrongPassword}
 )
 

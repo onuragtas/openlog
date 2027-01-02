@@ -1,7 +1,11 @@
 package authtest
 
 import (
+	"context"
+	"errors"
 	"net/http"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -30,9 +34,9 @@ func elevation(t *testing.T, e *Env) {
 	_, phone := e.device(email, "phone")
 	tabletToken, tablet := e.device(email, "tablet")
 	elevate := func(p *auth.Principal, password, code string) error {
-		until, err := e.Svc.Elevate(ctx, p, password, code, e.Meta)
-		if err == nil && !until.Equal(e.now.Add(auth.ElevationTTL)) {
-			t.Errorf("elevated until %v, now %v", until, e.now)
+		got, err := e.Svc.Elevate(ctx, p, password, code, "", e.Meta)
+		if err == nil && (!got.Until.Equal(e.now.Add(auth.ElevationTTL)) || got.Confirmation != "") {
+			t.Errorf("%+v, now %v", got, e.now)
 		}
 		return err
 	}
@@ -58,7 +62,7 @@ func elevation(t *testing.T, e *Env) {
 	elevated("the phone", phone(), true)
 	elevated("another device of the same person", tablet(), false)
 	elevated("another organization", phone(WithOrg(other.P.OrgID)), false)
-	expect(t, auth.Authorize(phone(), auth.ActCreateAPIKey), auth.ErrPermissionDenied, "an action outside the list")
+	expect(t, auth.Authorize(phone(), auth.ActCreateAPIKey), auth.ErrConfirmationRequired, "an action that is confirmed each time")
 	if me, err := e.Svc.Me(ctx, phone()); err != nil || me.StepUp == nil || !me.StepUp.Available || me.StepUp.Until.IsZero() {
 		t.Errorf("me: %+v %v", me.StepUp, err)
 	}
@@ -129,17 +133,17 @@ func elevationGuesses(t *testing.T, e *Env) {
 	_, phone := e.device(email, "stolen phone")
 	_, tablet := e.device(email, "tablet")
 	for range 3 { // Config.LoginMaxFailures
-		_, err := e.Svc.Elevate(ctx, phone(), "guess", "", e.Meta)
+		_, err := e.Svc.Elevate(ctx, phone(), "guess", "", "", e.Meta)
 		expect(t, err, auth.ErrWrongPassword, "a guess")
 	}
-	_, err := e.Svc.Elevate(ctx, phone(), Password, "", e.Meta)
+	_, err := e.Svc.Elevate(ctx, phone(), Password, "", "", e.Meta)
 	expect(t, err, auth.ErrResourceExhausted, "the right password after too many guesses")
-	_, err = e.Svc.Elevate(ctx, tablet(), Password, "", e.Meta)
+	_, err = e.Svc.Elevate(ctx, tablet(), Password, "", "", e.Meta)
 	ok(t, err, "another device meanwhile")
 	e.Login(email, Password)
 	next, before := "a brand new password", tablet()
 	ok(t, e.Svc.ChangePassword(ctx, owner.P, Password, next, "", e.Meta), "the owner changes the password meanwhile")
-	_, err = e.Svc.Elevate(ctx, before, next, "", e.Meta)
+	_, err = e.Svc.Elevate(ctx, before, next, "", "", e.Meta)
 	expect(t, err, auth.ErrUnauthenticated, "a device after the password was changed in a browser")
 
 	events, err := e.Store.ListAuditEvents(ctx, owner.P.OrgID, auth.AuditFilter{Limit: 100, Action: "device."})
@@ -165,9 +169,147 @@ func elevationTwoFactorRequired(t *testing.T, e *Env) {
 	_, err := e.Svc.RequireTwoFactor(ctx, owner.P, true, e.Meta)
 	ok(t, err, "require")
 	e.Advance(time.Minute)
-	_, err = e.Svc.Elevate(ctx, phone(), Password, "", e.Meta)
+	_, err = e.Svc.Elevate(ctx, phone(), Password, "", "", e.Meta)
 	expect(t, err, auth.ErrPermissionDenied, "elevate without the second factor the organization requires")
 	if phone().Elevated() {
 		t.Error("elevated")
 	}
+	// But it can set one up, which is what the organization asks for.
+	got, err := e.Svc.Elevate(ctx, phone(), Password, "", "POST /api/v1/auth/two-factor", e.Meta)
+	ok(t, err, "confirm the setup")
+	if got.Confirmation == "" || !got.Until.IsZero() || phone().Elevated() {
+		t.Errorf("%+v", got)
+	}
+}
+
+// confirmations: a proof for one request, which an elevation does not replace.
+func confirmations(t *testing.T, e *Env) {
+	_, owner := e.Bootstrap("co")
+	_, other := e.Bootstrap("co2")
+	email := e.Email("owner-co")
+	e.must(e.Store.AddMember(ctx, other.P.OrgID, owner.P.UserID, auth.RoleAdmin))
+	token, phone := e.device(email, "phone")
+	_, tablet := e.device(email, "tablet")
+	const path = "/api/v1/test"
+	confirm := func(p *auth.Principal, code, request string) string {
+		t.Helper()
+		got, err := e.Svc.Elevate(ctx, p, Password, code, request, e.Meta)
+		ok(t, err, "confirm "+request)
+		if got.Confirmation == "" {
+			t.Fatalf("no confirmation: %+v", got)
+		}
+		return got.Confirmation
+	}
+	with := func(c string) ReqOpt { return func(r *http.Request) { r.Header.Set(auth.HeaderConfirmation, c) } }
+	post := func(c string, opts ...ReqOpt) *auth.Principal {
+		t.Helper()
+		p, err := e.Auth(http.MethodPost, nil, append([]ReqOpt{WithBearer(token), with(c)}, opts...)...)
+		e.must(err)
+		return p
+	}
+	refused := func(what string, p *auth.Principal) {
+		t.Helper()
+		if _, _, err := e.Svc.CreateAPIKey(ctx, p, "k", auth.RoleAdmin, nil, e.Meta); !errors.Is(err, auth.ErrConfirmationRequired) {
+			t.Errorf("%s: %v", what, err)
+		}
+	}
+
+	refused("without a proof", phone())
+	_, err := e.Svc.Elevate(ctx, phone(), Password, "", "", e.Meta)
+	ok(t, err, "elevate")
+	refused("elevated", phone())
+	for _, bad := range []string{"POST", "POST /somewhere", "POST /api/v1/" + strings.Repeat("x", 600)} {
+		_, err := e.Svc.Elevate(ctx, phone(), Password, "", bad, e.Meta)
+		expect(t, err, auth.ErrInvalidArgument, "confirm "+bad)
+	}
+
+	c := confirm(phone(), "", "POST "+path)
+	if p := phone(); p.ElevatedUntil.IsZero() || p.Confirmed {
+		t.Errorf("a confirmation elevates as well, and does not confirm other requests: %+v", p)
+	}
+	p := post(c)
+	if _, _, err := e.Svc.CreateAPIKey(ctx, p, "k", auth.RoleAdmin, nil, e.Meta); err != nil {
+		t.Errorf("confirmed: %v", err)
+	}
+	refused("the same confirmation again", post(c))
+	refused("another method", phone(with(confirm(phone(), "", "POST "+path))))
+	refused("another path", post(confirm(phone(), "", "POST /api/v1/api-keys")))
+	refused("another organization", post(confirm(phone(), "", "POST "+path), WithOrg(other.P.OrgID)))
+	refused("another device", tablet(with(confirm(phone(), "", "GET "+path))))
+	c = confirm(phone(), "", "POST "+path)
+	e.Advance(2 * time.Minute)
+	refused("too late", post(c))
+	c = confirm(phone(), "", "POST "+path)
+	e.Refresh(owner)
+	f := e.EnableTwoFactor(owner)
+	refused("after a second factor was set up", post(c))
+
+	// It stands for the password and the code that a browser sends, and the setup is finished without another one.
+	e.must(e.Svc.DisableTwoFactor(ctx, post(confirm(phone(), e.Code(f), "POST "+path)), "", "", e.Meta))
+	setup, err := e.Svc.StartTwoFactor(ctx, post(confirm(phone(), "", "POST "+path)), "", e.Meta)
+	ok(t, err, "start")
+	_, err = e.Svc.StartTwoFactor(ctx, phone(), Password, e.Meta)
+	expect(t, err, auth.ErrConfirmationRequired, "a password in the request does not stand for the proof")
+	_, err = e.Svc.ConfirmTwoFactor(ctx, phone(), "000000", e.Meta)
+	expect(t, err, auth.ErrInvalidArgument, "a wrong first code")
+	_, err = e.Svc.ConfirmTwoFactor(ctx, phone(), e.Code(Factor{Secret: setup.Secret}), e.Meta)
+	ok(t, err, "confirm")
+	if phone().Elevated() {
+		t.Error("still elevated after the second factor changed")
+	}
+}
+
+// The person is told about what a phone made, and only then.
+func deviceChangeMails(t *testing.T, e *Env) {
+	_, owner := e.Bootstrap("dm")
+	token, phone := e.device(e.Email("owner-dm"), "my phone")
+	box := e.Svc.Config().Mailer.(*Mailbox)
+	_, _, err := e.Svc.CreateAPIKey(ctx, owner.P, "k", auth.RoleAdmin, nil, e.Meta)
+	ok(t, err, "create in a browser")
+	got, err := e.Svc.Elevate(ctx, phone(), Password, "", "POST /api/v1/test", e.Meta)
+	ok(t, err, "confirm")
+	p, err := e.Auth(http.MethodPost, nil, WithBearer(token), func(r *http.Request) { r.Header.Set(auth.HeaderConfirmation, got.Confirmation) })
+	ok(t, err, "authenticate")
+	k, _, err := e.Svc.CreateAPIKey(ctx, p, "k", auth.RoleAdmin, nil, e.Meta)
+	ok(t, err, "create on a phone")
+	_, err = e.Svc.RevokeAPIKey(ctx, phone(), k.ID, e.Meta) // elevated by the same proof
+	ok(t, err, "revoke")
+	e.Svc.Flush()
+	if ms := box.Take(); len(ms) != 1 || ms[0].To != e.Email("owner-dm") || !strings.Contains(ms[0].Text, "my phone") || !strings.Contains(ms[0].Text, "API key") {
+		t.Errorf("%+v", ms)
+	}
+	events, err := e.Store.ListAuditEvents(ctx, owner.P.OrgID, auth.AuditFilter{Limit: 100, Action: "api_key."})
+	ok(t, err, "audit")
+	devices := 0
+	for _, x := range events {
+		if x.Details["device_name"] == "my phone" && x.Details["elevated"] == true {
+			devices++
+		}
+	}
+	if len(events) != 3 || devices != 2 {
+		t.Errorf("%+v", events)
+	}
+}
+
+// Mailbox keeps what is sent.
+type Mailbox struct {
+	mu   sync.Mutex
+	sent []auth.Mail
+}
+
+// Send implements auth.Mailer.
+func (m *Mailbox) Send(_ context.Context, x auth.Mail) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.sent = append(m.sent, x)
+	return nil
+}
+
+// Take returns what was sent since the last call.
+func (m *Mailbox) Take() []auth.Mail {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := m.sent
+	m.sent = nil
+	return out
 }

@@ -109,7 +109,7 @@ accepted: it is recorded, up to 20 undecided ones per host, and waits for an adm
 | A node agent and a host agent on one machine | Same host id, two state directories: the second one waits. Run one of them, or turn `host.identity` off in one |
 | An agent older than this contract, or a rollback to one, on a bound host | Unsigned host data: counted in `observe`, refused in `enforce`. Forget the host, or go back to `observe` |
 
-Decisions, by an admin or owner in a browser session, each in the audit log:
+Decisions, by a signed-in admin or owner (on a phone after a [step-up](api.md#step-up-on-a-device)), each in the audit log:
 
 - **Approve** another key: it becomes the host's key, the previous one is kept as `replaced` and refused.
 - **Reject** another key: it stops asking for attention. It was not accepted before either.

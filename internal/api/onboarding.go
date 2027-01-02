@@ -142,7 +142,7 @@ func (s *Server) onboardingInfo(r *http.Request, p *auth.Principal) onboardingJS
 		Features: onboardingFeaturesJSON{
 			LicenseKeys: s.accounts != nil,
 			// Both actions are signed-in-user-only, so an API key sees them as unavailable.
-			CanCreateLicenseKeys: s.accounts != nil && allowed(p, auth.ActManageLicenseKeys),
+			CanCreateLicenseKeys: s.accounts != nil && allowedWithStepUp(p, auth.ActCreateLicenseKey),
 			CanListLicenseKeys:   s.accounts != nil && allowed(p, auth.ActListLicenseKeys),
 			FleetPHPInstall:      s.fleet != nil,
 			TailSampling:         s.tailSamplingConf().enabled,

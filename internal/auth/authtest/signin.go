@@ -483,7 +483,7 @@ func twoFactorGuards(t *testing.T, e *Env) {
 	_, _, err = e.Svc.AcceptInvitation(ctx, token, Password, "", e.Code(f), e.Meta)
 	ok(t, err, "accept with a code")
 
-	// A device cannot touch any of it.
+	// A device cannot touch any of it without a proof of its own (elevation.go), which a password in the request is not.
 	e.Advance(time.Minute)
 	_, err = e.Svc.LoginDevice(ctx, email, Password, "phone", e.Meta)
 	var tf *auth.TwoFactorRequired
@@ -497,7 +497,7 @@ func twoFactorGuards(t *testing.T, e *Env) {
 	}
 	dp, err := e.Auth(http.MethodGet, nil, WithBearer(res.Token))
 	ok(t, err, "device session")
-	expect(t, e.Svc.DisableTwoFactor(ctx, dp, Password, f.Recovery[0], e.Meta), auth.ErrPermissionDenied, "off from a device")
+	expect(t, e.Svc.DisableTwoFactor(ctx, dp, Password, f.Recovery[0], e.Meta), auth.ErrConfirmationRequired, "off from a device")
 
 	e.Advance(time.Minute)
 	ok(t, e.Svc.ChangePassword(ctx, s.P, Password, next, e.Code(f), e.Meta), "new password with a code")

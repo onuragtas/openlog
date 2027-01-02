@@ -4777,11 +4777,11 @@ export interface paths {
          *     (docs/plan/11-mobile-console.md §3.2). The token is returned here and nowhere else.
          *
          *     It authenticates as `Authorization: Bearer olm_...` and acts as the signed-in person with their
-         *     membership role, **except** that every operation marked user-only is refused whatever that role is:
-         *     members, invitations, license/API/browser keys, source maps, the fleet, backend updates and
-         *     own-account management. Signing out (`POST /api/v1/auth/logout`) is allowed, because it only removes
-         *     access. It needs no `X-CSRF-Token`. Some operations open for ten minutes after
-         *     `POST /api/v1/auth/device/elevation`; without it they answer `403 step_up_required`.
+         *     membership role, **except** that a user-only operation (members, invitations, license/API/browser keys,
+         *     source maps, the fleet, backend updates, own-account management and more) takes a proof of the person
+         *     first, `POST /api/v1/auth/device/elevation`. It answers `403 step_up_required` where the proof is good for
+         *     ten minutes, and `403 confirmation_required` where each request takes one of its own. Signing out
+         *     (`POST /api/v1/auth/logout`) is allowed, because it only removes access. It needs no `X-CSRF-Token`.
          *
          *     Its lifetime is `OPENLOG_DEVICE_SESSION_TTL` with `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT`, both longer
          *     than the browser session's. The session appears in `GET /api/v1/sessions` with `kind: device` and is
@@ -4821,11 +4821,16 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Prove again who holds this device (step-up, D-181)
+         * Prove again who holds this device (step-up, D-181, D-198)
          * @description Lets this device session do, for ten minutes and in the organization of the request, the operations that answer it with
          *     `403 step_up_required`. Takes the password and, with two-factor sign-in on, a code. Only for device sessions. Using it does not
          *     prolong it; signing out, revoking the device and a change of the password or the second factor end it. Older servers have no such
          *     endpoint and refuse those operations to every device.
+         *
+         *     An operation that answers `403 confirmation_required` takes a proof of its own each time. `request` names it, and the answer has a
+         *     `confirmation` for the header `X-Openlog-Confirmation` of that request, in the same organization. It is good for two minutes and is
+         *     used up by the request, whatever its answer is. Somebody without the second factor that the organization requires gets
+         *     `403 permission_denied`, except for a request under `/api/v1/auth/`, which is how they set one up: then `elevated_until` is null.
          *
          *     `403 wrong_password`, `403 two_factor_code_required`, `403 two_factor_code_wrong` (the session itself goes on), `409` for an account
          *     without a password, `429` after too many wrong passwords or codes. Audit events device.elevate, device.elevation_failed.
@@ -4914,7 +4919,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Creates the secret for an authenticator app. It is not asked for before `confirm` has seen a code made with it. Needs a browser session and the password; 409 when it is on already, the account has no password (single sign-on) or the server has no OPENLOG_SECRETS_KEY. */
+        /** @description Creates the secret for an authenticator app. It is not asked for before `confirm` has seen a code made with it. Needs the password; a device confirms the request instead (POST /auth/device/elevation) and leaves it out; 409 when it is on already, the account has no password (single sign-on) or the server has no OPENLOG_SECRETS_KEY. */
         post: operations["startTwoFactor"];
         delete?: never;
         options?: never;
@@ -5645,7 +5650,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Removes the second factor of a member who lost it (admin or owner, of an owner only an owner; signed-in browser session). Refused (409) for somebody who is also a member of another organization. */
+        /** @description Removes the second factor of a member who lost it (admin or owner, of an owner only an owner; signed in, a device confirms the request). Refused (409) for somebody who is also a member of another organization. */
         delete: operations["resetMemberTwoFactor"];
         options?: never;
         head?: never;
@@ -11324,7 +11329,7 @@ export interface components {
         Error: {
             error: {
                 /** @enum {string} */
-                code: "invalid_argument" | "unauthenticated" | "permission_denied" | "not_found" | "already_exists" | "failed_precondition" | "resource_exhausted" | "internal" | "unavailable" | "storage_unavailable" | "timeout" | "two_factor_required" | "two_factor_code_required" | "two_factor_code_wrong" | "step_up_required" | "wrong_password";
+                code: "invalid_argument" | "unauthenticated" | "permission_denied" | "not_found" | "already_exists" | "failed_precondition" | "resource_exhausted" | "internal" | "unavailable" | "storage_unavailable" | "timeout" | "two_factor_required" | "two_factor_code_required" | "two_factor_code_wrong" | "step_up_required" | "confirmation_required" | "wrong_password";
                 message: string;
                 /** @description Present (true) on storage_unavailable; the same request is expected to succeed later. */
                 retryable?: boolean;
@@ -14725,7 +14730,8 @@ export interface components {
             captcha_token?: string;
         };
         PasswordChangeRequest: {
-            current_password: string;
+            /** @description Needed from a browser. A device confirms the request instead (POST /auth/device/elevation) and leaves it out */
+            current_password?: string;
             new_password: string;
             /** @description With two-factor sign-in on; without it the answer is 403 two_factor_code_required */
             code?: string;
@@ -15018,16 +15024,19 @@ export interface components {
         RecoveryCodes: {
             recovery_codes: string[];
         };
+        /** @description Needed from a browser. A device confirms the request instead (POST /auth/device/elevation) and leaves it out */
         PasswordAndCode: {
-            password: string;
+            password?: string;
             /** @description The six digits of the authenticator app or a recovery code */
-            code: string;
+            code?: string;
         };
         StepUp: {
             /** @description The account has a password to confirm with. Without one the person uses the web console. */
             available: boolean;
             /** @description Until when this device session may do the operations that need a step-up in this organization; null = not now. */
             elevated_until: components["schemas"]["Timestamp"] | null;
+            /** @description For the header X-Openlog-Confirmation of the named request. Only in the answer to a proof with request */
+            confirmation?: string;
         };
         Me: {
             /** @enum {string} */
@@ -27120,6 +27129,11 @@ export interface operations {
                     password: string;
                     /** @description The six digits of the authenticator app or a recovery code. Each works once. */
                     code?: string;
+                    /**
+                     * @description Method and path (without the query) of the one request to confirm. Older servers ignore it
+                     * @example POST /api/v1/api-keys
+                     */
+                    request?: string;
                 };
             };
         };
@@ -27297,7 +27311,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    password: string;
+                    /** @description Needed from a browser. A device confirms the request instead (POST /auth/device/elevation) and leaves it out */
+                    password?: string;
                 };
             };
         };
