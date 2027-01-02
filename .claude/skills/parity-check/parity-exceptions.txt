@@ -23,9 +23,6 @@ DELETE /api/v1/alerts/channels/{}  # Writing a configuration: rule, channel, SLO
 DELETE /api/v1/alerts/routing-rules/{}  # Writing a configuration: rule, channel, SLO or monitor.
 DELETE /api/v1/alerts/rules/{}  # Writing an alert rule.
 DELETE /api/v1/cloud/connections/{}  # Setting up a cloud connection.
-DELETE /api/v1/dashboards/{}  # Building and sharing a dashboard. Viewing one is on both.
-DELETE /api/v1/dashboards/{}/reports/{}  # Building and sharing a dashboard. Viewing one is on both.
-DELETE /api/v1/dashboards/{}/shares/{}  # Building and sharing a dashboard. Viewing one is on both.
 DELETE /api/v1/fleet/hosts/{}/java-agent  # Fleet configuration.
 DELETE /api/v1/fleet/hosts/{}/override  # Fleet configuration.
 DELETE /api/v1/fleet/hosts/{}/php-agent  # Fleet configuration.
@@ -45,11 +42,6 @@ GET /api/v1/admin/orgs/{}/plan  # Installation administration.
 GET /api/v1/admin/status/incidents  # Installation administration.
 GET /api/v1/auth/sso/session  # Setting up single sign-on.
 GET /api/v1/cloud/providers  # Setting up a cloud connection.
-GET /api/v1/dashboards/{}/export  # Building and sharing a dashboard. Viewing one is on both.
-GET /api/v1/dashboards/{}/reports  # Building and sharing a dashboard. Viewing one is on both.
-GET /api/v1/dashboards/{}/shares  # Building and sharing a dashboard. Viewing one is on both.
-GET /api/v1/dashboards/{}/versions  # Building and sharing a dashboard. Viewing one is on both.
-GET /api/v1/dashboards/{}/versions/{}  # Building and sharing a dashboard. Viewing one is on both.
 GET /api/v1/data-exports  # Exporting and storage settings.
 GET /api/v1/data-exports/{}/download  # Exporting and storage settings.
 GET /api/v1/operator/flags  # The operator console, for whoever runs a hosted installation.
@@ -76,13 +68,6 @@ POST /api/v1/auth/sso/start  # Setting up single sign-on.
 POST /api/v1/auth/verify-email  # A link opened in a browser, or a sign-in flow the app does not offer.
 POST /api/v1/cloud/connections  # Setting up a cloud connection.
 POST /api/v1/cloud/connections/test  # Setting up a cloud connection.
-POST /api/v1/dashboards  # Building and sharing a dashboard. Viewing one is on both.
-POST /api/v1/dashboards/import  # Building and sharing a dashboard. Viewing one is on both.
-POST /api/v1/dashboards/{}/duplicate  # Building and sharing a dashboard. Viewing one is on both.
-POST /api/v1/dashboards/{}/reports  # Building and sharing a dashboard. Viewing one is on both.
-POST /api/v1/dashboards/{}/shares  # Building and sharing a dashboard. Viewing one is on both.
-POST /api/v1/dashboards/{}/versions/{}/restore  # Building and sharing a dashboard. Viewing one is on both.
-POST /api/v1/dashboards/{}/widgets  # Building and sharing a dashboard. Viewing one is on both.
 POST /api/v1/data-exports  # Exporting and storage settings.
 POST /api/v1/invitations/accept  # A link opened in a browser, or a sign-in flow the app does not offer.
 POST /api/v1/invitations/lookup  # A link opened in a browser, or a sign-in flow the app does not offer.
@@ -113,9 +98,6 @@ PUT /api/v1/alerts/channels/{}  # Writing a configuration: rule, channel, SLO or
 PUT /api/v1/alerts/rules/{}  # Writing an alert rule.
 PUT /api/v1/browser-keys/{}  # A build machine's or an administrator's setup.
 PUT /api/v1/cloud/connections/{}  # Setting up a cloud connection.
-PUT /api/v1/dashboards/settings  # Building and sharing a dashboard. Viewing one is on both.
-PUT /api/v1/dashboards/{}  # Building and sharing a dashboard. Viewing one is on both.
-PUT /api/v1/dashboards/{}/reports/{}  # Building and sharing a dashboard. Viewing one is on both.
 PUT /api/v1/fleet/hosts/{}/java-agent  # Fleet configuration.
 PUT /api/v1/fleet/hosts/{}/override  # Fleet configuration.
 PUT /api/v1/fleet/hosts/{}/php-agent  # Fleet configuration.

@@ -169,6 +169,7 @@ class DashboardViewController extends ChangeNotifier {
   /// Runs the queries of the page. Without [again] only those that were not
   /// asked like this before.
   Future<void> runWidgets({bool again = false}) async {
+    if (_gone) return;
     final generation = ++_generation;
     loading = true;
     _tell();

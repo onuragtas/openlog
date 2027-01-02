@@ -19,9 +19,9 @@ Kapsam dışı, bilerek:
 
 - **Telemetri gönderme.** Konsol uygulaması bir ajan değil. Kendi çökmelerini bildirmek isterse
   `agents/dart`'ı kullanır, ki bu da onu sözleşmenin bir müşterisi yapar, parçası değil.
-- **Yapılandırma yönetimi.** Alarm kuralı yazmak, dashboard düzenlemek masaüstü işleri (D-156 bu kapsamı daralttı: görüntüleme ve günlük işlemler web ile eşittir; güncel liste `.claude/skills/parity-check/parity-exceptions.txt`).
+- **Yapılandırma yönetimi.** Alarm kuralı yazmak masaüstü işi (D-156 bu kapsamı daralttı: görüntüleme ve günlük işlemler web ile eşittir; güncel liste `.claude/skills/parity-check/parity-exceptions.txt`).
   Telefonda ekran alanı bunları dürüstçe göstermeye yetmez ve yanlış dokunuşun bedeli yüksektir.
-- **Dashboard düzenleme.** Görüntüleme §5'te var, düzenleme yok.
+- ~~**Dashboard düzenleme.**~~ Artık kapsamda: panolar telefonda da düzenlenir ve paylaşılır (D-200).
 
 ## 2. Sunucuya bağlanma
 
@@ -259,6 +259,8 @@ türlerdir: bir `facets` sonucu, pano ona ister pasta ister çubuk desin, sıral
 ekranda sıralı liste hem okunur hem kesindir, beş dilimli pasta ise ikisi de değildir. Bu yüzden widget'lar
 **türe göre** çiziliyor: tek sayı, sparkline, oranlı sıralı liste. Histogram ve tanınmayan tür "en iyi web'de
 okunur" diyor — boş görünen bir kart, bozuk görünen bir karttır.
+
+*D-200 bunu değiştirdi:* pano telefonda da düzenlendiği için sekiz görselleştirmenin hepsi web'deki gibi çizilir.
 
 Sparkline elle çiziliyor (`CustomPainter`): eksen, gösterge, ipucu ve etkileşim içermeyen tek bir çoklu çizgi
 için bir grafik kütüphanesi bağımlılık, lisans ve sürüm yükü demekti.
@@ -768,7 +770,7 @@ rolüne göre gizleniyor. Mobil Ayarlar artık aynı yapıda; sekme, içeriği h
       ilgilendiren bir ayar telefonda yanlışlıkla açılacak bir şey değil, değiştirme
       webde kalıyor. Okuyamayan rol listeyi yine görüyor.
       `dashboards/import` dışarıda: içe aktarma bir JSON gövdesi yapıştırmak demek ve
-      telefon bunun için yanlış alet.
+      telefon bunun için yanlış alet. (D-200: ikisi de artık telefonda yapılır.)
 - [x] Güvenlik açığı kataloğu durumu (`vulnerabilities/catalog/status`): zafiyet
       listesinin üstünde. Boş bir bulgu listesinin üç ayrı anlamı var ve yalnız biri
       iyi haber -- hiçbir şey zafiyetli değil, besleme hiç eşitlenmedi, ya da bu kurulum

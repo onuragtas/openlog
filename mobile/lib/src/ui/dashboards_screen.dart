@@ -428,7 +428,7 @@ class _DashboardViewScreenState extends State<DashboardViewScreen>
         final d = _c.dashboard;
         final mayShare =
             d != null && (_mayEdit || can(_role, 'dashboards.manage'));
-        return Scaffold(
+        final page = Scaffold(
           appBar: AppBar(
             title: Text(
               d?.name ?? widget.title,
@@ -482,6 +482,11 @@ class _DashboardViewScreenState extends State<DashboardViewScreen>
           floatingActionButton: _mayEdit && !_c.conflict
               ? FloatingActionButton.extended(
                   key: const Key('widget-add'),
+                  // It comes and goes with a conflict, also while a page closes.
+                  heroTag: null,
+                  // Only the plus while reading, so that less is under it.
+                  isExtended: _editing,
+                  tooltip: l.dashboardsAddWidget,
                   onPressed: _add,
                   icon: const Icon(Icons.add),
                   label: Text(l.dashboardsAddWidget),
@@ -507,6 +512,8 @@ class _DashboardViewScreenState extends State<DashboardViewScreen>
                 : _content(l, d),
           ),
         );
+        // A change that could not be saved is not given up by leaving.
+        return UnsavedGuard(changed: _c.saveFailure != null, child: page);
       },
     );
   }

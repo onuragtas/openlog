@@ -468,6 +468,10 @@ cross-widget filters, several pages, version history (diff and restore), import/
 links and scheduled PDF-quality PNG reports by e-mail. A billboard can compare against the previous period
 and say so.
 
+The mobile app builds and shares them too. It shows the widgets in one column, in reading order. The arrows change that
+order and **Size** the width and height on the web's grid; only a widget that is in the way moves. If somebody else saved
+the dashboard in the meantime, nothing is overwritten: the app asks you to reload it.
+
 ---
 
 ## Inventory
