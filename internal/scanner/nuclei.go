@@ -21,7 +21,7 @@ import (
 	"github.com/onuragtas/openlog/internal/security"
 )
 
-// Nuclei asks a web server of a proven domain the questions of the bundled templates. All of its connections go through Proxy.
+// Nuclei looks at the web site of a proven domain (website.go) and asks it the questions of the bundled templates. All of its connections go through Proxy.
 type Nuclei struct {
 	Path, Templates, WorkDir string
 	Rate                     int
@@ -32,6 +32,7 @@ type Nuclei struct {
 	// Tests replace these.
 	pin   func(ctx context.Context, name string) ([]netip.Addr, error)
 	probe func(ctx context.Context, proxy *Proxy, name string) []string
+	dial  func(ctx context.Context, address string) (net.Conn, error)
 
 	once    sync.Once
 	version string
@@ -118,7 +119,11 @@ func (n *Nuclei) Scan(ctx context.Context, j *Job, report func(string, int)) ([]
 	if err != nil {
 		return nil, err
 	}
-	proxy, err := StartProxy(PinnedDial(j.Ref, addrs))
+	dial := n.dial
+	if dial == nil {
+		dial = PinnedDial(j.Ref, addrs)
+	}
+	proxy, err := StartProxy(dial)
 	if err != nil {
 		return nil, err
 	}
@@ -127,9 +132,19 @@ func (n *Nuclei) Scan(ctx context.Context, j *Job, report func(string, int)) ([]
 	if len(targets) == 0 {
 		return nil, fmt.Errorf("%s answers neither on port 443 nor on port 80", j.Ref)
 	}
+	var (
+		list []security.ResultsFinding
+		gone error
+	)
+	if j.knows(security.FeatureNotJudged) { // an older openlog would close what could not be looked at
+		report("looking at the web site", 2)
+		site := &website{name: j.Ref, client: proxy.Client(20 * time.Second), dial: proxy.connect}
+		gone = site.check(ctx, targets)
+		list, j.notJudged = site.list, site.notJudged
+	}
 	dir, remove, err := tempDir(n.WorkDir)
 	if err != nil {
-		return nil, err
+		return list, incomplete("%v", err)
 	}
 	defer remove()
 	if n.Updates != nil {
@@ -139,7 +154,6 @@ func (n *Nuclei) Scan(ctx context.Context, j *Job, report func(string, int)) ([]
 	templates, _ := n.templates()
 	report("asking "+strings.Join(targets, ", "), 5)
 
-	var list []security.ResultsFinding
 	var args []string
 	for _, u := range targets {
 		args = append(args, "-u", u)
@@ -179,6 +193,9 @@ func (n *Nuclei) Scan(ctx context.Context, j *Job, report func(string, int)) ([]
 	}
 	if len(n.answering(ctx, proxy, j.Ref)) < len(targets) {
 		return list, incomplete("the target stopped answering during the scan")
+	}
+	if gone != nil {
+		return list, incomplete("%v", gone)
 	}
 	return list, nil
 }

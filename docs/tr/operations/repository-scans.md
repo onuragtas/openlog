@@ -2,13 +2,14 @@
 
 openlog kaynak kodunu okumaz. Reponun taramaları kendi CI'ında çalışır; openlog sonuçlarını [güvenlik bulgusu](/tr/contracts/security) olarak alır: her şey tek listede, sahibi ve düzeltme hedefiyle durur, sorunu artık görmeyen tarama da bulguyu kapatır.
 
-Hazır script üç şeye bakar:
+Hazır script dört şeye bakar:
 
 | Tarama | Araç | Bulduğu | Önem |
 |---|---|---|---|
 | `secrets` | [gitleaks](https://github.com/gitleaks/gitleaks) | **bütün geçmişteki** parola, token ve anahtarlar; sonradan silinmiş olanlar da | yüksek |
 | `code` | [Opengrep](https://github.com/opengrep/opengrep) ve herkese açık kuralları | koddaki hatalar, örneğin SQL injection | kurala göre |
 | `config` | [Trivy](https://github.com/aquasecurity/trivy) | Dockerfile, Compose, Kubernetes, Helm ve Terraform dosyalarındaki güvensiz ayarlar | kurala göre |
+| `go` | [govulncheck](https://go.dev/doc/security/vuln/) | reponun bütün Go modüllerinde, kullandığı modüllerin ve standart kütüphanenin bilinen açıkları | kodun açığı olan fonksiyonu çağırıyorsa yüksek, yoksa düşük |
 
 ## GitHub'da kurulum {#set-it-up-on-github}
 
@@ -39,15 +40,23 @@ openlog-scan:
   script: [bash ci/openlog-scan.sh]
 ```
 
-Jenkins ve diğerlerinde `OPENLOG_URL`, `OPENLOG_FINDINGS_KEY`, `OPENLOG_REPOSITORY` (`sahip/ad`) ve `OPENLOG_RUN_ID` (build numarası) değişkenlerini ver ve günde bir kez çalıştır. `SCANS="secrets config"` bir taramayı dışarıda bırakır.
+Jenkins ve diğerlerinde `OPENLOG_URL`, `OPENLOG_FINDINGS_KEY`, `OPENLOG_REPOSITORY` (`sahip/ad`) ve `OPENLOG_RUN_ID` (build numarası) değişkenlerini ver ve günde bir kez çalıştır. `SCANS="secrets config"` yalnızca bu ikisini çalıştırır.
 
 Script, Ubuntu 24.04 ve Debian 12 container'larında, openlog'un yerine geçen bir sunucuya karşı çalıştırıldı. GitLab işi örnektir, çalıştırılmadı.
+
+## Go {#go}
+
+- `go.mod` olmayan repo atlanır. `testdata` ve `vendor` içindeki modüller dışarıda kalır.
+- **Bakılan standart kütüphane, taramayı çalıştıran Go'nunkidir:** makinedeki `go` ya da `go.mod` daha yenisini istiyorsa o. Build'i hangi sürümle yapıyorsan onu kullan, GitHub'da script'ten önce `actions/setup-go` ile; yoksa düzeltilmiş bir sürüm, build'lerindeki açığı gizleyebilir. Go yoksa script sabit bir sürümü indirir.
+- Kod yüklenir, çalıştırılmaz. Modüller build'deki gibi indirilir; özel olanlar build'in erişimini ister (`GOPRIVATE`, git bilgileri). Yüklenemeyen modül sonucu yarım bırakır.
+- govulncheck, kullandığın modüllerin duyurularını `vuln.go.dev`'e sorar.
+- Bu taramadan eski bir openlog, import edilen ama çağrılmayan açığı düşük yerine orta gösterir.
 
 ## Bilmekte yarar var {#good-to-know}
 
 - **Sırlar olduğu yerde kalır.** gitleaks bir şey yazmadan önce onları örter; ne openlog ne de CI'ın logu bir sır görür. Bulguda dosya, commit ve türü yazar.
 - **Bulunan sır iptal edilmelidir.** Koddan silmek yetmez: geçmişte ve her kopyada kalır. Değersiz hâle gelince parmak izini `.gitleaksignore` dosyasına ekle; sonraki tarama bulguyu kapatır.
 - **CI'dan çıkanlar** kural adları, dosya adları, satır numaraları ve `code` için eşleşen satırdır.
-- **Araçlar** sürüm ve sağlama toplamıyla, kurallar commit ile sabittir. Güncellemek için script'in yenisini al.
+- **Araçlar** sürüm ve sağlama toplamıyla, kurallar commit ile sabittir. govulncheck sabit bir sürümün kaynağından derlenir; Go onu kendi sağlama toplamı veritabanıyla karşılaştırır. Güncellemek için script'in yenisini al.
 - **Hata veren araç** yarım sonuç gönderir. Bu bir bulgudur ve hiçbir bulguyu kapatmaz.
 - GitHub'ın kendi uyarıları için bunların hiçbiri gerekmez: onları [tarayıcı](/tr/operations/scanner#_5-github) okur.

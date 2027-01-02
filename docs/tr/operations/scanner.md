@@ -181,7 +181,11 @@ Tarayıcı günde bir kez sertifika kayıtlarına da bakar ve alan adına benzey
 - artık olmayan bir yere giden ve başkasının üstüne alabileceği bir ad;
 - birinin kaydettiği ya da e-posta almaya başlayan benzer bir ad. Böyle en çok 400 ad, tarayıcının çalıştığı makinenin DNS'inde aranır. Kendi aldığın adları hedef olarak ekle; dışarıda kalırlar.
 
-İlk taramada var olanlar temeldir. Alan adının Nuclei taramaları yine gece ve hedefte yazan sıklıkta çalışır.
+Alan adının adreslerine bir de DNS sorusu gider. Başka alan adlarını herkes için arayan sunucu bulgudur (yüksek): saldırganlar onunla başkalarını trafiğe boğar. DNS sunucunu denetlemek için adını, örneğin `ns1.example.com`, hedef olarak ekle. Her alan adında bu bulgu varsa DNS sorularını onların yerine router'ın ya da sağlayıcın cevaplıyordur.
+
+**Web sitesine** gece, Nuclei'den önce bakılır: cevaplarını başka her siteye okutuyor mu (CORS), oturum cookie'leri korunuyor mu, HTTP HTTPS'e götürüyor mu, TLS 1.0 ya da 1.1'i hâlâ kabul ediyor mu ve hangi koruyucu header'lar eksik. Yalnızca açılış sayfası, oturum açmadan okunur; girişten sonra gelen cookie'ler görülmez.
+
+Yenilikler için ilk taramada var olanlar temeldir. Alan adının Nuclei taramaları yine gece ve hedefte yazan sıklıkta çalışır.
 
 ## 7. Bir ağda kimler var {#_7-who-is-on-a-network}
 

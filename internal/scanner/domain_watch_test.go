@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"slices"
 	"strings"
 	"sync"
@@ -90,6 +91,7 @@ func watchedDomain(t *testing.T, zone *fakeZone, logs *string) (*Domain, func(re
 	now := time.Date(2027, 1, 5, 0, 0, 0, 0, time.UTC)
 	d.now = func() time.Time { return now }
 	d.watch, d.pause = zone, time.Microsecond
+	d.addrs = func(context.Context, string) ([]netip.Addr, error) { return nil, nil }
 	d.page = func(_ context.Context, name string) string {
 		if name == "blog.example.com" {
 			return "<h1>404</h1> There isn't a GitHub Pages site here."

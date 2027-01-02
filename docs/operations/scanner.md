@@ -181,7 +181,11 @@ You get a finding for:
 - a name that points to something that is gone, and that somebody else could take over;
 - a similar name that somebody registers, or that begins to take e-mail. Up to 400 such names are looked up in the DNS of the scanner's machine. Names you own yourself: add them as targets, and they are left out.
 
-What exists at the first scan is the baseline. Nuclei scans of a domain still run at night, as often as the target says.
+The addresses of the domain also get one DNS question. A server that looks up names of other domains for everybody is a finding (high): attackers use it to flood others. To check your DNS server, add its name, such as `ns1.example.com`, as a target. If every domain has this finding, your router or provider answers DNS questions in their place.
+
+**The web site** is looked at at night, before Nuclei runs: does it let any other site read its answers (CORS), are its session cookies protected, does plain HTTP lead to HTTPS, does it still accept TLS 1.0 or 1.1, and which protective headers are missing. Only the start page is read, without a login, so cookies that appear after the login are not seen.
+
+What exists at the first scan is the baseline of what is new. Nuclei scans of a domain still run at night, as often as the target says.
 
 ## 7. Who is on a network
 

@@ -11,6 +11,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"sort"
 	"strings"
@@ -23,7 +24,7 @@ import (
 
 // Domain looks at what a domain says about its mail (SPF, DKIM, DMARC) and which certificates were issued for it (Certificate
 // Transparency), and what changes about it (domain_watch.go, lookalike.go). It reads public records, and connects to a name below the domain only when that
-// points to a service where somebody else could claim it. Whether the domain's own certificate is valid is
+// points to a service where somebody else could claim it; the addresses of the domain itself get one DNS question (open_resolver.go). Whether the domain's own certificate is valid is
 // what the tls check of synthetic monitoring watches, every minute and not once a week.
 type Domain struct {
 	dns   txtResolver
@@ -34,6 +35,9 @@ type Domain struct {
 	watch domainDNS
 	page  func(ctx context.Context, name string) string
 	pause time.Duration // between two lookups of similar names
+	// addrs returns the addresses of a name, all of them public, and dnsPort is where a DNS server listens (open_resolver.go).
+	addrs   func(ctx context.Context, name string) ([]netip.Addr, error)
+	dnsPort uint16
 
 	mu    sync.Mutex
 	known map[string]*domainMemory
@@ -49,7 +53,10 @@ func NewDomain(dns txtResolver, ctURL string) *Domain {
 		dns = net.DefaultResolver
 	}
 	return &Domain{dns: dns, ctURL: ctURL, http: &http.Client{Timeout: 90 * time.Second}, now: time.Now,
-		watch: systemDNS{net.DefaultResolver}, page: fetchPage, pause: similarPause}
+		watch: systemDNS{net.DefaultResolver}, page: fetchPage, pause: similarPause, dnsPort: 53,
+		addrs: func(ctx context.Context, name string) ([]netip.Addr, error) {
+			return scantarget.ResolvePublic(ctx, net.DefaultResolver, name)
+		}}
 }
 
 // Status implements Engine.

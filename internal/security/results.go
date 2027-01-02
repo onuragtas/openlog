@@ -293,6 +293,10 @@ func (r *sarifResult) observation(run *sarifRun, scope string) Observation {
 			uri = u
 		}
 	}
+	// govulncheck writes a warning when the code imports the vulnerable package and calls none of the vulnerable functions.
+	if strings.EqualFold(run.Tool.Driver.Name, "govulncheck") && r.Level == "warning" {
+		r.Level = "note"
+	}
 	o := Observation{RuleID: orDefault(id, "unknown"), Severity: r.severity(rule, secretTools[strings.ToLower(run.Tool.Driver.Name)]), Scope: scope,
 		Title:       orDefault(rule.ShortDescription.Text, orDefault(rule.Name, orDefault(r.Message.Text, orDefault(id, "unknown")))),
 		Description: orDefault(rule.FullDescription.Text, rule.ShortDescription.Text), Remediation: rule.Help.Text,

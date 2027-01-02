@@ -103,6 +103,8 @@ func (s *domainScan) certificateLogs(ctx context.Context, j *Job) {
 func (s *domainScan) changes(ctx context.Context, j *Job, report func(string, int)) {
 	report("reading name servers", 65)
 	_ = s.servers(ctx)
+	report("asking for an open DNS resolver", 68)
+	s.openResolver(ctx)
 	m, now := s.d.memory(s.name), s.d.now()
 	report("looking for abandoned names", 70)
 	names := m.names
