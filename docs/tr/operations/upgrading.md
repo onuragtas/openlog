@@ -208,7 +208,8 @@ bilgilerini de `openlog`'a verirdi (ve veri export'larını tiered storage bucke
   mount edilmiş dosya), servis compose tarafından yeniden oluşturulana (`com.docker.compose.config-hash` değişene) veya mount
   edilmiş dosyalarda yeniden başlatılana kadar Settings → Organization → Version and updates ekranında ve updater log'unda
   `compose_changes_pending` bildirimi olarak görünür; ekran, sunucuya yapıştırılacak komutu ve ne yaptığını da gösterir.
-  install-server.sh'ı yeniden çalıştırmak bunları uygular (yeni dosyalarla `docker compose up -d`). Updater compose CLI'ını
+  install-server.sh'ı yeniden çalıştırmak bunları uygular: yeni dosyalarla `docker compose up -d`, bir yapılandırma dosyası container'dan yeniyse
+  ClickHouse'u da yeniden başlatır. Updater compose CLI'ını
   kendisi çalıştırmaz: bunun için image'da compose eklentisi ve projenin host'taki yolunda mount edilmesi gerekirdi (compose
   göreli bind mount'ları host üzerinde çözer) ve updater'ın kendi container'ını da yeniden oluştururdu.
 - Asset'i olmayan bir sürüm (0.1.22'den eski) veya `OPENLOG_UPDATER_COMPOSE_SYNC=off`: dosyalar kalır, adım nedenini söyler

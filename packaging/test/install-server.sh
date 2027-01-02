@@ -114,4 +114,18 @@ if [ "$latest" != "$version" ]; then
 	esac
 fi
 
+say "ClickHouse is started again for a changed configuration file, and only then"
+started='echo $(docker inspect -f "{{.State.StartedAt}}" openlog-clickhouse-1)'
+before=$(in_dind "$started")
+install >/dev/null 2>&1
+[ "$(in_dind "$started")" = "$before" ] || { echo "restarted without a change"; exit 1; }
+in_dind 'touch /opt/openlog-server/clickhouse/openlog-cluster.xml' # as openlog-updater leaves it: the new content, newer than the container
+install >/dev/null 2>&1
+check 'check_healthy; check_login'
+[ "$(in_dind "$started")" != "$before" ] || { echo "not restarted for a newer file"; exit 1; }
+before=$(in_dind "$started")
+in_dind 'echo "<!-- old -->" >>/opt/openlog-server/clickhouse/openlog-cluster.xml'
+install >/dev/null 2>&1
+[ "$(in_dind "$started")" != "$before" ] || { echo "not restarted for a file it replaced"; exit 1; }
+
 say "OK: install-server.sh $version -> $latest"

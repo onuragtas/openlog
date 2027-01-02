@@ -860,6 +860,23 @@ if [ "$scanner" = 1 ]; then # another machine: the scanner's part of the files a
 	exit 0
 fi
 rm -f "$compose_src/.env"
+# ClickHouse reads its configuration when it starts, and compose does not look into mounted files. The container has to be started again when a
+# file is newer than it (openlog-updater put it there) or is about to change.
+clickhouse_old=
+clickhouse_id=$(docker ps -q --filter "label=com.docker.compose.project=$project" --filter label=com.docker.compose.service=clickhouse 2>/dev/null | head -n 1)
+if [ -n "$clickhouse_id" ]; then
+	started=$(docker inspect -f '{{.State.StartedAt}}' "$clickhouse_id" 2>/dev/null | sed 's/T/ /; s/[.Z].*//') || started=
+	started=$(date -u -d "$started" +%s 2>/dev/null) || started=
+	for f in "$compose_src"/clickhouse/*.xml; do
+		old="$dir/clickhouse/${f##*/}"
+		if ! cmp -s "$f" "$old"; then
+			clickhouse_old=$clickhouse_id
+			continue
+		fi
+		[ -z "$started" ] || [ "$(date -r "$old" +%s)" -le "$started" ] || clickhouse_old=$clickhouse_id
+		rm -f "$f" # it keeps its time, which the next run compares
+	done
+fi
 cp -R "$compose_src/." "$dir/"
 # These files replace any compose bundle openlog-updater staged or was replacing (it would otherwise restore it).
 rm -rf "$dir/.bundle-staging" "$dir/.bundle-swap.json"
@@ -1011,6 +1028,11 @@ dc up -d --wait --wait-timeout 600 || {
 	dc ps -a >&2 || true
 	die "the stack did not become healthy; logs: docker compose -p $project -f $dir/docker-compose.yml logs openlog bootstrap"
 }
+if [ -n "$clickhouse_old" ] && [ -n "$(docker ps -q --no-trunc --filter "id=$clickhouse_old")" ]; then
+	log "restarting ClickHouse, whose configuration changed (agents keep what they collect meanwhile)"
+	dc restart clickhouse || die "ClickHouse did not restart"
+	dc up -d --wait --wait-timeout 600 || die "ClickHouse did not become healthy; logs: docker compose -p $project -f $dir/docker-compose.yml logs clickhouse"
+fi
 if [ "$updater" = off ]; then
 	dc --profile updater rm -sf openlog-updater >/dev/null 2>&1 || true
 	warn "the daily PostgreSQL backup is made by openlog-updater, which does not run with --updater off: make your own (docs/operations/server-health.md)"

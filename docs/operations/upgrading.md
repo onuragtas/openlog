@@ -212,7 +212,8 @@ bootstrap and S3 credentials of other services to `openlog` (and switch data exp
   `clickhouse/*.xml` — are reported as the notice `compose_changes_pending`, with the command to paste on
   the server and what it does, in Settings → Organization → Version and updates, and in the updater log, until the service
   was recreated by compose (its `com.docker.compose.config-hash` changed) or, for mounted files, restarted.
-  Re-running install-server.sh applies them (`docker compose up -d` with the new files). The updater does not run
+  Re-running install-server.sh applies them: `docker compose up -d` with the new files, and a restart of ClickHouse when one of
+  its configuration files is newer than the container. The updater does not run
   the compose CLI itself: that would need the compose plugin in the image and the project mounted at its host path
   (compose resolves relative bind mounts on the host), and it would recreate the updater's own container.
 - A release without the asset (older than 0.1.22) or `OPENLOG_UPDATER_COMPOSE_SYNC=off`: the files stay, the step
