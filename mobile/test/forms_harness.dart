@@ -73,7 +73,7 @@ Future<Sections> showForm(
   Role role = Role.admin,
 }) async {
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-    const MethodChannel('openlog/secrets'),
+    const MethodChannel('openlog/device'),
     (call) async => call.method == 'timeZone' ? 'Europe/Istanbul' : null,
   );
   tester.view.physicalSize = const Size(390 * 2, 844 * 2);
