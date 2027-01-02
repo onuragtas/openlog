@@ -175,7 +175,7 @@ the same rules and also uses `OPENLOG_AUTH_CACHE_MAX_STALE`; there is nothing el
 |---|---|---|
 | `OPENLOG_PROCESSOR_GROUP` | `openlog-processor` | Kafka consumer group |
 | `OPENLOG_PROCESSOR_BATCH_ROWS` | `50000` | Maximum rows per insert block. A chunk's rows for one table beyond this are split into deterministic blocks (token suffix `#<i>/<batch_rows>`, see [kafka.md](kafka.md)) |
-| `OPENLOG_PROCESSOR_FLUSH_INTERVAL` | `2s` | Length of the record-timestamp window that bounds a per-partition chunk. A caught-up partition's chunk is inserted about `1.5 ×` this after its window starts (window + half a window of grace), so this is also the ingest-to-queryable delay added by the processor |
+| `OPENLOG_PROCESSOR_FLUSH_INTERVAL` | `2s` (Compose: `5s`) | Length of the record-timestamp window that bounds a per-partition chunk. A caught-up partition's chunk is inserted about `1.5 ×` this after its window starts (window + half a window of grace), so this is also the ingest-to-queryable delay added by the processor |
 | `OPENLOG_PROCESSOR_INSERT_TIMEOUT` | `30s` | Per insert attempt; also bounds the final flush on shutdown |
 | `OPENLOG_PROCESSOR_BATCH_BYTES` | `8388608` | Close a per-partition chunk once its records reach this many (uncompressed) bytes |
 | `OPENLOG_PROCESSOR_MAX_BUFFERED_BYTES` | `134217728` | Record bytes buffered over all partitions before chunks are flushed early (timing-dependent cut, see kafka.md); must be ≥ `OPENLOG_PROCESSOR_BATCH_BYTES`. Processor memory is roughly this plus `OPENLOG_PROCESSOR_INSERT_CONCURRENCY × BATCH_BYTES ×` ~10 (decoded rows) plus the Kafka fetch buffer (~26 MiB) |

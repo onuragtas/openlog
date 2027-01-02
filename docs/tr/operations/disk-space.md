@@ -55,6 +55,10 @@ eksik kalabilir. Önceden de böyleydi, çünkü tablolar da diski beklemez. Cli
 
 Birden fazla Keeper sunucusu varsa açık bırak. Helm chart'ı öyle yapar.
 
+İşin diğer yarısı openlog'un ne sıklıkta yazdığıdır. Her aralık on kadar tabloda yeni küçük part'lar oluşturur ve ClickHouse bunları tekrar tekrar
+birleştirir. Compose kurulumu 5 saniyede bir yazar (`OPENLOG_PROCESSOR_FLUSH_INTERVAL`), yani veri yaklaşık 7 saniye sonra görünür. `.env` içinde
+`2s` yazarsan daha erken görünür, karşılığında iki katından fazla yazılır.
+
 ## Mevcut bir sunucuyu yükselttikten sonra: yeniden adlandırılan tabloları düşür {#after-upgrading-an-existing-server-drop-the-renamed-tables}
 
 Var olan bir sistem tablosunun `partition_by` değerini değiştirmek onu yeniden yazmaz. ClickHouse şunu loglar:

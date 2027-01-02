@@ -13,7 +13,7 @@ So the installer sets limits on a **new** installation, by the memory of the ser
 | `OPENLOG_CLICKHOUSE_INDEX_CACHE` | `134217728` | `536870912` | |
 | `OPENLOG_CLICKHOUSE_OLD_PARTS_LIFETIME` (seconds) | `60` | | |
 | `OPENLOG_CLICKHOUSE_CLEANUP_MAX_DELAY` (seconds) | `60` | | |
-| `OPENLOG_PROCESSOR_FLUSH_INTERVAL` | `5s` | | |
+| `OPENLOG_PROCESSOR_FLUSH_INTERVAL` | `5s` | `5s` | `5s` |
 | `OPENLOG_QUERY_MAX_MEMORY_USAGE` (bytes per query) | `1073741824` | | |
 | `OPENLOG_KAFKA_MEMORY`, `OPENLOG_KAFKA_HEAP_OPTS` | `768m`, `-Xmx384m -Xms384m` | `1536m`, `-Xmx1G -Xms1G` | |
 | `OPENLOG_MEMORY`, `OPENLOG_GOMEMLIMIT` | `1200m`, `900MiB` | `2g`, `1600MiB` | |

@@ -62,6 +62,10 @@ for the disk either. ClickHouse starts by itself after it and moves parts that K
 
 With several Keeper servers, leave it on. The Helm chart does.
 
+The other part is how often openlog writes. Every interval makes new small parts in a dozen tables, and ClickHouse merges them again and
+again. The Compose stack writes every 5 seconds (`OPENLOG_PROCESSOR_FLUSH_INTERVAL`), so data is visible after about 7 seconds. With `2s`
+in `.env` it is visible sooner, for more than twice the writing.
+
 ## After upgrading an existing server: drop the renamed tables
 
 Changing `partition_by` of a system table that already exists does not rewrite it. ClickHouse logs
