@@ -1,0 +1,2 @@
+{{define "content"}}<p>{{.Change}}</p><p>İşlem {{date .At}} tarihinde <strong>{{.Device}}</strong> cihazından{{if .OrgName}} <strong>{{.OrgName}}</strong> organizasyonunda{{end}}{{if .IP}} {{.IP}} adresiyle{{end}} ve parola yeniden girilerek yapıldı.</p><p>Bunu siz yapmadıysanız parolanızı hemen web konsolundan değiştirin; bu, tüm cihazların oturumunu kapatır. Ardından değişikliği geri alın. Artık giriş yapamıyorsanız organizasyonunuzun bir yöneticisine ya da bu sunucunun operatörüne başvurun.</p>{{end}}
+{{define "linkLabel"}}Ayarları aç{{end}}

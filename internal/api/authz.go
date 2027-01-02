@@ -33,7 +33,7 @@ func allowed(p *auth.Principal, a auth.Action) bool { return auth.Authorize(p, a
 // allowedWithStepUp is allowed for what a console offers: also true for a device session that only has to prove again who holds it.
 func allowedWithStepUp(p *auth.Principal, a auth.Action) bool {
 	err := auth.Authorize(p, a)
-	return err == nil || errors.Is(err, auth.ErrStepUpRequired)
+	return err == nil || errors.Is(err, auth.ErrStepUpRequired) || errors.Is(err, auth.ErrConfirmationRequired)
 }
 
 // isUser reports whether the request was made by a signed-in person rather than

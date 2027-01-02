@@ -75,7 +75,7 @@ func requireVerified(p *auth.Principal) error {
 // AddDomain claims an e-mail domain for the organization (admin+). It must be verified before SSO sign-ins
 // from it are accepted.
 func (s *Service) AddDomain(ctx context.Context, p *auth.Principal, domain string, meta auth.ClientMeta) (Domain, error) {
-	if err := s.gate(p, auth.RoleAdmin); err != nil {
+	if err := s.gate(p, auth.ActManageSSO); err != nil {
 		return Domain{}, err
 	}
 	if err := requireVerified(p); err != nil {
@@ -109,7 +109,7 @@ func (s *Service) AddDomain(ctx context.Context, p *auth.Principal, domain strin
 
 // ListDomains lists the organization's domains (admin+).
 func (s *Service) ListDomains(ctx context.Context, p *auth.Principal) ([]Domain, error) {
-	if err := s.gate(p, auth.RoleAdmin); err != nil {
+	if err := s.gate(p, auth.ActReadSSO); err != nil {
 		return nil, err
 	}
 	ds, err := s.store.ListDomains(ctx, p.OrgID)
@@ -132,7 +132,7 @@ func (s *Service) getDomain(ctx context.Context, p *auth.Principal, id string) (
 
 // DeleteDomain removes a claim (admin+). The last verified domain of an enforcing connection cannot be removed.
 func (s *Service) DeleteDomain(ctx context.Context, p *auth.Principal, id string, meta auth.ClientMeta) error {
-	if err := s.gate(p, auth.RoleAdmin); err != nil {
+	if err := s.gate(p, auth.ActManageSSO); err != nil {
 		return err
 	}
 	d, err := s.getDomain(ctx, p, id)
@@ -190,7 +190,7 @@ func connectionLabel(c Connection) string {
 // AssignDomain routes a domain's sign-ins to a connection of the organization; connectionID "" = the default
 // connection (admin+).
 func (s *Service) AssignDomain(ctx context.Context, p *auth.Principal, id, connectionID string, meta auth.ClientMeta) (Domain, error) {
-	if err := s.gate(p, auth.RoleAdmin); err != nil {
+	if err := s.gate(p, auth.ActManageSSO); err != nil {
 		return Domain{}, err
 	}
 	d, err := s.getDomain(ctx, p, id)
@@ -242,7 +242,7 @@ func DNSRecord(d Domain) (name, value string) {
 
 // VerifyDomainDNS looks up the TXT record now (admin+).
 func (s *Service) VerifyDomainDNS(ctx context.Context, p *auth.Principal, id string, meta auth.ClientMeta) (Domain, error) {
-	if err := s.gate(p, auth.RoleAdmin); err != nil {
+	if err := s.gate(p, auth.ActManageSSO); err != nil {
 		return Domain{}, err
 	}
 	d, err := s.getDomain(ctx, p, id)
@@ -288,7 +288,7 @@ func (s *Service) markVerified(ctx context.Context, p *auth.Principal, d Domain,
 
 // SendDomainVerificationEmail sends a verification link to an administrative mailbox of the domain (admin+).
 func (s *Service) SendDomainVerificationEmail(ctx context.Context, p *auth.Principal, id, localPart string, meta auth.ClientMeta) (Domain, error) {
-	if err := s.gate(p, auth.RoleAdmin); err != nil {
+	if err := s.gate(p, auth.ActManageSSO); err != nil {
 		return Domain{}, err
 	}
 	if err := requireVerified(p); err != nil {

@@ -18797,13 +18797,18 @@ class OrgRef {
 
 /// `StepUp` of the openlog API contract.
 class StepUp {
-  const StepUp({required this.available, this.elevatedUntil});
+  const StepUp({
+    required this.available,
+    this.elevatedUntil,
+    this.confirmation,
+  });
 
   factory StepUp.fromJson(Object? json, [String path = 'StepUp']) {
     final m = _obj(json, path);
     return StepUp(
       available: _req(m, 'available', path, _bool),
       elevatedUntil: _opt(m, 'elevated_until', path, _time),
+      confirmation: _opt(m, 'confirmation', path, _str),
     );
   }
 
@@ -18811,10 +18816,12 @@ class StepUp {
     'available': available,
     if (elevatedUntil != null)
       'elevated_until': elevatedUntil!.toUtc().toIso8601String(),
+    'confirmation': ?confirmation,
   };
 
   final bool available;
   final DateTime? elevatedUntil;
+  final String? confirmation;
 }
 
 /// `UsagePeriod` of the openlog API contract.

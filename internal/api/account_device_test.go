@@ -71,13 +71,11 @@ func TestDeviceSessionSignsInAndReadsItsOwnAccount(t *testing.T) {
 }
 
 // The restriction is the point of a device session: the owner of this token is an organization owner, and is
-// still refused everything that creates a credential or changes who may sign in.
+// still asked to prove it before anything that creates a credential or changes who may sign in.
 //
-// Reading is a different question and is deliberately not listed here. Listing members or the names and
-// prefixes of keys is guarded by a role, not by UserOnly, so an API key of the same role may do it too and a
-// phone is no more privileged for being allowed it. What a phone must never do is mint or revoke the things
-// in those lists. TestADeviceSessionIsRefusedEveryUserOnlyAction proves the whole rule over the matrix; this
-// one proves the wiring actually reaches it.
+// Reading is a different question: listing members or the names and prefixes of keys is guarded by a role, and a
+// phone is no more privileged for being allowed it. TestADeviceSessionIsRefusedEveryUserOnlyAction proves the whole
+// rule over the matrix; this one proves the wiring actually reaches it.
 func TestDeviceSessionCannotManageTheInstallation(t *testing.T) {
 	e := newAccountEnv(t)
 	dev, _ := deviceLogin(t, e, "Onur's iPhone")
@@ -85,20 +83,23 @@ func TestDeviceSessionCannotManageTheInstallation(t *testing.T) {
 	for _, c := range []struct {
 		method, path string
 		body         any
+		code         string
 	}{
-		{http.MethodPost, "/api/v1/api-keys", map[string]string{"name": "from a phone"}},
-		{http.MethodPost, "/api/v1/invitations", map[string]string{"email": "x@example.com", "role": "member"}},
-		{http.MethodPost, "/api/v1/license-keys", map[string]string{"name": "from a phone"}},
-		// Own-account management: a phone that is unlocked in the wrong hands must not be able to take the
-		// account over, so changing the password stays a browser operation.
-		{http.MethodPost, "/api/v1/auth/password", map[string]string{"current_password": ownerPassword, "new_password": "another long password"}},
-		// Listing sessions shows where the person is signed in, and revoking them is how an attacker would
-		// lock them out; both stay with the browser.
-		{http.MethodGet, "/api/v1/sessions", nil},
+		{http.MethodPost, "/api/v1/api-keys", map[string]string{"name": "from a phone"}, "confirmation_required"},
+		{http.MethodPost, "/api/v1/invitations", map[string]string{"email": "x@example.com", "role": "member"}, "confirmation_required"},
+		{http.MethodPost, "/api/v1/license-keys", map[string]string{"name": "from a phone"}, "confirmation_required"},
+		{http.MethodPost, "/api/v1/auth/password", map[string]string{"current_password": ownerPassword, "new_password": "another long password"}, "confirmation_required"},
+		// Revoking sessions is how somebody would lock the owner out.
+		{http.MethodDelete, "/api/v1/sessions/00000000-0000-0000-0000-000000000000", nil, "step_up_required"},
 	} {
 		rec := dev.do(c.method, c.path, c.body)
-		if rec.Code != http.StatusForbidden {
-			t.Errorf("%s %s: %d %s, want 403", c.method, c.path, rec.Code, rec.Body)
+		if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), `"`+c.code+`"`) {
+			t.Errorf("%s %s: %d %s, want %s", c.method, c.path, rec.Code, rec.Body, c.code)
+		}
+	}
+	for _, path := range []string{"/api/v1/sessions", "/api/v1/invitations", "/api/v1/members"} {
+		if rec := dev.do(http.MethodGet, path, nil); rec.Code != http.StatusOK {
+			t.Errorf("%s: %d %s", path, rec.Code, rec.Body)
 		}
 	}
 }

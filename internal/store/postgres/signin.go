@@ -318,6 +318,30 @@ func (s *Store) DeleteElevation(ctx context.Context, sessionID string) error {
 	return mapErr(err)
 }
 
+// SetConfirmation implements auth.Store.
+func (s *Store) SetConfirmation(ctx context.Context, c auth.Confirmation) error {
+	if !validID(c.SessionID) || (c.OrgID != "" && !validID(c.OrgID)) {
+		return auth.ErrNotFound
+	}
+	return affected(s.pool.Exec(ctx, `INSERT INTO device_confirmations (session_id, org_id, token_hash, request, credential, created_at, expires_at)
+		SELECT id, NULLIF($2, '')::uuid, $3, $4, $5, $6, $7 FROM sessions WHERE id = $1 AND kind = 'device' AND revoked_at IS NULL
+		ON CONFLICT (session_id) DO UPDATE SET org_id = EXCLUDED.org_id, token_hash = EXCLUDED.token_hash, request = EXCLUDED.request,
+			credential = EXCLUDED.credential, created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at`,
+		c.SessionID, c.OrgID, c.TokenHash, c.Request, c.Credential, c.CreatedAt, c.ExpiresAt))
+}
+
+// TakeConfirmation implements auth.Store.
+func (s *Store) TakeConfirmation(ctx context.Context, sessionID string, tokenHash []byte, now time.Time) (auth.Confirmation, error) {
+	c := auth.Confirmation{SessionID: sessionID, TokenHash: tokenHash}
+	if !validID(sessionID) {
+		return c, auth.ErrNotFound
+	}
+	err := s.pool.QueryRow(ctx, `DELETE FROM device_confirmations WHERE session_id = $1 AND token_hash = $2 AND expires_at > $3
+		RETURNING COALESCE(org_id::text, ''), request, credential, created_at, expires_at`, sessionID, tokenHash, now).
+		Scan(&c.OrgID, &c.Request, &c.Credential, &c.CreatedAt, &c.ExpiresAt)
+	return c, mapErr(err)
+}
+
 // RotateTwoFactorSecrets re-encrypts the secrets with the current key; reseal does it for one user.
 func (s *Store) RotateTwoFactorSecrets(ctx context.Context, keyID string, check bool, reseal func(userID, secret string) (string, error)) (rotated, failed, pending int, err error) {
 	rows, err := s.pool.Query(ctx, `SELECT user_id::text, secret FROM user_two_factor WHERE secret_key_id <> $1`, keyID)

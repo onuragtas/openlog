@@ -168,7 +168,7 @@ func (s *Service) requireVerified(p *Principal) error {
 
 // ResendVerification e-mails a new verification link to the signed-in, unverified caller.
 func (s *Service) ResendVerification(ctx context.Context, p *Principal, meta ClientMeta) error {
-	if err := requireSession(p); err != nil {
+	if err := Authorize(p, ActUseOwnAccount); err != nil {
 		return err
 	}
 	if p.EmailVerified {
@@ -191,7 +191,7 @@ func (s *Service) ResendVerification(ctx context.Context, p *Principal, meta Cli
 	if err := s.startVerification(ctx, u, meta.Locale); err != nil {
 		return err
 	}
-	s.audit(ctx, "", p.UserID, p.Email, meta, "user.verification_resend", "user", p.UserID, nil)
+	s.auditBy(ctx, p, "", meta, "user.verification_resend", "user", p.UserID, nil)
 	return nil
 }
 

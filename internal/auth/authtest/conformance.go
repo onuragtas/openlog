@@ -206,6 +206,8 @@ func Run(t *testing.T, newStore func(t *testing.T) auth.Store) {
 		{"elevation", withSecrets, elevation},
 		{"elevation_guesses", nil, elevationGuesses},
 		{"elevation_two_factor_required", withSecrets, elevationTwoFactorRequired},
+		{"confirmations", withSecrets, confirmations},
+		{"device_change_mails", func(c *auth.Config) { c.Mailer = &Mailbox{} }, deviceChangeMails},
 	}
 	for _, sc := range scenarios {
 		t.Run(sc.name, func(t *testing.T) {

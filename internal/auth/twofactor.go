@@ -215,11 +215,15 @@ func (s *Service) limitUser(ctx context.Context, purpose, userID string, now tim
 }
 
 // reauthenticate asks the signed-in user for their password again, and for a code when they have a second factor: a session that was left open or
-// stolen is not enough to change how the account is protected.
+// stolen is not enough to change how the account is protected. A device has just given them for this request (elevation.go).
 func (s *Service) reauthenticate(ctx context.Context, p *Principal, password, code string, meta ClientMeta, now time.Time) (User, *TwoFactor, error) {
 	u, err := s.store.GetUser(ctx, p.UserID)
 	if err != nil {
 		return User{}, nil, s.fail(err)
+	}
+	if p.Confirmed {
+		tf, err := s.activeTwoFactor(ctx, u.ID)
+		return u, tf, err
 	}
 	if err := s.limitUser(ctx, "reauthenticate", u.ID, now); err != nil {
 		return User{}, nil, err
@@ -264,7 +268,7 @@ type TwoFactorSetup struct {
 
 // StartTwoFactor creates a secret for the caller. It is not asked for before ConfirmTwoFactor has seen a code made with it.
 func (s *Service) StartTwoFactor(ctx context.Context, p *Principal, password string, meta ClientMeta) (TwoFactorSetup, error) {
-	if err := requireSession(p); err != nil {
+	if err := Authorize(p, ActProtectOwnAccount); err != nil {
 		return TwoFactorSetup{}, err
 	}
 	if !s.TwoFactorAvailable() {
@@ -305,7 +309,7 @@ func (s *Service) StartTwoFactor(ctx context.Context, p *Principal, password str
 
 // ConfirmTwoFactor turns the second factor on with the first code of the app and returns the recovery codes, once.
 func (s *Service) ConfirmTwoFactor(ctx context.Context, p *Principal, code string, meta ClientMeta) ([]string, error) {
-	if err := requireSession(p); err != nil {
+	if err := Authorize(p, ActConfirmTwoFactor); err != nil {
 		return nil, err
 	}
 	now := s.now()
@@ -341,12 +345,13 @@ func (s *Service) ConfirmTwoFactor(ctx context.Context, p *Principal, code strin
 	}
 	s.right(ctx, attempt{clear: [][]byte{rateKey("two-factor-confirm", p.UserID)}})
 	s.auditUser(ctx, User{ID: p.UserID, Email: p.Email}, ActorOf(p, meta.IP), "user.two_factor_enable", nil)
+	s.mailDeviceChange(ctx, p, meta, "user.two_factor_enable")
 	return codes, nil
 }
 
 // DisableTwoFactor turns the caller's second factor off. It needs the password and a code.
 func (s *Service) DisableTwoFactor(ctx context.Context, p *Principal, password, code string, meta ClientMeta) error {
-	if err := requireSession(p); err != nil {
+	if err := Authorize(p, ActProtectOwnAccount); err != nil {
 		return err
 	}
 	_, tf, err := s.reauthenticate(ctx, p, password, code, meta, s.now())
@@ -360,12 +365,13 @@ func (s *Service) DisableTwoFactor(ctx context.Context, p *Principal, password, 
 		return s.fail(err)
 	}
 	s.auditUser(ctx, User{ID: p.UserID, Email: p.Email}, ActorOf(p, meta.IP), "user.two_factor_disable", nil)
+	s.mailDeviceChange(ctx, p, meta, "user.two_factor_disable")
 	return nil
 }
 
 // RenewRecoveryCodes replaces the caller's recovery codes. It needs the password and a code.
 func (s *Service) RenewRecoveryCodes(ctx context.Context, p *Principal, password, code string, meta ClientMeta) ([]string, error) {
-	if err := requireSession(p); err != nil {
+	if err := Authorize(p, ActProtectOwnAccount); err != nil {
 		return nil, err
 	}
 	_, tf, err := s.reauthenticate(ctx, p, password, code, meta, s.now())
@@ -383,6 +389,7 @@ func (s *Service) RenewRecoveryCodes(ctx context.Context, p *Principal, password
 		return nil, s.fail(err)
 	}
 	s.auditUser(ctx, User{ID: p.UserID, Email: p.Email}, ActorOf(p, meta.IP), "user.recovery_codes_renew", nil)
+	s.mailDeviceChange(ctx, p, meta, "user.recovery_codes_renew")
 	return codes, nil
 }
 
@@ -419,7 +426,7 @@ func (s *Service) ResetMemberTwoFactor(ctx context.Context, p *Principal, userID
 		}
 		return s.fail(err)
 	}
-	s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "member.two_factor_reset", "user", userID, nil)
+	s.auditBy(ctx, p, p.OrgID, meta, "member.two_factor_reset", "user", userID, nil)
 	return nil
 }
 
@@ -468,7 +475,7 @@ func (s *Service) RequireTwoFactor(ctx context.Context, p *Principal, required b
 	if err := s.store.SetTwoFactorRequired(ctx, p.OrgID, since); err != nil {
 		return Organization{}, s.fail(err)
 	}
-	s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "org.two_factor_requirement", "organization", p.OrgID, map[string]any{"required": required})
+	s.auditBy(ctx, p, p.OrgID, meta, "org.two_factor_requirement", "organization", p.OrgID, map[string]any{"required": required})
 	return s.CurrentOrg(ctx, p)
 }
 

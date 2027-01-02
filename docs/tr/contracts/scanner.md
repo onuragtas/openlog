@@ -243,7 +243,7 @@ Dışarıda bırakılan satırlar taramayla birlikte saklanır (`security_scan_s
 |---|---|---|
 | `security.read` | durum, hedefler, çalışmalar, dışarıda bırakılan satırlar | admin, owner |
 | `security.write` | taramayı durdurma | admin, owner |
-| `security.scanner.manage` | onay, ayarlar, hedefler, kanıt, şimdi tara | web tarayıcısı oturumundaki admin ve owner; API anahtarı ve telefon değil |
+| `security.scanner.manage` | onay, ayarlar, hedefler, kanıt, şimdi tara | oturum açmış admin ve owner; cihazda [yeniden doğrulamayla](/tr/contracts/api#step-up-on-a-device) (D-198); API anahtarı değil |
 | `security.scanner.setup` | kodlar, tarayıcı kaldırma, tarayıcıların konsoldan aldıkları | oturum açmış admin ve owner; cihazda [yeniden doğrulamayla](/tr/contracts/api#step-up-on-a-device) (D-181); API anahtarı değil |
 | `security.scanner.run` | tarama alma, haber verme, ayarlarını okuma | `scanner` rolündeki API anahtarları |
 

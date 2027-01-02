@@ -109,7 +109,7 @@ anahtar kabul edilmez: host başına en fazla 20 karar bekleyen anahtar kaydedil
 | Tek makinede hem node agent'ı hem host agent'ı | Aynı host id, iki state dizini: ikincisi bekler. Birini çalıştır ya da birinde `host.identity`'yi kapat |
 | Bağlı bir host'ta bu sözleşmeden eski bir agent ya da ona geri dönüş | İmzasız host verisi: `observe`'da sayılır, `enforce`'ta reddedilir. Host'u unut ya da `observe`'a dön |
 
-Kararları tarayıcı oturumundaki bir admin ya da owner verir; her biri denetim kaydına yazılır:
+Kararları oturum açmış bir admin ya da owner verir (telefonda [yeniden doğrulamayla](/tr/contracts/api#step-up-on-a-device)); her biri denetim kaydına yazılır:
 
 - Başka bir anahtarı **onayla**: host'un anahtarı olur, önceki `replaced` olarak saklanır ve reddedilir.
 - Başka bir anahtarı **reddet**: artık dikkat istemez. Öncesinde de kabul edilmiyordu.

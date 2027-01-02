@@ -114,7 +114,7 @@ type Service struct {
 	policy       SessionPolicy // single sign-on restrictions (external.go); nil = none
 	// memberLimit enforces the plan's users limit (saas.go); nil = unlimited
 	memberLimit MemberLimitFunc
-	// notes are the failed sign-ins still being recorded; noteSlots bounds how many at a time (signin.go).
+	// notes are the failed sign-ins still being recorded and the e-mails about changes from a device (elevation.go) still being sent; noteSlots bounds how many at a time (signin.go).
 	notes     sync.WaitGroup
 	noteSlots chan struct{}
 }
@@ -268,6 +268,9 @@ func (s *Service) authenticateDeviceSession(ctx context.Context, r *http.Request
 		return nil, err
 	}
 	if p.ElevatedUntil, err = s.elevatedUntil(ctx, p, now); err != nil {
+		return nil, err
+	}
+	if p.Confirmed, err = s.confirmed(ctx, p, r, now); err != nil {
 		return nil, err
 	}
 	return p, nil
@@ -470,7 +473,7 @@ func (s *Service) Logout(ctx context.Context, p *Principal, meta ClientMeta) err
 	if err := s.store.RevokeSession(ctx, p.UserID, p.SessionID, s.now()); err != nil && !errors.Is(err, ErrNotFound) {
 		return s.fail(err)
 	}
-	s.audit(ctx, "", p.UserID, p.Email, meta, "user.logout", "session", p.SessionID, nil)
+	s.auditBy(ctx, p, "", meta, "user.logout", "session", p.SessionID, nil)
 	return nil
 }
 
@@ -579,7 +582,7 @@ func (s *Service) Signup(ctx context.Context, in SignupInput, meta ClientMeta) (
 
 // ChangePassword changes the caller's password and revokes their other sessions. Somebody with a second factor also gives a code.
 func (s *Service) ChangePassword(ctx context.Context, p *Principal, current, next, code string, meta ClientMeta) error {
-	if err := requireSession(p); err != nil {
+	if err := Authorize(p, ActProtectOwnAccount); err != nil {
 		return err
 	}
 	if err := ValidatePassword(next); err != nil {
@@ -605,7 +608,7 @@ func (s *Service) ChangePassword(ctx context.Context, p *Principal, current, nex
 		return s.fail(err)
 	}
 	s.signedIn(ctx, u, meta, true, now)
-	s.audit(ctx, "", u.ID, u.Email, meta, "user.password_change", "user", u.ID, nil)
+	s.auditBy(ctx, p, "", meta, "user.password_change", "user", u.ID, nil)
 	return nil
 }
 
@@ -670,12 +673,18 @@ func (s *Service) Me(ctx context.Context, p *Principal) (MeResult, error) {
 // events), for API operations outside this package (e.g. update requests). A change made with an
 // API key is attributed to the key, not to a user.
 func (s *Service) Audit(ctx context.Context, p *Principal, meta ClientMeta, action, targetType, targetID string, details map[string]any) {
-	s.auditAs(ctx, p.OrgID, ActorOf(p, meta.IP), action, targetType, targetID, details)
+	s.auditBy(ctx, p, p.OrgID, meta, action, targetType, targetID, details)
 }
 
 // ---- helpers ----
 
-// audit records an event performed by a signed-in user.
+// auditBy records an event performed by p, and tells the person by e-mail when it is a change that a device had to confirm.
+func (s *Service) auditBy(ctx context.Context, p *Principal, orgID string, meta ClientMeta, action, targetType, targetID string, details map[string]any) {
+	s.auditAs(ctx, orgID, ActorOf(p, meta.IP), action, targetType, targetID, details)
+	s.mailDeviceChange(ctx, p, meta, action)
+}
+
+// audit records an event of somebody who is not (yet) signed in.
 func (s *Service) audit(ctx context.Context, orgID, actorID, actorEmail string, meta ClientMeta, action, targetType, targetID string, details map[string]any) {
 	s.auditAs(ctx, orgID, Actor{UserID: actorID, Email: actorEmail, IP: meta.IP}, action, targetType, targetID, details)
 }

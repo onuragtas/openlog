@@ -140,7 +140,7 @@ func (s *Service) currentSession(ctx context.Context, p *auth.Principal) (auth.S
 // requireSessionPrincipal allows an operation on the caller's own single sign-on
 // session, which no API key can perform (the decision is auth.Allow).
 func requireSessionPrincipal(p *auth.Principal) error {
-	return auth.Allow(p, auth.Permission{UserOnly: true})
+	return auth.Authorize(p, auth.ActUseOwnAccount)
 }
 
 // SessionInfo reports whether the caller's session was created by single sign-on and whether the IdP session can
