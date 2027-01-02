@@ -9642,6 +9642,9 @@ class LEn extends L {
   String get securityTabLog => 'Security log';
 
   @override
+  String get settingsUnsaved => 'You have changes that are not saved.';
+
+  @override
   String get findingSettingsTitle => 'Messages and deadlines';
 
   @override

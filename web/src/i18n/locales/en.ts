@@ -5775,6 +5775,7 @@ export const en = {
       channelOff: "Off",
       atOnce: "Sent at once",
       atOnceHint: "How severe an event has to be to be sent within a minute. What is milder waits for the daily digest. A state, such as a setting a scan found, waits for the digest unless it has just become dangerous.",
+      unsaved: "You have changes that are not saved.",
       atOnceFrom: "Send at once",
       atOnceOptions: { critical: "Critical only", high: "Critical and high", medium: "Critical, high and medium", low: "Everything except info" },
       digest: "Daily digest",

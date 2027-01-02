@@ -15,6 +15,7 @@ class DetailScreen<T> extends StatelessWidget {
     required this.builder,
     this.subtitle,
     this.scroll,
+    this.bottom,
   });
 
   final DetailController<T> controller;
@@ -24,6 +25,9 @@ class DetailScreen<T> extends StatelessWidget {
 
   /// For a screen that has to bring something into view.
   final ScrollController? scroll;
+
+  /// Stays in view below the content.
+  final Widget? bottom;
 
   /// The screen's content, called only once there is something to show.
   final List<Widget> Function(BuildContext, T) builder;
@@ -52,6 +56,7 @@ class DetailScreen<T> extends StatelessWidget {
       builder: builder,
       scroll: scroll,
     ),
+    bottomNavigationBar: bottom,
   );
 }
 

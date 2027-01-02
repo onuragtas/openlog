@@ -16591,6 +16591,12 @@ abstract class L {
   /// **'Security log'**
   String get securityTabLog;
 
+  /// No description provided for @settingsUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'You have changes that are not saved.'**
+  String get settingsUnsaved;
+
   /// No description provided for @findingSettingsTitle.
   ///
   /// In en, this message translates to:

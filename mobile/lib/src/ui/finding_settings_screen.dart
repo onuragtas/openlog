@@ -96,6 +96,35 @@ class _FindingSettingsScreenState extends State<FindingSettingsScreen>
       baseUrl: widget.session.baseUrl ?? '',
       title: L.of(context).findingSettingsTitle,
       builder: _content,
+      bottom: _changed.isEmpty ? null : _unsaved(context),
+    ),
+  );
+
+  Widget _buttons(BuildContext context) => FormButtons(
+    actionKey: const Key('settings-save'),
+    action: L.of(context).securitySave,
+    busy: busy,
+    onAction: _changed.isEmpty || !_valid ? null : _save,
+  );
+
+  /// The form is long, and its button far from most of what it saves.
+  Widget _unsaved(BuildContext context) => Material(
+    key: const Key('settings-unsaved'),
+    elevation: 8,
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(L.of(context).settingsUnsaved),
+            const SizedBox(height: 8),
+            _buttons(context),
+          ],
+        ),
+      ),
     ),
   );
 
@@ -284,12 +313,7 @@ class _FindingSettingsScreenState extends State<FindingSettingsScreen>
       ),
       ChangeFailure(failure: failure, session: widget.session),
       const SizedBox(height: 16),
-      FormButtons(
-        actionKey: const Key('settings-save'),
-        action: l.securitySave,
-        busy: busy,
-        onAction: _changed.isEmpty || !_valid ? null : _save,
-      ),
+      if (_changed.isEmpty) _buttons(context),
     ];
   }
 }

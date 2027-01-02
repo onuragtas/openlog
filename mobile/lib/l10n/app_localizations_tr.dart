@@ -9615,6 +9615,9 @@ class LTr extends L {
   String get securityTabLog => 'Güvenlik logu';
 
   @override
+  String get settingsUnsaved => 'Kaydedilmemiş değişiklikler var.';
+
+  @override
   String get findingSettingsTitle => 'Mesajlar ve süreler';
 
   @override

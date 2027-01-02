@@ -4922,6 +4922,7 @@
   "outboundLearnedCountsHint": "Kapatırsanız yalnız sizin izin verdikleriniz geçerli olur. Liste tamamlanana kadar çok bulgu gelir.",
   "securityTabCoverage": "Kapsam",
   "securityTabLog": "Güvenlik logu",
+  "settingsUnsaved": "Kaydedilmemiş değişiklikler var.",
   "findingSettingsTitle": "Mesajlar ve süreler",
   "findingSettingsIntro": "Kime, ne zaman ve hangi dilde haber verileceği; yem hesaplar, giriş loglarının ne kadar saklandığı ve bir bulgunun ne zamana kadar düzeltileceği.",
   "findingSettingsDaysFor": "{severity} (gün)",

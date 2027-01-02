@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { FIX_SEVERITIES } from "@/lib/security";
 import { decoyNames } from "@/lib/security-operations";
+import { cn } from "@/lib/utils";
 
 const MAX_CHANNELS = 20;
 
@@ -54,6 +55,23 @@ function SettingsForm({ settings, channels }: { settings: SecuritySettings; chan
     },
   });
 
+  const input: SecuritySettings = {
+    fix_days: { critical: Number(days.critical), high: Number(days.high), medium: Number(days.medium), low: Number(days.low) },
+    // The order in which channels were ticked is no change.
+    channel_ids: channels.map((c) => c.id).filter((x) => chosen.includes(x)),
+    digest_enabled: digest,
+    digest_hour: hour,
+    digest_timezone: timezone.trim(),
+    ...(from ? { notify_severity: from } : {}),
+    ...(daily !== undefined ? { digest_daily: daily } : {}),
+    ...(language !== undefined ? { language } : {}),
+    ...(decoys !== undefined ? { decoy_users: decoyNames(decoys) } : {}),
+    ...(keepDays !== undefined ? { log_keep_days: Number(keepDays) } : {}),
+  };
+  // What the server has. The form is long, and its button far from most of what it saves.
+  const [stored, setStored] = useState(() => JSON.stringify(input));
+  const changed = JSON.stringify(input) !== stored;
+
   return (
     <form
       className="flex flex-col gap-4"
@@ -61,18 +79,7 @@ function SettingsForm({ settings, channels }: { settings: SecuritySettings; chan
       onChange={() => save.isSuccess && save.reset()}
       onSubmit={(e) => {
         e.preventDefault();
-        save.mutate({
-          fix_days: { critical: Number(days.critical), high: Number(days.high), medium: Number(days.medium), low: Number(days.low) },
-          channel_ids: chosen,
-          digest_enabled: digest,
-          digest_hour: hour,
-          digest_timezone: timezone.trim(),
-          ...(from ? { notify_severity: from } : {}),
-          ...(daily !== undefined ? { digest_daily: daily } : {}),
-          ...(language !== undefined ? { language } : {}),
-          ...(decoys !== undefined ? { decoy_users: decoyNames(decoys) } : {}),
-          ...(keepDays !== undefined ? { log_keep_days: Number(keepDays) } : {}),
-        });
+        save.mutate(input, { onSuccess: () => setStored(JSON.stringify(input)) });
       }}
     >
       <Section title={t("security.settings.fixTargets")} description={t("security.settings.fixTargetsHint")}>
@@ -196,12 +203,17 @@ function SettingsForm({ settings, channels }: { settings: SecuritySettings; chan
         </Section>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className={cn("flex flex-wrap items-center gap-3", changed && "sticky bottom-3 z-10 rounded-lg border border-warning/60 bg-background p-3 shadow-lg")}>
         <WriteGuard>
           <Button type="submit" disabled={save.isPending}>
             {t("security.settings.save")}
           </Button>
         </WriteGuard>
+        {changed && (
+          <p role="status" className="text-sm">
+            {t("security.settings.unsaved")}
+          </p>
+        )}
         <FormError error={save.error} />
         {save.isSuccess && (
           <p role="status" className="text-sm text-success-text">

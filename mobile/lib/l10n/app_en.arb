@@ -5180,6 +5180,7 @@
   "outboundLearnedCountsHint": "Switch this off to allow only what you allowed yourself. Expect many findings until the list is complete.",
   "securityTabCoverage": "Coverage",
   "securityTabLog": "Security log",
+  "settingsUnsaved": "You have changes that are not saved.",
   "findingSettingsTitle": "Messages and deadlines",
   "findingSettingsIntro": "Who is told, when and in which language; decoy accounts, how long logs about logins are kept, and by when a finding should be fixed.",
   "findingSettingsDaysFor": "{severity} (days)",

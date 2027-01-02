@@ -296,13 +296,16 @@ describe("exceptions, rules and settings", () => {
     const { user } = await open("/security/settings");
     const form = await screen.findByTestId("security-settings");
     expect(within(form).getByText(/nothing is sent/)).toBeInTheDocument();
+    expect(within(form).queryByText(/not saved/)).toBeNull();
     await user.click(within(form).getByRole("checkbox", { name: /#ops-alerts/ }));
     expect(within(form).queryByText(/nothing is sent/)).toBeNull();
+    expect(within(form).getByText("You have changes that are not saved.")).toBeInTheDocument();
     await user.clear(within(form).getByLabelText("High (days)"));
     await user.type(within(form).getByLabelText("High (days)"), "5");
     await user.selectOptions(within(form).getByLabelText("Hour"), "09:00");
     await user.click(within(form).getByRole("button", { name: "Save settings" }));
     expect(await within(form).findByText("Saved.")).toBeInTheDocument();
+    expect(within(form).queryByText(/not saved/)).toBeNull();
     expect(mockSecuritySettings()).toMatchObject({ fix_days: { critical: 1, high: 5, medium: 30, low: 90 }, digest_hour: 9 });
     expect(mockSecuritySettings().channel_ids).toHaveLength(1);
   });

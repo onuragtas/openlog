@@ -5776,6 +5776,7 @@ export const tr: Messages = {
       channelOff: "Kapalı",
       atOnce: "Hemen gönderilenler",
       atOnceHint: "Bir olayın bir dakika içinde gönderilmesi için ne kadar önemli olması gerektiği. Daha hafif olanlar günlük özeti bekler. Taramanın bulduğu bir ayar gibi durumlar, yeni tehlikeli hale gelmedikçe özeti bekler.",
+      unsaved: "Kaydedilmemiş değişiklikler var.",
       atOnceFrom: "Hemen gönder",
       atOnceOptions: { critical: "Yalnızca kritik", high: "Kritik ve yüksek", medium: "Kritik, yüksek ve orta", low: "Bilgi dışında hepsi" },
       digest: "Günlük özet",
