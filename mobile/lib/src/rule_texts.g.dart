@@ -493,6 +493,16 @@ const ruleTextsTr = <String, Map<String, String>>{
     'remediation':
         'Sahibi girişi doğrulayana kadar hesabı ele geçirilmiş sayın: kilitleyin, oturumlarını kapatın, parolayı değiştirin ve ne yapıldığına bakın. Sonra parolayla girişi kapatın (PasswordAuthentication no) ve anahtar kullanın.',
   },
+  'openlog.ssh-guessing-inside': {
+    'title': 'İç ağdan SSH parola denemesi',
+    'finding_en':
+        'Password guessing over SSH from inside the network: {src_ip}',
+    'finding': 'İç ağdan SSH parola denemesi: {src_ip}',
+    'description':
+        'Özel bir adres 10 dakika içinde SSH\'ta defalarca giriş yapamadı. İnternette bu her günkü gürültüdür ve bildirilmez; kendi ağınızın içinden geliyorsa oradaki bir makine parola ya da hesap adı deniyordur: ele geçirilmiş bir makine ya da eski parolalı bir program.',
+    'remediation':
+        'Adresin hangi makineye ait olduğunu ve orada ne çalıştığını bulun. Denemeleri kimse açıklayamıyorsa o makineyi ele geçirilmiş sayıp ağdan ayırın, sonra ondan diğer sunuculara yapılan girişlere bakın.',
+  },
   'openlog.sudo-new-user': {
     'title': 'Beklenmeyen sudo kullanımı',
     'finding_en': 'Unexpected use of sudo: {user} as {target}',
@@ -510,6 +520,15 @@ const ruleTextsTr = <String, Map<String, String>>{
         'Biri, yetkisi olmadan sudo kullanmaya çalıştı ya da parolasını birkaç kez yanlış girdi.',
     'remediation':
         'Kullanıcıya ne yaptığını sorun. Yapan o değilse hesabı ya da onun adına çalışan bir program ele geçirilmiştir.',
+  },
+  'openlog.su-refused': {
+    'title': 'su art arda reddedildi',
+    'finding_en': 'su was refused several times: {user} to {target}',
+    'finding': 'su art arda reddedildi: {user}, hedef {target}',
+    'description':
+        'Bir kullanıcı su ile başka bir kullanıcı olmaya çalıştı ve 10 dakika içinde üç kez başaramadı. Sıradan bir hesaba ya da bir servisin hesabına giren biri root parolasını böyle tahmin eder. sudo\'da yanlış girilen parolaların ayrı kuralı vardır.',
+    'remediation':
+        'Kullanıcıya ne yaptığını sorun. Yapan o değilse ya da kullanıcı bir servisin hesabıysa hesap ele geçirilmiştir: oturumlarını kapatın ve daha önce ne çalıştırdığına bakın.',
   },
   'openlog.suspicious-command': {
     'title': 'Şüpheli komut',

@@ -1,0 +1,61 @@
+title: su was refused several times
+id: openlog.su-refused
+status: stable
+description: >-
+  A user tried to become another user with su and failed three times within 10 minutes. Somebody who got into an ordinary account, or into the account of a
+  service, guesses the password of root this way. Wrong passwords for sudo have a rule of their own.
+level: high
+tags: [attack.privilege_escalation, attack.credential_access, attack.t1110.001, attack.t1078.003]
+logsource:
+  product: linux
+  service: su
+detection:
+  refused:
+    message|startswith: 'FAILED SU (to '
+  condition: refused
+falsepositives:
+  - Somebody who mistyped the password several times.
+openlog:
+  finding: 'su was refused several times: {user} to {target}'
+  item: '{user} to {target}'
+  remediation: >-
+    Ask the user what they were doing. If it was not them, or if the user is the account of a service, that account has been taken over: close its sessions and look
+    at what it ran before.
+  extract:
+    - '^FAILED SU \(to (?P<target>\S+)\) (?P<user>\S+) on '
+  correlate:
+    selection: refused
+    extract:
+      - '^FAILED SU \(to (?P<target>\S+)\) (?P<user>\S+) on '
+    same: [user]
+    count: 2
+    within: 10m
+  tests:
+    - os: debian
+      expect: match
+      program: su
+      message: 'FAILED SU (to root) bob on pts/1'
+      before: [{program: su, message: 'FAILED SU (to root) bob on pts/1', repeat: 2}]
+    - os: ubuntu
+      expect: match
+      line: '2027-01-05T10:11:12.123456+00:00 web-1 su[4242]: FAILED SU (to root) www-data on none'
+      before: [{line: '2027-01-05T10:10:12.123456+00:00 web-1 su[4240]: FAILED SU (to alice) www-data on none', repeat: 2}]
+    - os: rhel
+      expect: match
+      path: /var/log/secure
+      line: 'Jan  5 10:11:12 web-1 su[4242]: FAILED SU (to root) bob on pts/0'
+      before: [{path: /var/log/secure, line: 'Jan  5 10:10:12 web-1 su[4240]: FAILED SU (to root) bob on pts/0', repeat: 2}]
+    - os: debian
+      expect: clean
+      program: su
+      message: 'FAILED SU (to root) bob on pts/1'
+      before: [{program: su, message: 'FAILED SU (to root) bob on pts/1'}]
+    - os: ubuntu
+      expect: clean
+      line: '2027-01-05T10:11:12.123456+00:00 web-1 su[4242]: (to root) alice on pts/1'
+      before: [{line: '2027-01-05T10:10:12.123456+00:00 web-1 su[4240]: FAILED SU (to root) alice on pts/1', repeat: 2}]
+    - os: rhel
+      expect: clean
+      path: /var/log/secure
+      line: 'Jan  5 10:11:12 web-1 su[4242]: FAILED SU (to root) bob on pts/0'
+      before: [{path: /var/log/secure, line: 'Jan  5 10:10:12 web-1 su[4240]: FAILED SU (to root) carol on pts/0', repeat: 4}]

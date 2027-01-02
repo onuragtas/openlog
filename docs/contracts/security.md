@@ -144,12 +144,14 @@ openlog wrote itself in Turkish too, by the id of the rule (`web/src/i18n/rules.
 |---|---|
 | `openlog.ssh-login-new-source` SSH login from an address new to the host; in strict mode every one that is not expected | high |
 | `openlog.ssh-success-after-failures` password login after 5 failures from the same address in 30 min | critical |
+| `openlog.ssh-guessing-inside` more than 20 failed SSH logins within 10 min from a private address (10/8, 172.16/12, 192.168/16, 100.64/10, fc00::/7); from the internet this is noise and is not reported | high |
 | `openlog.ssh-password-login` SSH login with a password | medium |
 | `openlog.ssh-login-listed` SSH login from an address on a list of malware control servers or criminal networks (§13) | critical |
 | `openlog.ssh-login-tor` SSH login through Tor; one finding per account | high |
 | `openlog.ssh-decoy-account` somebody tried a decoy SSH account ([security-operations.md](security-operations.md) §1); off until one is named | critical |
 | `openlog.sudo-new-user` first use of sudo by a user; in strict mode every one that is not expected | medium |
 | `openlog.sudo-refused` sudo refused, or 3 wrong passwords | high |
+| `openlog.su-refused` su refused 3 times within 10 min for one user | high |
 | `openlog.account-created` account with a login shell created | high |
 | `openlog.account-root-id` second account with user id 0 | critical |
 | `openlog.privileged-group` member added to sudo, wheel, docker… | high |
