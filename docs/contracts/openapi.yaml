@@ -2721,6 +2721,100 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /api/v1/security/rules/form:
+    post:
+      tags: [security]
+      operationId: convertSecurityRule
+      description: >-
+        Turns a rule into the model of a form and back (security.md §4.2); stores nothing. Exactly one of `source`, `form` and `line`. A rule the form cannot show comes back with
+        form null and form_reason. With `line` the answer is a form to start from: its program, the text that stays and the values openlog recognises. Needs security.write.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                source: { type: string, maxLength: 65536 }
+                copy: { type: boolean, description: "With source: a rule of one's own made from a built-in one, without its id and what only a built-in rule may have" }
+                form: { $ref: "#/components/schemas/SecurityRuleForm" }
+                line: { $ref: "#/components/schemas/SecurityRuleLine" }
+      responses:
+        "200":
+          description: The rule both ways
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityRuleConversion" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/rules/preview:
+    post:
+      tags: [security]
+      operationId: previewSecurityRule
+      description: >-
+        Tries a rule before it is stored (security.md §4.3): compiles it, runs it over the given lines and its own samples, and over what is stored of the period, with the code of the evaluation.
+        Nothing is stored. One at a time per organization; a period that holds too much is read from its newest end, and covered_from says how far. Needs security.write, like storing a rule.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecurityRulePreviewInput" }
+      responses:
+        "200":
+          description: What the rule does
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SecurityRulePreview" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /api/v1/security/rules/templates:
+    get:
+      tags: [security]
+      operationId: listSecurityRuleTemplates
+      description: Rules to start from, as forms. Needs security.write.
+      parameters:
+        - { name: lang, in: query, schema: { type: string, enum: [en, tr], default: en }, description: Language of the names and of the texts a finding will have }
+      responses:
+        "200":
+          description: Templates
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [templates]
+                properties:
+                  templates: { type: array, items: { $ref: "#/components/schemas/SecurityRuleTemplate" } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/security/rules/lines:
+    get:
+      tags: [security]
+      operationId: listSecurityRuleLines
+      description: The newest lines of the system log, one of each shape, to start a rule from. Secrets are masked. Needs security.write.
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 200 }, description: Text the line contains, ignoring case }
+        - { name: program, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: hours, in: query, schema: { type: integer, enum: [1, 24, 168], default: 24 } }
+      responses:
+        "200":
+          description: Lines
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [lines]
+                properties:
+                  lines: { type: array, items: { $ref: "#/components/schemas/SecurityRuleRecentLine" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /api/v1/security/rules/{id}:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }
@@ -7540,11 +7634,11 @@ paths:
         (docs/plan/11-mobile-console.md §3.2). The token is returned here and nowhere else.
 
         It authenticates as `Authorization: Bearer olm_...` and acts as the signed-in person with their
-        membership role, **except** that every operation marked user-only is refused whatever that role is:
-        members, invitations, license/API/browser keys, source maps, the fleet, backend updates and
-        own-account management. Signing out (`POST /api/v1/auth/logout`) is allowed, because it only removes
-        access. It needs no `X-CSRF-Token`. Some operations open for ten minutes after
-        `POST /api/v1/auth/device/elevation`; without it they answer `403 step_up_required`.
+        membership role, **except** that a user-only operation (members, invitations, license/API/browser keys,
+        source maps, the fleet, backend updates, own-account management and more) takes a proof of the person
+        first, `POST /api/v1/auth/device/elevation`. It answers `403 step_up_required` where the proof is good for
+        ten minutes, and `403 confirmation_required` where each request takes one of its own. Signing out
+        (`POST /api/v1/auth/logout`) is allowed, because it only removes access. It needs no `X-CSRF-Token`.
 
         Its lifetime is `OPENLOG_DEVICE_SESSION_TTL` with `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT`, both longer
         than the browser session's. The session appears in `GET /api/v1/sessions` with `kind: device` and is
@@ -7625,12 +7719,17 @@ paths:
     post:
       tags: [auth]
       operationId: elevateDevice
-      summary: Prove again who holds this device (step-up, D-181)
+      summary: Prove again who holds this device (step-up, D-181, D-198)
       description: |
         Lets this device session do, for ten minutes and in the organization of the request, the operations that answer it with
         `403 step_up_required`. Takes the password and, with two-factor sign-in on, a code. Only for device sessions. Using it does not
         prolong it; signing out, revoking the device and a change of the password or the second factor end it. Older servers have no such
         endpoint and refuse those operations to every device.
+
+        An operation that answers `403 confirmation_required` takes a proof of its own each time. `request` names it, and the answer has a
+        `confirmation` for the header `X-Openlog-Confirmation` of that request, in the same organization. It is good for two minutes and is
+        used up by the request, whatever its answer is. Somebody without the second factor that the organization requires gets
+        `403 permission_denied`, except for a request under `/api/v1/auth/`, which is how they set one up: then `elevated_until` is null.
 
         `403 wrong_password`, `403 two_factor_code_required`, `403 two_factor_code_wrong` (the session itself goes on), `409` for an account
         without a password, `429` after too many wrong passwords or codes. Audit events device.elevate, device.elevation_failed.
@@ -7644,6 +7743,7 @@ paths:
               properties:
                 password: { type: string, format: password }
                 code: { type: string, description: The six digits of the authenticator app or a recovery code. Each works once. }
+                request: { type: string, maxLength: 512, example: POST /api/v1/api-keys, description: "Method and path (without the query) of the one request to confirm. Older servers ignore it" }
       responses:
         "200":
           description: Elevated
@@ -7757,7 +7857,7 @@ paths:
       tags: [auth]
       operationId: startTwoFactor
       description: >-
-        Creates the secret for an authenticator app. It is not asked for before `confirm` has seen a code made with it. Needs a browser session and the password;
+        Creates the secret for an authenticator app. It is not asked for before `confirm` has seen a code made with it. Needs the password; a device confirms the request instead (POST /auth/device/elevation) and leaves it out;
         409 when it is on already, the account has no password (single sign-on) or the server has no OPENLOG_SECRETS_KEY.
       requestBody:
         required: true
@@ -7765,20 +7865,14 @@ paths:
           application/json:
             schema:
               type: object
-              required: [password]
               properties:
-                password: { type: string }
+                password: { type: string, description: Needed from a browser. A device confirms the request instead (POST /auth/device/elevation) and leaves it out }
       responses:
         "200":
           description: The secret, shown only here
           content:
             application/json:
-              schema:
-                type: object
-                required: [secret, otpauth_uri]
-                properties:
-                  secret: { type: string, description: Base32, to type into an app }
-                  otpauth_uri: { type: string, description: What the QR code says }
+              schema: { $ref: "#/components/schemas/TwoFactorSetup" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
@@ -9009,7 +9103,7 @@ paths:
       tags: [organization]
       operationId: resetMemberTwoFactor
       description: >-
-        Removes the second factor of a member who lost it (admin or owner, of an owner only an owner; signed-in browser session). Refused (409) for
+        Removes the second factor of a member who lost it (admin or owner, of an owner only an owner; signed in, a device confirms the request). Refused (409) for
         somebody who is also a member of another organization.
       responses:
         "204": { description: Removed }
@@ -11438,7 +11532,7 @@ paths:
     get:
       tags: [installation]
       operationId: getInstallationSettings
-      summary: Settings of the installation and what they last did (who may use "Update now"; a device session may read). Missing from older servers
+      summary: Settings of the installation and what they last did (who may use "Update now"; a device session may read, and changes after a step-up). Missing from older servers
       responses:
         "200":
           description: Settings
@@ -12980,6 +13074,287 @@ components:
         expires_at: { type: string, format: date-time }
         ended_at: { type: [string, "null"], format: date-time }
         end_reason: { type: string, enum: ["", expired, revoked, replaced] }
+    SecurityRuleLine:
+      type: object
+      description: An event to try a rule with - a message of a program, a whole line of a syslog file (program empty), or the fields of an event of the sensor.
+      properties:
+        program: { type: string }
+        message: { type: string, maxLength: 8192 }
+        event: { type: object, additionalProperties: { type: string } }
+    SecurityRuleRow:
+      type: object
+      required: [field, comparison, values, not]
+      properties:
+        field: { type: string }
+        comparison: { type: string, enum: [equals, contains, starts_with, ends_with, regex, regex_ignore_case] }
+        values: { type: array, items: { type: string }, description: One of them has to fit }
+        not: { type: boolean }
+    SecurityRuleSet:
+      type: object
+      required: [rows]
+      description: Rows that have to be true together
+      properties:
+        rows: { type: array, items: { $ref: "#/components/schemas/SecurityRuleRow" } }
+    SecurityRuleGroup:
+      type: object
+      required: [kind, sets]
+      properties:
+        kind: { type: string, enum: [all, any, except], description: "all: every row of the one set; any: one of the sets; except: none of the sets" }
+        sets: { type: array, items: { $ref: "#/components/schemas/SecurityRuleSet" } }
+    SecurityRuleMark:
+      type: object
+      required: [name, start, end]
+      description: A part of a line with a name, in UTF-16 units
+      properties:
+        name: { type: string, pattern: "^[a-z][a-z_]{0,39}$" }
+        start: { type: integer }
+        end: { type: integer }
+        kind: { type: string, description: "Of a value openlog recognised: address, user, number, path, value" }
+    SecurityRuleExtract:
+      type: object
+      required: [pattern, names]
+      properties:
+        pattern: { type: string }
+        names: { type: array, items: { type: string }, readOnly: true }
+        line: { type: string, description: "In a request, with marks: the pattern is made from them" }
+        marks: { type: array, items: { $ref: "#/components/schemas/SecurityRuleMark" } }
+    SecurityRuleSampleLine:
+      type: object
+      properties:
+        path: { type: string }
+        line: { type: string, description: A line of a syslog file; otherwise program and message }
+        program: { type: string }
+        command: { type: string }
+        pid: { type: string }
+        message: { type: string }
+        repeat: { type: integer }
+    SecurityRuleTest:
+      type: object
+      required: [expect]
+      description: A sample the rule carries; a rule whose samples come out differently is refused
+      properties:
+        expect: { type: string, enum: [match, clean] }
+        os: { type: string }
+        path: { type: string }
+        line: { type: string }
+        program: { type: string }
+        command: { type: string }
+        pid: { type: string }
+        message: { type: string }
+        repeat: { type: integer }
+        before: { type: array, items: { $ref: "#/components/schemas/SecurityRuleSampleLine" } }
+        known: { type: array, items: { type: string } }
+        event: { type: object, additionalProperties: { type: string } }
+        listed: { type: string }
+        decoys: { type: array, items: { type: string } }
+    SecurityRuleLearn:
+      type: object
+      required: [value, days]
+      properties:
+        value: { type: string, description: "What is learned, with {field}" }
+        days: { type: integer, minimum: 1, maximum: 30 }
+    SecurityRuleRepeat:
+      type: object
+      required: [count, within_seconds, same, same_events, sets, extract]
+      properties:
+        count: { type: integer, minimum: 1, maximum: 100, description: Events that come before the one that is reported }
+        within_seconds: { type: integer, minimum: 1, maximum: 3600 }
+        same: { type: array, items: { type: string }, description: Fields with equal values }
+        same_events: { type: boolean, description: The events before are like the reported one; sets and extract are then empty }
+        sets: { type: array, items: { $ref: "#/components/schemas/SecurityRuleSet" } }
+        extract: { type: array, items: { $ref: "#/components/schemas/SecurityRuleExtract" } }
+    SecurityRuleForm:
+      type: object
+      required: [id, title, description, severity, source, service, conditions, extract, finding_title, item, remediation, learn, repeat, references, tags, false_positives, tests, other]
+      description: A rule as a form (security.md §4.2)
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        severity: { type: string, enum: [critical, high, medium, low, info] }
+        source: { type: string, enum: [log, process_creation, network_connection, file_event, database_activity] }
+        service: { type: string, description: "With source log: the program, empty = any" }
+        conditions: { type: array, items: { $ref: "#/components/schemas/SecurityRuleGroup" } }
+        extract: { type: array, items: { $ref: "#/components/schemas/SecurityRuleExtract" } }
+        finding_title: { type: string }
+        item: { type: string }
+        remediation: { type: string }
+        learn: { oneOf: [{ $ref: "#/components/schemas/SecurityRuleLearn" }, { type: "null" }] }
+        repeat: { oneOf: [{ $ref: "#/components/schemas/SecurityRuleRepeat" }, { type: "null" }] }
+        references: { type: array, items: { type: string } }
+        tags: { type: array, items: { type: string } }
+        false_positives: { type: array, items: { type: string } }
+        tests: { type: array, items: { $ref: "#/components/schemas/SecurityRuleTest" } }
+        other: { type: object, additionalProperties: { type: string }, description: Keys a form has no place for and keeps }
+    SecurityRuleTemplate:
+      type: object
+      required: [id, name, description, form]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        form: { $ref: "#/components/schemas/SecurityRuleForm" }
+    SecurityRulePlace:
+      type: object
+      required: [group, set, row]
+      properties:
+        group: { type: integer }
+        set: { type: integer }
+        row: { type: integer }
+    SecurityRuleProblem:
+      type: object
+      required: [code, field, message, place]
+      properties:
+        code: { type: string, description: "Such as needs_text, pattern, value, placeholder_unknown, title, id, tests; invalid = only message says more" }
+        field: { type: string, description: The key of the YAML }
+        message: { type: string }
+        place: { oneOf: [{ $ref: "#/components/schemas/SecurityRulePlace" }, { type: "null" }] }
+    SecurityRuleConversion:
+      type: object
+      required: [source, form, form_reason, problems]
+      properties:
+        source: { type: string }
+        form: { oneOf: [{ $ref: "#/components/schemas/SecurityRuleForm" }, { type: "null" }] }
+        form_reason: { type: string, enum: ["", broken, nested, expected, builtin_source, other] }
+        problems: { type: array, items: { $ref: "#/components/schemas/SecurityRuleProblem" } }
+    SecurityRuleRecentLine:
+      type: object
+      required: [at, host_id, host_name, program, message, similar]
+      properties:
+        at: { type: string, format: date-time }
+        host_id: { type: string }
+        host_name: { type: string }
+        program: { type: string }
+        message: { type: string }
+        similar: { type: integer, description: Lines of the same shape that were read with it }
+    SecurityRulePreviewInput:
+      type: object
+      required: [hours]
+      description: Either source or form
+      properties:
+        source: { type: string, maxLength: 65536 }
+        form: { $ref: "#/components/schemas/SecurityRuleForm" }
+        lines: { type: array, maxItems: 20, items: { $ref: "#/components/schemas/SecurityRuleLine" } }
+        hours: { type: integer, enum: [0, 1, 24, 168], description: The period; 0 reads nothing stored }
+    SecurityRuleLinePart:
+      type: object
+      required: [kind, name, start, end]
+      properties:
+        kind: { type: string, enum: [condition, field] }
+        name: { type: string }
+        start: { type: integer, description: In UTF-16 units of text }
+        end: { type: integer }
+    SecurityRuleRowState:
+      type: object
+      required: [group, set, row, holds]
+      properties:
+        group: { type: integer }
+        set: { type: integer }
+        row: { type: integer }
+        holds: { type: boolean }
+    SecurityRuleReason:
+      type: object
+      required: [code, field, comparison, values, got]
+      properties:
+        code: { type: string, enum: [program, extract, condition, except, protocol, repeat, known] }
+        field: { type: string }
+        comparison: { type: string }
+        values: { type: array, items: { type: string } }
+        got: { type: string, description: "What the event has instead; of repeat, how many events have to come before" }
+    SecurityRulePreviewLine:
+      type: object
+      required: [program, text, match, reports, parts, rows, reasons, fields, recognised, title, item, test]
+      properties:
+        program: { type: string }
+        text: { type: string, description: Secrets are masked }
+        match: { type: boolean, description: The conditions hold }
+        reports: { type: boolean, description: It alone would be a finding }
+        parts: { type: array, items: { $ref: "#/components/schemas/SecurityRuleLinePart" } }
+        rows: { type: array, items: { $ref: "#/components/schemas/SecurityRuleRowState" } }
+        reasons: { type: array, items: { $ref: "#/components/schemas/SecurityRuleReason" } }
+        fields: { type: object, additionalProperties: { type: string } }
+        recognised: { type: array, items: { $ref: "#/components/schemas/SecurityRuleMark" } }
+        title: { type: string }
+        item: { type: string }
+        test: { $ref: "#/components/schemas/SecurityRuleTest" }
+    SecurityRulePreviewTest:
+      allOf:
+        - $ref: "#/components/schemas/SecurityRulePreviewLine"
+        - type: object
+          required: [expect, ok]
+          properties:
+            expect: { type: string, enum: [match, clean] }
+            ok: { type: boolean }
+    SecurityRulePreviewExample:
+      allOf:
+        - $ref: "#/components/schemas/SecurityRulePreviewLine"
+        - type: object
+          required: [at, host_id, host_name]
+          properties:
+            at: { type: string, format: date-time }
+            host_id: { type: string }
+            host_name: { type: string }
+    SecurityRulePreviewFinding:
+      type: object
+      required: [title, item, severity, host_id, host_name, count, first_at, last_at, message]
+      properties:
+        title: { type: string }
+        item: { type: string }
+        severity: { type: string }
+        host_id: { type: string }
+        host_name: { type: string }
+        count: { type: integer }
+        first_at: { type: string, format: date-time }
+        last_at: { type: string, format: date-time }
+        message: { type: string, description: The text a chat would get; only the newest finding has it }
+    SecurityRulePreviewRun:
+      type: object
+      required: [from, to, covered_from, covered_to, limit, read, matched, reported, findings, hosts, findings_per_day, verdict, notes, buckets, examples, groups, missed, suggested_tests]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        covered_from: { type: string, format: date-time }
+        covered_to: { type: string, format: date-time }
+        limit: { type: string, enum: ["", rows, time], description: Why not the whole period was read }
+        read: { type: integer, description: Events that were looked at }
+        matched: { type: integer, description: Events that met the conditions }
+        reported: { type: integer, description: "Those that would have been reported, after correlate" }
+        findings: { type: integer }
+        hosts: { type: integer }
+        findings_per_day: { type: integer }
+        verdict: { type: string, enum: [nothing, fine, too_many, learning, no_events] }
+        notes:
+          type: array
+          items:
+            type: object
+            required: [code, count]
+            properties:
+              code: { type: string, description: "learning, scans, repeat_except, no_system_log, no_sensor, no_watch, files_unknown, new_program, allowed_unknown" }
+              count: { type: integer }
+        buckets:
+          type: array
+          items:
+            type: object
+            required: [at, count]
+            properties:
+              at: { type: string, format: date-time }
+              count: { type: integer }
+        examples: { type: array, items: { $ref: "#/components/schemas/SecurityRulePreviewExample" }, description: Newest first, at most 20 }
+        groups: { type: array, items: { $ref: "#/components/schemas/SecurityRulePreviewFinding" }, description: Findings, newest first, at most 20 }
+        missed: { type: array, items: { $ref: "#/components/schemas/SecurityRulePreviewExample" }, description: Events that were looked at and did not match, at most 5 }
+        suggested_tests: { type: array, items: { $ref: "#/components/schemas/SecurityRuleTest" } }
+    SecurityRulePreview:
+      type: object
+      required: [source, form, form_reason, problems, valid, lines, tests, run]
+      properties:
+        source: { type: string }
+        form: { oneOf: [{ $ref: "#/components/schemas/SecurityRuleForm" }, { type: "null" }] }
+        form_reason: { type: string, enum: ["", broken, nested, expected, builtin_source, other] }
+        problems: { type: array, items: { $ref: "#/components/schemas/SecurityRuleProblem" } }
+        valid: { type: boolean, description: It compiles and its samples come out right }
+        lines: { type: array, items: { $ref: "#/components/schemas/SecurityRulePreviewLine" } }
+        tests: { type: array, items: { $ref: "#/components/schemas/SecurityRulePreviewTest" } }
+        run: { oneOf: [{ $ref: "#/components/schemas/SecurityRulePreviewRun" }, { type: "null" }] }
     SecurityRuleInput:
       type: object
       required: [source]
@@ -15535,7 +15910,7 @@ components:
       type: object
       required: [operator, saas_mode]
       properties:
-        operator: { type: boolean, description: "The caller is an operator. A device session also needs a step-up for everything of the console (older servers answer false to a device)" }
+        operator: { type: boolean, description: "The caller is an operator. On a device what operators do asks for a step-up; older servers say false to every device" }
         saas_mode: { type: boolean }
         scanner_permission: { type: boolean, description: "The caller may list organizations and allow them the scanner and the reviewer; a device session after a step-up. Missing from older servers." }
 
@@ -15770,7 +16145,7 @@ components:
           properties:
             code:
               type: string
-              enum: [invalid_argument, unauthenticated, permission_denied, not_found, already_exists, failed_precondition, resource_exhausted, internal, unavailable, storage_unavailable, timeout, two_factor_required, two_factor_code_required, two_factor_code_wrong, step_up_required, wrong_password]
+              enum: [invalid_argument, unauthenticated, permission_denied, not_found, already_exists, failed_precondition, resource_exhausted, internal, unavailable, storage_unavailable, timeout, two_factor_required, two_factor_code_required, two_factor_code_wrong, step_up_required, confirmation_required, wrong_password]
             message: { type: string }
             retryable:
               type: boolean
@@ -19641,9 +20016,9 @@ components:
 
     PasswordChangeRequest:
       type: object
-      required: [current_password, new_password]
+      required: [new_password]
       properties:
-        current_password: { type: string }
+        current_password: { type: string, description: Needed from a browser. A device confirms the request instead (POST /auth/device/elevation) and leaves it out }
         new_password: { type: string, minLength: 8 }
         code: { type: string, description: With two-factor sign-in on; without it the answer is 403 two_factor_code_required }
 
@@ -19970,6 +20345,13 @@ components:
             pending_token: { type: string, description: Only with two_factor_required }
             expires_at: { type: string, format: date-time, description: Only with two_factor_required }
 
+    TwoFactorSetup:
+      type: object
+      required: [secret, otpauth_uri]
+      properties:
+        secret: { type: string, description: "Base32, to type into an app" }
+        otpauth_uri: { type: string, description: What the QR code says }
+
     RecoveryCodes:
       type: object
       required: [recovery_codes]
@@ -19980,7 +20362,7 @@ components:
 
     PasswordAndCode:
       type: object
-      required: [password, code]
+      description: Needed from a browser. A device confirms the request instead (POST /auth/device/elevation) and leaves it out
       properties:
         password: { type: string }
         code: { type: string, description: The six digits of the authenticator app or a recovery code }
@@ -19995,6 +20377,7 @@ components:
           oneOf:
             - { $ref: "#/components/schemas/Timestamp" }
             - { type: "null" }
+        confirmation: { type: string, description: "For the header X-Openlog-Confirmation of the named request. Only in the answer to a proof with request" }
 
     Me:
       type: object

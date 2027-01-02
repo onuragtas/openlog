@@ -21,7 +21,8 @@ import (
 //  1. A value of the service's `environment` whose variables are all set in .env (or a literal) is set as compose
 //     would compute it.
 //  2. A value referencing a variable that .env does not set keeps the container's value: compose took it from the
-//     shell or another env file when the container was created, which the updater cannot see.
+//     shell or another env file when the container was created, which the updater cannot see. The default of the previous
+//     compose file, or an empty value where the new file has a default, was nobody's choice: it becomes the new default.
 //  3. A .env variable that the service's `environment` does not define is set when the service declares
 //     `env_file: .env` (a user override). Otherwise, only when the compose files are older than the version being
 //     installed (their x-openlog-compose-version / .bundle-version, none = older), OPENLOG_* variables that the
@@ -549,7 +550,10 @@ type envMerge struct {
 // mergeServiceEnv applies the precedence documented at the top of this file. proj may be nil (compose files not
 // usable); dot may be nil (no .env: the environment is returned unchanged). stale: the compose files are older than
 // the version being installed (or carry no version), so rule 3 adds the OPENLOG_* settings they do not reference.
-func mergeServiceEnv(current []string, service string, proj *composeProject, dot *dotenv, stale bool) envMerge {
+//
+// old is the project the container was created from, when it is known. A variable that .env does not set has the default of the compose file; when the
+// container still has the old default, or nothing where the new one has a value, nobody chose that and the new default is used.
+func mergeServiceEnv(current []string, service string, proj, old *composeProject, dot *dotenv, stale bool) envMerge {
 	out := envMerge{env: current}
 	if dot == nil {
 		return out
@@ -584,6 +588,10 @@ func mergeServiceEnv(current []string, service string, proj *composeProject, dot
 	if proj != nil {
 		svc = proj.services[service]
 	}
+	var oldEnv map[string]composeEnvValue
+	if old != nil && old.services[service] != nil {
+		oldEnv = old.services[service].env
+	}
 	if svc == nil || svc.extends {
 		out.fallback = true
 		for _, k := range dot.order {
@@ -608,6 +616,15 @@ func mergeServiceEnv(current []string, service string, proj *composeProject, dot
 			}
 			if v, ok := interpolate(ev.expr, dot.lookup); ok {
 				set(k, v)
+				continue
+			}
+			def := defaultOf(ev.expr)
+			if def == "" {
+				continue
+			}
+			cur, exists := vals[k]
+			if !exists || cur == "" || (oldEnv[k].expr != ev.expr && oldEnv[k].expr != "" && cur == defaultOf(oldEnv[k].expr)) {
+				set(k, def)
 			}
 		}
 		for _, k := range dot.order {

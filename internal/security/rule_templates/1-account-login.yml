@@ -1,0 +1,21 @@
+id: account-login
+name: {en: An account signs in, tr: Bir hesapla giriş yapılması}
+description: {en: "For an account that nobody should sign in with over SSH, such as one for backups.", tr: "Kimsenin SSH ile girmemesi gereken bir hesap için, örneğin yedekleme hesabı."}
+title: {en: The account backup signed in, tr: backup hesabıyla giriş yapıldı}
+finding: {en: "The account {user} signed in from {src_ip}", tr: "{user} hesabıyla giriş yapıldı, adres {src_ip}"}
+remediation: {en: "Ask who signed in. If nobody knows, lock the account and remove its SSH keys.", tr: "Kimin girdiğini sorun. Bilen yoksa hesabı kilitleyin ve SSH anahtarlarını silin."}
+rule: |
+  title: x
+  id: custom.x
+  level: high
+  logsource: {product: linux, service: sshd}
+  detection:
+    selection: {message|startswith: 'Accepted ', user: backup}
+    condition: selection
+  openlog:
+    finding: x
+    item: '{user} {src_ip}'
+    extract: ['^Accepted \S+ for (?P<user>\S+) from (?P<src_ip>\S+) port']
+    tests:
+      - {expect: match, program: sshd, message: 'Accepted publickey for backup from 192.0.2.10 port 50022 ssh2'}
+      - {expect: clean, program: sshd, message: 'Accepted publickey for alice from 192.0.2.10 port 50022 ssh2'}

@@ -414,6 +414,57 @@ enum QuotaLevel {
   }
 }
 
+/// DeletionCertificateSubjectType of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum DeletionCertificateSubjectType {
+  organization('organization'),
+  user('user'),
+  unknown('');
+
+  const DeletionCertificateSubjectType(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static DeletionCertificateSubjectType fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// DeletionCertificateInitiator of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum DeletionCertificateInitiator {
+  owner('owner'),
+  operator('operator'),
+  self('self'),
+  unknown('');
+
+  const DeletionCertificateInitiator(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static DeletionCertificateInitiator fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// SavedViewSignal of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -1874,6 +1925,64 @@ enum SecurityRuleListEvaluationItemStream {
   final String wire;
 
   static SecurityRuleListEvaluationItemStream fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityRuleConversionFormReason of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityRuleConversionFormReason {
+  empty(''),
+  broken('broken'),
+  nested('nested'),
+  expected('expected'),
+  builtinSource('builtin_source'),
+  other('other'),
+  unknown('');
+
+  const SecurityRuleConversionFormReason(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityRuleConversionFormReason fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityRulePreviewFormReason of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityRulePreviewFormReason {
+  empty(''),
+  broken('broken'),
+  nested('nested'),
+  expected('expected'),
+  builtinSource('builtin_source'),
+  other('other'),
+  unknown('');
+
+  const SecurityRulePreviewFormReason(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityRulePreviewFormReason fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -4137,6 +4246,141 @@ enum SecurityExpectableKind {
   }
 }
 
+/// SecurityRuleFormSeverity of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityRuleFormSeverity {
+  critical('critical'),
+  high('high'),
+  medium('medium'),
+  low('low'),
+  info('info'),
+  unknown('');
+
+  const SecurityRuleFormSeverity(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityRuleFormSeverity fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityRuleFormSource of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityRuleFormSource {
+  log('log'),
+  processCreation('process_creation'),
+  networkConnection('network_connection'),
+  fileEvent('file_event'),
+  databaseActivity('database_activity'),
+  unknown('');
+
+  const SecurityRuleFormSource(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityRuleFormSource fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityRulePreviewTestExpect of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityRulePreviewTestExpect {
+  match('match'),
+  clean('clean'),
+  unknown('');
+
+  const SecurityRulePreviewTestExpect(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityRulePreviewTestExpect fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityRulePreviewRunLimit of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityRulePreviewRunLimit {
+  empty(''),
+  rows('rows'),
+  time('time'),
+  unknown('');
+
+  const SecurityRulePreviewRunLimit(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityRulePreviewRunLimit fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityRulePreviewRunVerdict of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityRulePreviewRunVerdict {
+  nothing('nothing'),
+  fine('fine'),
+  tooMany('too_many'),
+  learning('learning'),
+  noEvents('no_events'),
+  unknown('');
+
+  const SecurityRulePreviewRunVerdict(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityRulePreviewRunVerdict fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// SecurityScanName of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -4794,6 +5038,144 @@ enum DashboardUnit {
   }
 }
 
+/// DashboardWidgetRefFieldsItem of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum DashboardWidgetRefFieldsItem {
+  title('title'),
+  visualization('visualization'),
+  layout('layout'),
+  query('query'),
+  markdown('markdown'),
+  unit('unit'),
+  thresholds('thresholds'),
+  options('options'),
+  page('page'),
+  unknown('');
+
+  const DashboardWidgetRefFieldsItem(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static DashboardWidgetRefFieldsItem fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityRuleGroupKind of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityRuleGroupKind {
+  all('all'),
+  any('any'),
+  except('except'),
+  unknown('');
+
+  const SecurityRuleGroupKind(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityRuleGroupKind fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityRuleTestExpect of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityRuleTestExpect {
+  match('match'),
+  clean('clean'),
+  unknown('');
+
+  const SecurityRuleTestExpect(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityRuleTestExpect fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityRuleLinePartKind of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityRuleLinePartKind {
+  condition('condition'),
+  field('field'),
+  unknown('');
+
+  const SecurityRuleLinePartKind(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityRuleLinePartKind fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityRuleReasonCode of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityRuleReasonCode {
+  program('program'),
+  extract('extract'),
+  condition('condition'),
+  except('except'),
+  protocol('protocol'),
+  repeat('repeat'),
+  known('known'),
+  unknown('');
+
+  const SecurityRuleReasonCode(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityRuleReasonCode fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// SecurityBlockTargetState of the contract.
 ///
 /// `unknown` is not in the contract: it is what a value this build has never
@@ -4841,6 +5223,35 @@ enum DashboardThresholdSeverity {
   final String wire;
 
   static DashboardThresholdSeverity fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// SecurityRuleRowComparison of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum SecurityRuleRowComparison {
+  equals('equals'),
+  contains('contains'),
+  startsWith('starts_with'),
+  endsWith('ends_with'),
+  regex('regex'),
+  regexIgnoreCase('regex_ignore_case'),
+  unknown('');
+
+  const SecurityRuleRowComparison(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static SecurityRuleRowComparison fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -5121,6 +5532,56 @@ enum FleetHostStatus {
   final String wire;
 
   static FleetHostStatus fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// DashboardReportFrequency of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum DashboardReportFrequency {
+  daily('daily'),
+  weekly('weekly'),
+  unknown('');
+
+  const DashboardReportFrequency(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static DashboardReportFrequency fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
+/// DashboardReportLanguage of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum DashboardReportLanguage {
+  en('en'),
+  tr('tr'),
+  unknown('');
+
+  const DashboardReportLanguage(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static DashboardReportLanguage fromJson(Object? v, String path) {
     final s = _str(v, path);
     for (final e in values) {
       if (e.wire == s) return e;
@@ -5839,6 +6300,34 @@ enum FleetHostJavaAgentStatus {
   }
 }
 
+/// DashboardReportRunStatus of the contract.
+///
+/// `unknown` is not in the contract: it is what a value this build has never
+/// heard of becomes. A store build cannot be updated in step with the server it
+/// talks to, so a value added there must leave this app readable rather than
+/// throwing on a screen that would otherwise have worked.
+enum DashboardReportRunStatus {
+  running('running'),
+  sent('sent'),
+  partial('partial'),
+  failed('failed'),
+  skipped('skipped'),
+  unknown('');
+
+  const DashboardReportRunStatus(this.wire);
+
+  /// The value as the API spells it; empty for unknown.
+  final String wire;
+
+  static DashboardReportRunStatus fromJson(Object? v, String path) {
+    final s = _str(v, path);
+    for (final e in values) {
+      if (e.wire == s) return e;
+    }
+    return unknown;
+  }
+}
+
 /// KubernetesNodeConditionStatus of the contract.
 ///
 /// `unknownToThisBuild` is not in the contract: it is what a value this build has never
@@ -6377,6 +6866,450 @@ class InstallationSettings {
   final InstallationNotices notices;
   final InstallationBackup backup;
   final InstallationUpdater? updater;
+}
+
+/// `InstallationHeartbeatTest` of the openlog API contract.
+class InstallationHeartbeatTest {
+  const InstallationHeartbeatTest({
+    required this.ok,
+    required this.error,
+    required this.problem,
+  });
+
+  factory InstallationHeartbeatTest.fromJson(
+    Object? json, [
+    String path = 'InstallationHeartbeatTest',
+  ]) {
+    final m = _obj(json, path);
+    return InstallationHeartbeatTest(
+      ok: _req(m, 'ok', path, _bool),
+      error: _req(m, 'error', path, _str),
+      problem: _req(m, 'problem', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'ok': ok,
+    'error': error,
+    'problem': problem,
+  };
+
+  final bool ok;
+  final String error;
+  final String problem;
+}
+
+/// `InstallationBackupKey` of the openlog API contract.
+class InstallationBackupKey {
+  const InstallationBackupKey({
+    required this.publicKey,
+    required this.privateKey,
+    required this.keyFile,
+  });
+
+  factory InstallationBackupKey.fromJson(
+    Object? json, [
+    String path = 'InstallationBackupKey',
+  ]) {
+    final m = _obj(json, path);
+    return InstallationBackupKey(
+      publicKey: _req(m, 'public_key', path, _str),
+      privateKey: _req(m, 'private_key', path, _str),
+      keyFile: _req(m, 'key_file', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'public_key': publicKey,
+    'private_key': privateKey,
+    'key_file': keyFile,
+  };
+
+  final String publicKey;
+  final String privateKey;
+  final String keyFile;
+}
+
+/// `PlanCatalog` of the openlog API contract.
+class PlanCatalog {
+  const PlanCatalog({required this.plans, required this.defaultValue});
+
+  factory PlanCatalog.fromJson(Object? json, [String path = 'PlanCatalog']) {
+    final m = _obj(json, path);
+    return PlanCatalog(
+      plans: _req(
+        m,
+        'plans',
+        path,
+        (v, p) => _list<Plan>(v, p, (v, p) => Plan.fromJson(v, p)),
+      ),
+      defaultValue: _req(m, 'default', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'plans': [for (final e in plans) e.toJson()],
+    'default': defaultValue,
+  };
+
+  final List<Plan> plans;
+  final String defaultValue;
+}
+
+/// `OrgPlan` of the openlog API contract.
+class OrgPlan {
+  const OrgPlan({
+    required this.organization,
+    required this.planId,
+    required this.assigned,
+    required this.overrides,
+    required this.billing,
+    required this.note,
+    this.updatedAt,
+    required this.updatedBy,
+    required this.effective,
+  });
+
+  factory OrgPlan.fromJson(Object? json, [String path = 'OrgPlan']) {
+    final m = _obj(json, path);
+    return OrgPlan(
+      organization: _req(
+        m,
+        'organization',
+        path,
+        (v, p) => OrgPlanOrganization.fromJson(v, p),
+      ),
+      planId: _req(m, 'plan_id', path, _str),
+      assigned: _req(m, 'assigned', path, _bool),
+      overrides: _req(
+        m,
+        'overrides',
+        path,
+        (v, p) => PlanOverrides.fromJson(v, p),
+      ),
+      billing: _req(
+        m,
+        'billing',
+        path,
+        (v, p) => OrgPlanBilling.fromJson(v, p),
+      ),
+      note: _req(m, 'note', path, _str),
+      updatedAt: _opt(m, 'updated_at', path, _time),
+      updatedBy: _req(m, 'updated_by', path, _str),
+      effective: _req(m, 'effective', path, (v, p) => Plan.fromJson(v, p)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'organization': organization.toJson(),
+    'plan_id': planId,
+    'assigned': assigned,
+    'overrides': overrides.toJson(),
+    'billing': billing.toJson(),
+    'note': note,
+    if (updatedAt != null) 'updated_at': updatedAt!.toUtc().toIso8601String(),
+    'updated_by': updatedBy,
+    'effective': effective.toJson(),
+  };
+
+  final OrgPlanOrganization organization;
+  final String planId;
+  final bool assigned;
+  final PlanOverrides overrides;
+  final OrgPlanBilling billing;
+  final String note;
+  final DateTime? updatedAt;
+  final String updatedBy;
+  final Plan effective;
+}
+
+/// `OrgPlanOrganization` of the openlog API contract.
+class OrgPlanOrganization {
+  const OrgPlanOrganization({
+    required this.id,
+    required this.name,
+    required this.tenantId,
+  });
+
+  factory OrgPlanOrganization.fromJson(
+    Object? json, [
+    String path = 'OrgPlanOrganization',
+  ]) {
+    final m = _obj(json, path);
+    return OrgPlanOrganization(
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+      tenantId: _req(m, 'tenant_id', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'tenant_id': tenantId,
+  };
+
+  final String id;
+  final String name;
+  final String tenantId;
+}
+
+/// `OrgPlanBilling` of the openlog API contract.
+class OrgPlanBilling {
+  const OrgPlanBilling({
+    required this.provider,
+    required this.customerId,
+    required this.subscriptionId,
+  });
+
+  factory OrgPlanBilling.fromJson(
+    Object? json, [
+    String path = 'OrgPlanBilling',
+  ]) {
+    final m = _obj(json, path);
+    return OrgPlanBilling(
+      provider: _req(m, 'provider', path, _str),
+      customerId: _req(m, 'customer_id', path, _str),
+      subscriptionId: _req(m, 'subscription_id', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'provider': provider,
+    'customer_id': customerId,
+    'subscription_id': subscriptionId,
+  };
+
+  final String provider;
+  final String customerId;
+  final String subscriptionId;
+}
+
+/// `OrgSaaSState` of the openlog API contract.
+class OrgSaaSState {
+  const OrgSaaSState({
+    required this.saasMode,
+    required this.suspended,
+    this.trial,
+    this.supportAccess,
+    this.supportSession,
+    required this.canManageSupportAccess,
+  });
+
+  factory OrgSaaSState.fromJson(Object? json, [String path = 'OrgSaaSState']) {
+    final m = _obj(json, path);
+    return OrgSaaSState(
+      saasMode: _req(m, 'saas_mode', path, _bool),
+      suspended: _req(m, 'suspended', path, _bool),
+      trial: _opt(m, 'trial', path, (v, p) => OrgSaaSStateTrial.fromJson(v, p)),
+      supportAccess: _opt(
+        m,
+        'support_access',
+        path,
+        (v, p) => OrgSaaSStateSupportAccess.fromJson(v, p),
+      ),
+      supportSession: _opt(
+        m,
+        'support_session',
+        path,
+        (v, p) => OrgSaaSStateSupportSession.fromJson(v, p),
+      ),
+      canManageSupportAccess: _req(m, 'can_manage_support_access', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'saas_mode': saasMode,
+    'suspended': suspended,
+    if (trial != null) 'trial': trial!.toJson(),
+    if (supportAccess != null) 'support_access': supportAccess!.toJson(),
+    if (supportSession != null) 'support_session': supportSession!.toJson(),
+    'can_manage_support_access': canManageSupportAccess,
+  };
+
+  final bool saasMode;
+  final bool suspended;
+  final OrgSaaSStateTrial? trial;
+  final OrgSaaSStateSupportAccess? supportAccess;
+  final OrgSaaSStateSupportSession? supportSession;
+  final bool canManageSupportAccess;
+}
+
+/// `OrgSaaSStateTrial` of the openlog API contract.
+class OrgSaaSStateTrial {
+  const OrgSaaSStateTrial({
+    required this.planId,
+    required this.planName,
+    required this.endsAt,
+    required this.fallbackPlanId,
+  });
+
+  factory OrgSaaSStateTrial.fromJson(
+    Object? json, [
+    String path = 'OrgSaaSStateTrial',
+  ]) {
+    final m = _obj(json, path);
+    return OrgSaaSStateTrial(
+      planId: _req(m, 'plan_id', path, _str),
+      planName: _req(m, 'plan_name', path, _str),
+      endsAt: _req(m, 'ends_at', path, _time),
+      fallbackPlanId: _req(m, 'fallback_plan_id', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'plan_id': planId,
+    'plan_name': planName,
+    'ends_at': endsAt.toUtc().toIso8601String(),
+    'fallback_plan_id': fallbackPlanId,
+  };
+
+  final String planId;
+  final String planName;
+  final DateTime endsAt;
+  final String fallbackPlanId;
+}
+
+/// `OrgSaaSStateSupportAccess` of the openlog API contract.
+class OrgSaaSStateSupportAccess {
+  const OrgSaaSStateSupportAccess({required this.until, this.grantedAt});
+
+  factory OrgSaaSStateSupportAccess.fromJson(
+    Object? json, [
+    String path = 'OrgSaaSStateSupportAccess',
+  ]) {
+    final m = _obj(json, path);
+    return OrgSaaSStateSupportAccess(
+      until: _req(m, 'until', path, _time),
+      grantedAt: _opt(m, 'granted_at', path, _time),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'until': until.toUtc().toIso8601String(),
+    if (grantedAt != null) 'granted_at': grantedAt!.toUtc().toIso8601String(),
+  };
+
+  final DateTime until;
+  final DateTime? grantedAt;
+}
+
+/// `OrgSaaSStateSupportSession` of the openlog API contract.
+class OrgSaaSStateSupportSession {
+  const OrgSaaSStateSupportSession({
+    required this.id,
+    required this.operatorEmail,
+    required this.expiresAt,
+    required this.orgName,
+  });
+
+  factory OrgSaaSStateSupportSession.fromJson(
+    Object? json, [
+    String path = 'OrgSaaSStateSupportSession',
+  ]) {
+    final m = _obj(json, path);
+    return OrgSaaSStateSupportSession(
+      id: _req(m, 'id', path, _str),
+      operatorEmail: _req(m, 'operator_email', path, _str),
+      expiresAt: _req(m, 'expires_at', path, _time),
+      orgName: _req(m, 'org_name', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'operator_email': operatorEmail,
+    'expires_at': expiresAt.toUtc().toIso8601String(),
+    'org_name': orgName,
+  };
+
+  final String id;
+  final String operatorEmail;
+  final DateTime expiresAt;
+  final String orgName;
+}
+
+/// `DeletionCertificate` of the openlog API contract.
+class DeletionCertificate {
+  const DeletionCertificate({
+    required this.id,
+    required this.subjectType,
+    required this.subjectHash,
+    required this.initiator,
+    required this.requestedAt,
+    this.graceEndedAt,
+    required this.startedAt,
+    required this.completedAt,
+    required this.postgresRows,
+    required this.clickhouseRows,
+    required this.verified,
+  });
+
+  factory DeletionCertificate.fromJson(
+    Object? json, [
+    String path = 'DeletionCertificate',
+  ]) {
+    final m = _obj(json, path);
+    return DeletionCertificate(
+      id: _req(m, 'id', path, _str),
+      subjectType: _req(
+        m,
+        'subject_type',
+        path,
+        DeletionCertificateSubjectType.fromJson,
+      ),
+      subjectHash: _req(m, 'subject_hash', path, _str),
+      initiator: _req(
+        m,
+        'initiator',
+        path,
+        DeletionCertificateInitiator.fromJson,
+      ),
+      requestedAt: _req(m, 'requested_at', path, _str),
+      graceEndedAt: _opt(m, 'grace_ended_at', path, _str),
+      startedAt: _req(m, 'started_at', path, _str),
+      completedAt: _req(m, 'completed_at', path, _str),
+      postgresRows: _req(
+        m,
+        'postgres_rows',
+        path,
+        (v, p) => _map<int>(v, p, _int),
+      ),
+      clickhouseRows: _req(
+        m,
+        'clickhouse_rows',
+        path,
+        (v, p) => _map<int>(v, p, _int),
+      ),
+      verified: _req(m, 'verified', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'subject_type': subjectType.wire,
+    'subject_hash': subjectHash,
+    'initiator': initiator.wire,
+    'requested_at': requestedAt,
+    'grace_ended_at': ?graceEndedAt,
+    'started_at': startedAt,
+    'completed_at': completedAt,
+    'postgres_rows': {for (final e in postgresRows.entries) e.key: e.value},
+    'clickhouse_rows': {for (final e in clickhouseRows.entries) e.key: e.value},
+    'verified': verified,
+  };
+
+  final String id;
+  final DeletionCertificateSubjectType subjectType;
+  final String subjectHash;
+  final DeletionCertificateInitiator initiator;
+  final String requestedAt;
+  final String? graceEndedAt;
+  final String startedAt;
+  final String completedAt;
+  final Map<String, int> postgresRows;
+  final Map<String, int> clickhouseRows;
+  final bool verified;
 }
 
 /// `DiskSpace` of the openlog API contract.
@@ -7248,6 +8181,64 @@ class CloudRunList {
 
   final CloudConnection connection;
   final List<CloudRun> runs;
+}
+
+/// `CloudProviderCatalog` of the openlog API contract.
+class CloudProviderCatalog {
+  const CloudProviderCatalog({
+    required this.providers,
+    required this.secretsConfigured,
+    required this.testSupported,
+  });
+
+  factory CloudProviderCatalog.fromJson(
+    Object? json, [
+    String path = 'CloudProviderCatalog',
+  ]) {
+    final m = _obj(json, path);
+    return CloudProviderCatalog(
+      providers: _req(
+        m,
+        'providers',
+        path,
+        (v, p) =>
+            _list<CloudProvider>(v, p, (v, p) => CloudProvider.fromJson(v, p)),
+      ),
+      secretsConfigured: _req(m, 'secrets_configured', path, _bool),
+      testSupported: _req(m, 'test_supported', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'providers': [for (final e in providers) e.toJson()],
+    'secrets_configured': secretsConfigured,
+    'test_supported': testSupported,
+  };
+
+  final List<CloudProvider> providers;
+  final bool secretsConfigured;
+  final bool testSupported;
+}
+
+/// `CloudTestResult` of the openlog API contract.
+class CloudTestResult {
+  const CloudTestResult({required this.ok, required this.error});
+
+  factory CloudTestResult.fromJson(
+    Object? json, [
+    String path = 'CloudTestResult',
+  ]) {
+    final m = _obj(json, path);
+    return CloudTestResult(
+      ok: _req(m, 'ok', path, _bool),
+      error: _req(m, 'error', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'ok': ok, 'error': error};
+
+  final bool ok;
+  final String error;
 }
 
 /// `FleetPolicy` of the openlog API contract.
@@ -8565,32 +9556,6 @@ class InvitationLookupSso {
   final String connectionName;
   final InvitationLookupSsoProtocol protocol;
   final bool sameOrganization;
-}
-
-/// `PlanCatalog` of the openlog API contract.
-class PlanCatalog {
-  const PlanCatalog({required this.plans, required this.defaultValue});
-
-  factory PlanCatalog.fromJson(Object? json, [String path = 'PlanCatalog']) {
-    final m = _obj(json, path);
-    return PlanCatalog(
-      plans: _req(
-        m,
-        'plans',
-        path,
-        (v, p) => _list<Plan>(v, p, (v, p) => Plan.fromJson(v, p)),
-      ),
-      defaultValue: _req(m, 'default', path, _str),
-    );
-  }
-
-  Map<String, Object?> toJson() => {
-    'plans': [for (final e in plans) e.toJson()],
-    'default': defaultValue,
-  };
-
-  final List<Plan> plans;
-  final String defaultValue;
 }
 
 /// `Session` of the openlog API contract.
@@ -12913,6 +13878,261 @@ class Dashboard {
   final bool canEdit;
 }
 
+/// `DashboardVersionList` of the openlog API contract.
+class DashboardVersionList {
+  const DashboardVersionList({
+    required this.versions,
+    required this.currentVersion,
+    required this.canRestore,
+  });
+
+  factory DashboardVersionList.fromJson(
+    Object? json, [
+    String path = 'DashboardVersionList',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardVersionList(
+      versions: _req(
+        m,
+        'versions',
+        path,
+        (v, p) => _list<DashboardVersion>(
+          v,
+          p,
+          (v, p) => DashboardVersion.fromJson(v, p),
+        ),
+      ),
+      currentVersion: _req(m, 'current_version', path, _int),
+      canRestore: _req(m, 'can_restore', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'versions': [for (final e in versions) e.toJson()],
+    'current_version': currentVersion,
+    'can_restore': canRestore,
+  };
+
+  final List<DashboardVersion> versions;
+  final int currentVersion;
+  final bool canRestore;
+}
+
+/// `DashboardVersionDetail` of the openlog API contract.
+class DashboardVersionDetail {
+  const DashboardVersionDetail({
+    required this.version,
+    this.authorUserId,
+    required this.authorEmail,
+    required this.createdAt,
+    this.restoredFrom,
+    required this.pageCount,
+    required this.widgetCount,
+    required this.document,
+    required this.currentVersion,
+    this.previousVersion,
+    this.changes,
+    required this.differencesFromCurrent,
+  });
+
+  factory DashboardVersionDetail.fromJson(
+    Object? json, [
+    String path = 'DashboardVersionDetail',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardVersionDetail(
+      version: _req(m, 'version', path, _int),
+      authorUserId: _opt(m, 'author_user_id', path, _str),
+      authorEmail: _req(m, 'author_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      restoredFrom: _opt(m, 'restored_from', path, _int),
+      pageCount: _req(m, 'page_count', path, _int),
+      widgetCount: _req(m, 'widget_count', path, _int),
+      document: _req(
+        m,
+        'document',
+        path,
+        (v, p) => DashboardVersionDetailDocument.fromJson(v, p),
+      ),
+      currentVersion: _req(m, 'current_version', path, _int),
+      previousVersion: _opt(m, 'previous_version', path, _int),
+      changes: _opt(m, 'changes', path, (v, p) => DashboardDiff.fromJson(v, p)),
+      differencesFromCurrent: _req(
+        m,
+        'differences_from_current',
+        path,
+        (v, p) => DashboardDiff.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'version': version,
+    'author_user_id': ?authorUserId,
+    'author_email': authorEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'restored_from': ?restoredFrom,
+    'page_count': pageCount,
+    'widget_count': widgetCount,
+    'document': document.toJson(),
+    'current_version': currentVersion,
+    'previous_version': ?previousVersion,
+    if (changes != null) 'changes': changes!.toJson(),
+    'differences_from_current': differencesFromCurrent.toJson(),
+  };
+
+  final int version;
+  final String? authorUserId;
+  final String authorEmail;
+  final DateTime createdAt;
+  final int? restoredFrom;
+  final int pageCount;
+  final int widgetCount;
+  final DashboardVersionDetailDocument document;
+  final int currentVersion;
+  final int? previousVersion;
+  final DashboardDiff? changes;
+  final DashboardDiff differencesFromCurrent;
+}
+
+/// `DashboardVersionDetailDocument` of the openlog API contract.
+class DashboardVersionDetailDocument {
+  const DashboardVersionDetailDocument({
+    required this.name,
+    required this.description,
+    required this.visibility,
+    required this.variables,
+    required this.pages,
+  });
+
+  factory DashboardVersionDetailDocument.fromJson(
+    Object? json, [
+    String path = 'DashboardVersionDetailDocument',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardVersionDetailDocument(
+      name: _req(m, 'name', path, _str),
+      description: _req(m, 'description', path, _str),
+      visibility: _req(m, 'visibility', path, DashboardVisibility.fromJson),
+      variables: _req(
+        m,
+        'variables',
+        path,
+        (v, p) => _list<DashboardVariable>(
+          v,
+          p,
+          (v, p) => DashboardVariable.fromJson(v, p),
+        ),
+      ),
+      pages: _req(
+        m,
+        'pages',
+        path,
+        (v, p) =>
+            _list<DashboardPage>(v, p, (v, p) => DashboardPage.fromJson(v, p)),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'description': description,
+    'visibility': visibility.wire,
+    'variables': [for (final e in variables) e.toJson()],
+    'pages': [for (final e in pages) e.toJson()],
+  };
+
+  final String name;
+  final String description;
+  final DashboardVisibility visibility;
+  final List<DashboardVariable> variables;
+  final List<DashboardPage> pages;
+}
+
+/// `DashboardShareCreated` of the openlog API contract.
+class DashboardShareCreated {
+  const DashboardShareCreated({
+    required this.id,
+    required this.label,
+    this.range,
+    this.from,
+    this.to,
+    required this.variables,
+    required this.createdByEmail,
+    required this.createdAt,
+    required this.expiresAt,
+    this.revokedAt,
+    this.lastUsedAt,
+    required this.useCount,
+    required this.active,
+    required this.token,
+    required this.path,
+  });
+
+  factory DashboardShareCreated.fromJson(
+    Object? json, [
+    String path = 'DashboardShareCreated',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardShareCreated(
+      id: _req(m, 'id', path, _str),
+      label: _req(m, 'label', path, _str),
+      range: _opt(m, 'range', path, _str),
+      from: _opt(m, 'from', path, _str),
+      to: _opt(m, 'to', path, _str),
+      variables: _req(
+        m,
+        'variables',
+        path,
+        (v, p) => _map<List<String>>(v, p, (v, p) => _list<String>(v, p, _str)),
+      ),
+      createdByEmail: _req(m, 'created_by_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      expiresAt: _req(m, 'expires_at', path, _time),
+      revokedAt: _opt(m, 'revoked_at', path, _str),
+      lastUsedAt: _opt(m, 'last_used_at', path, _str),
+      useCount: _req(m, 'use_count', path, _int),
+      active: _req(m, 'active', path, _bool),
+      token: _req(m, 'token', path, _str),
+      path: _req(m, 'path', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'label': label,
+    'range': ?range,
+    'from': ?from,
+    'to': ?to,
+    'variables': {for (final e in variables.entries) e.key: e.value},
+    'created_by_email': createdByEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'expires_at': expiresAt.toUtc().toIso8601String(),
+    'revoked_at': ?revokedAt,
+    'last_used_at': ?lastUsedAt,
+    'use_count': useCount,
+    'active': active,
+    'token': token,
+    'path': path,
+  };
+
+  final String id;
+  final String label;
+  final String? range;
+  final String? from;
+  final String? to;
+  final Map<String, List<String>> variables;
+  final String createdByEmail;
+  final DateTime createdAt;
+  final DateTime expiresAt;
+  final String? revokedAt;
+  final String? lastUsedAt;
+  final int useCount;
+  final bool active;
+  final String token;
+  final String path;
+}
+
 /// `OqlResult` of the openlog API contract.
 class OqlResult {
   const OqlResult({
@@ -14927,6 +16147,221 @@ class SecurityRuleListEvaluationItem {
   final String lastError;
 }
 
+/// `SecurityRuleConversion` of the openlog API contract.
+class SecurityRuleConversion {
+  const SecurityRuleConversion({
+    required this.source,
+    this.form,
+    required this.formReason,
+    required this.problems,
+  });
+
+  factory SecurityRuleConversion.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleConversion',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleConversion(
+      source: _req(m, 'source', path, _str),
+      form: _opt(m, 'form', path, (v, p) => SecurityRuleForm.fromJson(v, p)),
+      formReason: _req(
+        m,
+        'form_reason',
+        path,
+        SecurityRuleConversionFormReason.fromJson,
+      ),
+      problems: _req(
+        m,
+        'problems',
+        path,
+        (v, p) => _list<SecurityRuleProblem>(
+          v,
+          p,
+          (v, p) => SecurityRuleProblem.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'source': source,
+    if (form != null) 'form': form!.toJson(),
+    'form_reason': formReason.wire,
+    'problems': [for (final e in problems) e.toJson()],
+  };
+
+  final String source;
+  final SecurityRuleForm? form;
+  final SecurityRuleConversionFormReason formReason;
+  final List<SecurityRuleProblem> problems;
+}
+
+/// `SecurityRulePreview` of the openlog API contract.
+class SecurityRulePreview {
+  const SecurityRulePreview({
+    required this.source,
+    this.form,
+    required this.formReason,
+    required this.problems,
+    required this.valid,
+    required this.lines,
+    required this.tests,
+    this.run,
+  });
+
+  factory SecurityRulePreview.fromJson(
+    Object? json, [
+    String path = 'SecurityRulePreview',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRulePreview(
+      source: _req(m, 'source', path, _str),
+      form: _opt(m, 'form', path, (v, p) => SecurityRuleForm.fromJson(v, p)),
+      formReason: _req(
+        m,
+        'form_reason',
+        path,
+        SecurityRulePreviewFormReason.fromJson,
+      ),
+      problems: _req(
+        m,
+        'problems',
+        path,
+        (v, p) => _list<SecurityRuleProblem>(
+          v,
+          p,
+          (v, p) => SecurityRuleProblem.fromJson(v, p),
+        ),
+      ),
+      valid: _req(m, 'valid', path, _bool),
+      lines: _req(
+        m,
+        'lines',
+        path,
+        (v, p) => _list<SecurityRulePreviewLine>(
+          v,
+          p,
+          (v, p) => SecurityRulePreviewLine.fromJson(v, p),
+        ),
+      ),
+      tests: _req(
+        m,
+        'tests',
+        path,
+        (v, p) => _list<SecurityRulePreviewTest>(
+          v,
+          p,
+          (v, p) => SecurityRulePreviewTest.fromJson(v, p),
+        ),
+      ),
+      run: _opt(
+        m,
+        'run',
+        path,
+        (v, p) => SecurityRulePreviewRun.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'source': source,
+    if (form != null) 'form': form!.toJson(),
+    'form_reason': formReason.wire,
+    'problems': [for (final e in problems) e.toJson()],
+    'valid': valid,
+    'lines': [for (final e in lines) e.toJson()],
+    'tests': [for (final e in tests) e.toJson()],
+    if (run != null) 'run': run!.toJson(),
+  };
+
+  final String source;
+  final SecurityRuleForm? form;
+  final SecurityRulePreviewFormReason formReason;
+  final List<SecurityRuleProblem> problems;
+  final bool valid;
+  final List<SecurityRulePreviewLine> lines;
+  final List<SecurityRulePreviewTest> tests;
+  final SecurityRulePreviewRun? run;
+}
+
+/// `SecurityRuleTemplate` of the openlog API contract.
+class SecurityRuleTemplate {
+  const SecurityRuleTemplate({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.form,
+  });
+
+  factory SecurityRuleTemplate.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleTemplate',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleTemplate(
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+      description: _req(m, 'description', path, _str),
+      form: _req(m, 'form', path, (v, p) => SecurityRuleForm.fromJson(v, p)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'description': description,
+    'form': form.toJson(),
+  };
+
+  final String id;
+  final String name;
+  final String description;
+  final SecurityRuleForm form;
+}
+
+/// `SecurityRuleRecentLine` of the openlog API contract.
+class SecurityRuleRecentLine {
+  const SecurityRuleRecentLine({
+    required this.at,
+    required this.hostId,
+    required this.hostName,
+    required this.program,
+    required this.message,
+    required this.similar,
+  });
+
+  factory SecurityRuleRecentLine.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleRecentLine',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleRecentLine(
+      at: _req(m, 'at', path, _time),
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      program: _req(m, 'program', path, _str),
+      message: _req(m, 'message', path, _str),
+      similar: _req(m, 'similar', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'at': at.toUtc().toIso8601String(),
+    'host_id': hostId,
+    'host_name': hostName,
+    'program': program,
+    'message': message,
+    'similar': similar,
+  };
+
+  final DateTime at;
+  final String hostId;
+  final String hostName;
+  final String program;
+  final String message;
+  final int similar;
+}
+
 /// `SecurityScanner` of the openlog API contract.
 class SecurityScanner {
   const SecurityScanner({
@@ -15065,6 +16500,163 @@ class SecurityScannerScannersItem {
   final String state;
   final DateTime lastSeenAt;
   final List<SecurityScanEngine> engines;
+}
+
+/// `SecurityScanCandidates` of the openlog API contract.
+class SecurityScanCandidates {
+  const SecurityScanCandidates({
+    required this.hosts,
+    required this.images,
+    this.networks,
+  });
+
+  factory SecurityScanCandidates.fromJson(
+    Object? json, [
+    String path = 'SecurityScanCandidates',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanCandidates(
+      hosts: _req(
+        m,
+        'hosts',
+        path,
+        (v, p) => _list<SecurityScanCandidatesHostsItem>(
+          v,
+          p,
+          (v, p) => SecurityScanCandidatesHostsItem.fromJson(v, p),
+        ),
+      ),
+      images: _req(m, 'images', path, (v, p) => _list<String>(v, p, _str)),
+      networks: _opt(
+        m,
+        'networks',
+        path,
+        (v, p) => _list<SecurityScanCandidatesNetworksItem>(
+          v,
+          p,
+          (v, p) => SecurityScanCandidatesNetworksItem.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'hosts': [for (final e in hosts) e.toJson()],
+    'images': images,
+    if (networks != null) 'networks': [for (final e in networks!) e.toJson()],
+  };
+
+  final List<SecurityScanCandidatesHostsItem> hosts;
+  final List<String> images;
+  final List<SecurityScanCandidatesNetworksItem>? networks;
+}
+
+/// `SecurityScanCandidatesHostsItem` of the openlog API contract.
+class SecurityScanCandidatesHostsItem {
+  const SecurityScanCandidatesHostsItem({
+    required this.hostId,
+    required this.hostName,
+    required this.addresses,
+  });
+
+  factory SecurityScanCandidatesHostsItem.fromJson(
+    Object? json, [
+    String path = 'SecurityScanCandidatesHostsItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanCandidatesHostsItem(
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      addresses: _req(
+        m,
+        'addresses',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'host_name': hostName,
+    'addresses': addresses,
+  };
+
+  final String hostId;
+  final String hostName;
+  final List<String> addresses;
+}
+
+/// `SecurityScanCandidatesNetworksItem` of the openlog API contract.
+class SecurityScanCandidatesNetworksItem {
+  const SecurityScanCandidatesNetworksItem({
+    required this.network,
+    required this.hosts,
+  });
+
+  factory SecurityScanCandidatesNetworksItem.fromJson(
+    Object? json, [
+    String path = 'SecurityScanCandidatesNetworksItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanCandidatesNetworksItem(
+      network: _req(m, 'network', path, _str),
+      hosts: _req(m, 'hosts', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'network': network, 'hosts': hosts};
+
+  final String network;
+  final int hosts;
+}
+
+/// `TwoFactorSetup` of the openlog API contract.
+class TwoFactorSetup {
+  const TwoFactorSetup({required this.secret, required this.otpauthUri});
+
+  factory TwoFactorSetup.fromJson(
+    Object? json, [
+    String path = 'TwoFactorSetup',
+  ]) {
+    final m = _obj(json, path);
+    return TwoFactorSetup(
+      secret: _req(m, 'secret', path, _str),
+      otpauthUri: _req(m, 'otpauth_uri', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'secret': secret,
+    'otpauth_uri': otpauthUri,
+  };
+
+  final String secret;
+  final String otpauthUri;
+}
+
+/// `RecoveryCodes` of the openlog API contract.
+class RecoveryCodes {
+  const RecoveryCodes({required this.recoveryCodes});
+
+  factory RecoveryCodes.fromJson(
+    Object? json, [
+    String path = 'RecoveryCodes',
+  ]) {
+    final m = _obj(json, path);
+    return RecoveryCodes(
+      recoveryCodes: _req(
+        m,
+        'recovery_codes',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'recovery_codes': recoveryCodes};
+
+  final List<String> recoveryCodes;
 }
 
 /// `SecurityScanJobList` of the openlog API contract.
@@ -19283,150 +20875,6 @@ class SupportSession {
   final DateTime? endedAt;
 }
 
-/// `OrgSaaSState` of the openlog API contract.
-class OrgSaaSState {
-  const OrgSaaSState({
-    required this.saasMode,
-    required this.suspended,
-    this.trial,
-    this.supportAccess,
-    this.supportSession,
-    required this.canManageSupportAccess,
-  });
-
-  factory OrgSaaSState.fromJson(Object? json, [String path = 'OrgSaaSState']) {
-    final m = _obj(json, path);
-    return OrgSaaSState(
-      saasMode: _req(m, 'saas_mode', path, _bool),
-      suspended: _req(m, 'suspended', path, _bool),
-      trial: _opt(m, 'trial', path, (v, p) => OrgSaaSStateTrial.fromJson(v, p)),
-      supportAccess: _opt(
-        m,
-        'support_access',
-        path,
-        (v, p) => OrgSaaSStateSupportAccess.fromJson(v, p),
-      ),
-      supportSession: _opt(
-        m,
-        'support_session',
-        path,
-        (v, p) => OrgSaaSStateSupportSession.fromJson(v, p),
-      ),
-      canManageSupportAccess: _req(m, 'can_manage_support_access', path, _bool),
-    );
-  }
-
-  Map<String, Object?> toJson() => {
-    'saas_mode': saasMode,
-    'suspended': suspended,
-    if (trial != null) 'trial': trial!.toJson(),
-    if (supportAccess != null) 'support_access': supportAccess!.toJson(),
-    if (supportSession != null) 'support_session': supportSession!.toJson(),
-    'can_manage_support_access': canManageSupportAccess,
-  };
-
-  final bool saasMode;
-  final bool suspended;
-  final OrgSaaSStateTrial? trial;
-  final OrgSaaSStateSupportAccess? supportAccess;
-  final OrgSaaSStateSupportSession? supportSession;
-  final bool canManageSupportAccess;
-}
-
-/// `OrgSaaSStateTrial` of the openlog API contract.
-class OrgSaaSStateTrial {
-  const OrgSaaSStateTrial({
-    required this.planId,
-    required this.planName,
-    required this.endsAt,
-    required this.fallbackPlanId,
-  });
-
-  factory OrgSaaSStateTrial.fromJson(
-    Object? json, [
-    String path = 'OrgSaaSStateTrial',
-  ]) {
-    final m = _obj(json, path);
-    return OrgSaaSStateTrial(
-      planId: _req(m, 'plan_id', path, _str),
-      planName: _req(m, 'plan_name', path, _str),
-      endsAt: _req(m, 'ends_at', path, _time),
-      fallbackPlanId: _req(m, 'fallback_plan_id', path, _str),
-    );
-  }
-
-  Map<String, Object?> toJson() => {
-    'plan_id': planId,
-    'plan_name': planName,
-    'ends_at': endsAt.toUtc().toIso8601String(),
-    'fallback_plan_id': fallbackPlanId,
-  };
-
-  final String planId;
-  final String planName;
-  final DateTime endsAt;
-  final String fallbackPlanId;
-}
-
-/// `OrgSaaSStateSupportAccess` of the openlog API contract.
-class OrgSaaSStateSupportAccess {
-  const OrgSaaSStateSupportAccess({required this.until, this.grantedAt});
-
-  factory OrgSaaSStateSupportAccess.fromJson(
-    Object? json, [
-    String path = 'OrgSaaSStateSupportAccess',
-  ]) {
-    final m = _obj(json, path);
-    return OrgSaaSStateSupportAccess(
-      until: _req(m, 'until', path, _time),
-      grantedAt: _opt(m, 'granted_at', path, _time),
-    );
-  }
-
-  Map<String, Object?> toJson() => {
-    'until': until.toUtc().toIso8601String(),
-    if (grantedAt != null) 'granted_at': grantedAt!.toUtc().toIso8601String(),
-  };
-
-  final DateTime until;
-  final DateTime? grantedAt;
-}
-
-/// `OrgSaaSStateSupportSession` of the openlog API contract.
-class OrgSaaSStateSupportSession {
-  const OrgSaaSStateSupportSession({
-    required this.id,
-    required this.operatorEmail,
-    required this.expiresAt,
-    required this.orgName,
-  });
-
-  factory OrgSaaSStateSupportSession.fromJson(
-    Object? json, [
-    String path = 'OrgSaaSStateSupportSession',
-  ]) {
-    final m = _obj(json, path);
-    return OrgSaaSStateSupportSession(
-      id: _req(m, 'id', path, _str),
-      operatorEmail: _req(m, 'operator_email', path, _str),
-      expiresAt: _req(m, 'expires_at', path, _time),
-      orgName: _req(m, 'org_name', path, _str),
-    );
-  }
-
-  Map<String, Object?> toJson() => {
-    'id': id,
-    'operator_email': operatorEmail,
-    'expires_at': expiresAt.toUtc().toIso8601String(),
-    'org_name': orgName,
-  };
-
-  final String id;
-  final String operatorEmail;
-  final DateTime expiresAt;
-  final String orgName;
-}
-
 /// `User` of the openlog API contract.
 class User {
   const User({
@@ -19505,13 +20953,18 @@ class OrgRef {
 
 /// `StepUp` of the openlog API contract.
 class StepUp {
-  const StepUp({required this.available, this.elevatedUntil});
+  const StepUp({
+    required this.available,
+    this.elevatedUntil,
+    this.confirmation,
+  });
 
   factory StepUp.fromJson(Object? json, [String path = 'StepUp']) {
     final m = _obj(json, path);
     return StepUp(
       available: _req(m, 'available', path, _bool),
       elevatedUntil: _opt(m, 'elevated_until', path, _time),
+      confirmation: _opt(m, 'confirmation', path, _str),
     );
   }
 
@@ -19519,10 +20972,12 @@ class StepUp {
     'available': available,
     if (elevatedUntil != null)
       'elevated_until': elevatedUntil!.toUtc().toIso8601String(),
+    'confirmation': ?confirmation,
   };
 
   final bool available;
   final DateTime? elevatedUntil;
+  final String? confirmation;
 }
 
 /// `UsagePeriod` of the openlog API contract.
@@ -20016,6 +21471,69 @@ class InstallationUpdater {
   final String maintenanceWindow;
   final InstallationSettingSource intervalSource;
   final InstallationSettingSource maintenanceWindowSource;
+}
+
+/// Organization-specific limits replacing the plan's; absent fields keep the plan's value
+class PlanOverrides {
+  const PlanOverrides({
+    this.ingestGbMonth,
+    this.hosts,
+    this.users,
+    this.retentionDays,
+    this.query,
+    this.ingestBytesPerSecond,
+    this.ingestBurstBytes,
+    this.hardIngestLimit,
+    this.gracePercent,
+  });
+
+  factory PlanOverrides.fromJson(
+    Object? json, [
+    String path = 'PlanOverrides',
+  ]) {
+    final m = _obj(json, path);
+    return PlanOverrides(
+      ingestGbMonth: _opt(m, 'ingest_gb_month', path, _num),
+      hosts: _opt(m, 'hosts', path, _int),
+      users: _opt(m, 'users', path, _int),
+      retentionDays: _opt(
+        m,
+        'retention_days',
+        path,
+        (v, p) => _map<int>(v, p, _int),
+      ),
+      query: _opt(m, 'query', path, (v, p) => PlanQueryLimits.fromJson(v, p)),
+      ingestBytesPerSecond: _opt(m, 'ingest_bytes_per_second', path, _int),
+      ingestBurstBytes: _opt(m, 'ingest_burst_bytes', path, _int),
+      hardIngestLimit: _opt(m, 'hard_ingest_limit', path, _bool),
+      gracePercent: _opt(m, 'grace_percent', path, _num),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'ingest_gb_month': ?ingestGbMonth,
+    'hosts': ?hosts,
+    'users': ?users,
+    if (retentionDays != null)
+      'retention_days': {
+        for (final e in retentionDays!.entries) e.key: e.value,
+      },
+    if (query != null) 'query': query!.toJson(),
+    'ingest_bytes_per_second': ?ingestBytesPerSecond,
+    'ingest_burst_bytes': ?ingestBurstBytes,
+    'hard_ingest_limit': ?hardIngestLimit,
+    'grace_percent': ?gracePercent,
+  };
+
+  final double? ingestGbMonth;
+  final int? hosts;
+  final int? users;
+  final Map<String, int>? retentionDays;
+  final PlanQueryLimits? query;
+  final int? ingestBytesPerSecond;
+  final int? ingestBurstBytes;
+  final bool? hardIngestLimit;
+  final double? gracePercent;
 }
 
 /// One local ClickHouse disk of one replica. Object storage disks are not measured
@@ -20741,6 +22259,80 @@ class CloudRun {
   final int throttled;
   final String error;
   final List<CloudServiceRun> services;
+}
+
+/// `CloudProvider` of the openlog API contract.
+class CloudProvider {
+  const CloudProvider({
+    required this.id,
+    required this.scopeLabel,
+    required this.credentials,
+    required this.services,
+  });
+
+  factory CloudProvider.fromJson(
+    Object? json, [
+    String path = 'CloudProvider',
+  ]) {
+    final m = _obj(json, path);
+    return CloudProvider(
+      id: _req(m, 'id', path, CloudProviderName.fromJson),
+      scopeLabel: _req(m, 'scope_label', path, _str),
+      credentials: _req(
+        m,
+        'credentials',
+        path,
+        (v, p) => _list<CloudCredentialField>(
+          v,
+          p,
+          (v, p) => CloudCredentialField.fromJson(v, p),
+        ),
+      ),
+      services: _req(
+        m,
+        'services',
+        path,
+        (v, p) => _list<CloudProviderServicesItem>(
+          v,
+          p,
+          (v, p) => CloudProviderServicesItem.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id.wire,
+    'scope_label': scopeLabel,
+    'credentials': [for (final e in credentials) e.toJson()],
+    'services': [for (final e in services) e.toJson()],
+  };
+
+  final CloudProviderName id;
+  final String scopeLabel;
+  final List<CloudCredentialField> credentials;
+  final List<CloudProviderServicesItem> services;
+}
+
+/// `CloudProviderServicesItem` of the openlog API contract.
+class CloudProviderServicesItem {
+  const CloudProviderServicesItem({required this.id, required this.metrics});
+
+  factory CloudProviderServicesItem.fromJson(
+    Object? json, [
+    String path = 'CloudProviderServicesItem',
+  ]) {
+    final m = _obj(json, path);
+    return CloudProviderServicesItem(
+      id: _req(m, 'id', path, _str),
+      metrics: _req(m, 'metrics', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'id': id, 'metrics': metrics};
+
+  final String id;
+  final int metrics;
 }
 
 /// `MaintenanceWindow` of the openlog API contract.
@@ -25269,6 +26861,166 @@ class DashboardPage {
   final List<DashboardWidget> widgets;
 }
 
+/// `DashboardVersion` of the openlog API contract.
+class DashboardVersion {
+  const DashboardVersion({
+    required this.version,
+    this.authorUserId,
+    required this.authorEmail,
+    required this.createdAt,
+    this.restoredFrom,
+    required this.pageCount,
+    required this.widgetCount,
+  });
+
+  factory DashboardVersion.fromJson(
+    Object? json, [
+    String path = 'DashboardVersion',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardVersion(
+      version: _req(m, 'version', path, _int),
+      authorUserId: _opt(m, 'author_user_id', path, _str),
+      authorEmail: _req(m, 'author_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      restoredFrom: _opt(m, 'restored_from', path, _int),
+      pageCount: _req(m, 'page_count', path, _int),
+      widgetCount: _req(m, 'widget_count', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'version': version,
+    'author_user_id': ?authorUserId,
+    'author_email': authorEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'restored_from': ?restoredFrom,
+    'page_count': pageCount,
+    'widget_count': widgetCount,
+  };
+
+  final int version;
+  final String? authorUserId;
+  final String authorEmail;
+  final DateTime createdAt;
+  final int? restoredFrom;
+  final int pageCount;
+  final int widgetCount;
+}
+
+/// `DashboardDiff` of the openlog API contract.
+class DashboardDiff {
+  const DashboardDiff({
+    required this.name,
+    required this.description,
+    required this.visibility,
+    required this.variables,
+    required this.pagesAdded,
+    required this.pagesRemoved,
+    required this.pagesRenamed,
+    required this.widgetsAdded,
+    required this.widgetsRemoved,
+    required this.widgetsChanged,
+  });
+
+  factory DashboardDiff.fromJson(
+    Object? json, [
+    String path = 'DashboardDiff',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardDiff(
+      name: _req(m, 'name', path, _bool),
+      description: _req(m, 'description', path, _bool),
+      visibility: _req(m, 'visibility', path, _bool),
+      variables: _req(m, 'variables', path, _bool),
+      pagesAdded: _req(
+        m,
+        'pages_added',
+        path,
+        (v, p) => _list<DashboardPageRef>(
+          v,
+          p,
+          (v, p) => DashboardPageRef.fromJson(v, p),
+        ),
+      ),
+      pagesRemoved: _req(
+        m,
+        'pages_removed',
+        path,
+        (v, p) => _list<DashboardPageRef>(
+          v,
+          p,
+          (v, p) => DashboardPageRef.fromJson(v, p),
+        ),
+      ),
+      pagesRenamed: _req(
+        m,
+        'pages_renamed',
+        path,
+        (v, p) => _list<DashboardPageRef>(
+          v,
+          p,
+          (v, p) => DashboardPageRef.fromJson(v, p),
+        ),
+      ),
+      widgetsAdded: _req(
+        m,
+        'widgets_added',
+        path,
+        (v, p) => _list<DashboardWidgetRef>(
+          v,
+          p,
+          (v, p) => DashboardWidgetRef.fromJson(v, p),
+        ),
+      ),
+      widgetsRemoved: _req(
+        m,
+        'widgets_removed',
+        path,
+        (v, p) => _list<DashboardWidgetRef>(
+          v,
+          p,
+          (v, p) => DashboardWidgetRef.fromJson(v, p),
+        ),
+      ),
+      widgetsChanged: _req(
+        m,
+        'widgets_changed',
+        path,
+        (v, p) => _list<DashboardWidgetRef>(
+          v,
+          p,
+          (v, p) => DashboardWidgetRef.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'description': description,
+    'visibility': visibility,
+    'variables': variables,
+    'pages_added': [for (final e in pagesAdded) e.toJson()],
+    'pages_removed': [for (final e in pagesRemoved) e.toJson()],
+    'pages_renamed': [for (final e in pagesRenamed) e.toJson()],
+    'widgets_added': [for (final e in widgetsAdded) e.toJson()],
+    'widgets_removed': [for (final e in widgetsRemoved) e.toJson()],
+    'widgets_changed': [for (final e in widgetsChanged) e.toJson()],
+  };
+
+  final bool name;
+  final bool description;
+  final bool visibility;
+  final bool variables;
+  final List<DashboardPageRef> pagesAdded;
+  final List<DashboardPageRef> pagesRemoved;
+  final List<DashboardPageRef> pagesRenamed;
+  final List<DashboardWidgetRef> widgetsAdded;
+  final List<DashboardWidgetRef> widgetsRemoved;
+  final List<DashboardWidgetRef> widgetsChanged;
+}
+
 /// `OqlColumn` of the openlog API contract.
 class OqlColumn {
   const OqlColumn({
@@ -27171,6 +28923,584 @@ class SecurityRule {
   final String error;
   final String updatedByEmail;
   final DateTime? updatedAt;
+}
+
+/// A rule as a form (security.md §4.2)
+class SecurityRuleForm {
+  const SecurityRuleForm({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.severity,
+    required this.source,
+    required this.service,
+    required this.conditions,
+    required this.extract,
+    required this.findingTitle,
+    required this.item,
+    required this.remediation,
+    this.learn,
+    this.repeat,
+    required this.references,
+    required this.tags,
+    required this.falsePositives,
+    required this.tests,
+    required this.other,
+  });
+
+  factory SecurityRuleForm.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleForm',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleForm(
+      id: _req(m, 'id', path, _str),
+      title: _req(m, 'title', path, _str),
+      description: _req(m, 'description', path, _str),
+      severity: _req(m, 'severity', path, SecurityRuleFormSeverity.fromJson),
+      source: _req(m, 'source', path, SecurityRuleFormSource.fromJson),
+      service: _req(m, 'service', path, _str),
+      conditions: _req(
+        m,
+        'conditions',
+        path,
+        (v, p) => _list<SecurityRuleGroup>(
+          v,
+          p,
+          (v, p) => SecurityRuleGroup.fromJson(v, p),
+        ),
+      ),
+      extract: _req(
+        m,
+        'extract',
+        path,
+        (v, p) => _list<SecurityRuleExtract>(
+          v,
+          p,
+          (v, p) => SecurityRuleExtract.fromJson(v, p),
+        ),
+      ),
+      findingTitle: _req(m, 'finding_title', path, _str),
+      item: _req(m, 'item', path, _str),
+      remediation: _req(m, 'remediation', path, _str),
+      learn: _opt(m, 'learn', path, (v, p) => SecurityRuleLearn.fromJson(v, p)),
+      repeat: _opt(
+        m,
+        'repeat',
+        path,
+        (v, p) => SecurityRuleRepeat.fromJson(v, p),
+      ),
+      references: _req(
+        m,
+        'references',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      tags: _req(m, 'tags', path, (v, p) => _list<String>(v, p, _str)),
+      falsePositives: _req(
+        m,
+        'false_positives',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      tests: _req(
+        m,
+        'tests',
+        path,
+        (v, p) => _list<SecurityRuleTest>(
+          v,
+          p,
+          (v, p) => SecurityRuleTest.fromJson(v, p),
+        ),
+      ),
+      other: _req(m, 'other', path, (v, p) => _map<String>(v, p, _str)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title,
+    'description': description,
+    'severity': severity.wire,
+    'source': source.wire,
+    'service': service,
+    'conditions': [for (final e in conditions) e.toJson()],
+    'extract': [for (final e in extract) e.toJson()],
+    'finding_title': findingTitle,
+    'item': item,
+    'remediation': remediation,
+    if (learn != null) 'learn': learn!.toJson(),
+    if (repeat != null) 'repeat': repeat!.toJson(),
+    'references': references,
+    'tags': tags,
+    'false_positives': falsePositives,
+    'tests': [for (final e in tests) e.toJson()],
+    'other': other,
+  };
+
+  final String id;
+  final String title;
+  final String description;
+  final SecurityRuleFormSeverity severity;
+  final SecurityRuleFormSource source;
+  final String service;
+  final List<SecurityRuleGroup> conditions;
+  final List<SecurityRuleExtract> extract;
+  final String findingTitle;
+  final String item;
+  final String remediation;
+  final SecurityRuleLearn? learn;
+  final SecurityRuleRepeat? repeat;
+  final List<String> references;
+  final List<String> tags;
+  final List<String> falsePositives;
+  final List<SecurityRuleTest> tests;
+  final Map<String, String> other;
+}
+
+/// `SecurityRuleProblem` of the openlog API contract.
+class SecurityRuleProblem {
+  const SecurityRuleProblem({
+    required this.code,
+    required this.field,
+    required this.message,
+    this.place,
+  });
+
+  factory SecurityRuleProblem.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleProblem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleProblem(
+      code: _req(m, 'code', path, _str),
+      field: _req(m, 'field', path, _str),
+      message: _req(m, 'message', path, _str),
+      place: _opt(m, 'place', path, (v, p) => SecurityRulePlace.fromJson(v, p)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'code': code,
+    'field': field,
+    'message': message,
+    if (place != null) 'place': place!.toJson(),
+  };
+
+  final String code;
+  final String field;
+  final String message;
+  final SecurityRulePlace? place;
+}
+
+/// `SecurityRulePreviewLine` of the openlog API contract.
+class SecurityRulePreviewLine {
+  const SecurityRulePreviewLine({
+    required this.program,
+    required this.text,
+    required this.match,
+    required this.reports,
+    required this.parts,
+    required this.rows,
+    required this.reasons,
+    required this.fields,
+    required this.recognised,
+    required this.title,
+    required this.item,
+    required this.test,
+  });
+
+  factory SecurityRulePreviewLine.fromJson(
+    Object? json, [
+    String path = 'SecurityRulePreviewLine',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRulePreviewLine(
+      program: _req(m, 'program', path, _str),
+      text: _req(m, 'text', path, _str),
+      match: _req(m, 'match', path, _bool),
+      reports: _req(m, 'reports', path, _bool),
+      parts: _req(
+        m,
+        'parts',
+        path,
+        (v, p) => _list<SecurityRuleLinePart>(
+          v,
+          p,
+          (v, p) => SecurityRuleLinePart.fromJson(v, p),
+        ),
+      ),
+      rows: _req(
+        m,
+        'rows',
+        path,
+        (v, p) => _list<SecurityRuleRowState>(
+          v,
+          p,
+          (v, p) => SecurityRuleRowState.fromJson(v, p),
+        ),
+      ),
+      reasons: _req(
+        m,
+        'reasons',
+        path,
+        (v, p) => _list<SecurityRuleReason>(
+          v,
+          p,
+          (v, p) => SecurityRuleReason.fromJson(v, p),
+        ),
+      ),
+      fields: _req(m, 'fields', path, (v, p) => _map<String>(v, p, _str)),
+      recognised: _req(
+        m,
+        'recognised',
+        path,
+        (v, p) => _list<SecurityRuleMark>(
+          v,
+          p,
+          (v, p) => SecurityRuleMark.fromJson(v, p),
+        ),
+      ),
+      title: _req(m, 'title', path, _str),
+      item: _req(m, 'item', path, _str),
+      test: _req(m, 'test', path, (v, p) => SecurityRuleTest.fromJson(v, p)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'program': program,
+    'text': text,
+    'match': match,
+    'reports': reports,
+    'parts': [for (final e in parts) e.toJson()],
+    'rows': [for (final e in rows) e.toJson()],
+    'reasons': [for (final e in reasons) e.toJson()],
+    'fields': fields,
+    'recognised': [for (final e in recognised) e.toJson()],
+    'title': title,
+    'item': item,
+    'test': test.toJson(),
+  };
+
+  final String program;
+  final String text;
+  final bool match;
+  final bool reports;
+  final List<SecurityRuleLinePart> parts;
+  final List<SecurityRuleRowState> rows;
+  final List<SecurityRuleReason> reasons;
+  final Map<String, String> fields;
+  final List<SecurityRuleMark> recognised;
+  final String title;
+  final String item;
+  final SecurityRuleTest test;
+}
+
+/// `SecurityRulePreviewTest` of the openlog API contract.
+class SecurityRulePreviewTest {
+  const SecurityRulePreviewTest({
+    required this.program,
+    required this.text,
+    required this.match,
+    required this.reports,
+    required this.parts,
+    required this.rows,
+    required this.reasons,
+    required this.fields,
+    required this.recognised,
+    required this.title,
+    required this.item,
+    required this.test,
+    required this.expect,
+    required this.ok,
+  });
+
+  factory SecurityRulePreviewTest.fromJson(
+    Object? json, [
+    String path = 'SecurityRulePreviewTest',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRulePreviewTest(
+      program: _req(m, 'program', path, _str),
+      text: _req(m, 'text', path, _str),
+      match: _req(m, 'match', path, _bool),
+      reports: _req(m, 'reports', path, _bool),
+      parts: _req(
+        m,
+        'parts',
+        path,
+        (v, p) => _list<SecurityRuleLinePart>(
+          v,
+          p,
+          (v, p) => SecurityRuleLinePart.fromJson(v, p),
+        ),
+      ),
+      rows: _req(
+        m,
+        'rows',
+        path,
+        (v, p) => _list<SecurityRuleRowState>(
+          v,
+          p,
+          (v, p) => SecurityRuleRowState.fromJson(v, p),
+        ),
+      ),
+      reasons: _req(
+        m,
+        'reasons',
+        path,
+        (v, p) => _list<SecurityRuleReason>(
+          v,
+          p,
+          (v, p) => SecurityRuleReason.fromJson(v, p),
+        ),
+      ),
+      fields: _req(m, 'fields', path, (v, p) => _map<String>(v, p, _str)),
+      recognised: _req(
+        m,
+        'recognised',
+        path,
+        (v, p) => _list<SecurityRuleMark>(
+          v,
+          p,
+          (v, p) => SecurityRuleMark.fromJson(v, p),
+        ),
+      ),
+      title: _req(m, 'title', path, _str),
+      item: _req(m, 'item', path, _str),
+      test: _req(m, 'test', path, (v, p) => SecurityRuleTest.fromJson(v, p)),
+      expect: _req(m, 'expect', path, SecurityRulePreviewTestExpect.fromJson),
+      ok: _req(m, 'ok', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'program': program,
+    'text': text,
+    'match': match,
+    'reports': reports,
+    'parts': [for (final e in parts) e.toJson()],
+    'rows': [for (final e in rows) e.toJson()],
+    'reasons': [for (final e in reasons) e.toJson()],
+    'fields': fields,
+    'recognised': [for (final e in recognised) e.toJson()],
+    'title': title,
+    'item': item,
+    'test': test.toJson(),
+    'expect': expect.wire,
+    'ok': ok,
+  };
+
+  final String program;
+  final String text;
+  final bool match;
+  final bool reports;
+  final List<SecurityRuleLinePart> parts;
+  final List<SecurityRuleRowState> rows;
+  final List<SecurityRuleReason> reasons;
+  final Map<String, String> fields;
+  final List<SecurityRuleMark> recognised;
+  final String title;
+  final String item;
+  final SecurityRuleTest test;
+  final SecurityRulePreviewTestExpect expect;
+  final bool ok;
+}
+
+/// `SecurityRulePreviewRun` of the openlog API contract.
+class SecurityRulePreviewRun {
+  const SecurityRulePreviewRun({
+    required this.from,
+    required this.to,
+    required this.coveredFrom,
+    required this.coveredTo,
+    required this.limit,
+    required this.read,
+    required this.matched,
+    required this.reported,
+    required this.findings,
+    required this.hosts,
+    required this.findingsPerDay,
+    required this.verdict,
+    required this.notes,
+    required this.buckets,
+    required this.examples,
+    required this.groups,
+    required this.missed,
+    required this.suggestedTests,
+  });
+
+  factory SecurityRulePreviewRun.fromJson(
+    Object? json, [
+    String path = 'SecurityRulePreviewRun',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRulePreviewRun(
+      from: _req(m, 'from', path, _time),
+      to: _req(m, 'to', path, _time),
+      coveredFrom: _req(m, 'covered_from', path, _time),
+      coveredTo: _req(m, 'covered_to', path, _time),
+      limit: _req(m, 'limit', path, SecurityRulePreviewRunLimit.fromJson),
+      read: _req(m, 'read', path, _int),
+      matched: _req(m, 'matched', path, _int),
+      reported: _req(m, 'reported', path, _int),
+      findings: _req(m, 'findings', path, _int),
+      hosts: _req(m, 'hosts', path, _int),
+      findingsPerDay: _req(m, 'findings_per_day', path, _int),
+      verdict: _req(m, 'verdict', path, SecurityRulePreviewRunVerdict.fromJson),
+      notes: _req(
+        m,
+        'notes',
+        path,
+        (v, p) => _list<SecurityRulePreviewRunNotesItem>(
+          v,
+          p,
+          (v, p) => SecurityRulePreviewRunNotesItem.fromJson(v, p),
+        ),
+      ),
+      buckets: _req(
+        m,
+        'buckets',
+        path,
+        (v, p) => _list<SecurityRulePreviewRunBucketsItem>(
+          v,
+          p,
+          (v, p) => SecurityRulePreviewRunBucketsItem.fromJson(v, p),
+        ),
+      ),
+      examples: _req(
+        m,
+        'examples',
+        path,
+        (v, p) => _list<SecurityRulePreviewExample>(
+          v,
+          p,
+          (v, p) => SecurityRulePreviewExample.fromJson(v, p),
+        ),
+      ),
+      groups: _req(
+        m,
+        'groups',
+        path,
+        (v, p) => _list<SecurityRulePreviewFinding>(
+          v,
+          p,
+          (v, p) => SecurityRulePreviewFinding.fromJson(v, p),
+        ),
+      ),
+      missed: _req(
+        m,
+        'missed',
+        path,
+        (v, p) => _list<SecurityRulePreviewExample>(
+          v,
+          p,
+          (v, p) => SecurityRulePreviewExample.fromJson(v, p),
+        ),
+      ),
+      suggestedTests: _req(
+        m,
+        'suggested_tests',
+        path,
+        (v, p) => _list<SecurityRuleTest>(
+          v,
+          p,
+          (v, p) => SecurityRuleTest.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'from': from.toUtc().toIso8601String(),
+    'to': to.toUtc().toIso8601String(),
+    'covered_from': coveredFrom.toUtc().toIso8601String(),
+    'covered_to': coveredTo.toUtc().toIso8601String(),
+    'limit': limit.wire,
+    'read': read,
+    'matched': matched,
+    'reported': reported,
+    'findings': findings,
+    'hosts': hosts,
+    'findings_per_day': findingsPerDay,
+    'verdict': verdict.wire,
+    'notes': [for (final e in notes) e.toJson()],
+    'buckets': [for (final e in buckets) e.toJson()],
+    'examples': [for (final e in examples) e.toJson()],
+    'groups': [for (final e in groups) e.toJson()],
+    'missed': [for (final e in missed) e.toJson()],
+    'suggested_tests': [for (final e in suggestedTests) e.toJson()],
+  };
+
+  final DateTime from;
+  final DateTime to;
+  final DateTime coveredFrom;
+  final DateTime coveredTo;
+  final SecurityRulePreviewRunLimit limit;
+  final int read;
+  final int matched;
+  final int reported;
+  final int findings;
+  final int hosts;
+  final int findingsPerDay;
+  final SecurityRulePreviewRunVerdict verdict;
+  final List<SecurityRulePreviewRunNotesItem> notes;
+  final List<SecurityRulePreviewRunBucketsItem> buckets;
+  final List<SecurityRulePreviewExample> examples;
+  final List<SecurityRulePreviewFinding> groups;
+  final List<SecurityRulePreviewExample> missed;
+  final List<SecurityRuleTest> suggestedTests;
+}
+
+/// `SecurityRulePreviewRunNotesItem` of the openlog API contract.
+class SecurityRulePreviewRunNotesItem {
+  const SecurityRulePreviewRunNotesItem({
+    required this.code,
+    required this.count,
+  });
+
+  factory SecurityRulePreviewRunNotesItem.fromJson(
+    Object? json, [
+    String path = 'SecurityRulePreviewRunNotesItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRulePreviewRunNotesItem(
+      code: _req(m, 'code', path, _str),
+      count: _req(m, 'count', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'code': code, 'count': count};
+
+  final String code;
+  final int count;
+}
+
+/// `SecurityRulePreviewRunBucketsItem` of the openlog API contract.
+class SecurityRulePreviewRunBucketsItem {
+  const SecurityRulePreviewRunBucketsItem({
+    required this.at,
+    required this.count,
+  });
+
+  factory SecurityRulePreviewRunBucketsItem.fromJson(
+    Object? json, [
+    String path = 'SecurityRulePreviewRunBucketsItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRulePreviewRunBucketsItem(
+      at: _req(m, 'at', path, _time),
+      count: _req(m, 'count', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'at': at.toUtc().toIso8601String(),
+    'count': count,
+  };
+
+  final DateTime at;
+  final int count;
 }
 
 /// `SecurityScanSettings` of the openlog API contract.
@@ -29178,135 +31508,6 @@ class OperatorSSOConnection {
   final bool lastTestOk;
 }
 
-/// `OrgPlan` of the openlog API contract.
-class OrgPlan {
-  const OrgPlan({
-    required this.organization,
-    required this.planId,
-    required this.assigned,
-    required this.overrides,
-    required this.billing,
-    required this.note,
-    this.updatedAt,
-    required this.updatedBy,
-    required this.effective,
-  });
-
-  factory OrgPlan.fromJson(Object? json, [String path = 'OrgPlan']) {
-    final m = _obj(json, path);
-    return OrgPlan(
-      organization: _req(
-        m,
-        'organization',
-        path,
-        (v, p) => OrgPlanOrganization.fromJson(v, p),
-      ),
-      planId: _req(m, 'plan_id', path, _str),
-      assigned: _req(m, 'assigned', path, _bool),
-      overrides: _req(
-        m,
-        'overrides',
-        path,
-        (v, p) => PlanOverrides.fromJson(v, p),
-      ),
-      billing: _req(
-        m,
-        'billing',
-        path,
-        (v, p) => OrgPlanBilling.fromJson(v, p),
-      ),
-      note: _req(m, 'note', path, _str),
-      updatedAt: _opt(m, 'updated_at', path, _time),
-      updatedBy: _req(m, 'updated_by', path, _str),
-      effective: _req(m, 'effective', path, (v, p) => Plan.fromJson(v, p)),
-    );
-  }
-
-  Map<String, Object?> toJson() => {
-    'organization': organization.toJson(),
-    'plan_id': planId,
-    'assigned': assigned,
-    'overrides': overrides.toJson(),
-    'billing': billing.toJson(),
-    'note': note,
-    if (updatedAt != null) 'updated_at': updatedAt!.toUtc().toIso8601String(),
-    'updated_by': updatedBy,
-    'effective': effective.toJson(),
-  };
-
-  final OrgPlanOrganization organization;
-  final String planId;
-  final bool assigned;
-  final PlanOverrides overrides;
-  final OrgPlanBilling billing;
-  final String note;
-  final DateTime? updatedAt;
-  final String updatedBy;
-  final Plan effective;
-}
-
-/// `OrgPlanOrganization` of the openlog API contract.
-class OrgPlanOrganization {
-  const OrgPlanOrganization({
-    required this.id,
-    required this.name,
-    required this.tenantId,
-  });
-
-  factory OrgPlanOrganization.fromJson(
-    Object? json, [
-    String path = 'OrgPlanOrganization',
-  ]) {
-    final m = _obj(json, path);
-    return OrgPlanOrganization(
-      id: _req(m, 'id', path, _str),
-      name: _req(m, 'name', path, _str),
-      tenantId: _req(m, 'tenant_id', path, _str),
-    );
-  }
-
-  Map<String, Object?> toJson() => {
-    'id': id,
-    'name': name,
-    'tenant_id': tenantId,
-  };
-
-  final String id;
-  final String name;
-  final String tenantId;
-}
-
-/// `OrgPlanBilling` of the openlog API contract.
-class OrgPlanBilling {
-  const OrgPlanBilling({
-    required this.provider,
-    required this.customerId,
-    required this.subscriptionId,
-  });
-
-  factory OrgPlanBilling.fromJson(
-    Object? json, [
-    String path = 'OrgPlanBilling',
-  ]) {
-    final m = _obj(json, path);
-    return OrgPlanBilling(
-      provider: _req(m, 'provider', path, _str),
-      customerId: _req(m, 'customer_id', path, _str),
-      subscriptionId: _req(m, 'subscription_id', path, _str),
-    );
-  }
-
-  Map<String, Object?> toJson() => {
-    'provider': provider,
-    'customer_id': customerId,
-    'subscription_id': subscriptionId,
-  };
-
-  final String provider;
-  final String customerId;
-  final String subscriptionId;
-}
-
 /// `OrgLifecycle` of the openlog API contract.
 class OrgLifecycle {
   const OrgLifecycle({
@@ -29836,6 +32037,37 @@ class InstallationSecurityLogs {
   final String error;
 }
 
+/// `PlanQueryLimits` of the openlog API contract.
+class PlanQueryLimits {
+  const PlanQueryLimits({
+    this.maxMemoryUsage,
+    this.maxRowsToRead,
+    this.maxBytesToRead,
+  });
+
+  factory PlanQueryLimits.fromJson(
+    Object? json, [
+    String path = 'PlanQueryLimits',
+  ]) {
+    final m = _obj(json, path);
+    return PlanQueryLimits(
+      maxMemoryUsage: _opt(m, 'max_memory_usage', path, _int),
+      maxRowsToRead: _opt(m, 'max_rows_to_read', path, _int),
+      maxBytesToRead: _opt(m, 'max_bytes_to_read', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'max_memory_usage': ?maxMemoryUsage,
+    'max_rows_to_read': ?maxRowsToRead,
+    'max_bytes_to_read': ?maxBytesToRead,
+  };
+
+  final int? maxMemoryUsage;
+  final int? maxRowsToRead;
+  final int? maxBytesToRead;
+}
+
 /// Records of the pattern per OpenTelemetry severity range
 class LogPatternSeverityMix {
   const LogPatternSeverityMix({
@@ -29955,6 +32187,37 @@ class CloudServiceRun {
   final String service;
   final int metrics;
   final String error;
+}
+
+/// One credential input of a provider. A field marked secret is a password input and is never prefilled.
+class CloudCredentialField {
+  const CloudCredentialField({
+    required this.key,
+    required this.required,
+    required this.secret,
+  });
+
+  factory CloudCredentialField.fromJson(
+    Object? json, [
+    String path = 'CloudCredentialField',
+  ]) {
+    final m = _obj(json, path);
+    return CloudCredentialField(
+      key: _req(m, 'key', path, _str),
+      required: _req(m, 'required', path, _bool),
+      secret: _req(m, 'secret', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'key': key,
+    'required': required,
+    'secret': secret,
+  };
+
+  final String key;
+  final bool required;
+  final bool secret;
 }
 
 /// `IntegrationMatch` of the openlog API contract.
@@ -30417,6 +32680,71 @@ class DashboardWidget {
   final DashboardWidgetOptions options;
 }
 
+/// `DashboardPageRef` of the openlog API contract.
+class DashboardPageRef {
+  const DashboardPageRef({required this.id, required this.name});
+
+  factory DashboardPageRef.fromJson(
+    Object? json, [
+    String path = 'DashboardPageRef',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardPageRef(
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'id': id, 'name': name};
+
+  final String id;
+  final String name;
+}
+
+/// `DashboardWidgetRef` of the openlog API contract.
+class DashboardWidgetRef {
+  const DashboardWidgetRef({
+    required this.id,
+    required this.title,
+    required this.page,
+    this.fields,
+  });
+
+  factory DashboardWidgetRef.fromJson(
+    Object? json, [
+    String path = 'DashboardWidgetRef',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardWidgetRef(
+      id: _req(m, 'id', path, _str),
+      title: _req(m, 'title', path, _str),
+      page: _req(m, 'page', path, _str),
+      fields: _opt(
+        m,
+        'fields',
+        path,
+        (v, p) => _list<DashboardWidgetRefFieldsItem>(
+          v,
+          p,
+          DashboardWidgetRefFieldsItem.fromJson,
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'title': title,
+    'page': page,
+    if (fields != null) 'fields': [for (final e in fields!) e.wire],
+  };
+
+  final String id;
+  final String title;
+  final String page;
+  final List<DashboardWidgetRefFieldsItem>? fields;
+}
+
 /// The schedule row of one location - the last outcome and when the next run is due.
 class SyntheticLocationStatus {
   const SyntheticLocationStatus({
@@ -30561,6 +32889,590 @@ class SloBudget {
   final double? remainingRatio;
   final double? burnRate;
   final bool met;
+}
+
+/// `SecurityRuleGroup` of the openlog API contract.
+class SecurityRuleGroup {
+  const SecurityRuleGroup({required this.kind, required this.sets});
+
+  factory SecurityRuleGroup.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleGroup',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleGroup(
+      kind: _req(m, 'kind', path, SecurityRuleGroupKind.fromJson),
+      sets: _req(
+        m,
+        'sets',
+        path,
+        (v, p) => _list<SecurityRuleSet>(
+          v,
+          p,
+          (v, p) => SecurityRuleSet.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'kind': kind.wire,
+    'sets': [for (final e in sets) e.toJson()],
+  };
+
+  final SecurityRuleGroupKind kind;
+  final List<SecurityRuleSet> sets;
+}
+
+/// `SecurityRuleExtract` of the openlog API contract.
+class SecurityRuleExtract {
+  const SecurityRuleExtract({
+    required this.pattern,
+    required this.names,
+    this.line,
+    this.marks,
+  });
+
+  factory SecurityRuleExtract.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleExtract',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleExtract(
+      pattern: _req(m, 'pattern', path, _str),
+      names: _req(m, 'names', path, (v, p) => _list<String>(v, p, _str)),
+      line: _opt(m, 'line', path, _str),
+      marks: _opt(
+        m,
+        'marks',
+        path,
+        (v, p) => _list<SecurityRuleMark>(
+          v,
+          p,
+          (v, p) => SecurityRuleMark.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'pattern': pattern,
+    'names': names,
+    'line': ?line,
+    if (marks != null) 'marks': [for (final e in marks!) e.toJson()],
+  };
+
+  final String pattern;
+  final List<String> names;
+  final String? line;
+  final List<SecurityRuleMark>? marks;
+}
+
+/// `SecurityRuleLearn` of the openlog API contract.
+class SecurityRuleLearn {
+  const SecurityRuleLearn({required this.value, required this.days});
+
+  factory SecurityRuleLearn.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleLearn',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleLearn(
+      value: _req(m, 'value', path, _str),
+      days: _req(m, 'days', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'value': value, 'days': days};
+
+  final String value;
+  final int days;
+}
+
+/// `SecurityRuleRepeat` of the openlog API contract.
+class SecurityRuleRepeat {
+  const SecurityRuleRepeat({
+    required this.count,
+    required this.withinSeconds,
+    required this.same,
+    required this.sameEvents,
+    required this.sets,
+    required this.extract,
+  });
+
+  factory SecurityRuleRepeat.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleRepeat',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleRepeat(
+      count: _req(m, 'count', path, _int),
+      withinSeconds: _req(m, 'within_seconds', path, _int),
+      same: _req(m, 'same', path, (v, p) => _list<String>(v, p, _str)),
+      sameEvents: _req(m, 'same_events', path, _bool),
+      sets: _req(
+        m,
+        'sets',
+        path,
+        (v, p) => _list<SecurityRuleSet>(
+          v,
+          p,
+          (v, p) => SecurityRuleSet.fromJson(v, p),
+        ),
+      ),
+      extract: _req(
+        m,
+        'extract',
+        path,
+        (v, p) => _list<SecurityRuleExtract>(
+          v,
+          p,
+          (v, p) => SecurityRuleExtract.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'count': count,
+    'within_seconds': withinSeconds,
+    'same': same,
+    'same_events': sameEvents,
+    'sets': [for (final e in sets) e.toJson()],
+    'extract': [for (final e in extract) e.toJson()],
+  };
+
+  final int count;
+  final int withinSeconds;
+  final List<String> same;
+  final bool sameEvents;
+  final List<SecurityRuleSet> sets;
+  final List<SecurityRuleExtract> extract;
+}
+
+/// A sample the rule carries; a rule whose samples come out differently is refused
+class SecurityRuleTest {
+  const SecurityRuleTest({
+    required this.expect,
+    this.os,
+    this.path,
+    this.line,
+    this.program,
+    this.command,
+    this.pid,
+    this.message,
+    this.repeat,
+    this.before,
+    this.known,
+    this.event,
+    this.listed,
+    this.decoys,
+  });
+
+  factory SecurityRuleTest.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleTest',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleTest(
+      expect: _req(m, 'expect', path, SecurityRuleTestExpect.fromJson),
+      os: _opt(m, 'os', path, _str),
+      path: _opt(m, 'path', path, _str),
+      line: _opt(m, 'line', path, _str),
+      program: _opt(m, 'program', path, _str),
+      command: _opt(m, 'command', path, _str),
+      pid: _opt(m, 'pid', path, _str),
+      message: _opt(m, 'message', path, _str),
+      repeat: _opt(m, 'repeat', path, _int),
+      before: _opt(
+        m,
+        'before',
+        path,
+        (v, p) => _list<SecurityRuleSampleLine>(
+          v,
+          p,
+          (v, p) => SecurityRuleSampleLine.fromJson(v, p),
+        ),
+      ),
+      known: _opt(m, 'known', path, (v, p) => _list<String>(v, p, _str)),
+      event: _opt(m, 'event', path, (v, p) => _map<String>(v, p, _str)),
+      listed: _opt(m, 'listed', path, _str),
+      decoys: _opt(m, 'decoys', path, (v, p) => _list<String>(v, p, _str)),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'expect': expect.wire,
+    'os': ?os,
+    'path': ?path,
+    'line': ?line,
+    'program': ?program,
+    'command': ?command,
+    'pid': ?pid,
+    'message': ?message,
+    'repeat': ?repeat,
+    if (before != null) 'before': [for (final e in before!) e.toJson()],
+    'known': ?known,
+    'event': ?event,
+    'listed': ?listed,
+    'decoys': ?decoys,
+  };
+
+  final SecurityRuleTestExpect expect;
+  final String? os;
+  final String? path;
+  final String? line;
+  final String? program;
+  final String? command;
+  final String? pid;
+  final String? message;
+  final int? repeat;
+  final List<SecurityRuleSampleLine>? before;
+  final List<String>? known;
+  final Map<String, String>? event;
+  final String? listed;
+  final List<String>? decoys;
+}
+
+/// `SecurityRulePlace` of the openlog API contract.
+class SecurityRulePlace {
+  const SecurityRulePlace({
+    required this.group,
+    required this.set,
+    required this.row,
+  });
+
+  factory SecurityRulePlace.fromJson(
+    Object? json, [
+    String path = 'SecurityRulePlace',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRulePlace(
+      group: _req(m, 'group', path, _int),
+      set: _req(m, 'set', path, _int),
+      row: _req(m, 'row', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'group': group, 'set': set, 'row': row};
+
+  final int group;
+  final int set;
+  final int row;
+}
+
+/// `SecurityRuleLinePart` of the openlog API contract.
+class SecurityRuleLinePart {
+  const SecurityRuleLinePart({
+    required this.kind,
+    required this.name,
+    required this.start,
+    required this.end,
+  });
+
+  factory SecurityRuleLinePart.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleLinePart',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleLinePart(
+      kind: _req(m, 'kind', path, SecurityRuleLinePartKind.fromJson),
+      name: _req(m, 'name', path, _str),
+      start: _req(m, 'start', path, _int),
+      end: _req(m, 'end', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'kind': kind.wire,
+    'name': name,
+    'start': start,
+    'end': end,
+  };
+
+  final SecurityRuleLinePartKind kind;
+  final String name;
+  final int start;
+  final int end;
+}
+
+/// `SecurityRuleRowState` of the openlog API contract.
+class SecurityRuleRowState {
+  const SecurityRuleRowState({
+    required this.group,
+    required this.set,
+    required this.row,
+    required this.holds,
+  });
+
+  factory SecurityRuleRowState.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleRowState',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleRowState(
+      group: _req(m, 'group', path, _int),
+      set: _req(m, 'set', path, _int),
+      row: _req(m, 'row', path, _int),
+      holds: _req(m, 'holds', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'group': group,
+    'set': set,
+    'row': row,
+    'holds': holds,
+  };
+
+  final int group;
+  final int set;
+  final int row;
+  final bool holds;
+}
+
+/// `SecurityRuleReason` of the openlog API contract.
+class SecurityRuleReason {
+  const SecurityRuleReason({
+    required this.code,
+    required this.field,
+    required this.comparison,
+    required this.values,
+    required this.got,
+  });
+
+  factory SecurityRuleReason.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleReason',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleReason(
+      code: _req(m, 'code', path, SecurityRuleReasonCode.fromJson),
+      field: _req(m, 'field', path, _str),
+      comparison: _req(m, 'comparison', path, _str),
+      values: _req(m, 'values', path, (v, p) => _list<String>(v, p, _str)),
+      got: _req(m, 'got', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'code': code.wire,
+    'field': field,
+    'comparison': comparison,
+    'values': values,
+    'got': got,
+  };
+
+  final SecurityRuleReasonCode code;
+  final String field;
+  final String comparison;
+  final List<String> values;
+  final String got;
+}
+
+/// A part of a line with a name, in UTF-16 units
+class SecurityRuleMark {
+  const SecurityRuleMark({
+    required this.name,
+    required this.start,
+    required this.end,
+    this.kind,
+  });
+
+  factory SecurityRuleMark.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleMark',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleMark(
+      name: _req(m, 'name', path, _str),
+      start: _req(m, 'start', path, _int),
+      end: _req(m, 'end', path, _int),
+      kind: _opt(m, 'kind', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'start': start,
+    'end': end,
+    'kind': ?kind,
+  };
+
+  final String name;
+  final int start;
+  final int end;
+  final String? kind;
+}
+
+/// `SecurityRulePreviewExample` of the openlog API contract.
+class SecurityRulePreviewExample {
+  const SecurityRulePreviewExample({
+    required this.program,
+    required this.text,
+    required this.match,
+    required this.reports,
+    required this.parts,
+    required this.rows,
+    required this.reasons,
+    required this.fields,
+    required this.recognised,
+    required this.title,
+    required this.item,
+    required this.test,
+    required this.at,
+    required this.hostId,
+    required this.hostName,
+  });
+
+  factory SecurityRulePreviewExample.fromJson(
+    Object? json, [
+    String path = 'SecurityRulePreviewExample',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRulePreviewExample(
+      program: _req(m, 'program', path, _str),
+      text: _req(m, 'text', path, _str),
+      match: _req(m, 'match', path, _bool),
+      reports: _req(m, 'reports', path, _bool),
+      parts: _req(
+        m,
+        'parts',
+        path,
+        (v, p) => _list<SecurityRuleLinePart>(
+          v,
+          p,
+          (v, p) => SecurityRuleLinePart.fromJson(v, p),
+        ),
+      ),
+      rows: _req(
+        m,
+        'rows',
+        path,
+        (v, p) => _list<SecurityRuleRowState>(
+          v,
+          p,
+          (v, p) => SecurityRuleRowState.fromJson(v, p),
+        ),
+      ),
+      reasons: _req(
+        m,
+        'reasons',
+        path,
+        (v, p) => _list<SecurityRuleReason>(
+          v,
+          p,
+          (v, p) => SecurityRuleReason.fromJson(v, p),
+        ),
+      ),
+      fields: _req(m, 'fields', path, (v, p) => _map<String>(v, p, _str)),
+      recognised: _req(
+        m,
+        'recognised',
+        path,
+        (v, p) => _list<SecurityRuleMark>(
+          v,
+          p,
+          (v, p) => SecurityRuleMark.fromJson(v, p),
+        ),
+      ),
+      title: _req(m, 'title', path, _str),
+      item: _req(m, 'item', path, _str),
+      test: _req(m, 'test', path, (v, p) => SecurityRuleTest.fromJson(v, p)),
+      at: _req(m, 'at', path, _time),
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'program': program,
+    'text': text,
+    'match': match,
+    'reports': reports,
+    'parts': [for (final e in parts) e.toJson()],
+    'rows': [for (final e in rows) e.toJson()],
+    'reasons': [for (final e in reasons) e.toJson()],
+    'fields': fields,
+    'recognised': [for (final e in recognised) e.toJson()],
+    'title': title,
+    'item': item,
+    'test': test.toJson(),
+    'at': at.toUtc().toIso8601String(),
+    'host_id': hostId,
+    'host_name': hostName,
+  };
+
+  final String program;
+  final String text;
+  final bool match;
+  final bool reports;
+  final List<SecurityRuleLinePart> parts;
+  final List<SecurityRuleRowState> rows;
+  final List<SecurityRuleReason> reasons;
+  final Map<String, String> fields;
+  final List<SecurityRuleMark> recognised;
+  final String title;
+  final String item;
+  final SecurityRuleTest test;
+  final DateTime at;
+  final String hostId;
+  final String hostName;
+}
+
+/// `SecurityRulePreviewFinding` of the openlog API contract.
+class SecurityRulePreviewFinding {
+  const SecurityRulePreviewFinding({
+    required this.title,
+    required this.item,
+    required this.severity,
+    required this.hostId,
+    required this.hostName,
+    required this.count,
+    required this.firstAt,
+    required this.lastAt,
+    required this.message,
+  });
+
+  factory SecurityRulePreviewFinding.fromJson(
+    Object? json, [
+    String path = 'SecurityRulePreviewFinding',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRulePreviewFinding(
+      title: _req(m, 'title', path, _str),
+      item: _req(m, 'item', path, _str),
+      severity: _req(m, 'severity', path, _str),
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      count: _req(m, 'count', path, _int),
+      firstAt: _req(m, 'first_at', path, _time),
+      lastAt: _req(m, 'last_at', path, _time),
+      message: _req(m, 'message', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'title': title,
+    'item': item,
+    'severity': severity,
+    'host_id': hostId,
+    'host_name': hostName,
+    'count': count,
+    'first_at': firstAt.toUtc().toIso8601String(),
+    'last_at': lastAt.toUtc().toIso8601String(),
+    'message': message,
+  };
+
+  final String title;
+  final String item;
+  final String severity;
+  final String hostId;
+  final String hostName;
+  final int count;
+  final DateTime firstAt;
+  final DateTime lastAt;
+  final String message;
 }
 
 /// `SecurityScanWindow` of the openlog API contract.
@@ -31117,100 +34029,6 @@ class SecurityCheckWatchDecoyTablesItem {
   final List<String>? readers;
 }
 
-/// Organization-specific limits replacing the plan's; absent fields keep the plan's value
-class PlanOverrides {
-  const PlanOverrides({
-    this.ingestGbMonth,
-    this.hosts,
-    this.users,
-    this.retentionDays,
-    this.query,
-    this.ingestBytesPerSecond,
-    this.ingestBurstBytes,
-    this.hardIngestLimit,
-    this.gracePercent,
-  });
-
-  factory PlanOverrides.fromJson(
-    Object? json, [
-    String path = 'PlanOverrides',
-  ]) {
-    final m = _obj(json, path);
-    return PlanOverrides(
-      ingestGbMonth: _opt(m, 'ingest_gb_month', path, _num),
-      hosts: _opt(m, 'hosts', path, _int),
-      users: _opt(m, 'users', path, _int),
-      retentionDays: _opt(
-        m,
-        'retention_days',
-        path,
-        (v, p) => _map<int>(v, p, _int),
-      ),
-      query: _opt(m, 'query', path, (v, p) => PlanQueryLimits.fromJson(v, p)),
-      ingestBytesPerSecond: _opt(m, 'ingest_bytes_per_second', path, _int),
-      ingestBurstBytes: _opt(m, 'ingest_burst_bytes', path, _int),
-      hardIngestLimit: _opt(m, 'hard_ingest_limit', path, _bool),
-      gracePercent: _opt(m, 'grace_percent', path, _num),
-    );
-  }
-
-  Map<String, Object?> toJson() => {
-    'ingest_gb_month': ?ingestGbMonth,
-    'hosts': ?hosts,
-    'users': ?users,
-    if (retentionDays != null)
-      'retention_days': {
-        for (final e in retentionDays!.entries) e.key: e.value,
-      },
-    if (query != null) 'query': query!.toJson(),
-    'ingest_bytes_per_second': ?ingestBytesPerSecond,
-    'ingest_burst_bytes': ?ingestBurstBytes,
-    'hard_ingest_limit': ?hardIngestLimit,
-    'grace_percent': ?gracePercent,
-  };
-
-  final double? ingestGbMonth;
-  final int? hosts;
-  final int? users;
-  final Map<String, int>? retentionDays;
-  final PlanQueryLimits? query;
-  final int? ingestBytesPerSecond;
-  final int? ingestBurstBytes;
-  final bool? hardIngestLimit;
-  final double? gracePercent;
-}
-
-/// `PlanQueryLimits` of the openlog API contract.
-class PlanQueryLimits {
-  const PlanQueryLimits({
-    this.maxMemoryUsage,
-    this.maxRowsToRead,
-    this.maxBytesToRead,
-  });
-
-  factory PlanQueryLimits.fromJson(
-    Object? json, [
-    String path = 'PlanQueryLimits',
-  ]) {
-    final m = _obj(json, path);
-    return PlanQueryLimits(
-      maxMemoryUsage: _opt(m, 'max_memory_usage', path, _int),
-      maxRowsToRead: _opt(m, 'max_rows_to_read', path, _int),
-      maxBytesToRead: _opt(m, 'max_bytes_to_read', path, _int),
-    );
-  }
-
-  Map<String, Object?> toJson() => {
-    'max_memory_usage': ?maxMemoryUsage,
-    'max_rows_to_read': ?maxRowsToRead,
-    'max_bytes_to_read': ?maxBytesToRead,
-  };
-
-  final int? maxMemoryUsage;
-  final int? maxRowsToRead;
-  final int? maxBytesToRead;
-}
-
 /// `DashboardWidgetLayout` of the openlog API contract.
 class DashboardWidgetLayout {
   const DashboardWidgetLayout({
@@ -31283,6 +34101,83 @@ class DashboardWidgetOptions {
   final bool? legend;
 }
 
+/// Rows that have to be true together
+class SecurityRuleSet {
+  const SecurityRuleSet({required this.rows});
+
+  factory SecurityRuleSet.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleSet',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleSet(
+      rows: _req(
+        m,
+        'rows',
+        path,
+        (v, p) => _list<SecurityRuleRow>(
+          v,
+          p,
+          (v, p) => SecurityRuleRow.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'rows': [for (final e in rows) e.toJson()],
+  };
+
+  final List<SecurityRuleRow> rows;
+}
+
+/// `SecurityRuleSampleLine` of the openlog API contract.
+class SecurityRuleSampleLine {
+  const SecurityRuleSampleLine({
+    this.path,
+    this.line,
+    this.program,
+    this.command,
+    this.pid,
+    this.message,
+    this.repeat,
+  });
+
+  factory SecurityRuleSampleLine.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleSampleLine',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleSampleLine(
+      path: _opt(m, 'path', path, _str),
+      line: _opt(m, 'line', path, _str),
+      program: _opt(m, 'program', path, _str),
+      command: _opt(m, 'command', path, _str),
+      pid: _opt(m, 'pid', path, _str),
+      message: _opt(m, 'message', path, _str),
+      repeat: _opt(m, 'repeat', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'path': ?path,
+    'line': ?line,
+    'program': ?program,
+    'command': ?command,
+    'pid': ?pid,
+    'message': ?message,
+    'repeat': ?repeat,
+  };
+
+  final String? path;
+  final String? line;
+  final String? program;
+  final String? command;
+  final String? pid;
+  final String? message;
+  final int? repeat;
+}
+
 /// openlog's own wording in the languages of the consoles
 class LocalizedText {
   const LocalizedText({required this.en, required this.tr});
@@ -31349,6 +34244,46 @@ class ComplianceCheck {
   final int open;
   final int accepted;
   final List<String>? sources;
+}
+
+/// `SecurityRuleRow` of the openlog API contract.
+class SecurityRuleRow {
+  const SecurityRuleRow({
+    required this.field,
+    required this.comparison,
+    required this.values,
+    required this.not,
+  });
+
+  factory SecurityRuleRow.fromJson(
+    Object? json, [
+    String path = 'SecurityRuleRow',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityRuleRow(
+      field: _req(m, 'field', path, _str),
+      comparison: _req(
+        m,
+        'comparison',
+        path,
+        SecurityRuleRowComparison.fromJson,
+      ),
+      values: _req(m, 'values', path, (v, p) => _list<String>(v, p, _str)),
+      not: _req(m, 'not', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'field': field,
+    'comparison': comparison.wire,
+    'values': values,
+    'not': not,
+  };
+
+  final String field;
+  final SecurityRuleRowComparison comparison;
+  final List<String> values;
+  final bool not;
 }
 
 /// `DeviceSession` of the openlog API contract.
@@ -31683,6 +34618,32 @@ class AlertRuleTypePage {
   };
 
   final List<AlertRuleTypeInfo> types;
+}
+
+/// `MetricNamePage` of the openlog API contract.
+class MetricNamePage {
+  const MetricNamePage({required this.names});
+
+  factory MetricNamePage.fromJson(
+    Object? json, [
+    String path = 'MetricNamePage',
+  ]) {
+    final m = _obj(json, path);
+    return MetricNamePage(
+      names: _req(
+        m,
+        'names',
+        path,
+        (v, p) => _list<MetricMeta>(v, p, (v, p) => MetricMeta.fromJson(v, p)),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'names': [for (final e in names) e.toJson()],
+  };
+
+  final List<MetricMeta> names;
 }
 
 /// `ApmErrorCommentPage` of the openlog API contract.
@@ -33459,6 +36420,72 @@ class DashboardPageList {
   };
 
   final List<DashboardSummary> dashboards;
+}
+
+/// `DashboardSharePage` of the openlog API contract.
+class DashboardSharePage {
+  const DashboardSharePage({
+    required this.shares,
+    required this.shareLinksEnabled,
+  });
+
+  factory DashboardSharePage.fromJson(
+    Object? json, [
+    String path = 'DashboardSharePage',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardSharePage(
+      shares: _req(
+        m,
+        'shares',
+        path,
+        (v, p) => _list<DashboardShare>(
+          v,
+          p,
+          (v, p) => DashboardShare.fromJson(v, p),
+        ),
+      ),
+      shareLinksEnabled: _req(m, 'share_links_enabled', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'shares': [for (final e in shares) e.toJson()],
+    'share_links_enabled': shareLinksEnabled,
+  };
+
+  final List<DashboardShare> shares;
+  final bool shareLinksEnabled;
+}
+
+/// `DashboardReportPage` of the openlog API contract.
+class DashboardReportPage {
+  const DashboardReportPage({required this.reports});
+
+  factory DashboardReportPage.fromJson(
+    Object? json, [
+    String path = 'DashboardReportPage',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardReportPage(
+      reports: _req(
+        m,
+        'reports',
+        path,
+        (v, p) => _list<DashboardReport>(
+          v,
+          p,
+          (v, p) => DashboardReport.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'reports': [for (final e in reports) e.toJson()],
+  };
+
+  final List<DashboardReport> reports;
 }
 
 /// `HostPage` of the openlog API contract.
@@ -37648,6 +40675,184 @@ class FlameNode {
   final List<FlameNode>? children;
 }
 
+/// `DashboardShare` of the openlog API contract.
+class DashboardShare {
+  const DashboardShare({
+    required this.id,
+    required this.label,
+    this.range,
+    this.from,
+    this.to,
+    required this.variables,
+    required this.createdByEmail,
+    required this.createdAt,
+    required this.expiresAt,
+    this.revokedAt,
+    this.lastUsedAt,
+    required this.useCount,
+    required this.active,
+  });
+
+  factory DashboardShare.fromJson(
+    Object? json, [
+    String path = 'DashboardShare',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardShare(
+      id: _req(m, 'id', path, _str),
+      label: _req(m, 'label', path, _str),
+      range: _opt(m, 'range', path, _str),
+      from: _opt(m, 'from', path, _str),
+      to: _opt(m, 'to', path, _str),
+      variables: _req(
+        m,
+        'variables',
+        path,
+        (v, p) => _map<List<String>>(v, p, (v, p) => _list<String>(v, p, _str)),
+      ),
+      createdByEmail: _req(m, 'created_by_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      expiresAt: _req(m, 'expires_at', path, _time),
+      revokedAt: _opt(m, 'revoked_at', path, _str),
+      lastUsedAt: _opt(m, 'last_used_at', path, _str),
+      useCount: _req(m, 'use_count', path, _int),
+      active: _req(m, 'active', path, _bool),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'label': label,
+    'range': ?range,
+    'from': ?from,
+    'to': ?to,
+    'variables': {for (final e in variables.entries) e.key: e.value},
+    'created_by_email': createdByEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'expires_at': expiresAt.toUtc().toIso8601String(),
+    'revoked_at': ?revokedAt,
+    'last_used_at': ?lastUsedAt,
+    'use_count': useCount,
+    'active': active,
+  };
+
+  final String id;
+  final String label;
+  final String? range;
+  final String? from;
+  final String? to;
+  final Map<String, List<String>> variables;
+  final String createdByEmail;
+  final DateTime createdAt;
+  final DateTime expiresAt;
+  final String? revokedAt;
+  final String? lastUsedAt;
+  final int useCount;
+  final bool active;
+}
+
+/// `DashboardReport` of the openlog API contract.
+class DashboardReport {
+  const DashboardReport({
+    required this.id,
+    required this.name,
+    required this.frequency,
+    required this.weekday,
+    required this.hour,
+    required this.minute,
+    required this.timezone,
+    required this.recipients,
+    required this.language,
+    required this.range,
+    required this.variables,
+    required this.enabled,
+    required this.createdByEmail,
+    required this.createdAt,
+    required this.updatedAt,
+    this.nextRunAt,
+    this.lastRun,
+  });
+
+  factory DashboardReport.fromJson(
+    Object? json, [
+    String path = 'DashboardReport',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardReport(
+      id: _req(m, 'id', path, _str),
+      name: _req(m, 'name', path, _str),
+      frequency: _req(m, 'frequency', path, DashboardReportFrequency.fromJson),
+      weekday: _req(m, 'weekday', path, _int),
+      hour: _req(m, 'hour', path, _int),
+      minute: _req(m, 'minute', path, _int),
+      timezone: _req(m, 'timezone', path, _str),
+      recipients: _req(
+        m,
+        'recipients',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+      language: _req(m, 'language', path, DashboardReportLanguage.fromJson),
+      range: _req(m, 'range', path, _str),
+      variables: _req(
+        m,
+        'variables',
+        path,
+        (v, p) => _map<List<String>>(v, p, (v, p) => _list<String>(v, p, _str)),
+      ),
+      enabled: _req(m, 'enabled', path, _bool),
+      createdByEmail: _req(m, 'created_by_email', path, _str),
+      createdAt: _req(m, 'created_at', path, _time),
+      updatedAt: _req(m, 'updated_at', path, _time),
+      nextRunAt: _opt(m, 'next_run_at', path, _str),
+      lastRun: _opt(
+        m,
+        'last_run',
+        path,
+        (v, p) => DashboardReportRun.fromJson(v, p),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'frequency': frequency.wire,
+    'weekday': weekday,
+    'hour': hour,
+    'minute': minute,
+    'timezone': timezone,
+    'recipients': recipients,
+    'language': language.wire,
+    'range': range,
+    'variables': {for (final e in variables.entries) e.key: e.value},
+    'enabled': enabled,
+    'created_by_email': createdByEmail,
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'updated_at': updatedAt.toUtc().toIso8601String(),
+    'next_run_at': ?nextRunAt,
+    if (lastRun != null) 'last_run': lastRun!.toJson(),
+  };
+
+  final String id;
+  final String name;
+  final DashboardReportFrequency frequency;
+  final int weekday;
+  final int hour;
+  final int minute;
+  final String timezone;
+  final List<String> recipients;
+  final DashboardReportLanguage language;
+  final String range;
+  final Map<String, List<String>> variables;
+  final bool enabled;
+  final String createdByEmail;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final String? nextRunAt;
+  final DashboardReportRun? lastRun;
+}
+
 /// `Host` of the openlog API contract.
 class Host {
   const Host({
@@ -41130,6 +44335,49 @@ class HostIdentityFailure {
   final DateTime firstAt;
   final DateTime lastAt;
   final String lastAddress;
+}
+
+/// `DashboardReportRun` of the openlog API contract.
+class DashboardReportRun {
+  const DashboardReportRun({
+    required this.period,
+    required this.status,
+    required this.error,
+    required this.recipients,
+    required this.startedAt,
+    this.finishedAt,
+  });
+
+  factory DashboardReportRun.fromJson(
+    Object? json, [
+    String path = 'DashboardReportRun',
+  ]) {
+    final m = _obj(json, path);
+    return DashboardReportRun(
+      period: _req(m, 'period', path, _str),
+      status: _req(m, 'status', path, DashboardReportRunStatus.fromJson),
+      error: _req(m, 'error', path, _str),
+      recipients: _req(m, 'recipients', path, _int),
+      startedAt: _req(m, 'started_at', path, _time),
+      finishedAt: _opt(m, 'finished_at', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'period': period,
+    'status': status.wire,
+    'error': error,
+    'recipients': recipients,
+    'started_at': startedAt.toUtc().toIso8601String(),
+    'finished_at': ?finishedAt,
+  };
+
+  final String period;
+  final DashboardReportRunStatus status;
+  final String error;
+  final int recipients;
+  final DateTime startedAt;
+  final String? finishedAt;
 }
 
 /// How busy the host is over the last 5 minutes, from the same metrics its own charts draw. Every field is null when the host sent no such metric in the window — an agent that stopped reporting must not read as 0 %.

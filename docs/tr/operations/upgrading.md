@@ -178,7 +178,7 @@ kurulumlarında yeni bundle'ın `docker-compose.yml` dosyası), öncelik sıras�
 | # | Değişken | Yeniden oluşturulan container'daki değer |
 |---|---|---|
 | 1 | servisin `environment` bölümünde, başvurduğu her değişken `.env` içinde ayarlı (veya literal) | compose gibi hesaplanır: `.env` değeriyle `${VAR:-default}`, literal'ler yazıldığı gibi (compose literal'i `.env`'i ezer) |
-| 2 | servisin `environment` bölümünde, başvurulan değişken `.env` içinde **yok** | container'ın mevcut değeri (container oluşturulurken shell'den veya başka bir env dosyasından gelmiştir) |
+| 2 | servisin `environment` bölümünde, başvurulan değişken `.env` içinde **yok** | container'ın mevcut değeri (container oluşturulurken shell'den veya başka bir env dosyasından gelmiştir). Bu değer önceki compose dosyasının varsayılanıysa ya da yeni dosyada varsayılan varken boşsa, yeni varsayılan |
 | 3 | servisin `environment` bölümünde yok, `.env` içinde ayarlı | compose dosyaları kurulu sürümden eskiyse (`x-openlog-compose-version` / `.bundle-version` değerleri; yoksa eski sayılır) **ve** değişkene hiç başvurmuyorsa ayarlanır: bu dosyalardan yeni olan ayarlar. Image, `OPENLOG_UPDATER_*`, dinleme adresi (`*_ADDR`) veya paketle gelen bağımlılıkların TLS/SASL değişkenleri asla ayarlanmaz. Güncel compose dosyalarında bu tür değişkenler bilerek geçirilmez. |
 | 4 | container'daki diğer her şey (`docker-compose.override.yml` değeri, …) | korunur |
 

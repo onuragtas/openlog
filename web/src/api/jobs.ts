@@ -25,13 +25,6 @@ export const jobMonitorsQuery = (withSummary = true) =>
     refetchInterval: JOBS_REFRESH_MS,
   });
 
-export const jobMonitorQuery = (id: string) =>
-  queryOptions({
-    queryKey: ["jobs", "monitor", id],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/jobs/monitors/{id}", { params: { path: { id } }, signal })),
-    enabled: id !== "",
-  });
-
 /** The concluded runs of one monitor with the outcome summary over the range. */
 export const jobRunsQuery = (id: string) =>
   queryOptions({

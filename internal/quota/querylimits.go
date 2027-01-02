@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/onuragtas/openlog/internal/auth"
 	"github.com/onuragtas/openlog/internal/config"
 )
 
@@ -139,7 +140,10 @@ func (s PGStore) PutOrgQueryLimits(ctx context.Context, orgID string, l OrgQuery
 		orgID, l.MaxMemoryUsage, l.MaxRowsToRead, l.MaxBytesToRead, actorID); err != nil {
 		return err
 	}
-	details, _ := json.Marshal(l)
+	var changed map[string]any
+	b, _ := json.Marshal(l)
+	_ = json.Unmarshal(b, &changed)
+	details, _ := json.Marshal(auth.WithDevice(changed, actor.Device, actor.Elevated))
 	if _, err := tx.Exec(ctx, `INSERT INTO audit_log (org_id, actor_user_id, actor_email, action, target_type, target_id, details, ip)
 		VALUES ($1::uuid, $2::uuid, $3, $4, 'organization', $1, $5::jsonb, $6)`,
 		orgID, actorID, actor.Email, action, string(details), actor.IP); err != nil {

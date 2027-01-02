@@ -1,14 +1,11 @@
 // The agent fleet: how far behind it is, what is rolling out, and which
 // host is where.
 //
-// The web's rollout panel and its policy are here too, because the two
-// questions a phone is actually used for are "is the rollout hurting
-// anything" and "stop it". Both are fleet-wide actions, so both ask
-// first, and both are for admins -- the server says so and so does the
-// screen. Writing a whole policy (waves, windows, agent versions) stays
-// on the web; the mode, which is the switch that stops everything, does
-// not.
+// Everything the web's page does is here: the rollouts, the policy, the
+// exceptions of single hosts, and host identity. What changes something asks
+// first and is for admins; the server says so, and so does the screen.
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
@@ -16,11 +13,16 @@ import '../roles.dart';
 import '../sections.dart';
 import '../session.dart';
 import 'failure_text.dart';
+import 'fleet_host_screen.dart';
+import 'fleet_labels.dart';
+import 'fleet_policy_screen.dart';
+import 'form_parts.dart';
 import 'detail_scaffold.dart';
 import 'host_identity_screen.dart';
 import 'list_scaffold.dart';
 import 'sections_screen.dart';
 import 'severity.dart';
+import 'step_up_sheet.dart';
 import 'theme.dart';
 
 class FleetBody extends StatelessWidget {
@@ -34,6 +36,9 @@ class FleetBody extends StatelessWidget {
   final SessionController session;
   final Sections sections;
   final bool active;
+
+  bool get _canManage =>
+      can(session.me?.role, 'fleet.manage') && canStepUp(session);
 
   @override
   Widget build(BuildContext context) {
@@ -50,10 +55,12 @@ class FleetBody extends StatelessWidget {
         builder: (context, _) {
           final s = c.summary;
           if (s == null) return const SizedBox.shrink();
-          final canManage = can(session.me?.role, 'fleet.manage');
+          final canManage = _canManage;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (can(session.me?.role, 'fleet.manage'))
+                StepUpNote(session: session),
               _Summary(summary: s),
               _Rollout(
                 session: session,
@@ -61,7 +68,7 @@ class FleetBody extends StatelessWidget {
                 summary: s,
                 canManage: canManage,
               ),
-              _Policy(controller: c, canManage: canManage),
+              _Policy(session: session, controller: c, canManage: canManage),
               if (c.identity case final identity?)
                 HostIdentityTile(
                   overview: identity,
@@ -72,11 +79,25 @@ class FleetBody extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 10),
+              _Filters(controller: c, versions: s.versions),
+              const SizedBox(height: 10),
             ],
           );
         },
       ),
-      card: (context, host) => _HostRow(host: host),
+      card: (context, host) => InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => FleetHostScreen(
+              session: session,
+              controller: c,
+              hostId: host.hostId,
+              canManage: _canManage,
+            ),
+          ),
+        ),
+        child: _HostRow(host: host),
+      ),
     );
   }
 }
@@ -147,8 +168,162 @@ class _Summary extends StatelessWidget {
             )
           else if (latest.isNotEmpty)
             Text(l.fleetLatest(latest), style: muted),
+          if (summary.updateAvailable && summary.policyMode == FleetMode.notify)
+            Text(
+              '${l.fleetSummaryUpdateAvailable('${summary.outdated}', summary.target?.version ?? '')} '
+              '${l.fleetSummaryUpdateAvailableNotify}',
+            ),
+          ExpansionTile(
+            key: const Key('fleet-summary-more'),
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: const EdgeInsets.only(bottom: 12),
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            title: Text(
+              '${l.fleetSummaryVersions} · ${l.fleetSummaryReleases}',
+              style: theme.textTheme.titleSmall,
+            ),
+            children: _more(context, l, muted),
+          ),
         ],
       ),
+    );
+  }
+
+  /// What the web has in its cards beside the numbers above.
+  List<Widget> _more(BuildContext context, L l, TextStyle? muted) {
+    final s = summary;
+    Widget release(String name, FleetReleaseInfo? r) => Row(
+      children: [
+        Expanded(child: Text('$name: ${r?.version ?? l.fleetSummaryNone}')),
+        // http and https only, whatever the catalog has.
+        if (Uri.tryParse(r?.notesUrl ?? '') case final url?
+            when url.isScheme('https') || url.isScheme('http'))
+          TextButton(
+            onPressed: () =>
+                launchUrl(url, mode: LaunchMode.externalApplication),
+            child: Text(l.fleetSummaryNotes),
+          ),
+      ],
+    );
+    return [
+      Text(
+        l.fleetSummaryActive('${s.activeHosts}', '${s.totalHosts}'),
+        style: muted,
+      ),
+      Text(l.fleetSummaryCapable(s.updateCapable), style: muted),
+      if (s.notUpdateCapable.isNotEmpty)
+        Text(
+          '${l.fleetSummaryNotCapable}: ${[for (final r in s.notUpdateCapable) '${fleetInstallLabel(l, r.reason)} ${r.hosts}'].join(', ')}',
+          style: muted,
+        ),
+      Text(
+        '${l.fleetSummaryUnsupportedCount}: ${s.unsupported} · '
+        '${l.fleetSummaryHeld}: ${s.held} · '
+        '${l.fleetSummaryPinned}: ${s.pinned}',
+        style: muted,
+      ),
+      const SizedBox(height: 8),
+      for (final v in s.versions)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(v.version),
+              Text(l.fleetSummaryHostsCount(v.hosts), style: muted),
+              if (v.latest)
+                Tag(label: l.fleetSummaryLatest, level: SeverityLevel.good),
+              if (!v.supported)
+                Tag(label: l.fleetUnsupported, level: SeverityLevel.critical)
+              else if (v.outdated)
+                Tag(label: l.fleetSummaryOutdated),
+            ],
+          ),
+        ),
+      const SizedBox(height: 8),
+      release(l.fleetSummaryStable, s.latest.stable),
+      release(l.fleetSummaryBeta, s.latest.beta),
+      Text(
+        '${l.fleetSummaryTarget}: ${s.target?.version ?? (s.policyMode == FleetMode.off ? '–' : l.fleetSummaryTargetPatch)}',
+      ),
+      Text(
+        '${l.fleetSummaryCatalog}: ${switch (s.catalog.status) {
+          FleetCatalogStatusStatus.ok => l.fleetSummaryCatalogStatusOk,
+          FleetCatalogStatusStatus.pending => l.fleetSummaryCatalogStatusPending,
+          FleetCatalogStatusStatus.error => l.fleetSummaryCatalogStatusError,
+          FleetCatalogStatusStatus.disabled => l.fleetSummaryCatalogStatusDisabled,
+          _ => s.catalog.status.wire,
+        }}',
+      ),
+      if (s.catalog.error.isNotEmpty)
+        Text(
+          s.catalog.error,
+          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        ),
+      if (s.oldestSupportedVersion.isNotEmpty)
+        Text(
+          l.fleetSummaryOldestSupported(s.oldestSupportedVersion),
+          style: muted,
+        ),
+    ];
+  }
+}
+
+/// The version and the state of the update, both filtered by the server.
+class _Filters extends StatelessWidget {
+  const _Filters({required this.controller, required this.versions});
+
+  final FleetController controller;
+  final List<FleetSummaryVersionsItem> versions;
+
+  static const _states = [
+    'idle',
+    'downloading',
+    'verifying',
+    'staged',
+    'restarting',
+    'confirming',
+    'succeeded',
+    'failed',
+    'rolled_back',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final c = controller;
+    return Column(
+      children: [
+        ChoiceField<String>(
+          key: const Key('fleet-filter-version'),
+          label: l.fleetHostsVersion,
+          value: c.version,
+          options: [
+            ('', l.fleetHostsAllVersions),
+            for (final v in versions)
+              if (v.version.isNotEmpty) (v.version, v.version),
+          ],
+          onChanged: (v) {
+            c.version = v;
+            c.refresh();
+          },
+        ),
+        const SizedBox(height: 10),
+        ChoiceField<String>(
+          key: const Key('fleet-filter-state'),
+          label: l.fleetHostsState,
+          value: c.updateState,
+          options: [
+            ('', l.fleetHostsAllStates),
+            for (final s in _states) (s, _stateWord(l, s)),
+          ],
+          onChanged: (v) {
+            c.updateState = v;
+            c.refresh();
+          },
+        ),
+      ],
     );
   }
 }
@@ -203,9 +378,23 @@ class _HostRow extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text('${host.agent.os}/${host.agent.arch}', style: muted),
-              Text(host.agent.installMethod, style: muted),
+              Text(
+                fleetInstallLabel(l, host.agent.installMethod),
+                style: muted,
+              ),
               if (!host.supported)
                 Tag(label: l.fleetUnsupported, level: SeverityLevel.critical),
+              Tag(
+                label: fleetStatusLabel(l, host.status.wire),
+                level: fleetStatusLevel(host.status.wire),
+              ),
+              if (host.override case final o?)
+                Tag(
+                  label: o.action == FleetOverrideAction.hold
+                      ? l.fleetHostsHeld
+                      : l.fleetHostsPinnedTo(o.version ?? ''),
+                  level: SeverityLevel.warning,
+                ),
               if (updating)
                 Text(
                   l.fleetStatePrefix(_stateWord(l, host.update.state)),
@@ -338,16 +527,7 @@ class _Rollout extends StatelessWidget {
                     ),
                   ),
                 if (candidates.isNotEmpty)
-                  _Action(
-                    actionKey: const Key('fleet-rollback'),
-                    label: l.fleetRollback(candidates.first),
-                    confirm: l.fleetConfirmRollback,
-                    destructive: true,
-                    busy: controller.acting,
-                    onConfirm: () => controller.act(
-                      () => controller.client.rollbackFleet(candidates.first),
-                    ),
-                  ),
+                  _Rollback(controller: controller, candidates: candidates),
               ],
             ),
           ],
@@ -476,11 +656,66 @@ class _RolloutDetails extends StatelessWidget {
   }
 }
 
-/// How the fleet updates itself. The mode is a switch here; the rest is
-/// read, because waves and maintenance windows are a form, not a tap.
-class _Policy extends StatelessWidget {
-  const _Policy({required this.controller, required this.canManage});
+/// Back to a version that runs somewhere, the newest of them unless another is
+/// picked.
+class _Rollback extends StatefulWidget {
+  const _Rollback({required this.controller, required this.candidates});
 
+  final FleetController controller;
+  final List<String> candidates;
+
+  @override
+  State<_Rollback> createState() => _RollbackState();
+}
+
+class _RollbackState extends State<_Rollback> {
+  String? _picked;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final c = widget.controller;
+    final to = widget.candidates.contains(_picked)
+        ? _picked!
+        : widget.candidates.first;
+    return Wrap(
+      spacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (widget.candidates.length > 1)
+          DropdownButton<String>(
+            key: const Key('fleet-rollback-version'),
+            value: to,
+            items: [
+              for (final v in widget.candidates)
+                DropdownMenuItem(value: v, child: Text(v)),
+            ],
+            onChanged: (v) => setState(() => _picked = v),
+          ),
+        _Action(
+          key: ValueKey(to),
+          actionKey: const Key('fleet-rollback'),
+          label: l.fleetRollback(to),
+          confirm: l.fleetConfirmRollback,
+          destructive: true,
+          busy: c.acting,
+          onConfirm: () => c.act(() => c.client.rollbackFleet(to)),
+        ),
+      ],
+    );
+  }
+}
+
+/// How the fleet updates itself. The mode is a switch here, the rest a form of
+/// its own.
+class _Policy extends StatelessWidget {
+  const _Policy({
+    required this.session,
+    required this.controller,
+    required this.canManage,
+  });
+
+  final SessionController session;
   final FleetController controller;
   final bool canManage;
 
@@ -532,7 +767,25 @@ class _Policy extends StatelessWidget {
           ),
           if (p.maintenanceWindows.isNotEmpty)
             Text(l.fleetWindows(p.maintenanceWindows.length), style: muted),
-          Text(l.fleetPolicyOnWeb, style: muted),
+          if (canManage)
+            OutlinedButton(
+              key: const Key('fleet-policy-edit'),
+              onPressed: controller.acting
+                  ? null
+                  : () async {
+                      final saved = await Navigator.of(context).push(
+                        MaterialPageRoute<bool>(
+                          builder: (_) => FleetPolicyScreen(
+                            session: session,
+                            client: controller.client,
+                            policy: p,
+                          ),
+                        ),
+                      );
+                      if (saved ?? false) await controller.refresh();
+                    },
+              child: Text(l.fleetPolicyEdit),
+            ),
         ],
       ),
     );
@@ -542,6 +795,7 @@ class _Policy extends StatelessWidget {
 /// A button that asks before it does something to the whole fleet.
 class _Action extends StatefulWidget {
   const _Action({
+    super.key,
     required this.actionKey,
     required this.label,
     required this.confirm,

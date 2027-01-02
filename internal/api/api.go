@@ -105,7 +105,9 @@ type Server struct {
 	slos slo.Store
 	// security findings, rules and scanner results (security.go, D-161); nil: none (static auth mode)
 	security *security.Store
-	scanner  *scannerState // scanner.go; nil: no scanner endpoints
+	// rulePreviews tries security rules before they are stored (security_rule_form.go)
+	rulePreviews *security.RulePreviewer
+	scanner      *scannerState // scanner.go; nil: no scanner endpoints
 	// security_reviewer.go: SHA-256 of the token of openlog-reviewer (nil = there is none), and what prepares and checks its reviews
 	reviewerToken  []byte
 	reviewerRunner *aireview.Runner
@@ -375,8 +377,9 @@ var authStatus = map[auth.Code]int{
 	auth.CodeTwoFactorCodeRequired: http.StatusForbidden,
 	auth.CodeTwoFactorCodeWrong:    http.StatusUnauthorized,
 	// step_up.go
-	auth.CodeStepUpRequired: http.StatusForbidden,
-	auth.CodeWrongPassword:  http.StatusForbidden,
+	auth.CodeStepUpRequired:       http.StatusForbidden,
+	auth.CodeConfirmationRequired: http.StatusForbidden,
+	auth.CodeWrongPassword:        http.StatusForbidden,
 }
 
 func (s *Server) toAPIError(err error) *apiError {

@@ -93,7 +93,7 @@ void main() {
 
     expect(find.text('-1001234567890 · konu 42'), findsOneWidget);
     expect(find.text('@ops_alerts'), findsOneWidget);
-    expect(find.text('telegram'), findsNWidgets(2));
+    expect(find.text('Telegram'), findsNWidgets(2));
     expect(find.text('•••••••• (set)'), findsNothing);
     // The other types are recognised by their masked hint, as before.
     expect(find.text('https://hooks.slack.com/…/•••Xk2p'), findsOneWidget);

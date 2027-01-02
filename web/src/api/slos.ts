@@ -28,13 +28,6 @@ export const slosQuery = (withStatus = true) =>
     refetchInterval: SLO_REFRESH_MS,
   });
 
-export const sloQuery = (id: string) =>
-  queryOptions({
-    queryKey: ["slos", "slo", id],
-    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/slos/{id}", { params: { path: { id } }, signal })),
-    enabled: id !== "",
-  });
-
 /** Status, burn windows and burndown series over the SLO's rolling window. */
 export const sloResultsQuery = (id: string) =>
   queryOptions({

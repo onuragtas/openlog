@@ -33,29 +33,40 @@ func allowed(p *auth.Principal, a auth.Action) bool { return auth.Authorize(p, a
 // allowedWithStepUp is allowed for what a console offers: also true for a device session that only has to prove again who holds it.
 func allowedWithStepUp(p *auth.Principal, a auth.Action) bool {
 	err := auth.Authorize(p, a)
-	return err == nil || errors.Is(err, auth.ErrStepUpRequired)
+	return err == nil || errors.Is(err, auth.ErrStepUpRequired) || errors.Is(err, auth.ErrConfirmationRequired)
 }
 
 // isUser reports whether the request was made by a signed-in person rather than
 // an API key, for the operator surfaces that exist only for people.
 func isUser(p *auth.Principal) bool { return auth.Allow(p, auth.Permission{UserOnly: true}) == nil }
 
-// operatorPermission is what every operation of the operator console needs besides the address of an operator (operator.go, D-202): a signed-in
-// person, on a device after a step-up, reading included. It names other people's organizations.
-var operatorPermission = auth.Permission{UserOnly: true, StepUp: true}
-
-func authorizeOperator(p *auth.Principal) *apiError {
-	if err := auth.Allow(p, operatorPermission); err != nil {
-		return denyError(err)
+// denyKeys refuses API keys, and leaves it to the caller what a person may do and whether a device has to prove itself first.
+func denyKeys(p *auth.Principal) *apiError {
+	err := auth.Allow(p, auth.Permission{UserOnly: true, StepUp: true})
+	if err == nil || errors.Is(err, auth.ErrStepUpRequired) {
+		return nil
 	}
-	return nil
+	return denyError(err)
 }
 
-// mayOperateWithStepUp is allowedWithStepUp for the operator console.
-func mayOperateWithStepUp(p *auth.Principal) bool {
-	err := auth.Allow(p, operatorPermission)
-	return err == nil || errors.Is(err, auth.ErrStepUpRequired)
+// authorizeOr is authorize with a refusal in the words of the caller. A device session that only has to prove again who holds it is still asked
+// for that.
+func authorizeOr(p *auth.Principal, a auth.Action, refusal string) *apiError {
+	ae := authorize(p, a)
+	if ae == nil || ae.needsStepUp() {
+		return ae
+	}
+	return &apiError{http.StatusForbidden, "permission_denied", refusal}
 }
+
+// needsStepUp reports whether a device session may do it after the person proved themselves, for ten minutes (D-181) or for this request
+// alone (D-198).
+func (e *apiError) needsStepUp() bool {
+	return e != nil && (e.code == string(auth.CodeStepUpRequired) || e.code == string(auth.CodeConfirmationRequired))
+}
+
+// offered reports whether a console offers what ae refuses: it does when nothing refuses it, or only a step-up is missing.
+func offered(ae *apiError) bool { return ae == nil || ae.needsStepUp() }
 
 // authorize refuses the request unless p may perform a.
 func authorize(p *auth.Principal, a auth.Action) *apiError {

@@ -1,13 +1,14 @@
 // What somebody sees when their organization lets nobody in without a second
-// factor and they have none: where to set it up, which is not here. A phone
-// holds a device session, and the server takes changes to how an account is
-// protected from a browser session only.
+// factor and they have none: they set it up here, or in a browser.
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../api/client.dart';
 import '../api/schema.g.dart';
 import '../session.dart';
 import 'failure_text.dart';
+import 'step_up_sheet.dart';
+import 'two_factor_card.dart';
 
 /// Whether the session can act nowhere until a second factor is set up.
 bool needsTwoFactorSetup(Me? me) =>
@@ -15,14 +16,42 @@ bool needsTwoFactorSetup(Me? me) =>
     me.organization == null &&
     me.organizations.any((o) => o.twoFactorSetupRequired ?? false);
 
-class TwoFactorGate extends StatelessWidget {
+class TwoFactorGate extends StatefulWidget {
   const TwoFactorGate({super.key, required this.session});
 
   final SessionController session;
 
   @override
+  State<TwoFactorGate> createState() => _TwoFactorGateState();
+}
+
+class _TwoFactorGateState extends State<TwoFactorGate> {
+  OpenlogClient? _client;
+
+  Future<bool> _ask() async =>
+      mounted && await askStepUp(context, widget.session);
+
+  /// The app shell, which otherwise puts the question, is not there. One that
+  /// was there until now takes its own back at the end of this frame.
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _client = widget.session.client?..onStepUp = _ask;
+    });
+  }
+
+  @override
+  void dispose() {
+    if (_client?.onStepUp == _ask) _client?.onStepUp = null;
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l = L.of(context);
+    final session = widget.session;
     final baseUrl = session.baseUrl ?? '';
     final orgs = [
       for (final o in session.me?.organizations ?? const <OrgRef>[])
@@ -45,7 +74,9 @@ class TwoFactorGate extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(l.twoFactorGate(orgs.join(', '), baseUrl)),
                   const SizedBox(height: 20),
-                  FilledButton(
+                  TwoFactorCard(session: session),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
                     key: const Key('two-factor-retry'),
                     onPressed: session.busy ? null : session.reloadMe,
                     child: Text(l.twoFactorRetry),

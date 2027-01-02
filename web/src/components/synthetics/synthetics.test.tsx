@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { login } from "@/api/account";
-import { syntheticCheckQuery } from "@/api/synthetics";
+import { syntheticResultsQuery } from "@/api/synthetics";
 import i18n from "@/i18n";
 import { MOCK_EMAIL, MOCK_PASSWORD } from "@/mocks/account";
 import { MOCK_SYNTHETIC_IDS, resetMockSynthetics } from "@/mocks/synthetics";
@@ -71,7 +71,7 @@ describe("Synthetics", () => {
   it("names a stored secret header without its value, keeps it, and removes it on request", async () => {
     await login(MOCK_EMAIL, MOCK_PASSWORD);
     const user = userEvent.setup();
-    const check = await new QueryClient().fetchQuery(syntheticCheckQuery(MOCK_SYNTHETIC_IDS.down));
+    const { check } = await new QueryClient().fetchQuery(syntheticResultsQuery(MOCK_SYNTHETIC_IDS.down));
     const onSaved = vi.fn();
     const first = renderWithClient(<SyntheticForm check={check} onSaved={onSaved} />);
     expect(screen.getByTestId("secret-headers")).toHaveTextContent("Authorizationset, value not shown");

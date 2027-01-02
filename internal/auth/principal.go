@@ -19,7 +19,7 @@ const (
 	// console (docs/plan/11-mobile-console.md §3.2). It carries a real user and their membership role, so it
 	// reads what that person may read -- but Allow refuses it every UserOnly action, which is what keeps a
 	// stolen phone from managing members, keys, the fleet or backend updates. Those with Permission.StepUp it may
-	// do for a few minutes after the person has given their password again (elevation.go).
+	// do for a few minutes, and those with Permission.Fresh once, after the person has given their password again (elevation.go).
 	KindDevice Kind = "device"
 )
 
@@ -29,6 +29,8 @@ const (
 	HeaderCSRF = "X-CSRF-Token"
 	// HeaderOrg selects the organization for users that belong to several.
 	HeaderOrg = "X-Openlog-Org-Id"
+	// HeaderConfirmation carries the confirmation that a device session got for this one request (elevation.go).
+	HeaderConfirmation = "X-Openlog-Confirmation"
 )
 
 // Principal is the authenticated caller of one request. The API takes the
@@ -48,7 +50,9 @@ type Principal struct {
 	// zero = none. Both are empty for everybody else.
 	DeviceName    string
 	ElevatedUntil time.Time
-	APIKeyID      string
+	// Confirmed: the person has proved themselves for exactly this request, which Permission.Fresh asks for.
+	Confirmed bool
+	APIKeyID  string
 	// APIKeyName is the name of the authenticating API key (key principals only); it names the
 	// actor of the audit events the key writes.
 	APIKeyName string
@@ -75,7 +79,7 @@ func (p *Principal) IsUser() bool {
 // Elevated reports whether the holder of this device session has just proved again who they are. It was read for this request, so it has not
 // expired.
 func (p *Principal) Elevated() bool {
-	return p != nil && p.Kind == KindDevice && !p.ElevatedUntil.IsZero()
+	return p != nil && p.Kind == KindDevice && (p.Confirmed || !p.ElevatedUntil.IsZero())
 }
 
 // HasOrg reports whether the principal acts inside an organization.

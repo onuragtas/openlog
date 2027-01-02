@@ -24,7 +24,7 @@ than a page. `offset` stops at 100000, since ClickHouse reads and discards every
 |---|---|---|---|
 | Session | cookie `openlog_session` from `POST /auth/login` | the user's role in the selected organization | `HttpOnly`, `SameSite=Strict`, `Path=/api`, `Secure` (unless `OPENLOG_COOKIE_SECURE=false`). Server-side in PostgreSQL; ends after `OPENLOG_SESSION_TTL` or `OPENLOG_SESSION_IDLE_TIMEOUT` of inactivity, on logout, on revocation, or when the password changes (other sessions) |
 | API key | `Authorization: Bearer ola_…` | the key's own role in its organization: `viewer` (the default), `member` or `admin` (D-133) | Everything the role allows in [Roles](#roles) below: telemetry, organization configuration, alerting, dashboards, saved views. Identity and credentials (members, invitations, license keys, API keys), the machines of the installation (fleet, backend updates) and anything about a user's own account answer `403` whatever the role. Revocation is immediate |
-| Device session | `Authorization: Bearer olm_…` from `POST /auth/device` | the signed-in person and their role, like a cookie session | For the mobile console ([11-mobile-console.md](../plan/11-mobile-console.md) §3.2). Same user, same role, same revocation — it is listed in `GET /sessions` with `kind: device` and revoked there — but every user-only operation answers `403` whatever the role: members, invitations, license/API/browser keys, source maps, fleet, backend updates, query limits, disk space and own-account management. Some of them open for ten minutes after the person proves themselves again ([Step-up on a device](#step-up-on-a-device)). `POST /auth/logout` is allowed, because signing out only removes access. Needs no `X-CSRF-Token`. Ends after `OPENLOG_DEVICE_SESSION_TTL` or `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT` of inactivity, both longer than the browser's: a phone is opened when an alert arrives, which is after a long quiet stretch |
+| Device session | `Authorization: Bearer olm_…` from `POST /auth/device` | the signed-in person and their role, like a cookie session | For the mobile console ([11-mobile-console.md](../plan/11-mobile-console.md) §3.2). Same user, same role, same revocation — it is listed in `GET /sessions` with `kind: device` and revoked there — but a user-only operation (members, invitations, license/API/browser keys, source maps, fleet, backend updates, query limits, disk space, own-account management and more) answers `403` until the person proves themselves again on the device, for ten minutes or for that one request ([Step-up on a device](#step-up-on-a-device)). `POST /auth/logout` is allowed, because signing out only removes access. Needs no `X-CSRF-Token`. Ends after `OPENLOG_DEVICE_SESSION_TTL` or `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT` of inactivity, both longer than the browser's: a phone is opened when an alert arrives, which is after a long quiet stretch |
 
 Ingest license keys (`olk_…`) are **not** API credentials, and API keys are not ingest credentials.
 
@@ -181,7 +181,7 @@ Body `{"current_password", "new_password", "code"?}` → `204`; revokes the user
 
 ## Two-factor sign-in
 
-TOTP (RFC 6238: SHA-1, six digits, 30 s, one step of clock difference) and ten one-time recovery codes, per account (D-169). All of it needs a browser session; API keys and device sessions get `403`. Single sign-on sessions are
+TOTP (RFC 6238: SHA-1, six digits, 30 s, one step of clock difference) and ten one-time recovery codes, per account (D-169). API keys get `403`; a device confirms each request ([Step-up on a device](#step-up-on-a-device)) and leaves `password` and `code` out. Single sign-on sessions are
 not asked for a code, and accounts without a password cannot set it up. API keys and sessions that exist go on working.
 
 - `POST /api/v1/auth/two-factor` `{"password"}` → `{"secret", "otpauth_uri"}`. Nothing is asked for yet. `409` when it is on already, and when the server has no `OPENLOG_SECRETS_KEY`.
@@ -199,52 +199,65 @@ gets `503` and a recovery code still works. Audit, in every organization of the 
 ## Step-up on a device
 
 A device session lives for months, and whoever holds the phone or its token is the person as far as the server can tell. So a device session is refused what would do harm in the wrong hands: shutting people out, replacing
-a key, running SQL on a host's database, switching protection off. For the operations below, and no others, the person can prove themselves again on the device and do them for ten minutes (D-181).
+a key, running SQL on a host's database, switching protection off. For these operations the person proves themselves again on the device, with the password and the second factor (D-181, D-198). There are two kinds:
 
-- `POST /api/v1/auth/device/elevation` `{"password", "code"?}` → `200 {"available": true, "elevated_until": "…"}`. `code` is needed with two-factor sign-in on. Only for device sessions: browsers and API keys get `403`.
+- **For ten minutes.** The operation answers `403 step_up_required`. One proof opens all of these in the organization.
+- **Each time.** The operation answers `403 confirmation_required`, also while the session is elevated. These make something that outlives the ten minutes (a key, an invitation, a role) or change how the account is
+  protected, and a phone taken out of somebody's hand is often still elevated. The person gets an e-mail about it, if the server sends any.
+
+The app asks and sends the request again. Who may not do it anyway is refused as always (`403 permission_denied`) and is asked for nothing.
+
+- `POST /api/v1/auth/device/elevation` `{"password", "code"?, "request"?}` → `200 {"available": true, "elevated_until": "…", "confirmation"?}`. `code` is needed with two-factor sign-in on. Only for device sessions: browsers and API keys get `403`.
+  `request` is the method and path of the one request to confirm, such as `POST /api/v1/api-keys`. The answer then has a `confirmation`, which that request carries in the header `X-Openlog-Confirmation`. It is good for two
+  minutes, in the same organization, and is used up by the request whatever its answer is. It stands for the `password` and `code` that some requests of a browser have in their body.
 - `DELETE /api/v1/auth/device/elevation` → `204`: ends it now.
 - **Me** has `"step_up": {"available": bool, "elevated_until": "…" | null}` for a device session. Older servers leave it out and refuse these operations to every device.
-
-Without it such an operation answers `403 step_up_required`, and the app asks and sends the request again. Who may not do it anyway is refused as always (`403 permission_denied`) and is asked for nothing.
 
 | Answer | When |
 |---|---|
 | `403 wrong_password` | the password is wrong. The session itself goes on |
 | `403 two_factor_code_required`, `403 two_factor_code_wrong` | the code is missing, wrong or used |
-| `403 permission_denied` | the organization requires two-factor sign-in, and the account has none |
+| `403 permission_denied` | the organization requires two-factor sign-in, and the account has none. A request under `/api/v1/auth/` can still be confirmed, which is how one is set up; `elevated_until` is `null` then |
 | `409 failed_precondition` | the account has no password |
 | `429` | too many wrong passwords (`OPENLOG_LOGIN_MAX_FAILURES` in `OPENLOG_LOGIN_WINDOW`) or codes (5). Passwords are counted per device session, so that guessing on a stolen phone does not keep its owner from changing the password in a browser |
 
-**What it is bound to.** One device session and one organization; proving oneself for another organization ends the first. It is kept on the server (`device_elevations`, [postgres.md](postgres.md)), and using it does not
-prolong it. It ends by itself after ten minutes, and at once by signing out, revoking the device, and any change of the password or the second factor.
+**What it is bound to.** One device session and one organization; proving oneself for another organization ends the first. It is kept on the server (`device_elevations`, `device_confirmations`, [postgres.md](postgres.md)), and using it
+does not prolong it. It ends by itself after ten minutes, and at once by signing out, revoking the device, and any change of the password or the second factor.
 
-**What it opens.** `Permission.StepUp` in `internal/auth/roles.go`, next to the definition of the action. It is off for a new action, and a test holds the list.
+**What it opens.** `Permission.StepUp` and `Permission.Fresh` in `internal/auth/roles.go`, next to the definition of the action. Both are off for a new action, and a test holds the lists.
 
-| Action | With a step-up | Why |
+| Action | Proof | Why |
 |---|---|---|
-| `security.block` | yes | An attack is often answered from a phone. Every block is limited in time, listed and ended by any admin, and the addresses of the organization are refused ([blocking.md](blocking.md)). Here the step-up stands for the password that a browser sends with every block |
-| `security.checks.manage` | yes | Only `SELECT`, in a read-only transaction, on a database whose host allowed it ([custom-checks.md](custom-checks.md)); every test is in the audit log with its query |
-| `security.review.manage` | yes | The key goes in and never comes out. What is sent needs the same consent, with the whole text on the screen ([security-review.md](security-review.md)) |
-| `security.scanner.setup` | yes | A code works once, for 30 minutes, and gives a key that can only take scans. What is scanned is not decided here |
-| `security.telegram.link` | yes | Links only the caller's own account, which can then acknowledge findings |
-| `operator.scanner_permission` | yes | Letting an organization use the scanner or the installation's reviewer. Operators only, with a reason in the organization's audit log. Includes the list of organizations, to find the one it is about |
-| the rest of the operator console | yes | Operators only. All of it waits for the step-up, reading too, because it names other people's organizations. In a support view every request needs it, so the view closes to a stolen phone with the ten minutes |
-| single sign-on settings, SCIM tokens | yes | Reading them, which shows no secret, needs no step-up (admin, owner). Enforcement keeps its own safeguards against locking everybody out |
-| `security.scanner.manage` | no | Agreeing to scans and choosing targets: programs are run against a machine. It is done once, at a desk |
-| members, invitations, two-factor reset | no | They decide who gets in, and outlive the ten minutes |
-| license, browser and API keys, source maps | no | They make credentials that outlive the ten minutes |
-| fleet, host identity, backend updates | no | They decide which code runs on machines and which key speaks for one |
-| query limits, disk space, support access, organization deletion, organization exports | no | An owner's decisions about the whole organization; an export takes all of its data out |
-| the own account: password, two-factor sign-in, sessions, exports | no | They would let a thief take the account over, and sign the owner out |
+| `security.block` | ten minutes | An attack is often answered from a phone. Every block is limited in time, listed and ended by any admin, and the addresses of the organization are refused ([blocking.md](blocking.md)). Here the step-up stands for the password that a browser sends with every block |
+| `security.checks.manage` | ten minutes | Only `SELECT`, in a read-only transaction, on a database whose host allowed it ([custom-checks.md](custom-checks.md)); every test is in the audit log with its query |
+| `security.review.manage` | ten minutes | The key goes in and never comes out. What is sent needs the same consent, with the whole text on the screen ([security-review.md](security-review.md)) |
+| `security.scanner.setup`, `security.scanner.manage` | ten minutes | A code works once, for 30 minutes, and gives a key that can only take scans. A target takes the same consent and proof of ownership as on the web ([scanner.md](scanner.md)), and a stranger's address is refused whoever asks |
+| `security.telegram.link` | ten minutes | Links only the caller's own account, which can then acknowledge findings |
+| `operator.console` | ten minutes | The operator console, reading it too, because it names other people's organizations. Operators only, and what is done to an organization is in its audit log with a reason. In a support view every request takes the proof, so the view closes to a stolen phone with the ten minutes |
+| `operator.scanner_permission` | ten minutes | Letting an organization use the scanner or the installation's reviewer. Operators only, with a reason in the organization's audit log. Includes the list of organizations, to find the one it is about |
+| `invitations.manage`, `license_keys.manage`, `api_keys.revoke`, `browser_keys.manage`, `source_maps.manage` | ten minutes | Revoking only takes access away. A browser key is public: it is in every page that uses it |
+| `fleet.manage`, `updates.request` | ten minutes | Policies, holds and the key of a host can be changed back, and only signed releases are installed |
+| `query_limits.manage`, `disk_space.manage`, `support_access.manage`, `org_exports.read` | ten minutes | An owner's decisions about the whole organization. They can be taken back, and support access ends by itself |
+| `sso.manage` | ten minutes | Testing a connection, domains, removing a connection or a SCIM token |
+| `account.manage` | ten minutes | Signing other sessions out, personal exports, calling off a deletion |
+| `members.manage` | each time | Roles, removing somebody, resetting a second factor, requiring one. They decide who gets in from then on |
+| `invitations.send` | each time | The link lets somebody in for days |
+| `license_keys.create`, `api_keys.create`, `api_keys.create_writing`, `scim_tokens.create` | each time | They make credentials |
+| `sso.change`, `sso.enforce` | each time | Who an identity provider lets in, with which role |
+| `account.protect`, `account.delete` | each time | Password, second factor, recovery codes: this is how an account is taken over. The password changed on a device signs all other sessions out |
+| `organization.delete`, also by an operator | each time | It deletes everything |
+| Where the backups go and the keys they are encrypted for (`PATCH /installation/settings` with `backup.s3` or `backup.recipients`) | each time | The copies hold every account of the server, and go on long after the ten minutes |
+| Plans, scheduled deletions, certificates and the status page (`/api/v1/admin/*`) | ten minutes | Operators only. Every change is in the audit log |
+| `invitations.list`, `sso.read`, `account.use` | none | Reading what the person may see, their own sessions and language. Apart from managing because API keys may not |
+| `account.two_factor_confirm` | none | Finishes a setup that was confirmed. Takes a code of the new secret, which only that answer has shown |
 
 API keys never get any of this, whatever their role.
 
-**Accounts that only use single sign-on** sign in to the app at their identity provider ([Single sign-on on a device](#single-sign-on-on-a-device)) and cannot be elevated, because they have no password here. Counting the sign-in
-itself, as a browser does for ten minutes, would prove little: the identity provider usually answers without asking anybody, because the browser of the phone is still signed in there. The app says so and points to the web console. An account with both
-proves itself with the password.
+**Accounts that only use single sign-on** sign in to the app at their identity provider ([Single sign-on on a device](#single-sign-on-on-a-device)). They have no password to prove themselves with, so `available` is `false`, and the app points to the web console. Counting the sign-in
+itself, as a browser does for ten minutes, would prove little: the identity provider usually answers without asking anybody, because the browser of the phone is still signed in there. An account with both proves itself with the password.
 
-**Audit log.** `device.elevate`, `device.elevation_failed` (`details.reason`: `password` or `two_factor_code`) and `device.elevation_end`. Every change to security settings, findings and the operator's scanner permission that comes from a device names it
-(`details.device_name`), with `details.elevated: true` while it was elevated.
+**Audit log.** `device.elevate` (`details.request`: what was confirmed), `device.elevation_failed` (`details.reason`: `password` or `two_factor_code`) and `device.elevation_end`. Every change that comes from a device names it
+(`details.device_name`), with `details.elevated: true` after a proof.
 
 ## Organization and members
 
@@ -746,8 +759,9 @@ CronJob at its next run.
 
 ## Installation
 
-Settings of the server itself (D-168, [server-health.md](../operations/server-health.md)). Allowed for who may use "Update now" (above), in a browser
-session; a device session of the same person may only read. Older servers answer `404`.
+Settings of the server itself (D-168, [server-health.md](../operations/server-health.md)). Allowed for who may use "Update now" (above). On a device the same
+people read without a proof and change after a [step-up](#step-up-on-a-device); a `PATCH` with `backup.s3` or `backup.recipients`, which decides who gets a copy of every account, asks each time. Older
+servers answer `404`, and those before D-201 refuse changes to every device.
 
 ### `GET /api/v1/installation/settings` · `PATCH /api/v1/installation/settings`
 `{"can_manage", "secrets_available", "signup": {"open", "allowed"}, "heartbeat", "notices", "backup", "updater": {…} | null}` (openapi `InstallationSettings`). Every value has a source:
@@ -1841,7 +1855,7 @@ back from; a newer release does.
 ## Host identity
 
 Whether a host's data is proven to come from it ([host-identity.md](host-identity.md)). Reads need any role (API keys too); changes need an admin
-or owner in a browser session: API keys and device sessions get `403`. Not available with `OPENLOG_AUTH_MODE=static` (`404`). Ingest
+or owner, on a device after a [step-up](#step-up-on-a-device): API keys get `403`. Not available with `OPENLOG_AUTH_MODE=static` (`404`). Ingest
 follows a change within 30 seconds.
 
 ### `GET /api/v1/host-identity` · `PUT /api/v1/host-identity` `{"mode": "off"|"observe"|"enforce"}`
@@ -2255,6 +2269,8 @@ request and response shapes in `openapi.yaml`.
 | `PUT /security/findings/{id}/assignee` · `POST …/notes` · `POST …/exception` | assign, note, accept the risk |
 | `GET /security/exceptions?state=active\|ended` · `DELETE /security/exceptions/{id}` | list, revoke |
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log rules |
+| `POST /security/rules/form` · `GET /security/rules/templates` · `GET /security/rules/lines` | a rule as a form and back, and what to start one from; `security.write` ([security.md](security.md) §4.2) |
+| `POST /security/rules/preview` | tries a rule with given lines and stored events, stores nothing; `security.write` ([security.md](security.md) §4.3) |
 | `PUT /security/rules/{id}/mode` | strict mode of a rule and its severity ([security.md](security.md) §4.1) |
 | `GET /security/learning` · `POST …/end` | which rules learn, per host until when, and which report from the start; end it for a rule, a host or everything |
 | `GET /security/learned` · `POST …/remove` | what a rule (`rule_id`) has learned: `host_id`, `q`, `limit`, `offset`; remove entries |
@@ -3095,8 +3111,8 @@ Every operator action needs a `reason` (3–1000 characters) and writes an audit
 enforcement (suspension, limits, trials, flags) additionally needs `OPENLOG_SAAS_MODE=true`.
 
 ### `GET /api/v1/operator/me`
-Any session. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (the UI shows the console only for operators). On a device everything else of the console needs a [step-up](#step-up-on-a-device), and so does every request in a support view; older servers answer `operator: false` to a device. `scanner_permission`: the caller may list organizations
-and allow them the scanner and the reviewer.
+Any session. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (the UI shows the console only for operators). On a device `operator` is the same, and what operators do takes a [step-up](#step-up-on-a-device); older servers say `false` there. `scanner_permission`: it may list organizations
+and allow them the scanner and the reviewer, after a [step-up](#step-up-on-a-device).
 
 ### `GET /api/v1/operator/orgs?q=&plan=&state=&sort=&dir=&limit=&offset=`
 `q`: name, tenant id, organization id or member e-mail substring. `plan`: effective plan id. `state`: `active`,

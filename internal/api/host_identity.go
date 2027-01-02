@@ -64,7 +64,7 @@ func (s *Server) writeHostIdentityError(w http.ResponseWriter, route string, err
 
 func (s *Server) identityActor(r *http.Request, p *auth.Principal) hostidentity.Actor {
 	return hostidentity.Actor{UserID: p.UserID, Email: p.Email, IP: s.accounts.Meta(r).IP,
-		APIKeyID: p.APIKeyID, APIKeyName: p.APIKeyName}
+		APIKeyID: p.APIKeyID, APIKeyName: p.APIKeyName, Device: p.DeviceName, Elevated: p.Elevated()}
 }
 
 // ---- response shapes ----

@@ -226,7 +226,7 @@ class _SsoConnectionScreenState extends State<SsoConnectionScreen>
         l.ssoConnectionStepUsers,
       ];
       return UnsavedGuard(
-        dirty: _dirty,
+        changed: _dirty,
         child: FormPage(
           title: stored == null
               ? l.ssoConnectionNewTitle

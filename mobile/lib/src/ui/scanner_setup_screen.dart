@@ -1,8 +1,8 @@
-// Setting a scanner up, removing one, and what scanners take from here
-// (docs/contracts/scanner.md §2 and §9, D-170). The code is shown once, in the
-// command that uses it; the key the scanner gets for it is never here, and the
-// GitHub token goes in and never comes out. What is scanned, and agreeing to
-// it, stays on the web: the server asks a browser for that.
+// Setting a scanner up, removing one, what scanners take from here, and what
+// they look at and when (docs/contracts/scanner.md §2, §3 and §9, D-170,
+// D-198). The code is shown once, in the command that uses it; the key the
+// scanner gets for it is never here, and the GitHub token goes in and never
+// comes out.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -17,6 +17,7 @@ import '../step_up.dart';
 import 'detail_scaffold.dart';
 import 'form_parts.dart';
 import 'scanner_status.dart' show scanLabel;
+import 'scanner_targets.dart';
 import 'security_labels.dart';
 import 'severity.dart';
 import 'step_up_sheet.dart';
@@ -155,6 +156,20 @@ class _ScannerSetupScreenState extends State<ScannerSetupScreen>
       for (final x in scanners) _scanner(context, l, x),
       const SizedBox(height: 12),
       ..._install(context, l, s, scanners),
+      if (s.settings case final settings?)
+        DetailSection(
+          title: l.scannerSettingsTitle,
+          children: [
+            ScannerSettingsForm(
+              key: ValueKey('${settings.enabled} ${settings.consentVersion}'),
+              session: widget.session,
+              client: widget.client,
+              settings: settings,
+              consentVersion: s.consentVersion,
+              onSaved: _c.refresh,
+            ),
+          ],
+        ),
       if (options != null)
         DetailSection(
           title: l.scannerOptionsTitle,
@@ -166,6 +181,18 @@ class _ScannerSetupScreenState extends State<ScannerSetupScreen>
               options: options,
               scanners: scanners,
               onSaved: _c.refresh,
+            ),
+          ],
+        ),
+      if (s.settings != null)
+        DetailSection(
+          title: l.scannerTargetsTitle,
+          children: [
+            ScannerTargets(
+              session: widget.session,
+              client: widget.client,
+              view: v,
+              onChanged: _c.refresh,
             ),
           ],
         ),

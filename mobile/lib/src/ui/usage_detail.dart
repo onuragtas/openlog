@@ -13,9 +13,12 @@ import '../session.dart';
 import '../usage.dart';
 import 'detail_scaffold.dart';
 import 'failure_text.dart';
+import 'form_parts.dart';
 import 'list_scaffold.dart' show relativeTimeOf;
+import 'query_limits_screen.dart';
 import 'severity.dart';
 import 'sparkline.dart';
+import 'step_up_sheet.dart';
 import 'theme.dart';
 
 class UsageDetailSections extends StatelessWidget {
@@ -227,6 +230,21 @@ class UsageDetailSections extends StatelessWidget {
           formatBytes(e.maxBytesToRead),
           s.maxBytesToRead,
         ),
+        if (!q.canManage)
+          Text(l.limitsReadOnly, style: mutedText(context))
+        else if (canStepUp(session))
+          OutlinedButton(
+            key: const Key('limits-change'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    QueryLimitsScreen(session: session, controller: controller),
+              ),
+            ),
+            child: Text(l.limitsChange),
+          )
+        else
+          StepUpNote(session: session),
       ],
     );
   }
@@ -238,7 +256,7 @@ class UsageDetailSections extends StatelessWidget {
         // answered by the layer, not by the number.
         value: source.wire.isEmpty
             ? value
-            : '$value · ${l.usageLimitsFrom(source.wire)}',
+            : '$value · ${l.usageLimitsFrom(limitSourceName(l, source))}',
       );
 
   String _count(int v) {

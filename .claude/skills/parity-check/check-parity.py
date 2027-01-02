@@ -98,6 +98,8 @@ def mobile_calls() -> dict[str, set[str]]:
         # A doc comment belongs to the next method but lands in this chunk, and "sorted by [sort]" sends nothing.
         chunk = re.sub(r"^\s*//.*$", "", chunk, flags=re.M)
         verbs = re.findall(r"'(GET|POST|PUT|PATCH|DELETE)'", chunk)
+        if "_download(" in chunk:  # a file, which is always a GET
+            verbs.append("GET")
         if not verbs:
             continue
         for path in dart_paths(chunk):

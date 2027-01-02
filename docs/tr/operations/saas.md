@@ -182,7 +182,7 @@ Her işlem onay ve neden ister; neden, müşterinin admin'lerinin okuyabildiği 
 | Resend verification | adresi onaylanmamış her owner'a yeni bir doğrulama e-postası |
 
 **Telefonda.** Mobil uygulamanın menüsünde de **Operatör** altında konsol vardır. Bir şey göstermeden önce parolanı, iki adımlı giriş açıksa kodu da sorar, on dakika sonra yeniden ister. Her operatör hesabında iki adımlı girişi aç.
-Açık bir destek görünümü on dakika dolunca, sen yeniden doğrulayana kadar kapanır. Yalnız tek oturum açma kullanan operatörlerin doğrulayacak parolası yoktur, web konsolunu kullanırlar. Plan ve organizasyon silme webde değiştirilir.
+Açık bir destek görünümü on dakika dolunca, sen yeniden doğrulayana kadar kapanır. Yalnız tek oturum açma kullanan operatörlerin doğrulayacak parolası yoktur, web konsolunu kullanırlar. Plan, zamanlanmış silme ve silme sertifikaları webdeki gibi organizasyonun sayfasındadır; silmek her seferinde parola ister.
 
 ### Runbook: kötüye kullanım yapan bir organizasyonu askıya al {#runbook-suspend-an-abusive-organization}
 

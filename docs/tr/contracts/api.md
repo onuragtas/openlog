@@ -22,7 +22,7 @@ Bir sayfaya sığmayacak kadar büyüyebilen listeler `sort`, `dir` (`asc` veya 
 |---|---|---|---|
 | Oturum | `POST /auth/login`'den gelen `openlog_session` cookie'si | kullanıcının seçili organizasyondaki rolü | `HttpOnly`, `SameSite=Strict`, `Path=/api`, `Secure` (`OPENLOG_COOKIE_SECURE=false` değilse). Sunucu tarafında PostgreSQL'de durur; `OPENLOG_SESSION_TTL` dolunca veya `OPENLOG_SESSION_IDLE_TIMEOUT` kadar hareketsizlikten sonra, çıkışta, iptalde veya parola değişince (diğer oturumlar) biter |
 | API anahtarı | `Authorization: Bearer ola_…` | anahtarın organizasyonundaki kendi rolü: `viewer` (varsayılan), `member` veya `admin` (D-133) | Aşağıdaki [Roller](#roles) bölümünde rolün izin verdiği her şey: telemetri, organizasyon yapılandırması, alerting, dashboard'lar, kayıtlı görünümler. Kimlik ve kimlik bilgileri (üyeler, davetler, lisans anahtarları, API anahtarları), kurulumun makineleri (fleet, backend güncellemeleri) ve kullanıcının kendi hesabıyla ilgili her şey, rol ne olursa olsun `403` döner. İptal anında geçerli olur |
-| Cihaz oturumu | `POST /auth/device`'tan gelen `Authorization: Bearer olm_…` | cookie oturumu gibi giriş yapmış kişi ve rolü | Mobil konsol için ([11-mobile-console.md](https://github.com/onuragtas/openlog/blob/master/docs/plan/11-mobile-console.md) §3.2). Aynı kullanıcı, aynı rol, aynı iptal: `GET /sessions` içinde `kind: device` ile listelenir ve orada iptal edilir. Ama yalnızca kullanıcıya özel her işlem, rol ne olursa olsun `403` döner: üyeler, davetler, lisans/API/tarayıcı anahtarları, source map'ler, fleet, backend güncellemeleri, sorgu limitleri, disk alanı ve kendi hesabını yönetme. Bazıları, kişi kendini yeniden doğruladıktan sonra on dakika açılır ([Cihazda yeniden doğrulama](#step-up-on-a-device)). `POST /auth/logout` serbesttir, çünkü çıkış yapmak yalnızca erişimi kaldırır. `X-CSRF-Token` gerekmez. `OPENLOG_DEVICE_SESSION_TTL` dolunca veya `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT` kadar hareketsizlikten sonra biter; ikisi de tarayıcınınkinden uzundur, çünkü telefon bir alert geldiğinde açılır, bu da genelde uzun bir sessizlikten sonra olur |
+| Cihaz oturumu | `POST /auth/device`'tan gelen `Authorization: Bearer olm_…` | cookie oturumu gibi giriş yapmış kişi ve rolü | Mobil konsol için ([11-mobile-console.md](https://github.com/onuragtas/openlog/blob/master/docs/plan/11-mobile-console.md) §3.2). Aynı kullanıcı, aynı rol, aynı iptal: `GET /sessions` içinde `kind: device` ile listelenir ve orada iptal edilir. Ama yalnızca kullanıcıya özel işlemler (üyeler, davetler, lisans/API/tarayıcı anahtarları, source map'ler, fleet, backend güncellemeleri, sorgu limitleri, disk alanı, kendi hesabını yönetme ve diğerleri), kişi cihazda kendini on dakikalığına ya da o tek istek için yeniden doğrulayana kadar `403` döner ([Cihazda yeniden doğrulama](#step-up-on-a-device)). `POST /auth/logout` serbesttir, çünkü çıkış yapmak yalnızca erişimi kaldırır. `X-CSRF-Token` gerekmez. `OPENLOG_DEVICE_SESSION_TTL` dolunca veya `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT` kadar hareketsizlikten sonra biter; ikisi de tarayıcınınkinden uzundur, çünkü telefon bir alert geldiğinde açılır, bu da genelde uzun bir sessizlikten sonra olur |
 
 Ingest lisans anahtarları (`olk_…`) API kimlik bilgisi **değildir**, API anahtarları da ingest kimlik bilgisi değildir.
 
@@ -177,7 +177,7 @@ Gövde `{"current_password", "new_password", "code"?}` → `204`; kullanıcını
 
 ## İki adımlı giriş {#two-factor-sign-in}
 
-Hesap başına TOTP (RFC 6238: SHA-1, altı hane, 30 sn, bir adımlık saat farkı) ve on adet tek kullanımlık kurtarma kodu (D-169). Hepsi tarayıcı oturumu ister; API anahtarları ve cihaz oturumları `403` alır. Tek oturum açma (SSO) oturumlarından
+Hesap başına TOTP (RFC 6238: SHA-1, altı hane, 30 sn, bir adımlık saat farkı) ve on adet tek kullanımlık kurtarma kodu (D-169). API anahtarları `403` alır; cihaz her isteği ayrıca doğrular ([Cihazda yeniden doğrulama](#step-up-on-a-device)), `password` ve `code` göndermez. Tek oturum açma (SSO) oturumlarından
 kod istenmez, parolası olmayan hesaplar kuramaz. Var olan API anahtarları ve oturumlar çalışmaya devam eder.
 
 - `POST /api/v1/auth/two-factor` `{"password"}` → `{"secret", "otpauth_uri"}`. Henüz hiçbir şey istenmez. Zaten açıksa ve sunucuda `OPENLOG_SECRETS_KEY` yoksa `409`.
@@ -195,52 +195,65 @@ Bir kod bir kez çalışır: zaman adımı saklanır ve yalnızca daha sonrakile
 ## Cihazda yeniden doğrulama {#step-up-on-a-device}
 
 Cihaz oturumu aylarca yaşar ve sunucunun gözünde telefonu ya da token'ını elinde tutan, o kişidir. Bu yüzden yanlış ellerde zarar verecek işler cihaz oturumuna reddedilir: birilerini dışarıda bırakmak, anahtar değiştirmek,
-bir sunucunun veritabanında SQL çalıştırmak, korumayı kapatmak. Yalnız aşağıdaki işlemler için kişi cihazda kendini yeniden doğrulayabilir ve onları on dakika boyunca yapabilir (D-181).
+bir sunucunun veritabanında SQL çalıştırmak, korumayı kapatmak. Bu işlemler için kişi cihazda parola ve ikinci adımla kendini yeniden doğrular (D-181, D-198). İki türü vardır:
 
-- `POST /api/v1/auth/device/elevation` `{"password", "code"?}` → `200 {"available": true, "elevated_until": "…"}`. İki adımlı giriş açıksa `code` gerekir. Yalnız cihaz oturumları içindir: tarayıcılar ve API anahtarları `403` alır.
+- **On dakikalık.** İşlem `403 step_up_required` döner. Tek doğrulama, organizasyondaki bu tür işlemlerin hepsini açar.
+- **Her seferinde.** İşlem, on dakikalık yetki sürerken de `403 confirmation_required` döner. Bunlar on dakikadan uzun yaşayan bir şey üretir (anahtar, davet, rol) ya da hesabın korumasını değiştirir; birinin elinden alınan
+  telefonda ise yetki çoğu zaman hâlâ açıktır. Sunucu e-posta gönderebiliyorsa kişiye haber verilir.
+
+Uygulama sorar ve isteği yeniden gönderir. Zaten yetkisi olmayan her zamanki gibi reddedilir (`403 permission_denied`) ve ona hiçbir şey sorulmaz.
+
+- `POST /api/v1/auth/device/elevation` `{"password", "code"?, "request"?}` → `200 {"available": true, "elevated_until": "…", "confirmation"?}`. İki adımlı giriş açıksa `code` gerekir. Yalnız cihaz oturumları içindir: tarayıcılar ve API anahtarları `403` alır.
+  `request`, doğrulanacak tek isteğin metodu ve yoludur, örneğin `POST /api/v1/api-keys`. Yanıtta o zaman bir `confirmation` olur; o istek bunu `X-Openlog-Confirmation` header'ında taşır. İki dakika ve aynı organizasyonda
+  geçerlidir, yanıt ne olursa olsun o istekle tükenir. Tarayıcının bazı isteklerin gövdesinde gönderdiği `password` ve `code` yerine geçer.
 - `DELETE /api/v1/auth/device/elevation` → `204`: şimdi bitirir.
 - **Me**, cihaz oturumunda `"step_up": {"available": bool, "elevated_until": "…" | null}` taşır. Eski sunucular bunu göndermez ve bu işlemleri her cihaza reddeder.
-
-Yetki yükseltilmemişse böyle bir işlem `403 step_up_required` döner; uygulama sorar ve isteği yeniden gönderir. Zaten yetkisi olmayan her zamanki gibi reddedilir (`403 permission_denied`) ve ona hiçbir şey sorulmaz.
 
 | Yanıt | Ne zaman |
 |---|---|
 | `403 wrong_password` | parola yanlış. Oturumun kendisi sürer |
 | `403 two_factor_code_required`, `403 two_factor_code_wrong` | kod eksik, yanlış ya da kullanılmış |
-| `403 permission_denied` | organizasyon iki adımlı giriş istiyor ve hesapta yok |
+| `403 permission_denied` | organizasyon iki adımlı giriş istiyor ve hesapta yok. `/api/v1/auth/` altındaki bir istek yine doğrulanabilir, ikinci adım böyle kurulur; o zaman `elevated_until` `null` olur |
 | `409 failed_precondition` | hesabın parolası yok |
 | `429` | çok fazla yanlış parola (`OPENLOG_LOGIN_WINDOW` içinde `OPENLOG_LOGIN_MAX_FAILURES`) ya da kod (5). Parolalar cihaz oturumu başına sayılır; böylece çalıntı telefonda tahmin yürütmek, sahibinin parolasını tarayıcıda değiştirmesini engellemez |
 
-**Neye bağlıdır.** Tek bir cihaz oturumuna ve tek bir organizasyona; başka bir organizasyon için doğrulamak ilkini bitirir. Sunucuda tutulur (`device_elevations`, [postgres.md](/tr/contracts/postgres)) ve kullanmak süresini
-uzatmaz. On dakika sonra kendiliğinden, çıkış yapınca, cihaz iptal edilince ve parola ya da ikinci adım değişince hemen biter.
+**Neye bağlıdır.** Tek bir cihaz oturumuna ve tek bir organizasyona; başka bir organizasyon için doğrulamak ilkini bitirir. Sunucuda tutulur (`device_elevations`, `device_confirmations`, [postgres.md](/tr/contracts/postgres)) ve
+kullanmak süresini uzatmaz. On dakika sonra kendiliğinden, çıkış yapınca, cihaz iptal edilince ve parola ya da ikinci adım değişince hemen biter.
 
-**Neyi açar.** `internal/auth/roles.go` içinde, eylemin tanımının yanındaki `Permission.StepUp`. Yeni bir eylemde kapalıdır ve listeyi bir test tutar.
+**Neyi açar.** `internal/auth/roles.go` içinde, eylemin tanımının yanındaki `Permission.StepUp` ve `Permission.Fresh`. Yeni bir eylemde ikisi de kapalıdır ve listeleri bir test tutar.
 
-| Eylem | Yeniden doğrulamayla | Neden |
+| Eylem | Doğrulama | Neden |
 |---|---|---|
-| `security.block` | evet | Saldırıya çoğu zaman telefondan yanıt verilir. Her engel sürelidir, listelenir, her admin kaldırabilir ve organizasyonun kendi adresleri reddedilir ([blocking.md](/tr/contracts/blocking)). Burada doğrulama, tarayıcının her engelle gönderdiği parolanın yerini tutar |
-| `security.checks.manage` | evet | Yalnız `SELECT`, salt okunur transaction'da, host'un izin verdiği veritabanında ([custom-checks.md](/tr/contracts/custom-checks)); her deneme sorgusuyla denetim kaydındadır |
-| `security.review.manage` | evet | Anahtar girer, bir daha çıkmaz. Gönderilenler aynı onayı ister ve metnin tamamı ekrandadır ([security-review.md](/tr/contracts/security-review)) |
-| `security.scanner.setup` | evet | Kod bir kez ve 30 dakika çalışır, yalnızca tarama alabilen bir anahtar verir. Neyin taranacağına burada karar verilmez |
-| `security.telegram.link` | evet | Yalnız kişinin kendi hesabını bağlar; o hesap da bulgu üstlenebilir |
-| `operator.scanner_permission` | evet | Bir organizasyonun scanner'ı ya da kurulumun inceleyicisini kullanmasına izin vermek. Yalnız operatörler, organizasyonun denetim kaydına yazılan bir gerekçeyle. Organizasyonu bulmak için organizasyon listesini de kapsar |
-| operatör konsolunun kalanı | evet | Yalnız operatörler. Okumak dahil hepsi yeniden doğrulama ister, çünkü başkalarının organizasyonlarını adıyla gösterir. Destek görünümünde her istek bunu ister; on dakika dolunca görünüm çalıntı telefona kapanır |
-| tek oturum açma ayarları, SCIM token'ları | evet | Gizli değer göstermeyen okuma için istenmez (admin, owner). Zorunlu kılmanın, herkesi dışarıda bırakmaya karşı kendi önlemleri geçerlidir |
-| `security.scanner.manage` | hayır | Taramaya onay vermek ve hedef seçmek: bir makineye karşı program çalıştırılır. Bir kez, masa başında yapılır |
-| üyeler, davetler, iki adımlı girişi sıfırlama | hayır | Kimin gireceğine karar verirler ve on dakikadan uzun yaşarlar |
-| lisans, tarayıcı ve API anahtarları, source map'ler | hayır | On dakikadan uzun yaşayan kimlik bilgileri üretirler |
-| fleet, sunucu kimliği, backend güncellemeleri | hayır | Makinelerde hangi kodun çalışacağına ve hangi anahtarın bir makine adına konuşacağına karar verirler |
-| sorgu limitleri, disk alanı, destek erişimi, organizasyon silme, organizasyon dışa aktarımları | hayır | Owner'ın bütün organizasyon hakkındaki kararlarıdır; dışa aktarım bütün veriyi dışarı çıkarır |
-| kendi hesabı: parola, iki adımlı giriş, oturumlar, dışa aktarımlar | hayır | Hırsızın hesabı ele geçirmesine ve sahibini çıkarmasına yol açardı |
+| `security.block` | on dakikalık | Saldırıya çoğu zaman telefondan yanıt verilir. Her engel sürelidir, listelenir, her admin kaldırabilir ve organizasyonun kendi adresleri reddedilir ([blocking.md](/tr/contracts/blocking)). Burada doğrulama, tarayıcının her engelle gönderdiği parolanın yerini tutar |
+| `security.checks.manage` | on dakikalık | Yalnız `SELECT`, salt okunur transaction'da, host'un izin verdiği veritabanında ([custom-checks.md](/tr/contracts/custom-checks)); her deneme sorgusuyla denetim kaydındadır |
+| `security.review.manage` | on dakikalık | Anahtar girer, bir daha çıkmaz. Gönderilenler aynı onayı ister ve metnin tamamı ekrandadır ([security-review.md](/tr/contracts/security-review)) |
+| `security.scanner.setup`, `security.scanner.manage` | on dakikalık | Kod bir kez ve 30 dakika çalışır, yalnızca tarama alabilen bir anahtar verir. Hedef, web'deki onayı ve sahiplik kanıtını ister ([scanner.md](/tr/contracts/scanner)); yabancı bir adres kim isterse istesin reddedilir |
+| `security.telegram.link` | on dakikalık | Yalnız kişinin kendi hesabını bağlar; o hesap da bulgu üstlenebilir |
+| `operator.console` | on dakikalık | Operatör konsolu, okumak dahil, çünkü başkalarının organizasyonlarını adıyla gösterir. Yalnız operatörler; bir organizasyona yapılanlar gerekçesiyle o organizasyonun denetim kaydındadır. Destek görünümünde her istek doğrulama ister; on dakika dolunca görünüm çalıntı telefona kapanır |
+| `operator.scanner_permission` | on dakikalık | Bir organizasyonun scanner'ı ya da kurulumun inceleyicisini kullanmasına izin vermek. Yalnız operatörler, organizasyonun denetim kaydına yazılan bir gerekçeyle. Organizasyonu bulmak için organizasyon listesini de kapsar |
+| `invitations.manage`, `license_keys.manage`, `api_keys.revoke`, `browser_keys.manage`, `source_maps.manage` | on dakikalık | İptal etmek yalnız erişimi alır. Tarayıcı anahtarı zaten açıktır: onu kullanan her sayfada yazar |
+| `fleet.manage`, `updates.request` | on dakikalık | Politikalar, bekletmeler ve bir sunucunun anahtarı geri alınabilir; yalnız imzalı sürümler kurulur |
+| `query_limits.manage`, `disk_space.manage`, `support_access.manage`, `org_exports.read` | on dakikalık | Owner'ın bütün organizasyon hakkındaki kararlarıdır. Geri alınabilirler, destek erişimi kendiliğinden biter |
+| `sso.manage` | on dakikalık | Bağlantı denemek, alan adları, bir bağlantıyı ya da SCIM token'ını kaldırmak |
+| `account.manage` | on dakikalık | Diğer oturumları kapatmak, kişisel dışa aktarım, silmeden vazgeçmek |
+| `members.manage` | her seferinde | Roller, birini çıkarmak, ikinci adımı sıfırlamak ya da zorunlu kılmak. O andan sonra kimin gireceğine karar verirler |
+| `invitations.send` | her seferinde | Bağlantı günlerce birini içeri alır |
+| `license_keys.create`, `api_keys.create`, `api_keys.create_writing`, `scim_tokens.create` | her seferinde | Kimlik bilgisi üretirler |
+| `sso.change`, `sso.enforce` | her seferinde | Bir kimlik sağlayıcının kimi hangi rolle içeri alacağı |
+| `account.protect`, `account.delete` | her seferinde | Parola, ikinci adım, kurtarma kodları: hesap böyle ele geçirilir. Cihazda değişen parola diğer bütün oturumları kapatır |
+| `organization.delete`, operatörünki de | her seferinde | Her şeyi siler |
+| Yedeklerin nereye gittiği ve hangi anahtarlarla şifrelendiği (`backup.s3` ya da `backup.recipients` içeren `PATCH /installation/settings`) | her seferinde | Kopyalar sunucudaki her hesabı taşır ve on dakikadan çok sonra da gitmeye devam eder |
+| Planlar, zamanlanmış silmeler, sertifikalar ve durum sayfası (`/api/v1/admin/*`) | on dakikalık | Yalnız operatörler. Her değişiklik denetim kaydındadır |
+| `invitations.list`, `sso.read`, `account.use` | yok | Kişinin zaten görebildiklerini, kendi oturumlarını ve dilini okumak. Ayrı durmaları API anahtarlarına kapalı olmalarındandır |
+| `account.two_factor_confirm` | yok | Doğrulanmış bir kurulumu bitirir. Yalnız o yanıtın gösterdiği yeni gizli anahtarın kodunu ister |
 
 API anahtarları, rolü ne olursa olsun, bunların hiçbirini alamaz.
 
-**Yalnız tek oturum açma kullanan hesaplar** uygulamaya kimlik sağlayıcılarında giriş yapar ([Cihazda tek oturum açma](#single-sign-on-on-a-device)) ama yetkileri yükseltilemez, çünkü burada parolaları yoktur. Tarayıcıdaki gibi girişin kendisini
-on dakika boyunca saymak az şey kanıtlardı: telefonun tarayıcısı kimlik sağlayıcıda hâlâ açık olduğu için sağlayıcı çoğunlukla kimseye sormadan cevap verir. Uygulama bunu söyler ve web konsoluna yönlendirir. İkisi de olan hesap parolasıyla
-doğrular.
+**Yalnız tek oturum açma kullanan hesaplar** uygulamaya kimlik sağlayıcılarında giriş yapar ([Cihazda tek oturum açma](#single-sign-on-on-a-device)). Kendini doğrulayacak parolaları yoktur; `available` `false` olur ve uygulama web konsoluna yönlendirir. Tarayıcıdaki gibi girişin
+kendisini on dakika boyunca saymak az şey kanıtlardı: telefonun tarayıcısı kimlik sağlayıcıda hâlâ açık olduğu için sağlayıcı çoğunlukla kimseye sormadan cevap verir. İkisi de olan hesap parolasıyla doğrular.
 
-**Denetim kaydı.** `device.elevate`, `device.elevation_failed` (`details.reason`: `password` ya da `two_factor_code`) ve `device.elevation_end`. Cihazdan gelen ve güvenlik ayarlarını, bulguları ya da operatörün tarama iznini değiştiren her olay cihazın adını taşır
-(`details.device_name`); yetki yükseltilmişken `details.elevated: true` da yazılır.
+**Denetim kaydı.** `device.elevate` (`details.request`: neyin doğrulandığı), `device.elevation_failed` (`details.reason`: `password` ya da `two_factor_code`) ve `device.elevation_end`. Cihazdan gelen her değişiklik cihazın adını taşır
+(`details.device_name`); doğrulamadan sonra `details.elevated: true` da yazılır.
 
 ## Organizasyon ve üyeler {#organization-and-members}
 
@@ -725,8 +738,9 @@ CronJob'u sonraki çalışmasında.
 
 ## Kurulum {#installation}
 
-Sunucunun kendisinin ayarları (D-168, [server-health.md](/tr/operations/server-health)). "Şimdi güncelle"yi kullanabilenlere (yukarıda), tarayıcı oturumunda
-açıktır; aynı kişinin cihaz oturumu yalnızca okuyabilir. Eski sunucular `404` döner.
+Sunucunun kendisinin ayarları (D-168, [server-health.md](/tr/operations/server-health)). "Şimdi güncelle"yi kullanabilenlere (yukarıda) açıktır. Cihazda
+aynı kişiler doğrulamadan okur, [yeniden doğruladıktan](#step-up-on-a-device) sonra değiştirir; her hesabın kopyasını kimin alacağına karar veren `backup.s3` ya da `backup.recipients` içeren `PATCH` her
+seferinde sorar. Eski sunucular `404` döner, D-201'den eski olanlar değişikliği her cihaza reddeder.
 
 ### `GET /api/v1/installation/settings` · `PATCH /api/v1/installation/settings` {#get-api-v1-installation-settings-·-patch-api-v1-installation-settings}
 `{"can_manage", "secrets_available", "signup": {"open", "allowed"}, "heartbeat", "notices", "backup", "updater": {…} | null}` (openapi `InstallationSettings`). Her değerin bir kaynağı vardır:
@@ -1804,7 +1818,7 @@ düşük değil. `409`: katalog kullanılamıyor, hiçbir ajan daha yeni sürüm
 ## Host kimliği {#host-identity}
 
 Bir host'un verisinin gerçekten ondan geldiği kanıtlanmış mı ([host-identity.md](/tr/contracts/host-identity)). Okumak için her rol yeter (API
-anahtarları dahil); değişiklikler tarayıcı oturumunda bir admin ya da owner ister: API anahtarları ve cihaz oturumları `403` alır.
+anahtarları dahil); değişiklikler bir admin ya da owner ister, cihazda [yeniden doğrulamayla](#step-up-on-a-device): API anahtarları `403` alır.
 `OPENLOG_AUTH_MODE=static` ile kullanılamaz (`404`). Ingest bir değişikliğe 30 saniye içinde uyar.
 
 ### `GET /api/v1/host-identity` · `PUT /api/v1/host-identity` `{"mode": "off"|"observe"|"enforce"}` {#get-api-v1-host-identity-put-api-v1-host-identity-mode-off-observe-enforce}
@@ -2212,6 +2226,8 @@ biçimleri `openapi.yaml` içindedir.
 | `PUT /security/findings/{id}/assignee` · `POST …/notes` · `POST …/exception` | atama, not, riski kabul |
 | `GET /security/exceptions?state=active\|ended` · `DELETE /security/exceptions/{id}` | listeleme, geri alma |
 | `GET /security/rules` · `POST` · `PUT /security/rules/{id}` · `PUT …/enabled` · `DELETE` | log kuralları |
+| `POST /security/rules/form` · `GET /security/rules/templates` · `GET /security/rules/lines` | kuralın form hali ve geri dönüşü, başlangıç için şablonlar ve satırlar; `security.write` ([security.md](/tr/contracts/security) §4.2) |
+| `POST /security/rules/preview` | kuralı verilen satırlarla ve saklanan olaylarla dener, hiçbir şey saklamaz; `security.write` ([security.md](/tr/contracts/security) §4.3) |
 | `PUT /security/rules/{id}/mode` | bir kuralın katı kipi ve önem derecesi ([security.md](/tr/contracts/security) §4.1) |
 | `GET /security/learning` · `POST …/end` | hangi kurallar host başına ne zamana kadar öğreniyor, hangileri baştan beri bildiriyor; bir kural, bir host ya da her şey için bitirme |
 | `GET /security/learned` · `POST …/remove` | bir kuralın (`rule_id`) öğrendikleri: `host_id`, `q`, `limit`, `offset`; kayıt kaldırma |
@@ -3035,8 +3051,8 @@ yazar. `{org}`, organizasyon id'si veya tenant id'sidir. `OPENLOG_AUTH_MODE=post
 zorunlu kılma (askıya alma, limitler, denemeler, işaretler) ayrıca `OPENLOG_SAAS_MODE=true` ister.
 
 ### `GET /api/v1/operator/me` {#get-api-v1-operator-me}
-Her oturum. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (arayüz konsolu yalnızca operatörlere gösterir). Cihazda konsolun kalanı [yeniden doğrulama](#step-up-on-a-device) ister, destek görünümündeki her istek de; eski sunucular cihaza `operator: false` döner. `scanner_permission`: çağıran
-organizasyonları listeleyebilir, onlara tarama ve inceleyici izni verebilir.
+Her oturum. `{"operator": bool, "saas_mode": bool, "scanner_permission": bool}` (arayüz konsolu yalnızca operatörlere gösterir). Cihazda `operator` aynıdır ve operatör işleri [yeniden doğrulama](#step-up-on-a-device) ister; eski sunucular orada `false` der. `scanner_permission`: [yeniden doğrulamadan](#step-up-on-a-device)
+sonra organizasyonları listeleyebilir, onlara tarama ve inceleyici izni verebilir.
 
 ### `GET /api/v1/operator/orgs?q=&plan=&state=&sort=&dir=&limit=&offset=` {#get-api-v1-operator-orgs-q-plan-state-sort-dir-limit-offset}
 `q`: ad, tenant id, organizasyon id veya üye e-postası alt dizesi. `plan`: geçerli plan id. `state`: `active`,

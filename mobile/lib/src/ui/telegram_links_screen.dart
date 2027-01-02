@@ -169,7 +169,7 @@ class _TelegramLinksScreenState extends State<TelegramLinksScreen>
                 for (final (i, step) in [
                   l.telegramOwnBotCreate,
                   l.telegramOwnBotAdd,
-                  '${l.telegramOwnBotToken} ${l.detailEditOnWeb}',
+                  l.telegramOwnBotToken,
                 ].indexed)
                   Padding(
                     key: Key('telegram-own-bot-${i + 1}'),

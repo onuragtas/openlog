@@ -80,6 +80,7 @@ class LabelledField extends StatelessWidget {
     this.onChanged,
     this.onSubmitted,
     this.focusNode,
+    this.suffix,
   });
 
   final TextEditingController controller;
@@ -101,6 +102,9 @@ class LabelledField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final FocusNode? focusNode;
+
+  /// A button at the end of the field, such as the one that opens a list.
+  final Widget? suffix;
 
   @override
   Widget build(BuildContext context) => TextField(
@@ -132,6 +136,7 @@ class LabelledField extends StatelessWidget {
       errorText: error,
       errorMaxLines: 6,
       counterText: '',
+      suffixIcon: suffix,
       border: const OutlineInputBorder(),
     ),
   );
@@ -147,17 +152,24 @@ class SecretField extends StatefulWidget {
     required this.label,
     this.helper,
     this.hint,
+    this.error,
     this.enabled = true,
     this.autofocus = false,
     this.autofillHint,
     this.onChanged,
     this.onSubmitted,
+    this.lines = 1,
   });
 
   final TextEditingController controller;
   final String label;
   final String? helper;
   final String? hint;
+  final String? error;
+
+  /// More than one for a key of several lines. Such a field shows what is in
+  /// it: a field that hides its text drops the line breaks.
+  final int lines;
   final bool enabled;
   final bool autofocus;
   final String? autofillHint;
@@ -186,7 +198,12 @@ class _SecretFieldState extends State<SecretField> {
     controller: widget.controller,
     enabled: widget.enabled,
     autofocus: widget.autofocus,
-    obscureText: true,
+    obscureText: widget.lines == 1,
+    minLines: widget.lines == 1 ? null : widget.lines,
+    maxLines: widget.lines == 1 ? 1 : widget.lines * 2,
+    smartDashesType: SmartDashesType.disabled,
+    smartQuotesType: SmartQuotesType.disabled,
+    textCapitalization: TextCapitalization.none,
     autocorrect: false,
     enableSuggestions: false,
     enableIMEPersonalizedLearning: false,
@@ -197,6 +214,8 @@ class _SecretFieldState extends State<SecretField> {
       labelText: widget.label,
       helperText: widget.helper,
       helperMaxLines: 6,
+      errorText: widget.error,
+      errorMaxLines: 6,
       hintText: widget.hint,
       hintMaxLines: 2,
       floatingLabelBehavior: widget.hint == null
@@ -217,6 +236,7 @@ class ChoiceField<T> extends StatelessWidget {
     required this.options,
     required this.onChanged,
     this.helper,
+    this.error,
     this.disabled = const {},
   });
 
@@ -225,6 +245,7 @@ class ChoiceField<T> extends StatelessWidget {
   final List<(T, String)> options;
   final Set<T> disabled;
   final String? helper;
+  final String? error;
   final ValueChanged<T>? onChanged;
 
   @override
@@ -258,7 +279,62 @@ class ChoiceField<T> extends StatelessWidget {
       labelText: label,
       helperText: helper,
       helperMaxLines: 6,
+      errorText: error,
+      errorMaxLines: 6,
       border: const OutlineInputBorder(),
+    ),
+  );
+}
+
+/// A time of day, HH:MM, picked on the system's clock.
+class ClockField extends StatelessWidget {
+  const ClockField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.helper,
+  });
+
+  final String label;
+  final String value;
+  final String? helper;
+  final ValueChanged<String> onChanged;
+
+  Future<void> _pick(BuildContext context) async {
+    final parts = value.split(':');
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: (int.tryParse(parts.first) ?? 0) % 24,
+        minute: (int.tryParse(parts.last) ?? 0) % 60,
+      ),
+      // What is sent is a time of 24 hours, so that is what is picked.
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (picked == null) return;
+    String two(int v) => v.toString().padLeft(2, '0');
+    onChanged('${two(picked.hour)}:${two(picked.minute)}');
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: InkWell(
+      onTap: () => _pick(context),
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          helperText: helper,
+          helperMaxLines: 3,
+          suffixIcon: const Icon(Icons.schedule, size: 20),
+          border: const OutlineInputBorder(),
+        ),
+        child: Text(value),
+      ),
     ),
   );
 }
@@ -479,6 +555,56 @@ class FormPage extends StatelessWidget {
   );
 }
 
+/// Asks before somebody leaves a form in which something [changed].
+class UnsavedGuard extends StatelessWidget {
+  const UnsavedGuard({
+    super.key,
+    required this.changed,
+    required this.child,
+    this.body,
+  });
+
+  final bool changed;
+
+  /// What is lost, when it is more than the changes.
+  final String? body;
+  final Widget child;
+
+  Future<void> _ask(BuildContext context) async {
+    final l = L.of(context);
+    final navigator = Navigator.of(context);
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.unsavedLeaveTitle),
+        content: Text(body ?? l.unsavedLeaveBody),
+        actions: [
+          TextButton(
+            key: const Key('unsaved-stay'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l.unsavedStay),
+          ),
+          FilledButton(
+            key: const Key('unsaved-leave'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l.unsavedLeave),
+          ),
+        ],
+      ),
+    );
+    if (leave ?? false) navigator.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !changed,
+    onPopInvokedWithResult: (popped, _) {
+      if (!popped) _ask(context);
+    },
+    child: child,
+  );
+}
+
 /// What went wrong with a change, for a page that is not a [FormPage].
 class ChangeFailure extends StatelessWidget {
   const ChangeFailure({
@@ -493,4 +619,32 @@ class ChangeFailure extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       FailureBanner(failure: failure, baseUrl: session.baseUrl ?? '');
+}
+
+/// Covers the app in the app switcher while [child] is on the screen, for a
+/// field that may hold a secret beside other things.
+class SecretShown extends StatefulWidget {
+  const SecretShown({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<SecretShown> createState() => _SecretShownState();
+}
+
+class _SecretShownState extends State<SecretShown> {
+  @override
+  void initState() {
+    super.initState();
+    secretShown();
+  }
+
+  @override
+  void dispose() {
+    secretHidden();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

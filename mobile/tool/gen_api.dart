@@ -30,6 +30,12 @@ const schemaTargets = <String>[
   'Organization', // the organization itself: its name, its ids, its language
   'UsageOverview', // what the organization used this period, against its plan
   'InstallationSettings', // the server itself: heartbeat, backups, who is told
+  'InstallationHeartbeatTest', // whether the outside service answered
+  'InstallationBackupKey', // a new key pair, shown once
+  'PlanCatalog', // the plans an operator can assign
+  'OrgPlan', // and the one an organization has
+  'OrgSaaSState', // suspension, trial and support access
+  'DeletionCertificate', // what a finished deletion removed
   'DiskSpace', // how full the ClickHouse disks are, and at what level
   'AccountPrivacy', // what this account may ask for: an export, a deletion
   'LogsQueryResponse', // the log list itself: the explorer's own endpoint,
@@ -44,6 +50,8 @@ const schemaTargets = <String>[
   'CloudConnection', // one cloud account openlog polls
   'CloudConnectionList', // them, and whether this server can keep secrets
   'CloudRunList', // a connection's recent polls
+  'CloudProviderCatalog', // what each provider asks for and can be read from
+  'CloudTestResult', // whether credentials reach the provider
   'FleetPolicy', // how the fleet updates itself
   'IntegrationSettingsList', // the settings of a host, and its revisions
   'FleetRollout', // one upgrade or rollback, wave by wave
@@ -114,6 +122,9 @@ const schemaTargets = <String>[
   // which is where an integration reports whether it is collecting
   'DashboardSummary', // the dashboard list
   'Dashboard', // one dashboard with its pages and widgets
+  'DashboardVersionList', // what it was before, and who changed it
+  'DashboardVersionDetail', // what one of those versions changed
+  'DashboardShareCreated', // a public link, the only time its token is told
   'OqlResult', // what a widget's query answers
   'OqlValidation', // what is wrong with a query, before it is run
   'OqlSchema', // the event types, attributes and functions of the language
@@ -135,7 +146,14 @@ const schemaTargets = <String>[
   'ServicePackageList', // and what a service runs with
   'SecurityTimeline', // and what else happened around it
   'SecurityRuleList', // the log rules, and how far the logs were evaluated
+  'SecurityRuleConversion', // one of them as a form, and as the YAML it is kept as
+  'SecurityRulePreview', // what a rule nobody stored yet would have done
+  'SecurityRuleTemplate', // what a new one can start from
+  'SecurityRuleRecentLine', // or a line of the log
   'SecurityScanner', // openlog-scanner: whether it is there and when it may run
+  'SecurityScanCandidates', // what can become a target
+  'TwoFactorSetup',
+  'RecoveryCodes',
   'SecurityScanJobList', // what it did last
   'SecurityCompliance',
   'SecurityExposure', // which controls something watches
@@ -200,6 +218,7 @@ const responseTargets = <String>[
   'get /api/v1/alerts/deliveries 200 AlertDeliveryPage',
   'get /api/v1/alerts/templates 200 AlertTemplatePage',
   'get /api/v1/alerts/rule-types 200 AlertRuleTypePage',
+  'get /api/v1/metrics/names 200 MetricNamePage',
   'get /api/v1/apm/errors/groups/{group_id}/comments 200 ApmErrorCommentPage',
   'get /api/v1/apm/agents 200 ApmAgentsResponse',
   'get /api/v1/apm/traces 200 ApmTracePage',
@@ -255,6 +274,8 @@ const responseTargets = <String>[
   'get /api/v1/profiles/functions 200 ProfileFunctionPage',
   'get /api/v1/profiles/flame 200 ProfileFlame',
   'get /api/v1/dashboards 200 DashboardPageList',
+  'get /api/v1/dashboards/{id}/shares 200 DashboardSharePage',
+  'get /api/v1/dashboards/{id}/reports 200 DashboardReportPage',
   'get /api/v1/hosts 200 HostPage',
   'get /api/v1/containers 200 ContainerPage',
   'get /api/v1/kubernetes/pods 200 PodPage',

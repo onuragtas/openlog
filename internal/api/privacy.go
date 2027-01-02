@@ -76,15 +76,15 @@ func (s *Server) privacyRoutes(mux *http.ServeMux) {
 	if s.privacy == nil || s.accounts == nil || s.privacy.Deletions == nil {
 		return
 	}
-	session := func(pattern string, h accountFunc) {
+	// person: exports and deletions are for people, never for a key. What a person may do is up to the handler.
+	person := func(pattern string, h accountFunc) {
 		mux.Handle(pattern, s.instrument(pattern, func(rec *statusRecorder, r *http.Request) {
 			noStore(rec)
 			p, r := s.authenticate(rec, r)
 			if p == nil {
 				return
 			}
-			// Exports and deletions act on a person's own data and account, never on behalf of a key.
-			if ae := authorize(p, auth.ActManageOwnAccount); ae != nil {
+			if ae := denyKeys(p); ae != nil {
 				writeError(rec, ae)
 				return
 			}
@@ -93,18 +93,27 @@ func (s *Server) privacyRoutes(mux *http.ServeMux) {
 			}
 		}))
 	}
-	super := func(pattern string, h accountFunc) {
-		session(pattern, func(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
-			if !s.isSuperadmin(p) {
-				return &apiError{http.StatusForbidden, "permission_denied", "only openlog operators (OPENLOG_SUPERADMIN_EMAILS) can do this"}
+	// session: a person's own data and account.
+	session := func(pattern string, a auth.Action, h accountFunc) {
+		person(pattern, func(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
+			if ae := authorize(p, a); ae != nil {
+				return ae
 			}
 			return h(w, r, p)
 		})
 	}
-	session("GET /api/v1/account/privacy", s.accountPrivacy)
-	session("POST /api/v1/account/delete", s.deleteAccount)
-	session("POST /api/v1/orgs/current/deletion", s.scheduleOrgDeletion)
-	session("POST /api/v1/org-deletions/{id}/cancel", s.cancelOrgDeletion)
+	super := func(pattern string, h accountFunc) {
+		person(pattern, func(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
+			if ae := s.operatorAccess(p, "only openlog operators (OPENLOG_SUPERADMIN_EMAILS) can do this"); ae != nil {
+				return ae
+			}
+			return h(w, r, p)
+		})
+	}
+	session("GET /api/v1/account/privacy", auth.ActUseOwnAccount, s.accountPrivacy)
+	session("POST /api/v1/account/delete", auth.ActDeleteOwnAccount, s.deleteAccount)
+	person("POST /api/v1/orgs/current/deletion", s.scheduleOrgDeletion)
+	session("POST /api/v1/org-deletions/{id}/cancel", auth.ActManageOwnAccount, s.cancelOrgDeletion)
 	super("POST /api/v1/admin/orgs/{org}/deletion", s.adminScheduleOrgDeletion)
 	super("GET /api/v1/admin/org-deletions", s.adminListOrgDeletions)
 	super("POST /api/v1/admin/org-deletions/{id}/cancel", s.adminCancelOrgDeletion)
@@ -112,12 +121,12 @@ func (s *Server) privacyRoutes(mux *http.ServeMux) {
 	if s.privacy.Exports == nil {
 		return
 	}
-	session("GET /api/v1/account/data-exports", s.listPersonalExports)
-	session("POST /api/v1/account/data-exports", s.requestPersonalExport)
-	session("GET /api/v1/data-exports", s.listOrgExports)
-	session("POST /api/v1/data-exports", s.requestOrgExport)
-	session("GET /api/v1/data-exports/{id}", s.getExport)
-	session("GET /api/v1/data-exports/{id}/download", s.downloadExport)
+	session("GET /api/v1/account/data-exports", auth.ActUseOwnAccount, s.listPersonalExports)
+	session("POST /api/v1/account/data-exports", auth.ActManageOwnAccount, s.requestPersonalExport)
+	person("GET /api/v1/data-exports", s.listOrgExports)
+	person("POST /api/v1/data-exports", s.requestOrgExport)
+	person("GET /api/v1/data-exports/{id}", s.getExport)
+	person("GET /api/v1/data-exports/{id}/download", s.downloadExport)
 	mux.Handle("GET /api/v1/data-exports/download", s.instrument("GET /api/v1/data-exports/download", func(rec *statusRecorder, r *http.Request) {
 		noStore(rec)
 		if err := s.downloadExportByToken(rec, r); err != nil {
@@ -148,9 +157,10 @@ func (s *Server) writePrivacyError(w http.ResponseWriter, route string, err erro
 	s.writeAccountError(w, route, err)
 }
 
-func requireOwner(p *auth.Principal) error {
-	if !allowed(p, auth.ActDeleteOrganization) {
-		return &apiError{http.StatusForbidden, "permission_denied", "only owners of the organization can do this"}
+// requireOwner refuses everybody but owners; a is ActDeleteOrganization or ActReadOrgExports.
+func requireOwner(p *auth.Principal, a auth.Action) error {
+	if ae := authorizeOr(p, a, "only owners of the organization can do this"); ae != nil {
+		return ae
 	}
 	return nil
 }
@@ -344,7 +354,7 @@ func (s *Server) notifyDeletion(n deletion.Notify, d mailtemplates.OrgDeletionDa
 }
 
 func (s *Server) scheduleOrgDeletion(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
-	if err := requireOwner(p); err != nil {
+	if err := requireOwner(p, auth.ActDeleteOrganization); err != nil {
 		return err
 	}
 	var in struct {
@@ -405,6 +415,9 @@ func (s *Server) cancelOrgDeletion(w http.ResponseWriter, r *http.Request, p *au
 }
 
 func (s *Server) adminScheduleOrgDeletion(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
+	if ae := confirmEach(p); ae != nil { // like auth.ActDeleteOrganization
+		return ae
+	}
 	var in struct {
 		Reason    string `json:"reason"`
 		Immediate bool   `json:"immediate"`
@@ -430,7 +443,7 @@ func (s *Server) adminScheduleOrgDeletion(w http.ResponseWriter, r *http.Request
 		return err
 	}
 	s.installationAudit(r.Context(), r, p.UserID, p.Email, "admin.org_deletion_schedule", "organization", orgID,
-		map[string]any{"tenant_id": tenantID, "reason": in.Reason, "immediate": in.Immediate, "deletion_id": d.ID})
+		auth.WithDevice(map[string]any{"tenant_id": tenantID, "reason": in.Reason, "immediate": in.Immediate, "deletion_id": d.ID}, p.DeviceName, p.Elevated()))
 	s.notifyDeletion(n, mailtemplates.OrgDeletionData{Stage: mailtemplates.StageScheduled, PurgeAt: d.PurgeAfter, Operator: true})
 	writeJSON(w, http.StatusAccepted, map[string]any{"deletion": orgDeletionResponse(d, true)})
 	return nil
@@ -442,7 +455,7 @@ func (s *Server) adminCancelOrgDeletion(w http.ResponseWriter, r *http.Request, 
 		return err
 	}
 	s.installationAudit(r.Context(), r, p.UserID, p.Email, "admin.org_deletion_cancel", "organization", d.OrgID,
-		map[string]any{"tenant_id": d.TenantID, "deletion_id": d.ID})
+		auth.WithDevice(map[string]any{"tenant_id": d.TenantID, "deletion_id": d.ID}, p.DeviceName, p.Elevated()))
 	s.notifyDeletion(n, mailtemplates.OrgDeletionData{Stage: mailtemplates.StageCancelled})
 	writeJSON(w, http.StatusOK, map[string]any{"deletion": orgDeletionResponse(d, true)})
 	return nil
@@ -520,7 +533,7 @@ func (s *Server) requestPersonalExport(w http.ResponseWriter, r *http.Request, p
 }
 
 func (s *Server) listOrgExports(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
-	if err := requireOwner(p); err != nil {
+	if err := requireOwner(p, auth.ActReadOrgExports); err != nil {
 		return err
 	}
 	es, err := s.privacy.Exports.ListOrg(r.Context(), p.OrgID, 50)
@@ -532,7 +545,7 @@ func (s *Server) listOrgExports(w http.ResponseWriter, r *http.Request, p *auth.
 }
 
 func (s *Server) requestOrgExport(w http.ResponseWriter, r *http.Request, p *auth.Principal) error {
-	if err := requireOwner(p); err != nil {
+	if err := requireOwner(p, auth.ActReadOrgExports); err != nil {
 		return err
 	}
 	var in struct {
@@ -573,11 +586,17 @@ func (s *Server) visibleExport(ctx context.Context, p *auth.Principal, id string
 	}
 	switch e.Kind {
 	case dataexport.KindOrganization:
-		if allowed(p, auth.ActReadOrgExports) && p.OrgID == e.OrgID {
+		if ae := authorize(p, auth.ActReadOrgExports); p.OrgID == e.OrgID && offered(ae) {
+			if ae != nil {
+				return dataexport.Export{}, ae
+			}
 			return e, nil
 		}
 	case dataexport.KindUser:
 		if e.UserID == p.UserID {
+			if ae := authorize(p, auth.ActManageOwnAccount); ae != nil {
+				return dataexport.Export{}, ae
+			}
 			return e, nil
 		}
 	}

@@ -46,7 +46,10 @@ class _SecuritySettingsBodyState
   Future<void> _ask() async {
     final (me, _) = await attempt(widget.sections.client.operatorMe);
     if (mounted && me != null) {
-      setState(() => _operator = me.scannerPermission ?? false);
+      // Where the operator console is open to phones, both are on its pages.
+      setState(
+        () => _operator = !me.operator && (me.scannerPermission ?? false),
+      );
     }
   }
 

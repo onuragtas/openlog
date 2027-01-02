@@ -1,4 +1,4 @@
-// The three key tabs: lisans, API and tarayıcı.
+// The three key tabs: license, API and browser keys.
 //
 // One shape for all three, because the web's three tabs are one shape too:
 // a list of credentials, a form that makes one, and the value the server
@@ -9,11 +9,16 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
 import '../keys.dart';
+import '../percent.dart';
 import '../roles.dart';
 import '../session.dart';
 import 'failure_text.dart';
+import 'form_parts.dart';
 import 'list_scaffold.dart';
+import 'log_detail_screen.dart' show copyToClipboard;
 import 'severity.dart';
+import 'step_up_sheet.dart';
+import 'theme.dart';
 
 /// The frame all three share.
 class KeysTab<T> extends StatelessWidget {
@@ -24,6 +29,7 @@ class KeysTab<T> extends StatelessWidget {
     required this.emptyText,
     required this.rows,
     required this.form,
+    this.createdNote = '',
   });
 
   final SessionController session;
@@ -36,6 +42,9 @@ class KeysTab<T> extends StatelessWidget {
 
   /// The form that makes one, or nothing when this role may not.
   final Widget? form;
+
+  /// What the value that was just made is for.
+  final String createdNote;
 
   @override
   Widget build(BuildContext context) {
@@ -53,9 +62,11 @@ class KeysTab<T> extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              // Said only to those who would otherwise see the forms.
+              if (form != null) StepUpNote(session: session),
               FailureBanner(failure: c.failure, baseUrl: session.baseUrl ?? ''),
               if (c.createdValue != null || c.createdName != null)
-                CreatedKeyCard(controller: c),
+                CreatedKeyCard(controller: c, note: createdNote),
               if (c.items.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
@@ -80,63 +91,41 @@ class KeysTab<T> extends StatelessWidget {
 
 /// The value the server shows once.
 class CreatedKeyCard extends StatelessWidget {
-  const CreatedKeyCard({super.key, required this.controller});
+  const CreatedKeyCard({super.key, required this.controller, this.note = ''});
 
   final KeysController<Object?> controller;
+  final String note;
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final theme = Theme.of(context);
+    final created = l.keysCreated(controller.createdName ?? '');
     final value = controller.createdValue;
-
-    return Card(
+    if (value != null) {
+      return OnceBox(
+        key: const Key('key-created'),
+        intro: created,
+        text: value,
+        after: [l.keysShownOnce, note].join(' ').trim(),
+        share: true,
+        onClose: controller.dismissCreated,
+      );
+    }
+    // An imported license key: the operator chose the value, so there is
+    // nothing for the server to reveal.
+    return Padding(
       key: const Key('key-created'),
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l.keysCreated(controller.createdName ?? ''),
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 6),
-            if (value == null)
-              // An imported license key: the operator chose the value, so
-              // there is nothing for the server to reveal.
-              Text(
-                l.keysImported,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              )
-            else ...[
-              SelectableText(
-                value,
-                key: const Key('key-value'),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              Text(
-                l.keysShownOnce,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                key: const Key('key-dismiss'),
-                onPressed: controller.dismissCreated,
-                child: Text(l.invitationsDone),
-              ),
-            ),
-          ],
-        ),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          NoteBox(text: '$created ${l.keysImported}'),
+          TextButton(
+            key: const Key('key-dismiss'),
+            onPressed: controller.dismissCreated,
+            child: Text(l.invitationsDone),
+          ),
+        ],
       ),
     );
   }
@@ -152,6 +141,9 @@ class KeyRow extends StatelessWidget {
     required this.revokedAt,
     required this.busy,
     required this.onRevoke,
+    this.tags = const [],
+    this.value = '',
+    this.onEdit,
   });
 
   final String name;
@@ -160,6 +152,11 @@ class KeyRow extends StatelessWidget {
   final DateTime? revokedAt;
   final bool busy;
   final VoidCallback? onRevoke;
+  final VoidCallback? onEdit;
+  final List<Widget> tags;
+
+  /// The whole key, for one that is no secret. It can be copied.
+  final String value;
 
   @override
   Widget build(BuildContext context) {
@@ -180,25 +177,36 @@ class KeyRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Flexible(
-                        child: Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                      ),
-                      if (revoked) ...[
-                        const SizedBox(width: 6),
+                      Text(name, style: theme.textTheme.bodyMedium),
+                      if (revoked)
                         Tag(label: l.keysRevoked, level: SeverityLevel.unknown),
-                      ],
+                      ...tags,
                     ],
                   ),
+                  if (value.isNotEmpty)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SelectableText(
+                            value,
+                            style: mono(theme.textTheme.bodySmall),
+                          ),
+                        ),
+                        IconButton(
+                          key: Key('key-copy-$prefix'),
+                          tooltip: l.copy,
+                          icon: const Icon(Icons.copy, size: 18),
+                          onPressed: () => copyToClipboard(context, value),
+                        ),
+                      ],
+                    ),
                   Text(
-                    '$prefix… · $subtitle',
-                    maxLines: 2,
+                    value.isEmpty ? '$prefix… · $subtitle' : subtitle,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -215,11 +223,22 @@ class KeyRow extends StatelessWidget {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
               )
-            else if (!revoked && onRevoke != null)
-              TextButton(
-                key: Key('key-revoke-$prefix'),
-                onPressed: onRevoke,
-                child: Text(l.keysRevoke),
+            else if (!revoked)
+              Column(
+                children: [
+                  if (onEdit != null)
+                    TextButton(
+                      key: Key('key-edit-$prefix'),
+                      onPressed: onEdit,
+                      child: Text(l.browserKeysEdit),
+                    ),
+                  if (onRevoke != null)
+                    TextButton(
+                      key: Key('key-revoke-$prefix'),
+                      onPressed: onRevoke,
+                      child: Text(l.keysRevoke),
+                    ),
+                ],
               ),
           ],
         ),
@@ -274,10 +293,13 @@ class LicenseKeysTab extends StatefulWidget {
 
 class _LicenseKeysTabState extends State<LicenseKeysTab> {
   final _name = TextEditingController();
+  final _value = TextEditingController();
+  bool _own = false;
 
   @override
   void dispose() {
     _name.dispose();
+    _value.dispose();
     super.dispose();
   }
 
@@ -285,21 +307,32 @@ class _LicenseKeysTabState extends State<LicenseKeysTab> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final c = widget.controller;
-    final manage = can(widget.session.me?.role, 'license_keys.manage');
+    final manage =
+        can(widget.session.me?.role, 'license_keys.manage') &&
+        canStepUp(widget.session);
+    final value = _value.text.trim();
+    final problem = _own && value.isNotEmpty ? customKeyProblem(value) : null;
 
     return KeysTab<LicenseKey>(
       session: widget.session,
       controller: c,
       emptyText: l.licenseKeysEmpty,
+      createdNote: l.licenseKeysUsage,
       rows: (context, keys) => [
         for (final k in keys)
           KeyRow(
             key: Key('license-key-${k.id}'),
             name: k.name,
             prefix: k.prefix,
-            subtitle: k.lastUsedAt == null
-                ? l.keysNeverUsed
-                : l.keysLastUsed(relativeTimeOf(l, k.lastUsedAt!)),
+            tags: [if (k.custom) Tag(label: l.licenseKeysCustom)],
+            subtitle: [
+              if (k.createdByEmail.isNotEmpty)
+                l.keysCreatedBy(k.createdByEmail),
+              relativeTimeOf(l, k.createdAt),
+              k.lastUsedAt == null
+                  ? l.keysNeverUsed
+                  : l.keysLastUsed(relativeTimeOf(l, k.lastUsedAt!)),
+            ].join(' · '),
             revokedAt: k.revokedAt,
             busy: c.busy == k.id,
             onRevoke: !manage
@@ -328,9 +361,47 @@ class _LicenseKeysTabState extends State<LicenseKeysTab> {
               busy: c.busy != null,
               controller: _name,
               onChanged: () => setState(() {}),
+              ready: !_own || (value.isNotEmpty && problem == null),
+              extra: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SwitchListTile(
+                    key: const Key('license-key-own'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l.licenseKeysUseOwn),
+                    value: _own,
+                    onChanged: (v) => setState(() {
+                      _own = v;
+                      _value.clear();
+                    }),
+                  ),
+                  if (_own)
+                    SecretField(
+                      key: const Key('license-key-value'),
+                      controller: _value,
+                      label: l.licenseKeysValue,
+                      helper: l.licenseKeysValueHelp,
+                      error: switch (problem) {
+                        CustomKeyProblem.chars => l.licenseKeysValueChars,
+                        CustomKeyProblem.length => l.licenseKeysValueLength(
+                          '$customKeyMin',
+                          '$customKeyMax',
+                          '${value.length}',
+                        ),
+                        null => null,
+                      },
+                      onChanged: (_) => setState(() {}),
+                    ),
+                ],
+              ),
               onSubmit: () async {
-                await c.add(_name.text.trim());
-                if (c.failure == null) _name.clear();
+                await c.add(_name.text.trim(), value: _own ? value : null);
+                if (c.failure != null || !mounted) return;
+                setState(() {
+                  _name.clear();
+                  _value.clear();
+                  _own = false;
+                });
               },
             ),
     );
@@ -355,6 +426,19 @@ class ApiKeysTab extends StatefulWidget {
 class _ApiKeysTabState extends State<ApiKeysTab> {
   final _name = TextEditingController();
   APIKeyRole _role = APIKeyRole.viewer;
+  APIKeyRole _made = APIKeyRole.viewer;
+
+  /// Days until the key ends; null is never. The web's four, and its default.
+  int? _days = 90;
+
+  String _usage(L l) => switch (_made) {
+    APIKeyRole.viewer => l.apiKeysUsageRead,
+    APIKeyRole.findingsWriter => l.apiKeysUsageFindings,
+    APIKeyRole.scanner => l.apiKeysUsageScanner,
+    APIKeyRole.securityReader => l.apiKeysUsageSecurityReader,
+    APIKeyRole.buildWriter => l.apiKeysUsageBuilds,
+    _ => l.apiKeysUsageWriting,
+  };
 
   @override
   void dispose() {
@@ -378,7 +462,10 @@ class _ApiKeysTabState extends State<ApiKeysTab> {
     final l = L.of(context);
     final c = widget.controller;
     final role = widget.session.me?.role;
-    final create = can(role, 'api_keys.create');
+    final create = can(role, 'api_keys.create') && canStepUp(widget.session);
+    // Everybody revokes the keys they made, an admin all of them.
+    final revokeAny = can(role, 'api_keys.revoke_any');
+    final myId = widget.session.me?.user?.id;
     // A key above viewer changes configuration, so only admins and owners
     // may make one (D-133) -- the choice is narrowed, not the whole form.
     final writing = can(role, 'api_keys.create_writing');
@@ -387,14 +474,28 @@ class _ApiKeysTabState extends State<ApiKeysTab> {
       session: widget.session,
       controller: c,
       emptyText: l.apiKeysEmpty,
+      createdNote: _usage(l),
       rows: (context, keys) => [
         for (final k in keys)
           KeyRow(
             key: Key('api-key-${k.id}'),
             name: k.name,
             prefix: k.prefix,
+            tags: [
+              // A key that can change something is marked.
+              Tag(
+                label: _roleName(l, k.role),
+                level: k.scope == APIKeyScope.write
+                    ? SeverityLevel.warning
+                    : SeverityLevel.unknown,
+              ),
+              if (k.revokedAt == null &&
+                  (k.expiresAt?.isBefore(DateTime.now()) ?? false))
+                Tag(label: l.keysExpired, level: SeverityLevel.warning),
+            ],
             subtitle: [
-              _roleName(l, k.role),
+              if (k.createdByEmail.isNotEmpty)
+                l.keysCreatedBy(k.createdByEmail),
               if (k.lastUsedAt != null)
                 l.keysLastUsed(relativeTimeOf(l, k.lastUsedAt!))
               else
@@ -404,7 +505,7 @@ class _ApiKeysTabState extends State<ApiKeysTab> {
             ].join(' · '),
             revokedAt: k.revokedAt,
             busy: c.busy == k.id,
-            onRevoke: !create
+            onRevoke: !create || !(revokeAny || k.createdByUserId == myId)
                 ? null
                 : () async {
                     if (await confirmRevoke(
@@ -427,62 +528,88 @@ class _ApiKeysTabState extends State<ApiKeysTab> {
               busy: c.busy != null,
               controller: _name,
               onChanged: () => setState(() {}),
-              extra: DropdownButtonFormField<APIKeyRole>(
-                key: const Key('api-key-role'),
-                initialValue: _role,
-                decoration: InputDecoration(
-                  labelText: l.membersRole,
-                  helperText: !writing
-                      ? l.apiKeysViewerOnly
-                      : _role == APIKeyRole.findingsWriter
-                      ? l.roleFindingsWriterHint
-                      : _role == APIKeyRole.scanner
-                      ? l.roleScannerHint
-                      : _role == APIKeyRole.securityReader
-                      ? l.roleSecurityReaderHint
-                      : _role == APIKeyRole.buildWriter
-                      ? l.roleBuildWriterHint
-                      : null,
-                  helperMaxLines: 2,
-                  border: const OutlineInputBorder(),
-                  isDense: true,
-                ),
-                items: [
-                  DropdownMenuItem(
-                    value: APIKeyRole.viewer,
-                    child: Text(_roleName(l, APIKeyRole.viewer)),
+              extra: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DropdownButtonFormField<APIKeyRole>(
+                    key: const Key('api-key-role'),
+                    isExpanded: true,
+                    initialValue: _role,
+                    decoration: InputDecoration(
+                      labelText: l.membersRole,
+                      helperText: !writing
+                          ? l.apiKeysViewerOnly
+                          : _role == APIKeyRole.findingsWriter
+                          ? l.roleFindingsWriterHint
+                          : _role == APIKeyRole.scanner
+                          ? l.roleScannerHint
+                          : _role == APIKeyRole.securityReader
+                          ? l.roleSecurityReaderHint
+                          : _role == APIKeyRole.buildWriter
+                          ? l.roleBuildWriterHint
+                          : null,
+                      helperMaxLines: 2,
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                        value: APIKeyRole.viewer,
+                        child: Text(_roleName(l, APIKeyRole.viewer)),
+                      ),
+                      if (writing) ...[
+                        DropdownMenuItem(
+                          value: APIKeyRole.securityReader,
+                          child: Text(_roleName(l, APIKeyRole.securityReader)),
+                        ),
+                        DropdownMenuItem(
+                          value: APIKeyRole.member,
+                          child: Text(_roleName(l, APIKeyRole.member)),
+                        ),
+                        DropdownMenuItem(
+                          value: APIKeyRole.admin,
+                          child: Text(_roleName(l, APIKeyRole.admin)),
+                        ),
+                        DropdownMenuItem(
+                          value: APIKeyRole.findingsWriter,
+                          child: Text(_roleName(l, APIKeyRole.findingsWriter)),
+                        ),
+                        DropdownMenuItem(
+                          value: APIKeyRole.scanner,
+                          child: Text(_roleName(l, APIKeyRole.scanner)),
+                        ),
+                        DropdownMenuItem(
+                          value: APIKeyRole.buildWriter,
+                          child: Text(_roleName(l, APIKeyRole.buildWriter)),
+                        ),
+                      ],
+                    ],
+                    onChanged: (r) => setState(() => _role = r ?? _role),
                   ),
-                  if (writing) ...[
-                    DropdownMenuItem(
-                      value: APIKeyRole.securityReader,
-                      child: Text(_roleName(l, APIKeyRole.securityReader)),
-                    ),
-                    DropdownMenuItem(
-                      value: APIKeyRole.member,
-                      child: Text(_roleName(l, APIKeyRole.member)),
-                    ),
-                    DropdownMenuItem(
-                      value: APIKeyRole.admin,
-                      child: Text(_roleName(l, APIKeyRole.admin)),
-                    ),
-                    DropdownMenuItem(
-                      value: APIKeyRole.findingsWriter,
-                      child: Text(_roleName(l, APIKeyRole.findingsWriter)),
-                    ),
-                    DropdownMenuItem(
-                      value: APIKeyRole.scanner,
-                      child: Text(_roleName(l, APIKeyRole.scanner)),
-                    ),
-                    DropdownMenuItem(
-                      value: APIKeyRole.buildWriter,
-                      child: Text(_roleName(l, APIKeyRole.buildWriter)),
-                    ),
-                  ],
+                  const SizedBox(height: 10),
+                  ChoiceField<int>(
+                    key: const Key('api-key-expiry'),
+                    label: l.apiKeysExpiry,
+                    value: _days ?? 0,
+                    options: [
+                      (0, l.apiKeysExpiryOptionsNever),
+                      (30, l.apiKeysExpiryOptionsD30),
+                      (90, l.apiKeysExpiryOptionsD90),
+                      (365, l.apiKeysExpiryOptionsD365),
+                    ],
+                    onChanged: (v) => setState(() => _days = v == 0 ? null : v),
+                  ),
                 ],
-                onChanged: (r) => setState(() => _role = r ?? _role),
               ),
               onSubmit: () async {
-                await c.add(_name.text.trim(), _role.wire);
+                setState(() => _made = _role);
+                await c.add(
+                  _name.text.trim(),
+                  _role.wire,
+                  expiresAt: _days == null
+                      ? null
+                      : DateTime.now().add(Duration(days: _days!)),
+                );
                 if (c.failure == null) _name.clear();
               },
             ),
@@ -506,49 +633,60 @@ class BrowserKeysTab extends StatefulWidget {
 }
 
 class _BrowserKeysTabState extends State<BrowserKeysTab> {
-  final _name = TextEditingController();
-  final _service = TextEditingController();
-  final _allowlist = TextEditingController();
-  BrowserKeyKind _kind = BrowserKeyKind.browser;
+  Future<void> _edit([BrowserKey? key]) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => BrowserKeyFormScreen(
+        session: widget.session,
+        controller: widget.controller,
+        original: key,
+      ),
+    ),
+  );
 
-  @override
-  void dispose() {
-    _name.dispose();
-    _service.dispose();
-    _allowlist.dispose();
-    super.dispose();
-  }
+  String _mode(L l, BrowserKeyAnalyticsMode? m) => switch (m) {
+    BrowserKeyAnalyticsMode.visitors => l.browserKeysAnalyticsModesVisitors,
+    BrowserKeyAnalyticsMode.sessions => l.browserKeysAnalyticsModesSessions,
+    _ => l.browserKeysAnalyticsModesOff,
+  };
 
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
-    final theme = Theme.of(context);
     final c = widget.controller;
-    final manage = can(widget.session.me?.role, 'browser_keys.manage');
-    final mobile = _kind == BrowserKeyKind.mobile;
-    final allowlist = parseAllowlist(_allowlist.text);
+    final manage =
+        can(widget.session.me?.role, 'browser_keys.manage') &&
+        canStepUp(widget.session);
 
     return KeysTab<BrowserKey>(
       session: widget.session,
       controller: c,
       emptyText: l.browserKeysEmpty,
+      createdNote: l.browserKeysUsage,
       rows: (context, keys) => [
         for (final k in keys)
           KeyRow(
             key: Key('browser-key-${k.id}'),
             name: k.name,
+            prefix: k.prefix,
             // The one credential openlog reads back: it ships inside a web
             // page, so withholding it here would only be theatre.
-            prefix: k.key.isEmpty ? k.prefix : k.key,
+            value: k.key,
             subtitle: [
               k.serviceName,
               if (k.environment.isNotEmpty) k.environment,
-              k.kind == BrowserKeyKind.mobile
-                  ? l.browserKeysApps(k.appIds.length)
-                  : l.browserKeysOrigins(k.origins.length),
+              (k.kind == BrowserKeyKind.mobile ? k.appIds : k.origins).join(
+                ', ',
+              ),
+              '${l.browserKeysSampleRate} ${formatPercent(k.sampleRate, digits: 2)}',
+              '${k.rateLimitPerMinute} ${l.browserKeysRateLimit}',
+              '${l.browserKeysAnalyticsMode}: ${_mode(l, k.analyticsMode)}',
+              k.lastUsedAt == null
+                  ? l.keysNeverUsed
+                  : l.keysLastUsed(relativeTimeOf(l, k.lastUsedAt!)),
             ].join(' · '),
             revokedAt: k.revokedAt,
             busy: c.busy == k.id,
+            onEdit: manage ? () => _edit(k) : null,
             onRevoke: !manage
                 ? null
                 : () async {
@@ -564,106 +702,236 @@ class _BrowserKeysTabState extends State<BrowserKeysTab> {
       ],
       form: !manage
           ? null
-          : Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l.browserKeysNew, style: theme.textTheme.titleSmall),
-                    const SizedBox(height: 10),
-                    TextField(
-                      key: const Key('browser-key-name'),
-                      controller: _name,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        labelText: l.keysName,
-                        border: const OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      key: const Key('browser-key-service'),
-                      controller: _service,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        labelText: l.browserKeysService,
-                        border: const OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    SegmentedButton<BrowserKeyKind>(
-                      key: const Key('browser-key-kind'),
-                      showSelectedIcon: false,
-                      segments: [
-                        ButtonSegment(
-                          value: BrowserKeyKind.browser,
-                          label: Text(l.browserKeysKindBrowser),
-                        ),
-                        ButtonSegment(
-                          value: BrowserKeyKind.mobile,
-                          label: Text(l.browserKeysKindMobile),
-                        ),
-                      ],
-                      selected: {_kind},
-                      onSelectionChanged: (s) =>
-                          setState(() => _kind = s.first),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      key: const Key('browser-key-allowlist'),
-                      controller: _allowlist,
-                      minLines: 2,
-                      maxLines: 4,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        // Exactly one allowlist goes with the kind, and the
-                        // other one is a 400 -- so the field changes with
-                        // the choice rather than offering both.
-                        labelText: mobile
-                            ? l.browserKeysAppIds
-                            : l.browserKeysOriginsLabel,
-                        helperText: mobile
-                            ? l.browserKeysAppIdsHint
-                            : l.browserKeysOriginsHint,
-                        helperMaxLines: 2,
-                        border: const OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: FilledButton(
-                        key: const Key('browser-key-create'),
-                        onPressed:
-                            c.busy != null ||
-                                _name.text.trim().isEmpty ||
-                                _service.text.trim().isEmpty ||
-                                allowlist.isEmpty
-                            ? null
-                            : () async {
-                                await c.add(
-                                  name: _name.text.trim(),
-                                  serviceName: _service.text.trim(),
-                                  kind: _kind.wire,
-                                  allowlist: allowlist,
-                                );
-                                if (c.failure == null) {
-                                  _name.clear();
-                                  _service.clear();
-                                  _allowlist.clear();
-                                }
-                              },
-                        child: Text(l.keysCreate),
-                      ),
-                    ),
-                  ],
-                ),
+          : Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton(
+                key: const Key('browser-key-new'),
+                onPressed: c.busy != null ? null : _edit,
+                child: Text(l.browserKeysNew),
               ),
             ),
+    );
+  }
+}
+
+/// Everything a browser key may do. Its value is not here: it stays as it is,
+/// so a change needs no new version of the page or app.
+class BrowserKeyFormScreen extends StatefulWidget {
+  const BrowserKeyFormScreen({
+    super.key,
+    required this.session,
+    required this.controller,
+    this.original,
+  });
+
+  final SessionController session;
+  final BrowserKeysController controller;
+
+  /// Null to make a new one.
+  final BrowserKey? original;
+
+  @override
+  State<BrowserKeyFormScreen> createState() => _BrowserKeyFormScreenState();
+}
+
+class _BrowserKeyFormScreenState extends State<BrowserKeyFormScreen> {
+  late final _d = switch (widget.original) {
+    final k? => BrowserKeyDraft.of(k),
+    null => BrowserKeyDraft(),
+  };
+  late final _before = _text;
+  late final _fields = {
+    for (final (key, value) in [
+      ('name', _d.name),
+      ('service', _d.serviceName),
+      ('environment', _d.environment),
+      ('origins', _d.origins),
+      ('apps', _d.appIds),
+      ('rate', _d.rateLimit),
+      ('sample', _d.sampleRate),
+    ])
+      key: TextEditingController(text: value),
+  };
+  bool _leave = false;
+
+  /// What the form would send, to see whether anything was changed.
+  String get _text => [
+    _d.name,
+    _d.serviceName,
+    _d.environment,
+    _d.mobile,
+    _d.origins,
+    _d.appIds,
+    _d.rateLimit,
+    _d.sampleRate,
+    _d.analyticsMode,
+  ].join('\u0000');
+
+  @override
+  void initState() {
+    super.initState();
+    _before; // before anything is typed
+  }
+
+  @override
+  void dispose() {
+    for (final c in _fields.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final c = widget.controller;
+    switch (widget.original) {
+      case final k?:
+        await c.change(k.id, _d);
+      case null:
+        await c.add(_d);
+    }
+    if (!mounted) return;
+    if (c.failure == null) {
+      setState(() => _leave = true);
+      Navigator.of(context).pop();
+    }
+  }
+
+  Widget _field(
+    String key,
+    String label,
+    ValueChanged<String> set, {
+    String? helper,
+    String? hint,
+    String? error,
+    int lines = 1,
+    TextInputType? keyboard,
+    bool enabled = true,
+  }) => LabelledField(
+    key: Key('browser-key-$key'),
+    controller: _fields[key]!,
+    label: label,
+    helper: helper,
+    hint: hint,
+    error: error,
+    lines: lines,
+    plain: true,
+    keyboard: keyboard,
+    enabled: enabled,
+    onChanged: (v) => setState(() => set(v)),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final c = widget.controller;
+    return UnsavedGuard(
+      changed: !_leave && _text != _before,
+      child: ListenableBuilder(
+        listenable: c,
+        builder: (context, _) => FormPage(
+          title: widget.original == null
+              ? l.browserKeysNew
+              : l.browserKeysEditTitle,
+          failure: c.failure,
+          baseUrl: widget.session.baseUrl ?? '',
+          children: [
+            if (widget.original != null)
+              Text(l.browserKeysEditDescription, style: mutedText(context)),
+            _field('name', l.keysName, (v) => _d.name = v),
+            _field(
+              'service',
+              l.browserKeysService,
+              (v) => _d.serviceName = v,
+              hint: 'shop-web',
+            ),
+            _field(
+              'environment',
+              l.browserKeysEnvironment,
+              (v) => _d.environment = v,
+              hint: 'production',
+            ),
+            SegmentedButton<bool>(
+              key: const Key('browser-key-kind'),
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  label: Text(l.browserKeysKindBrowser),
+                ),
+                ButtonSegment(
+                  value: true,
+                  label: Text(l.browserKeysKindMobile),
+                ),
+              ],
+              selected: {_d.mobile},
+              onSelectionChanged: (v) => setState(() => _d.mobile = v.first),
+            ),
+            Text(l.browserKeysKindHelp, style: mutedText(context)),
+            // Exactly one list goes with the kind, and the other one is a 400.
+            if (_d.mobile)
+              _field(
+                'apps',
+                l.browserKeysAppIds,
+                (v) => _d.appIds = v,
+                helper: l.browserKeysAppIdsHelp,
+                hint: 'com.example.shop',
+                lines: 2,
+              )
+            else
+              _field(
+                'origins',
+                l.browserKeysOriginsLabel,
+                (v) => _d.origins = v,
+                helper: l.browserKeysOriginsHelp,
+                hint: 'https://shop.example.com',
+                lines: 2,
+                keyboard: TextInputType.multiline,
+              ),
+            _field(
+              'rate',
+              l.browserKeysRateLimit,
+              (v) => _d.rateLimit = v,
+              error: _d.rateWrong
+                  ? l.browserKeysRateLimitHelp(
+                      '${BrowserKeyDraft.minRate}',
+                      '${BrowserKeyDraft.maxRate}',
+                    )
+                  : null,
+              keyboard: TextInputType.number,
+            ),
+            _field(
+              'sample',
+              l.browserKeysSampleRate,
+              (v) => _d.sampleRate = v,
+              helper: l.browserKeysSampleRateHelp,
+              error: _d.sampleWrong ? l.browserKeysSampleRateHelp : null,
+              keyboard: const TextInputType.numberWithOptions(decimal: true),
+            ),
+            ChoiceField<String>(
+              key: const Key('browser-key-analytics'),
+              label: l.browserKeysAnalyticsMode,
+              helper: l.browserKeysAnalyticsModeHelp,
+              value: _d.analyticsMode,
+              options: [
+                ('visitors', l.browserKeysAnalyticsModesVisitors),
+                ('sessions', l.browserKeysAnalyticsModesSessions),
+                ('off', l.browserKeysAnalyticsModesOff),
+              ],
+              onChanged: (v) => setState(() => _d.analyticsMode = v),
+            ),
+            FormButtons(
+              actionKey: const Key('browser-key-save'),
+              action: widget.original == null ? l.keysCreate : l.keysSave,
+              busy: c.busy != null,
+              onAction:
+                  _d.complete && (widget.original == null || _text != _before)
+                  ? _save
+                  : null,
+              onCancel: () => Navigator.of(context).maybePop(),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -681,8 +949,11 @@ class _NameForm extends StatelessWidget {
     required this.onChanged,
     required this.onSubmit,
     this.extra,
+    this.ready = true,
   });
 
+  /// Whether what [extra] asks for is filled in.
+  final bool ready;
   final Key fieldKey;
   final Key buttonKey;
   final String title;
@@ -722,7 +993,7 @@ class _NameForm extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: FilledButton(
                 key: buttonKey,
-                onPressed: busy || controller.text.trim().isEmpty
+                onPressed: busy || !ready || controller.text.trim().isEmpty
                     ? null
                     : onSubmit,
                 child: Text(l.keysCreate),

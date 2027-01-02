@@ -150,6 +150,18 @@ Map<String, Object?> _detail({
   'saas_mode': true,
 };
 
+final _orgPlan = {
+  'organization': {'id': 'o2', 'name': 'Acme', 'tenant_id': 'acme'},
+  'billing': {'provider': '', 'customer_id': '', 'subscription_id': ''},
+  'plan_id': 'team',
+  'assigned': true,
+  'effective': {..._plan('team', 0), 'name': 'Team'},
+  'overrides': <String, Object?>{},
+  'note': '',
+  'updated_at': null,
+  'updated_by': '',
+};
+
 Map<String, Object?> _plan(String id, int trial) => {
   'id': id,
   'name': id.toUpperCase(),
@@ -169,7 +181,15 @@ class OperatorServer extends SetupServer {
     Map<String, Object?> Function()? detail,
   }) : super((r) {
          final path = r.url.path.replaceFirst('/api/v1/', '');
-         if (path == 'plans') return null; // set by the tests that need them
+         if (path == 'plans') {
+           return (
+             200,
+             {
+               'default': 'team',
+               'plans': [_plan('team', 0), _plan('pro', 30)],
+             },
+           );
+         }
          return switch ((r.method, path)) {
            ('GET', 'operator/orgs') => (
              200,
@@ -180,6 +200,13 @@ class OperatorServer extends SetupServer {
              },
            ),
            ('GET', 'operator/orgs/o2') => (200, (detail ?? _detail)()),
+           ('GET', 'admin/orgs/o2/plan') ||
+           ('PUT', 'admin/orgs/o2/plan') => (200, _orgPlan),
+           ('GET', 'admin/org-deletions') => (200, {'deletions': <Object>[]}),
+           ('GET', 'admin/deletion-certificates') => (
+             200,
+             {'certificates': <Object>[]},
+           ),
            ('GET', 'operator/flags') => (
              200,
              {
@@ -301,6 +328,23 @@ void main() {
       'status': 'dismissed',
       'note': 'a load test',
     });
+  });
+
+  testWidgets('its plan and its deletion are on the same page', (tester) async {
+    final server = OperatorServer();
+    await showSetup(tester, server, server.org());
+    expect(find.text('Team'), findsOneWidget);
+    expect(find.byKey(const Key('org-delete')), findsOneWidget);
+    int reads() => server.requests
+        .where((r) => r.method == 'GET' && r.url.path.endsWith('/orgs/o2'))
+        .length;
+    final before = reads();
+    await tapKey(tester, 'org-plan-change');
+    await type(tester, 'plan-note', 'asked by mail');
+    await tapKey(tester, 'edit-save');
+    expect(server.bodyOf('PUT admin/orgs/o2/plan')['note'], 'asked by mail');
+    // The overview names the plan too.
+    expect(reads(), before + 1);
   });
 
   testWidgets('a suspended organization is let go again', (tester) async {

@@ -2,9 +2,9 @@
 //
 // The web's editor asks the server both questions -- `query/schema` for
 // completion, `query/validate` for the underlines -- and this app asks the
-// same two. A phone has no completion popup, so the schema feeds the guided
-// builder instead; the validation is a list under the box, which is where the
-// web puts it too.
+// same two. The schema feeds the suggestions of the editor and the guided
+// builder; the validation is a list under the box, which is where the web puts
+// it too.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -131,7 +131,12 @@ class OqlValidationController extends ChangeNotifier {
   OqlValidationController(
     this.client, {
     this.delay = const Duration(milliseconds: 400),
+    this.variables,
   });
+
+  /// The values a dashboard puts in, without which the server would say that
+  /// a variable is unknown.
+  final Map<String, Object?> Function()? variables;
 
   final OpenlogClient client;
   final Duration delay;
@@ -168,7 +173,10 @@ class OqlValidationController extends ChangeNotifier {
     checking = true;
     notifyListeners();
     try {
-      final answer = await client.validateQuery(q);
+      final answer = await client.validateQuery(
+        q,
+        variables: variables?.call() ?? const {},
+      );
       result = answer;
       checked = q;
       failure = null;

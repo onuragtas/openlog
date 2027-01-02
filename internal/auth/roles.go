@@ -4,6 +4,8 @@
 // Store interface (PostgreSQL in production, see internal/store/postgres).
 package auth
 
+import "maps"
+
 // Role is a membership role. Roles are ordered: owner > admin > member > viewer.
 // An API key carries a role too (viewer, member or admin; D-133), so one matrix
 // below describes what users and keys may do.
@@ -84,8 +86,13 @@ const (
 	ActListMembers       Action = "members.list"
 	ActManageMembers     Action = "members.manage"
 	ActManageInvitations Action = "invitations.manage"
+	// ActListInvitations is apart from managing them because a phone may look without a step-up; ActSendInvitation because what it makes lets
+	// somebody in long after the step-up.
+	ActListInvitations   Action = "invitations.list"
+	ActSendInvitation    Action = "invitations.send"
 	ActListLicenseKeys   Action = "license_keys.list"
 	ActManageLicenseKeys Action = "license_keys.manage"
+	ActCreateLicenseKey  Action = "license_keys.create"
 	// Browser keys of the RUM SDK (rum.md §3). Listing one reveals nothing secret — the value is public
 	// by construction — but creating one mints a credential, so it stays with a human like every other
 	// credential operation.
@@ -193,11 +200,29 @@ const (
 	// ActOperateScannerPermission is allowing an organization to use the scanner (operator.go, D-171) or the installation's reviewer (D-184). Who is an operator is not a role; the
 	// handler looks that up. This only says what kind of caller may.
 	ActOperateScannerPermission Action = "operator.scanner_permission"
+	// ActOperate is the operator console: organizations, support sessions, flags (operator.go, D-105). Likewise only what kind of caller may.
+	ActOperate Action = "operator.console"
 
 	// ActManageOwnAccount is everything a principal does to its own account rather than to an
 	// organization: sign out, change the password or language, list and revoke sessions, export
 	// or delete personal data. It needs no membership, and no API key can do it.
 	ActManageOwnAccount Action = "account.manage"
+	// ActUseOwnAccount is the part of it that a phone does without a step-up: seeing one's sessions, the language, the verification e-mail.
+	ActUseOwnAccount Action = "account.use"
+	// ActProtectOwnAccount is how the account is protected: password, second factor, recovery codes.
+	ActProtectOwnAccount Action = "account.protect"
+	// ActConfirmTwoFactor finishes a setup that ActProtectOwnAccount began. It takes a code of the new secret, which only the answer to that
+	// has shown, so a phone is not asked to prove itself a second time.
+	ActConfirmTwoFactor Action = "account.two_factor_confirm"
+	ActDeleteOwnAccount Action = "account.delete"
+
+	// Single sign-on, domains and SCIM (internal/sso): how people get in. Changing a connection or its roles and making a SCIM token is
+	// apart, because it goes on letting people in.
+	ActReadSSO         Action = "sso.read"
+	ActManageSSO       Action = "sso.manage"
+	ActChangeSSO       Action = "sso.change"
+	ActEnforceSSO      Action = "sso.enforce"
+	ActCreateSCIMToken Action = "scim_tokens.create"
 )
 
 // Permission is what one operation requires.
@@ -217,10 +242,15 @@ type Permission struct {
 	ScannerOnly bool
 	// SecurityReader also admits an API key with RoleSecurityReader. Without it such a key gets what a viewer key gets.
 	SecurityReader bool
-	// StepUp lets a device session do a UserOnly operation after the person has proved themselves again on it (elevation.go, D-181). Off
-	// unless it is set here: a new UserOnly action stays with the browser until somebody decides otherwise and writes the reason into
+	// StepUp lets a device session do a UserOnly operation after the person has proved themselves again on it (elevation.go, D-181, D-198).
+	// Off unless it is set here: a new UserOnly action stays with the browser until somebody decides otherwise and writes the reason into
 	// docs/contracts/api.md "Step-up on a device".
 	StepUp bool
+	// Fresh, with StepUp: the proof is asked for every single time and not once in ten minutes. For what makes something that outlives them
+	// (a key, an invitation, a role) or changes how the account is protected: a phone taken out of a hand is often still elevated.
+	Fresh bool
+	// Device lets a device session do a UserOnly operation as it is: reading what the person may see, which a key may not, and little else.
+	Device bool
 }
 
 // matrix is the permission matrix (docs/contracts/api.md "Roles"). It is the only
@@ -265,7 +295,7 @@ var matrix = map[Action]Permission{
 	ActIngestFindings: {Min: RoleAdmin, FindingsWriter: true, Scanner: true},
 	ActIngestReports:  {Min: RoleAdmin, FindingsWriter: true},
 	ActIngestBuilds:   {Min: RoleAdmin, BuildWriter: true},
-	ActManageScanner:  {Min: RoleAdmin, UserOnly: true},
+	ActManageScanner:  {Min: RoleAdmin, UserOnly: true, StepUp: true},
 	ActSetUpScanner:   {Min: RoleAdmin, UserOnly: true, StepUp: true},
 	ActManageReviews:  {Min: RoleAdmin, UserOnly: true, StepUp: true},
 	ActBlockAddress:   {Min: RoleAdmin, UserOnly: true, StepUp: true},
@@ -273,29 +303,45 @@ var matrix = map[Action]Permission{
 	ActManageChecks:   {Min: RoleAdmin, UserOnly: true, StepUp: true},
 	ActRunScans:       {Min: RoleOwner, Scanner: true, ScannerOnly: true},
 
-	// Identity, credentials and the installation itself: signed-in users only.
-	ActManageMembers:       {Min: RoleAdmin, UserOnly: true},
-	ActManageInvitations:   {Min: RoleAdmin, UserOnly: true},
-	ActManageLicenseKeys:   {Min: RoleAdmin, UserOnly: true},
-	ActManageBrowserKeys:   {Min: RoleAdmin, UserOnly: true},
-	ActManageSourceMaps:    {Min: RoleAdmin, UserOnly: true},
-	ActCreateAPIKey:        {Min: RoleMember, UserOnly: true},
-	ActCreateWritingAPIKey: {Min: RoleAdmin, UserOnly: true},
-	ActRevokeAPIKey:        {Min: RoleMember, UserOnly: true},
-	ActRevokeAnyAPIKey:     {Min: RoleAdmin, UserOnly: true},
-	ActManageFleet:         {Min: RoleAdmin, UserOnly: true},
-	ActRequestUpdate:       {Min: RoleAdmin, UserOnly: true},
-	ActManageQueryLimits:   {Min: RoleOwner, UserOnly: true},
+	// Identity, credentials and the installation itself: signed-in users only, on a device after a step-up.
+	ActManageMembers:       {Min: RoleAdmin, UserOnly: true, StepUp: true, Fresh: true},
+	ActListInvitations:     {Min: RoleAdmin, UserOnly: true, Device: true},
+	ActSendInvitation:      {Min: RoleAdmin, UserOnly: true, StepUp: true, Fresh: true},
+	ActManageInvitations:   {Min: RoleAdmin, UserOnly: true, StepUp: true},
+	ActCreateLicenseKey:    {Min: RoleAdmin, UserOnly: true, StepUp: true, Fresh: true},
+	ActManageLicenseKeys:   {Min: RoleAdmin, UserOnly: true, StepUp: true},
+	ActManageBrowserKeys:   {Min: RoleAdmin, UserOnly: true, StepUp: true}, // not Fresh: the value is public, in every page that uses it
+	ActManageSourceMaps:    {Min: RoleAdmin, UserOnly: true, StepUp: true},
+	ActCreateAPIKey:        {Min: RoleMember, UserOnly: true, StepUp: true, Fresh: true},
+	ActCreateWritingAPIKey: {Min: RoleAdmin, UserOnly: true, StepUp: true, Fresh: true},
+	ActRevokeAPIKey:        {Min: RoleMember, UserOnly: true, StepUp: true},
+	ActRevokeAnyAPIKey:     {Min: RoleAdmin, UserOnly: true, StepUp: true},
+	ActManageFleet:         {Min: RoleAdmin, UserOnly: true, StepUp: true},
+	ActRequestUpdate:       {Min: RoleAdmin, UserOnly: true, StepUp: true},
+	ActManageQueryLimits:   {Min: RoleOwner, UserOnly: true, StepUp: true},
 	ActReadDiskSpace:       {Min: RoleAdmin},
 	ActReadInstallation:    {Min: RoleAdmin},
-	ActManageDiskSpace:     {Min: RoleOwner, UserOnly: true},
-	ActManageSupportAccess: {Min: RoleOwner, UserOnly: true},
-	ActDeleteOrganization:  {Min: RoleOwner, UserOnly: true},
-	ActReadOrgExports:      {Min: RoleOwner, UserOnly: true},
-	ActManageOwnAccount:    {UserOnly: true},
+	ActManageDiskSpace:     {Min: RoleOwner, UserOnly: true, StepUp: true},
+	ActManageSupportAccess: {Min: RoleOwner, UserOnly: true, StepUp: true},
+	ActDeleteOrganization:  {Min: RoleOwner, UserOnly: true, StepUp: true, Fresh: true},
+	ActReadOrgExports:      {Min: RoleOwner, UserOnly: true, StepUp: true},
+	ActReadSSO:             {Min: RoleAdmin, UserOnly: true, Device: true},
+	ActManageSSO:           {Min: RoleAdmin, UserOnly: true, StepUp: true},
+	ActChangeSSO:           {Min: RoleAdmin, UserOnly: true, StepUp: true, Fresh: true},
+	ActEnforceSSO:          {Min: RoleOwner, UserOnly: true, StepUp: true, Fresh: true},
+	ActCreateSCIMToken:     {Min: RoleAdmin, UserOnly: true, StepUp: true, Fresh: true},
+	ActUseOwnAccount:       {UserOnly: true, Device: true},
+	ActManageOwnAccount:    {UserOnly: true, StepUp: true},
+	ActProtectOwnAccount:   {UserOnly: true, StepUp: true, Fresh: true},
+	ActConfirmTwoFactor:    {UserOnly: true, Device: true},
+	ActDeleteOwnAccount:    {UserOnly: true, StepUp: true, Fresh: true},
 
 	ActOperateScannerPermission: {UserOnly: true, StepUp: true},
+	ActOperate:                  {UserOnly: true, StepUp: true},
 }
+
+// Matrix returns a copy of the permission matrix, for tests that have to look at every action.
+func Matrix() map[Action]Permission { return maps.Clone(matrix) }
 
 // Can reports whether role r may perform a, by role rank alone. Unknown actions
 // and actions that need no organization are denied; callers that authorize a
@@ -310,8 +356,9 @@ func (r Role) Can(a Action) bool {
 // (directly or through Authorize), so a principal's kind and role are compared
 // in exactly one place.
 //
-// Errors: ErrUnauthenticated (no principal), ErrPermissionDenied, ErrStepUpRequired (a device session that could do this after the person
-// proves themselves again; the role is checked before, so nobody is asked for a password in vain).
+// Errors: ErrUnauthenticated (no principal), ErrPermissionDenied, ErrStepUpRequired and ErrConfirmationRequired (a device session that could do
+// this after the person proves themselves again, for ten minutes or for this request; the role is checked before, so nobody is asked for a
+// password in vain).
 func Allow(p *Principal, perm Permission) error {
 	if p == nil {
 		return unauthenticated("missing credentials")
@@ -321,8 +368,11 @@ func Allow(p *Principal, perm Permission) error {
 		switch {
 		case p.Kind != KindDevice:
 			return denied("this operation requires a signed-in user; API keys cannot perform it")
+		case perm.Device:
 		case !perm.StepUp:
 			return denied("this operation requires a signed-in browser session; a device session cannot perform it")
+		case perm.Fresh && !p.Confirmed:
+			granted = errConfirmationRequired
 		case !p.Elevated():
 			granted = errStepUpRequired
 		}

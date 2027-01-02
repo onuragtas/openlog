@@ -4,7 +4,9 @@
 // A device session lives for months, so the server refuses it what would do
 // harm in the wrong hands, until the person has entered the password again and
 // the second factor if they have one. That holds for ten minutes, on this
-// device and in this organization. The server decides; what is here only says
+// device and in this organization. What makes something that outlives them (a
+// key, an invitation, a new role) is asked about each time (D-198), and the
+// client sends the answer along with that one request. The server decides; what is here only says
 // beforehand whether it can work.
 import 'api/client.dart';
 import 'api/schema.g.dart';
@@ -97,10 +99,15 @@ Future<(T?, SessionFailure?)> attempt<T>(Future<T> Function() change) async {
 }
 
 SessionFailure changeFailureOf(ApiException e) {
-  if (e.code == 'step_up_cancelled' || e.needsStepUp) {
+  if (e.code == 'step_up_cancelled' || e.needsStepUp || e.needsConfirmation) {
     return const SessionFailure('stepUpCancelled', '');
   }
   if (e.noSuchEndpoint) return const SessionFailure('serverOlder', '');
+  // A server from before D-198 keeps some of these to a browser whatever the
+  // phone proves, and says so only in words.
+  if (e.status == 403 && e.message.contains('signed-in browser session')) {
+    return const SessionFailure('stepUpOlderServer', '');
+  }
   return switch (e.status) {
     403 => const SessionFailure('sectionForbidden', ''),
     404 => const SessionFailure('detailGone', ''),

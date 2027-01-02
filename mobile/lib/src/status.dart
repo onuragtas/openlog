@@ -13,6 +13,9 @@ class StatusPageController extends DetailController<StatusPage> {
 
   final OpenlogClient _client;
 
+  /// For what the operators announce on the page.
+  OpenlogClient get client => _client;
+
   /// True when the installation does not publish a status page at all
   /// (OPENLOG_STATUS_PAGE_ENABLED): a 404 here is a setting, not an outage,
   /// and the two must not look the same.

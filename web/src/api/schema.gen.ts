@@ -1595,6 +1595,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/security/rules/form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Turns a rule into the model of a form and back (security.md §4.2); stores nothing. Exactly one of `source`, `form` and `line`. A rule the form cannot show comes back with form null and form_reason. With `line` the answer is a form to start from: its program, the text that stays and the values openlog recognises. Needs security.write. */
+        post: operations["convertSecurityRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/rules/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Tries a rule before it is stored (security.md §4.3): compiles it, runs it over the given lines and its own samples, and over what is stored of the period, with the code of the evaluation. Nothing is stored. One at a time per organization; a period that holds too much is read from its newest end, and covered_from says how far. Needs security.write, like storing a rule. */
+        post: operations["previewSecurityRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/rules/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Rules to start from, as forms. Needs security.write. */
+        get: operations["listSecurityRuleTemplates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/security/rules/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The newest lines of the system log, one of each shape, to start a rule from. Secrets are masked. Needs security.write. */
+        get: operations["listSecurityRuleLines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/rules/{id}": {
         parameters: {
             query?: never;
@@ -4777,11 +4845,11 @@ export interface paths {
          *     (docs/plan/11-mobile-console.md §3.2). The token is returned here and nowhere else.
          *
          *     It authenticates as `Authorization: Bearer olm_...` and acts as the signed-in person with their
-         *     membership role, **except** that every operation marked user-only is refused whatever that role is:
-         *     members, invitations, license/API/browser keys, source maps, the fleet, backend updates and
-         *     own-account management. Signing out (`POST /api/v1/auth/logout`) is allowed, because it only removes
-         *     access. It needs no `X-CSRF-Token`. Some operations open for ten minutes after
-         *     `POST /api/v1/auth/device/elevation`; without it they answer `403 step_up_required`.
+         *     membership role, **except** that a user-only operation (members, invitations, license/API/browser keys,
+         *     source maps, the fleet, backend updates, own-account management and more) takes a proof of the person
+         *     first, `POST /api/v1/auth/device/elevation`. It answers `403 step_up_required` where the proof is good for
+         *     ten minutes, and `403 confirmation_required` where each request takes one of its own. Signing out
+         *     (`POST /api/v1/auth/logout`) is allowed, because it only removes access. It needs no `X-CSRF-Token`.
          *
          *     Its lifetime is `OPENLOG_DEVICE_SESSION_TTL` with `OPENLOG_DEVICE_SESSION_IDLE_TIMEOUT`, both longer
          *     than the browser session's. The session appears in `GET /api/v1/sessions` with `kind: device` and is
@@ -4821,11 +4889,16 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Prove again who holds this device (step-up, D-181)
+         * Prove again who holds this device (step-up, D-181, D-198)
          * @description Lets this device session do, for ten minutes and in the organization of the request, the operations that answer it with
          *     `403 step_up_required`. Takes the password and, with two-factor sign-in on, a code. Only for device sessions. Using it does not
          *     prolong it; signing out, revoking the device and a change of the password or the second factor end it. Older servers have no such
          *     endpoint and refuse those operations to every device.
+         *
+         *     An operation that answers `403 confirmation_required` takes a proof of its own each time. `request` names it, and the answer has a
+         *     `confirmation` for the header `X-Openlog-Confirmation` of that request, in the same organization. It is good for two minutes and is
+         *     used up by the request, whatever its answer is. Somebody without the second factor that the organization requires gets
+         *     `403 permission_denied`, except for a request under `/api/v1/auth/`, which is how they set one up: then `elevated_until` is null.
          *
          *     `403 wrong_password`, `403 two_factor_code_required`, `403 two_factor_code_wrong` (the session itself goes on), `409` for an account
          *     without a password, `429` after too many wrong passwords or codes. Audit events device.elevate, device.elevation_failed.
@@ -4914,7 +4987,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Creates the secret for an authenticator app. It is not asked for before `confirm` has seen a code made with it. Needs a browser session and the password; 409 when it is on already, the account has no password (single sign-on) or the server has no OPENLOG_SECRETS_KEY. */
+        /** @description Creates the secret for an authenticator app. It is not asked for before `confirm` has seen a code made with it. Needs the password; a device confirms the request instead (POST /auth/device/elevation) and leaves it out; 409 when it is on already, the account has no password (single sign-on) or the server has no OPENLOG_SECRETS_KEY. */
         post: operations["startTwoFactor"];
         delete?: never;
         options?: never;
@@ -5713,7 +5786,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Removes the second factor of a member who lost it (admin or owner, of an owner only an owner; signed-in browser session). Refused (409) for somebody who is also a member of another organization. */
+        /** @description Removes the second factor of a member who lost it (admin or owner, of an owner only an owner; signed in, a device confirms the request). Refused (409) for somebody who is also a member of another organization. */
         delete: operations["resetMemberTwoFactor"];
         options?: never;
         head?: never;
@@ -7280,7 +7353,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Settings of the installation and what they last did (who may use "Update now"; a device session may read). Missing from older servers */
+        /** Settings of the installation and what they last did (who may use "Update now"; a device session may read, and changes after a step-up). Missing from older servers */
         get: operations["getInstallationSettings"];
         put?: never;
         post?: never;
@@ -8475,6 +8548,291 @@ export interface components {
             ended_at: string | null;
             /** @enum {string} */
             end_reason: "" | "expired" | "revoked" | "replaced";
+        };
+        /** @description An event to try a rule with - a message of a program, a whole line of a syslog file (program empty), or the fields of an event of the sensor. */
+        SecurityRuleLine: {
+            program?: string;
+            message?: string;
+            event?: {
+                [key: string]: string;
+            };
+        };
+        SecurityRuleRow: {
+            field: string;
+            /** @enum {string} */
+            comparison: "equals" | "contains" | "starts_with" | "ends_with" | "regex" | "regex_ignore_case";
+            /** @description One of them has to fit */
+            values: string[];
+            not: boolean;
+        };
+        /** @description Rows that have to be true together */
+        SecurityRuleSet: {
+            rows: components["schemas"]["SecurityRuleRow"][];
+        };
+        SecurityRuleGroup: {
+            /**
+             * @description all: every row of the one set; any: one of the sets; except: none of the sets
+             * @enum {string}
+             */
+            kind: "all" | "any" | "except";
+            sets: components["schemas"]["SecurityRuleSet"][];
+        };
+        /** @description A part of a line with a name, in UTF-16 units */
+        SecurityRuleMark: {
+            name: string;
+            start: number;
+            end: number;
+            /** @description Of a value openlog recognised: address, user, number, path, value */
+            kind?: string;
+        };
+        SecurityRuleExtract: {
+            pattern: string;
+            readonly names: string[];
+            /** @description In a request, with marks: the pattern is made from them */
+            line?: string;
+            marks?: components["schemas"]["SecurityRuleMark"][];
+        };
+        SecurityRuleSampleLine: {
+            path?: string;
+            /** @description A line of a syslog file; otherwise program and message */
+            line?: string;
+            program?: string;
+            command?: string;
+            pid?: string;
+            message?: string;
+            repeat?: number;
+        };
+        /** @description A sample the rule carries; a rule whose samples come out differently is refused */
+        SecurityRuleTest: {
+            /** @enum {string} */
+            expect: "match" | "clean";
+            os?: string;
+            path?: string;
+            line?: string;
+            program?: string;
+            command?: string;
+            pid?: string;
+            message?: string;
+            repeat?: number;
+            before?: components["schemas"]["SecurityRuleSampleLine"][];
+            known?: string[];
+            event?: {
+                [key: string]: string;
+            };
+            listed?: string;
+            decoys?: string[];
+        };
+        SecurityRuleLearn: {
+            /** @description What is learned, with {field} */
+            value: string;
+            days: number;
+        };
+        SecurityRuleRepeat: {
+            /** @description Events that come before the one that is reported */
+            count: number;
+            within_seconds: number;
+            /** @description Fields with equal values */
+            same: string[];
+            /** @description The events before are like the reported one; sets and extract are then empty */
+            same_events: boolean;
+            sets: components["schemas"]["SecurityRuleSet"][];
+            extract: components["schemas"]["SecurityRuleExtract"][];
+        };
+        /** @description A rule as a form (security.md §4.2) */
+        SecurityRuleForm: {
+            id: string;
+            title: string;
+            description: string;
+            /** @enum {string} */
+            severity: "critical" | "high" | "medium" | "low" | "info";
+            /** @enum {string} */
+            source: "log" | "process_creation" | "network_connection" | "file_event" | "database_activity";
+            /** @description With source log: the program, empty = any */
+            service: string;
+            conditions: components["schemas"]["SecurityRuleGroup"][];
+            extract: components["schemas"]["SecurityRuleExtract"][];
+            finding_title: string;
+            item: string;
+            remediation: string;
+            learn: components["schemas"]["SecurityRuleLearn"] | null;
+            repeat: components["schemas"]["SecurityRuleRepeat"] | null;
+            references: string[];
+            tags: string[];
+            false_positives: string[];
+            tests: components["schemas"]["SecurityRuleTest"][];
+            /** @description Keys a form has no place for and keeps */
+            other: {
+                [key: string]: string;
+            };
+        };
+        SecurityRuleTemplate: {
+            id: string;
+            name: string;
+            description: string;
+            form: components["schemas"]["SecurityRuleForm"];
+        };
+        SecurityRulePlace: {
+            group: number;
+            set: number;
+            row: number;
+        };
+        SecurityRuleProblem: {
+            /** @description Such as needs_text, pattern, value, placeholder_unknown, title, id, tests; invalid = only message says more */
+            code: string;
+            /** @description The key of the YAML */
+            field: string;
+            message: string;
+            place: components["schemas"]["SecurityRulePlace"] | null;
+        };
+        SecurityRuleConversion: {
+            source: string;
+            form: components["schemas"]["SecurityRuleForm"] | null;
+            /** @enum {string} */
+            form_reason: "" | "broken" | "nested" | "expected" | "builtin_source" | "other";
+            problems: components["schemas"]["SecurityRuleProblem"][];
+        };
+        SecurityRuleRecentLine: {
+            /** Format: date-time */
+            at: string;
+            host_id: string;
+            host_name: string;
+            program: string;
+            message: string;
+            /** @description Lines of the same shape that were read with it */
+            similar: number;
+        };
+        /** @description Either source or form */
+        SecurityRulePreviewInput: {
+            source?: string;
+            form?: components["schemas"]["SecurityRuleForm"];
+            lines?: components["schemas"]["SecurityRuleLine"][];
+            /**
+             * @description The period; 0 reads nothing stored
+             * @enum {integer}
+             */
+            hours: 0 | 1 | 24 | 168;
+        };
+        SecurityRuleLinePart: {
+            /** @enum {string} */
+            kind: "condition" | "field";
+            name: string;
+            /** @description In UTF-16 units of text */
+            start: number;
+            end: number;
+        };
+        SecurityRuleRowState: {
+            group: number;
+            set: number;
+            row: number;
+            holds: boolean;
+        };
+        SecurityRuleReason: {
+            /** @enum {string} */
+            code: "program" | "extract" | "condition" | "except" | "protocol" | "repeat" | "known";
+            field: string;
+            comparison: string;
+            values: string[];
+            /** @description What the event has instead; of repeat, how many events have to come before */
+            got: string;
+        };
+        SecurityRulePreviewLine: {
+            program: string;
+            /** @description Secrets are masked */
+            text: string;
+            /** @description The conditions hold */
+            match: boolean;
+            /** @description It alone would be a finding */
+            reports: boolean;
+            parts: components["schemas"]["SecurityRuleLinePart"][];
+            rows: components["schemas"]["SecurityRuleRowState"][];
+            reasons: components["schemas"]["SecurityRuleReason"][];
+            fields: {
+                [key: string]: string;
+            };
+            recognised: components["schemas"]["SecurityRuleMark"][];
+            title: string;
+            item: string;
+            test: components["schemas"]["SecurityRuleTest"];
+        };
+        SecurityRulePreviewTest: components["schemas"]["SecurityRulePreviewLine"] & {
+            /** @enum {string} */
+            expect: "match" | "clean";
+            ok: boolean;
+        };
+        SecurityRulePreviewExample: components["schemas"]["SecurityRulePreviewLine"] & {
+            /** Format: date-time */
+            at: string;
+            host_id: string;
+            host_name: string;
+        };
+        SecurityRulePreviewFinding: {
+            title: string;
+            item: string;
+            severity: string;
+            host_id: string;
+            host_name: string;
+            count: number;
+            /** Format: date-time */
+            first_at: string;
+            /** Format: date-time */
+            last_at: string;
+            /** @description The text a chat would get; only the newest finding has it */
+            message: string;
+        };
+        SecurityRulePreviewRun: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            /** Format: date-time */
+            covered_from: string;
+            /** Format: date-time */
+            covered_to: string;
+            /**
+             * @description Why not the whole period was read
+             * @enum {string}
+             */
+            limit: "" | "rows" | "time";
+            /** @description Events that were looked at */
+            read: number;
+            /** @description Events that met the conditions */
+            matched: number;
+            /** @description Those that would have been reported, after correlate */
+            reported: number;
+            findings: number;
+            hosts: number;
+            findings_per_day: number;
+            /** @enum {string} */
+            verdict: "nothing" | "fine" | "too_many" | "learning" | "no_events";
+            notes: {
+                /** @description learning, scans, repeat_except, no_system_log, no_sensor, no_watch, files_unknown, new_program, allowed_unknown */
+                code: string;
+                count: number;
+            }[];
+            buckets: {
+                /** Format: date-time */
+                at: string;
+                count: number;
+            }[];
+            /** @description Newest first */
+            examples: components["schemas"]["SecurityRulePreviewExample"][];
+            /** @description Findings */
+            groups: components["schemas"]["SecurityRulePreviewFinding"][];
+            /** @description Events that were looked at and did not match */
+            missed: components["schemas"]["SecurityRulePreviewExample"][];
+            suggested_tests: components["schemas"]["SecurityRuleTest"][];
+        };
+        SecurityRulePreview: {
+            source: string;
+            form: components["schemas"]["SecurityRuleForm"] | null;
+            /** @enum {string} */
+            form_reason: "" | "broken" | "nested" | "expected" | "builtin_source" | "other";
+            problems: components["schemas"]["SecurityRuleProblem"][];
+            /** @description It compiles and its samples come out right */
+            valid: boolean;
+            lines: components["schemas"]["SecurityRulePreviewLine"][];
+            tests: components["schemas"]["SecurityRulePreviewTest"][];
+            run: components["schemas"]["SecurityRulePreviewRun"] | null;
         };
         SecurityRuleInput: {
             /** @description The rule as YAML (security.md §4) */
@@ -11173,7 +11531,7 @@ export interface components {
             note?: string;
         };
         OperatorMe: {
-            /** @description The caller is an operator. A device session also needs a step-up for everything of the console (older servers answer false to a device) */
+            /** @description The caller is an operator. On a device what operators do asks for a step-up; older servers say false to every device */
             operator: boolean;
             saas_mode: boolean;
             /** @description The caller may list organizations and allow them the scanner and the reviewer; a device session after a step-up. Missing from older servers. */
@@ -11392,7 +11750,7 @@ export interface components {
         Error: {
             error: {
                 /** @enum {string} */
-                code: "invalid_argument" | "unauthenticated" | "permission_denied" | "not_found" | "already_exists" | "failed_precondition" | "resource_exhausted" | "internal" | "unavailable" | "storage_unavailable" | "timeout" | "two_factor_required" | "two_factor_code_required" | "two_factor_code_wrong" | "step_up_required" | "wrong_password";
+                code: "invalid_argument" | "unauthenticated" | "permission_denied" | "not_found" | "already_exists" | "failed_precondition" | "resource_exhausted" | "internal" | "unavailable" | "storage_unavailable" | "timeout" | "two_factor_required" | "two_factor_code_required" | "two_factor_code_wrong" | "step_up_required" | "confirmation_required" | "wrong_password";
                 message: string;
                 /** @description Present (true) on storage_unavailable; the same request is expected to succeed later. */
                 retryable?: boolean;
@@ -14798,7 +15156,8 @@ export interface components {
             captcha_token?: string;
         };
         PasswordChangeRequest: {
-            current_password: string;
+            /** @description Needed from a browser. A device confirms the request instead (POST /auth/device/elevation) and leaves it out */
+            current_password?: string;
             new_password: string;
             /** @description With two-factor sign-in on; without it the answer is 403 two_factor_code_required */
             code?: string;
@@ -15088,19 +15447,28 @@ export interface components {
                 expires_at?: string;
             };
         };
+        TwoFactorSetup: {
+            /** @description Base32, to type into an app */
+            secret: string;
+            /** @description What the QR code says */
+            otpauth_uri: string;
+        };
         RecoveryCodes: {
             recovery_codes: string[];
         };
+        /** @description Needed from a browser. A device confirms the request instead (POST /auth/device/elevation) and leaves it out */
         PasswordAndCode: {
-            password: string;
+            password?: string;
             /** @description The six digits of the authenticator app or a recovery code */
-            code: string;
+            code?: string;
         };
         StepUp: {
             /** @description The account has a password to confirm with. Without one the person uses the web console. */
             available: boolean;
             /** @description Until when this device session may do the operations that need a step-up in this organization; null = not now. */
             elevated_until: components["schemas"]["Timestamp"] | null;
+            /** @description For the header X-Openlog-Confirmation of the named request. Only in the answer to a proof with request */
+            confirmation?: string;
         };
         Me: {
             /** @enum {string} */
@@ -20568,6 +20936,124 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    convertSecurityRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    source?: string;
+                    /** @description With source: a rule of one's own made from a built-in one, without its id and what only a built-in rule may have */
+                    copy?: boolean;
+                    form?: components["schemas"]["SecurityRuleForm"];
+                    line?: components["schemas"]["SecurityRuleLine"];
+                };
+            };
+        };
+        responses: {
+            /** @description The rule both ways */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityRuleConversion"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    previewSecurityRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecurityRulePreviewInput"];
+            };
+        };
+        responses: {
+            /** @description What the rule does */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityRulePreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listSecurityRuleTemplates: {
+        parameters: {
+            query?: {
+                /** @description Language of the names and of the texts a finding will have */
+                lang?: "en" | "tr";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        templates: components["schemas"]["SecurityRuleTemplate"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listSecurityRuleLines: {
+        parameters: {
+            query?: {
+                /** @description Text the line contains */
+                q?: string;
+                program?: string;
+                hours?: 1 | 24 | 168;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lines */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        lines: components["schemas"]["SecurityRuleRecentLine"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
         };
     };
     updateSecurityRule: {
@@ -27193,6 +27679,11 @@ export interface operations {
                     password: string;
                     /** @description The six digits of the authenticator app or a recovery code. Each works once. */
                     code?: string;
+                    /**
+                     * @description Method and path (without the query) of the one request to confirm. Older servers ignore it
+                     * @example POST /api/v1/api-keys
+                     */
+                    request?: string;
                 };
             };
         };
@@ -27370,7 +27861,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    password: string;
+                    /** @description Needed from a browser. A device confirms the request instead (POST /auth/device/elevation) and leaves it out */
+                    password?: string;
                 };
             };
         };
@@ -27381,12 +27873,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description Base32 */
-                        secret: string;
-                        /** @description What the QR code says */
-                        otpauth_uri: string;
-                    };
+                    "application/json": components["schemas"]["TwoFactorSetup"];
                 };
             };
             401: components["responses"]["Unauthenticated"];

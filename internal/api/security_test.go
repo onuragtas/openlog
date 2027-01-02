@@ -16,6 +16,8 @@ var securityEndpoints = []struct{ method, path string }{
 	{"GET", "/api/v1/security/findings"}, {"GET", "/api/v1/security/findings/x"}, {"POST", "/api/v1/security/findings/status"},
 	{"PUT", "/api/v1/security/findings/x/assignee"}, {"POST", "/api/v1/security/findings/x/notes"}, {"POST", "/api/v1/security/findings/x/exception"},
 	{"GET", "/api/v1/security/exceptions"}, {"DELETE", "/api/v1/security/exceptions/x"}, {"GET", "/api/v1/security/rules"},
+	{"POST", "/api/v1/security/rules/form"}, {"POST", "/api/v1/security/rules/preview"}, {"GET", "/api/v1/security/rules/lines"},
+	{"GET", "/api/v1/security/rules/templates"},
 	{"POST", "/api/v1/security/rules"}, {"PUT", "/api/v1/security/rules/x"}, {"PUT", "/api/v1/security/rules/x/enabled"},
 	{"DELETE", "/api/v1/security/rules/x"}, {"GET", "/api/v1/security/settings"}, {"PUT", "/api/v1/security/settings"}, {"GET", "/api/v1/security/scans"},
 	{"POST", "/api/v1/security/results"}, {"POST", "/api/v1/security/results/sarif"},

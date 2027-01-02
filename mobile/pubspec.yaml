@@ -44,9 +44,6 @@ dependencies:
   # Opens the reference links of a security finding in the browser. Nothing
   # else in the app is a link.
   url_launcher: ^6.3.0
-  # SHA-256, for the secret that binds a single sign-on to this app. From the
-  # Dart team, BSD-3-Clause; other packages here already bring it in.
-  crypto: ^3.0.6
   # Required by the generated localizations.
   intl: any
 
@@ -57,6 +54,13 @@ dependencies:
   # the app needs no permission and sees only the file that was picked. From
   # the Flutter team, BSD-3-Clause.
   file_selector: ^1.1.0
+  # The QR code of a second factor, drawn on the phone: what it says is a secret
+  # and goes to no service to be turned into a picture. Pure Dart,
+  # BSD-3-Clause.
+  qr: ^4.0.0
+  # SHA-256, for the secret that binds a single sign-on to this app, and for
+  # finding the deletion certificates of an organization. From the Dart team, BSD-3-Clause; flutter itself brings it.
+  crypto: ^3.0.6
 
 dev_dependencies:
   # tool/gen_api.dart reads docs/contracts/openapi.yaml.

@@ -85,6 +85,9 @@ func findingHead(ev Event) string {
 	return severityMarks[top.Severity] + " " + on(severityName(l, top.Severity))
 }
 
+// FindingText is what a chat shows of a message about findings, without the links.
+func FindingText(ev Event) string { return findingHead(ev) + "\n" + findingBody(ev) }
+
 // findingBody is the rest of the text.
 func findingBody(ev Event) string {
 	var lines []string

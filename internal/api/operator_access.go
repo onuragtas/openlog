@@ -28,6 +28,9 @@ func readOnlyPOST(method, path string) bool {
 	if method != http.MethodPost {
 		return false
 	}
+	if path == "/api/v1/security/rules/preview" {
+		return false // it goes with writing rules, which a suspended organization cannot
+	}
 	return path == "/api/v1/query" || path == "/api/v1/query/validate" || strings.HasSuffix(path, "/preview") ||
 		(strings.HasPrefix(path, "/api/v1/alerts/templates/") && strings.HasSuffix(path, "/render"))
 }
@@ -57,7 +60,7 @@ func (s *Server) saasGate(r *http.Request, p *auth.Principal) (*auth.Principal, 
 		if !s.operatorAddress(p) {
 			return p, r, &apiError{http.StatusForbidden, "permission_denied", "support sessions are for openlog operators only"}
 		}
-		if ae := authorizeOperator(p); ae != nil { // on a device for every request, not only for the start
+		if ae := authorize(p, auth.ActOperate); ae != nil { // on a device for every request, not only for the start
 			return p, r, ae
 		}
 		ss, err := s.saas.d.Store.ResolveSupportSession(r.Context(), id, p.UserID, p.SessionID, s.now())

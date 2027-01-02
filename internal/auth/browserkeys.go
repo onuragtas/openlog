@@ -217,7 +217,7 @@ func (s *Service) CreateBrowserKey(ctx context.Context, p *Principal, in Browser
 	if err := s.store.CreateBrowserKey(ctx, &k); err != nil {
 		return BrowserKey{}, "", s.fail(err)
 	}
-	s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "browser_key.create", "browser_key", k.ID, browserKeyDetails(k))
+	s.auditBy(ctx, p, p.OrgID, meta, "browser_key.create", "browser_key", k.ID, browserKeyDetails(k))
 	return k, secret, nil
 }
 
@@ -235,7 +235,7 @@ func (s *Service) UpdateBrowserKey(ctx context.Context, p *Principal, id string,
 	if err != nil {
 		return BrowserKey{}, s.fail(err)
 	}
-	s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "browser_key.update", "browser_key", k.ID, browserKeyDetails(k))
+	s.auditBy(ctx, p, p.OrgID, meta, "browser_key.update", "browser_key", k.ID, browserKeyDetails(k))
 	return k, nil
 }
 
@@ -252,7 +252,7 @@ func (s *Service) RevokeBrowserKey(ctx context.Context, p *Principal, id string,
 	if err != nil {
 		return BrowserKey{}, s.fail(err)
 	}
-	s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "browser_key.revoke", "browser_key", id,
+	s.auditBy(ctx, p, p.OrgID, meta, "browser_key.revoke", "browser_key", id,
 		map[string]any{"name": k.Name, "prefix": k.Prefix, "service_name": k.ServiceName})
 	return k, nil
 }

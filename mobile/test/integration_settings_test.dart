@@ -1,7 +1,5 @@
 // Telling an integration how to reach its service: what a save sends,
 // and what "saved" means afterwards.
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openlog_mobile/src/api/client.dart';
 import 'package:openlog_mobile/src/api/schema.g.dart';
@@ -104,45 +102,89 @@ void main() {
       expect(applyPhase(h('sha256:b', 'no_key'), false), ApplyPhase.idle);
     });
 
-    test('a saved password does not follow a new endpoint', () {
-      bool needed(String endpoint, {String pw = '', bool clear = false}) =>
-          passwordNeeded(
-            existing: IntegrationSetting.fromJson(setting()),
-            endpoint: endpoint,
-            password: pw,
-            clearPassword: clear,
-          );
-      expect(needed('127.0.0.1:6379'), isFalse);
-      expect(needed('192.0.2.1:6379'), isTrue);
-      expect(needed(''), isTrue);
-      expect(needed('192.0.2.1:6379', pw: 'x'), isFalse);
-      expect(needed('192.0.2.1:6379', clear: true), isFalse);
+    test('a saved password does not follow the setting to a new place', () {
+      bool needed(void Function(IntegrationDraft) change) {
+        final d = IntegrationDraft.of(IntegrationSetting.fromJson(setting()));
+        change(d);
+        return d.passwordNeeded;
+      }
+
+      expect(needed((d) {}), isFalse);
+      expect(needed((d) => d.endpoint = '192.0.2.1:6379'), isTrue);
+      expect(needed((d) => d.endpoint = ''), isTrue);
+      expect(needed((d) => d.hostId = null), isTrue);
+      expect(needed((d) => d.port = '6380'), isTrue);
       expect(
-        passwordNeeded(
-          existing: null,
-          endpoint: 'h:1',
-          password: '',
-          clearPassword: false,
+        needed(
+          (d) => d
+            ..endpoint = '192.0.2.1:6379'
+            ..password = 'x',
         ),
         isFalse,
       );
+      expect(
+        needed(
+          (d) => d
+            ..endpoint = '192.0.2.1:6379'
+            ..clearPassword = true,
+        ),
+        isFalse,
+      );
+      expect(IntegrationDraft(integration: 'redis').passwordNeeded, isFalse);
+    });
+
+    test('an endpoint is a page or a place, by integration', () {
+      expect(endpointError('nginx', ''), isNull);
+      expect(endpointError('nginx', 'http://127.0.0.1/status'), isNull);
+      expect(endpointError('nginx', '127.0.0.1:80'), 'url');
+      expect(endpointError('redis', '127.0.0.1:6379'), isNull);
+      expect(endpointError('redis', '[::1]:6379'), isNull);
+      expect(endpointError('redis', 'http://127.0.0.1:6379'), 'hostPort');
+      expect(endpointError('redis', '127.0.0.1:70000'), 'hostPort');
+      expect(endpointError('mysql', 'unix:/run/mysqld.sock'), isNull);
+      expect(endpointError('mysql', 'unix:run'), 'hostPort');
+      expect(endpointError('haproxy', 'unix:/run/haproxy.sock'), isNull);
     });
   });
 
-  test('a new instance is created, an existing one replaced', () async {
-    final sent = <(String, Map<String, Object?>)>[];
-    var exists = false;
+  test('a setting is sent with what its integration uses', () {
+    final created =
+        IntegrationDraft(
+            hostId: 'h1',
+            integration: 'redis',
+            instance: '/usr/bin/redis-server',
+          )
+          ..endpoint = ' 127.0.0.1:6379 '
+          ..username = 'stats'
+          ..password = 'hunter2';
+    expect(created.toInput(), {
+      'host_id': 'h1',
+      'integration': 'redis',
+      'match': {'instance': '/usr/bin/redis-server'},
+      'enabled': true,
+      'endpoint': '127.0.0.1:6379',
+      'username': 'stats',
+      'password': 'hunter2',
+    });
+
+    final stored = IntegrationDraft.of(IntegrationSetting.fromJson(setting()));
+    // An empty password box keeps what is stored; clearing is a choice.
+    expect(stored.toInput()['password'], isNull);
+    expect((stored..clearPassword = true).toInput()['password'], '');
+  });
+
+  test('the switch of a host keeps no setting that says nothing', () async {
+    final sent = <String>[];
+    var items = <Map<String, Object?>>[];
     final server = await FakeServer.start((req, seen) {
       if (seen.method == 'GET') {
-        writeJson(req, 200, {
-          'items': exists ? [setting()] : <Object>[],
-          'host': host(),
-        });
+        writeJson(req, 200, {'items': items, 'host': host()});
         return;
       }
-      sent.add((seen.method, jsonDecode(seen.body) as Map<String, Object?>));
-      exists = true;
-      writeJson(req, seen.method == 'POST' ? 201 : 200, setting());
+      sent.add('${seen.method} ${seen.body}');
+      seen.method == 'DELETE'
+          ? req.response.statusCode = 204
+          : writeJson(req, 200, setting());
     });
     addTearDown(server.stop);
     final c = IntegrationSettingsController(
@@ -151,95 +193,37 @@ void main() {
     );
 
     await c.load();
-    await c.save(
-      integration: 'redis',
-      instance: '/usr/bin/redis-server',
-      enabled: true,
-      endpoint: ' 127.0.0.1:6379 ',
-      username: 'stats',
-      password: 'hunter2',
+    expect(c.enabledOnHost('docker'), isTrue);
+    await c.setEnabledOnHost('docker', on: false);
+    expect(
+      sent.last,
+      'POST {"host_id":"h1","integration":"docker","enabled":false}',
     );
 
-    expect(sent.single.$1, 'POST');
-    expect(sent.single.$2['host_id'], 'h1');
-    expect(sent.single.$2['match'], {'instance': '/usr/bin/redis-server'});
-    // Trimmed, as the web trims it.
-    expect(sent.single.$2['endpoint'], '127.0.0.1:6379');
-    expect(sent.single.$2['password'], 'hunter2');
-    // Redis has no database, so no database field is sent at all.
-    expect(sent.single.$2.containsKey('database'), isFalse);
-    // The reload saw the stored setting, so the next save replaces it.
-    expect(c.settingFor('redis', '/usr/bin/redis-server'), isNotNull);
-
-    await c.save(
-      integration: 'redis',
-      instance: '/usr/bin/redis-server',
-      enabled: false,
-      endpoint: '127.0.0.1:6379',
-      username: 'stats',
-    );
-    expect(sent.last.$1, 'PUT');
-    expect(sent.last.$2['enabled'], isFalse);
-    // An empty password box keeps what is stored; it does not clear it.
-    expect(sent.last.$2['password'], isNull);
-  });
-
-  test('clearing a password is a choice, not an empty box', () async {
-    final bodies = <Map<String, Object?>>[];
-    final server = await FakeServer.start((req, seen) {
-      if (seen.method == 'GET') {
-        writeJson(req, 200, {
-          'items': [setting()],
-          'host': host(),
-        });
-        return;
-      }
-      bodies.add(jsonDecode(seen.body) as Map<String, Object?>);
-      writeJson(req, 200, setting(passwordSet: false));
-    });
-    addTearDown(server.stop);
-    final c = IntegrationSettingsController(
-      OpenlogClient(baseUrl: server.baseUrl)..token = 'olm_x',
-      hostId: 'h1',
-    );
-
+    final off = {
+      ...setting(
+        integration: 'docker',
+        instance: '',
+        passwordSet: false,
+        enabled: false,
+      ),
+      'endpoint': '',
+      'username': '',
+    };
+    items = [off];
     await c.load();
-    await c.save(
-      integration: 'redis',
-      instance: '/usr/bin/redis-server',
-      enabled: true,
-      endpoint: '127.0.0.1:6379',
-      clearPassword: true,
-    );
+    expect(c.enabledOnHost('docker'), isFalse);
+    await c.setEnabledOnHost('docker', on: true);
+    expect(sent.last, 'DELETE ');
 
-    expect(bodies.single['password'], '');
-  });
-
-  test('a member who tries anyway is told it needs an admin', () async {
-    final server = await FakeServer.start((req, seen) {
-      if (seen.method == 'GET') {
-        writeJson(req, 200, {'items': <Object>[], 'host': host()});
-        return;
-      }
-      writeJson(req, 403, {
-        'error': {'code': 'permission_denied', 'message': 'admin required'},
-      });
-    });
-    addTearDown(server.stop);
-    final c = IntegrationSettingsController(
-      OpenlogClient(baseUrl: server.baseUrl)..token = 'olm_x',
-      hostId: 'h1',
-    );
-
+    // Off for every host: then "on" here has to be written down.
+    items = [
+      {...off, 'id': 's2', 'host_id': null},
+      off,
+    ];
     await c.load();
-    final ok = await c.save(
-      integration: 'nginx',
-      instance: '/usr/sbin/nginx',
-      enabled: true,
-      endpoint: 'http://127.0.0.1:8080/nginx_status',
-    );
-
-    expect(ok, isFalse);
-    expect(c.failure?.kind, 'fleetForbidden');
+    await c.setEnabledOnHost('docker', on: true);
+    expect(sent.last, startsWith('PUT '));
+    expect(sent.last, contains('"enabled":true'));
   });
 }

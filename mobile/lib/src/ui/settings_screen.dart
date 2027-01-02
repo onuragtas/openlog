@@ -12,6 +12,7 @@ import '../account.dart';
 import '../api/schema.g.dart';
 import '../detail.dart';
 import '../audit.dart';
+import '../installation.dart';
 import '../keys.dart';
 import '../members.dart';
 import '../roles.dart';
@@ -22,6 +23,7 @@ import '../usage.dart';
 import '../status.dart';
 import '../version.dart';
 import 'failure_text.dart';
+import 'form_parts.dart';
 import 'list_scaffold.dart';
 import 'audit_tab.dart';
 import 'keys_tabs.dart';
@@ -31,11 +33,13 @@ import 'org_tab.dart';
 import 'privacy_card.dart';
 import 'sampling_screen.dart';
 import 'source_maps_tab.dart';
+import 'server_tab.dart';
 import 'sso_tab.dart';
 import 'storage_tab.dart';
 import 'usage_tab.dart';
 import 'status_tab.dart';
 import 'step_up_sheet.dart';
+import 'two_factor_card.dart';
 import 'version_tab.dart';
 import 'severity.dart';
 import 'theme.dart';
@@ -131,6 +135,8 @@ class _Tab {
   final String? permission;
   final Widget Function(_SettingsBodyState) build;
 }
+
+const _serverTab = 'server';
 
 final _tabs = <_Tab>[
   _Tab('profile', (l) => l.settingsProfile, null, (s) => s._profileTab()),
@@ -235,6 +241,14 @@ final _tabs = <_Tab>[
     'disk_space.read',
     (s) => StorageTab(session: s.widget.session, controller: s.widget.storage),
   ),
+  // Shown once the server answered: it belongs to whoever may update the
+  // server, which no role says where anybody can sign up.
+  _Tab(
+    _serverTab,
+    (l) => l.srvTab,
+    null,
+    (s) => ServerTab(session: s.widget.session, controller: s._installation),
+  ),
 ];
 
 class _SettingsBodyState extends State<SettingsBody>
@@ -256,6 +270,15 @@ class _SettingsBodyState extends State<SettingsBody>
   @override
   void didUpdateWidget(SettingsBody old) {
     super.didUpdateWidget(old);
+    _retab();
+    _loadIfVisible();
+  }
+
+  void _serverAnswered() {
+    if (mounted) setState(_retab);
+  }
+
+  void _retab() {
     // The role arrives with `me`, which can come after the first build:
     // the tabs it unlocks appear then rather than on the next visit.
     final allowed = _allowed();
@@ -275,25 +298,31 @@ class _SettingsBodyState extends State<SettingsBody>
             if (!_tabsController.indexIsChanging) _loadIfVisible();
           });
     }
-    _loadIfVisible();
   }
 
   /// One per visit to the settings section, like the screen it used to be:
   /// it holds a draft somebody is editing.
   SamplingController? _sampling;
+
+  late final _installation = InstallationController(widget.storage.client)
+    ..addListener(_serverAnswered);
   SamplingController get samplingController => _sampling ??= widget.sampling();
 
   List<_Tab> _allowed() {
     final role = widget.session.me?.role;
     return [
       for (final t in _tabs)
-        if (t.permission == null || can(role, t.permission!)) t,
+        if (t.key == _serverTab
+            ? _installation.value != null
+            : t.permission == null || can(role, t.permission!))
+          t,
     ];
   }
 
   @override
   void dispose() {
     _sampling?.dispose();
+    _installation.dispose();
     _tabsController.dispose();
     super.dispose();
   }
@@ -302,6 +331,13 @@ class _SettingsBodyState extends State<SettingsBody>
   /// opened: the web does not read the member list of a tab nobody chose.
   void _loadIfVisible() {
     if (!widget.active || _visible.isEmpty) return;
+    if (!_installation.loaded &&
+        !_installation.loadingFirst &&
+        _installation.failure == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _installation.refresh();
+      });
+    }
     final key =
         _visible[_tabsController.index.clamp(0, _visible.length - 1)].key;
     void later(void Function() load) =>
@@ -694,7 +730,8 @@ class _SessionRow extends StatelessWidget {
   }
 }
 
-/// The Güvenlik tab: the password, and where this account is signed in.
+/// The Güvenlik tab: the password, the second factor, and where this account
+/// is signed in.
 ///
 /// The two belong together because changing the password ends the other
 /// sessions -- the list underneath is what that sentence is about.
@@ -715,13 +752,13 @@ class SecurityTab extends StatefulWidget {
 }
 
 class _SecurityTabState extends State<SecurityTab> {
-  final _current = TextEditingController();
   final _next = TextEditingController();
+  final _again = TextEditingController();
 
   @override
   void dispose() {
-    _current.dispose();
     _next.dispose();
+    _again.dispose();
     super.dispose();
   }
 
@@ -732,12 +769,15 @@ class _SecurityTabState extends State<SecurityTab> {
     final a = widget.account;
     final minLength = widget.session.authConfig?.passwordMinLength ?? 8;
     final tooShort = _next.text.isNotEmpty && _next.text.length < minLength;
+    final differs = _again.text.isNotEmpty && _again.text != _next.text;
+    final can = canStepUp(widget.session);
 
     return ListenableBuilder(
       listenable: a,
       builder: (context, _) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          StepUpNote(session: widget.session),
           StepUpStatus(session: widget.session),
           Card(
             child: Padding(
@@ -756,32 +796,25 @@ class _SecurityTabState extends State<SecurityTab> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  TextField(
-                    key: const Key('password-current'),
-                    controller: _current,
-                    obscureText: true,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      labelText: l.securityCurrentPassword,
-                      border: const OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
+                  SecretField(
                     key: const Key('password-new'),
                     controller: _next,
-                    obscureText: true,
+                    label: l.securityNewPassword,
+                    helper: l.securityMinLength(minLength),
+                    error: tooShort ? l.securityMinLength(minLength) : null,
+                    autofillHint: AutofillHints.newPassword,
+                    enabled: can,
                     onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      labelText: l.securityNewPassword,
-                      helperText: l.securityMinLength(minLength),
-                      errorText: tooShort
-                          ? l.securityMinLength(minLength)
-                          : null,
-                      border: const OutlineInputBorder(),
-                      isDense: true,
-                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SecretField(
+                    key: const Key('password-again'),
+                    controller: _again,
+                    label: l.securityConfirmPassword,
+                    error: differs ? l.securityMismatch : null,
+                    autofillHint: AutofillHints.newPassword,
+                    enabled: can,
+                    onChanged: (_) => setState(() {}),
                   ),
                   FailureBanner(
                     failure: a.failure,
@@ -804,18 +837,17 @@ class _SecurityTabState extends State<SecurityTab> {
                     child: FilledButton(
                       key: const Key('password-save'),
                       onPressed:
-                          a.busy ||
-                              _current.text.isEmpty ||
-                              _next.text.length < minLength
+                          !can ||
+                              a.busy ||
+                              _next.text.length < minLength ||
+                              _again.text != _next.text
                           ? null
                           : () async {
-                              final ok = await a.changePassword(
-                                currentPassword: _current.text,
-                                newPassword: _next.text,
-                              );
-                              if (ok) {
-                                _current.clear();
+                              if (await a.changePassword(_next.text)) {
                                 _next.clear();
+                                _again.clear();
+                                // It also ended what was open on this device.
+                                await widget.session.reloadMe();
                                 // The other sessions are gone, so the list
                                 // below is now wrong until it is reloaded.
                                 await widget.sessions.refresh();
@@ -828,6 +860,11 @@ class _SecurityTabState extends State<SecurityTab> {
                 ],
               ),
             ),
+          ),
+          const SizedBox(height: 12),
+          ListenableBuilder(
+            listenable: widget.session,
+            builder: (context, _) => TwoFactorCard(session: widget.session),
           ),
           const SizedBox(height: 12),
           ListenableBuilder(

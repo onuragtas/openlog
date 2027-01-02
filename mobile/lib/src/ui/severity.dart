@@ -54,6 +54,14 @@ SeverityLevel severityOfNumber(int number) {
   return SeverityLevel.unknown;
 }
 
+/// How severe a rule is, by the name the server uses.
+String severityName(L l, String severity) => switch (severity) {
+  'critical' => l.severityCritical,
+  'warning' => l.severityWarning,
+  'info' => l.severityInfo,
+  _ => severity,
+};
+
 /// A severity as a filled chip. Shared because the alerts list and the incident
 /// screen must not disagree about what "critical" looks like, which is the same
 /// reason the colours above live here.

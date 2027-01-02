@@ -323,7 +323,11 @@ class _LogsBodyState extends State<LogsBody>
                   if (widget.patterns.loaded) await _reloadPatterns();
                 },
               ),
-              VolumeChart(session: widget.session, controller: widget.volume),
+              VolumeChart(
+                session: widget.session,
+                sections: widget.sections,
+                controller: widget.volume,
+              ),
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerLeft,

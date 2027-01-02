@@ -10,13 +10,12 @@ Açıkken openlog paroladan sonra altı haneli bir kod ister. Kod, telefonundaki
 
 **Açmak için**
 
-1. Web konsolunda **Ayarlar → Güvenlik** sayfasını aç ve **İki adımlı girişi kur**'u seç.
-2. Parolanı gir, QR kodunu uygulamayla tara ve gösterdiği altı rakamı gir. Kod tarayıcında çizilir; başka hiçbir servis görmez.
+1. Web konsolunda ya da mobil uygulamada **Ayarlar → Güvenlik** sayfasını aç ve **İki adımlı girişi kur**'u seç.
+2. Parolanı gir, QR kodunu doğrulama uygulamasıyla tara ve gösterdiği altı rakamı gir. Uygulama elindeki telefondaysa **Bu telefondaki doğrulama uygulamasını aç**'a bas ya da anahtarı kopyala. Kod cihazında çizilir; başka hiçbir servis görmez.
 3. On kurtarma kodunu sakla. Telefonunu kaybedersen her biri bir kez giriş yapmanı sağlar. Yalnızca şimdi gösterilir.
 
 Bundan sonra web konsolu ve mobil uygulama paroladan sonra kod ister. Bir kod bir kez çalışır. Açık oturumlar sürer, API anahtarları
-etkilenmez. Parola değiştirmek, yeni kurtarma kodu üretmek ve kapatmak parolayı ve bir kodu ister. Kurulum
-yalnızca tarayıcıda yapılır, mobil uygulamada yapılmaz.
+etkilenmez. Parola değiştirmek, yeni kurtarma kodu üretmek ve kapatmak parolayı ve bir kodu ister.
 
 ## Mobil uygulamada tek oturum açma ve davetler {#single-sign-on-and-invitations-in-the-mobile-app}
 
@@ -27,13 +26,15 @@ kendisi açamaz: onlar senin sunucuna aittir, telefon ise bir uygulamanın yaln�
 
 ## Mobil uygulamada hassas değişiklikler
 
-Uygulama, yanlış ellerde zarar verecek bir değişiklikten önce parolanı, iki adımlı giriş kullanıyorsan bir kodu da yeniden ister: adres engellemek, güvenlik duvarı, zafiyet tarayıcı ya da AI ile incelemeyi kurmak, özel kontrol yazmak, Telegram
-hesabı bağlamak, tek oturum açma ayarlarını değiştirmek, operatör konsolundaki her şey. Sonra on dakika boyunca sormaz; yalnız o telefonda ve o organizasyonda. **Ayarlar → Güvenlik** altındaki **Şimdi kapat** bunu daha erken bitirir.
+Uygulama, yanlış ellerde zarar verecek bir değişiklikten önce parolanı, iki adımlı giriş kullanıyorsan bir kodu da yeniden ister. İki türü vardır:
 
-Üyeleri ve anahtarları yönetmek ve hesabının korumasını değiştirmek tarayıcıda kalır. Telefonu mu kaybettin? Web konsolunda
-**Ayarlar → Güvenlik** altından oturumunu kapat ya da parolanı değiştir: ikisi de onu hemen bitirir.
+- **On dakikalık:** adres engellemek, güvenlik duvarı, zafiyet tarayıcı ve hedefleri, AI ile inceleme, özel kontroller, Telegram bağlamak, filo ve sunucu kimliği, anahtar iptal etmek, tarayıcı anahtarları, organizasyonun ayarları ve operatör konsolundaki her şey.
+  Sonra on dakika boyunca sormaz; yalnız o telefonda ve o organizasyonda. **Ayarlar → Güvenlik** altındaki **Şimdi kapat** bunu daha erken bitirir.
+- **Her seferinde:** sonrasında da yürürlükte kalanlar. API ya da lisans anahtarı oluşturmak, birini davet etmek, rol değiştirmek ya da üye çıkarmak, tek oturum açmayı değiştirmek, parolan, ikinci adımın ve kurtarma kodların, hesap ya
+  da organizasyon silmek. Sunucu e-posta gönderebiliyorsa sana bir e-posta gelir.
 
-Tek oturum açma kullandığın için parolan yoksa uygulama bir parola soramaz; bu değişiklikler senin için tarayıcıda kalır.
+Tek oturum açma kullandığın için parolan yoksa uygulama sen olduğunu doğrulayamaz; bu değişiklikleri web konsolunda yap. Telefonu mu kaybettin? Web konsolunda **Ayarlar → Güvenlik** altından oturumunu kapat ya da parolanı değiştir:
+ikisi de onu hemen bitirir.
 
 **Telefonu mu kaybettin?** Kurtarma koduyla gir, iki adımlı girişi kapat ve yeniden kur. Kurtarma kodu yoksa bir admin
 **Ayarlar → Üyeler** altında sıfırlar (owner için: başka bir owner). Birden fazla organizasyondaysan ya da yardım edecek kimse yoksa sunucunun operatörü sıfırlar:

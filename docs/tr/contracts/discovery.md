@@ -90,7 +90,7 @@ susan sunucu öğrenmeye baştan başlar. Bulgu bütün [güvenlik bulgularını
 | listeyi okumak | sunucuları okuyabilen herkes (viewer ve üstü, API anahtarları da); `findings_writer` ve `scanner` rolleri hariç |
 | karar vermek, bulguyu açmak | `security.write`: admin, owner |
 | sensörü olmayan sunucular | `security.read`: admin, owner |
-| tarayıcı için ağlar | `security.scanner.manage`: tarayıcı oturumundaki admin ve owner |
+| tarayıcı için ağlar | `security.scanner.manage`: oturum açmış admin ve owner; cihazda [yeniden doğrulamayla](/tr/contracts/api#step-up-on-a-device) |
 
 Denetim kaydı: `discovery.machine.decide`, `discovery.settings.update` ve hedeflerle taramalar için tarayıcının kendi olayları. Makineler ve ayar, organizasyonun veri dışa aktarımındadır.
 

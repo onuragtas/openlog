@@ -11,6 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/onuragtas/openlog/internal/auth"
 )
 
 // ErrOrgNotFound is returned for an unknown organization.
@@ -37,6 +39,9 @@ type Actor struct {
 	UserID string // empty for system changes (billing webhooks)
 	Email  string
 	IP     string
+	// Device and Elevated are those of auth.Actor.
+	Device   string
+	Elevated bool
 }
 
 // StoredStatus is a tenant_quota_status row.
@@ -134,8 +139,8 @@ func (s PGStore) PutOrgPlan(ctx context.Context, op OrgPlan, actor Actor) error 
 	if tag.RowsAffected() == 0 {
 		return ErrOrgNotFound
 	}
-	details, _ := json.Marshal(map[string]any{"plan_id": op.PlanID, "overrides": op.Overrides, "billing_provider": op.BillingProvider,
-		"billing_customer_id": op.BillingCustomerID, "billing_subscription_id": op.BillingSubscriptionID, "note": op.Note})
+	details, _ := json.Marshal(auth.WithDevice(map[string]any{"plan_id": op.PlanID, "overrides": op.Overrides, "billing_provider": op.BillingProvider,
+		"billing_customer_id": op.BillingCustomerID, "billing_subscription_id": op.BillingSubscriptionID, "note": op.Note}, actor.Device, actor.Elevated))
 	if _, err := tx.Exec(ctx, `INSERT INTO audit_log (org_id, actor_user_id, actor_email, action, target_type, target_id, details, ip)
 		VALUES ($1::uuid, $2::uuid, $3, 'plan.update', 'organization', $4, $5::jsonb, $6)`,
 		op.OrgID, actorID, actor.Email, op.OrgID, string(details), actor.IP); err != nil {

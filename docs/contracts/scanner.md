@@ -245,7 +245,7 @@ Without `source_addresses` nothing is left out.
 |---|---|---|
 | `security.read` | status, targets, runs, lines left out | admin, owner |
 | `security.write` | stop a scan | admin, owner |
-| `security.scanner.manage` | consent, settings, targets, proof, scan now | admins and owners in a browser session; no API key and no phone |
+| `security.scanner.manage` | consent, settings, targets, proof, scan now | signed-in admins and owners, on a device after a [step-up](api.md#step-up-on-a-device) (D-198); no API key |
 | `security.scanner.setup` | codes, removing a scanner, what scanners take from the console | signed-in admins and owners, on a device after a [step-up](api.md#step-up-on-a-device) (D-181); no API key |
 | `security.scanner.run` | take a scan, report, read its settings | API keys with the role `scanner` |
 

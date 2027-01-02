@@ -16,9 +16,6 @@ class LTr extends L {
       'Bu sunucu bunu henüz sunmuyor. Sunucudaki openlog güncellendiğinde gelecek.';
 
   @override
-  String get detailEditOnWeb => 'Bunu değiştirmek web\'den yapılır.';
-
-  @override
   String get infraSortName => 'Ad';
 
   @override
@@ -214,6 +211,82 @@ class LTr extends L {
   String get sloBurnShort => 'Kısa pencere';
 
   @override
+  String get sloCheckLatency =>
+      '1 ile 600000 arasında tam sayı milisaniye girin.';
+
+  @override
+  String get sloCheckObjective => 'En az 50, 100\'den küçük bir yüzde girin.';
+
+  @override
+  String get sloCheckRequired => 'Zorunlu.';
+
+  @override
+  String sloDeleteBody(String name) {
+    return '“$name” ve hata bütçesi silinir. Onu izleyen yanma hızı kuralları çalışmaz olur.';
+  }
+
+  @override
+  String get sloDeleteTitle => 'SLO silinsin mi?';
+
+  @override
+  String get sloFormCreate => 'SLO oluştur';
+
+  @override
+  String get sloFormCreateTitle => 'Yeni SLO';
+
+  @override
+  String get sloFormDescription => 'Açıklama';
+
+  @override
+  String get sloFormEditTitle => 'SLO\'yu düzenle';
+
+  @override
+  String get sloFormEnvironment => 'Ortam';
+
+  @override
+  String get sloFormEnvironmentHint => 'Boş = tüm ortamlar';
+
+  @override
+  String get sloFormLatencyThreshold => 'Gecikme eşiği (ms)';
+
+  @override
+  String get sloFormName => 'Ad';
+
+  @override
+  String get sloFormNamespace => 'Namespace';
+
+  @override
+  String get sloFormNamespaceHint => 'Boş = tüm namespace\'ler';
+
+  @override
+  String get sloFormObjective => 'Hedef (%)';
+
+  @override
+  String get sloFormObjectiveHint => 'En az 50, 100\'den küçük; örneğin 99,9';
+
+  @override
+  String get sloFormSave => 'Kaydet';
+
+  @override
+  String get sloFormService => 'Servis';
+
+  @override
+  String get sloFormSliType => 'SLI';
+
+  @override
+  String get sloFormWindow => 'Yuvarlanan pencere';
+
+  @override
+  String get sloHintAvailability => 'Başarılı = hata almayan istekler.';
+
+  @override
+  String get sloHintLatency =>
+      'Başarılı = eşiğin altında kalan istekler; saklı süre histogramından sayılır.';
+
+  @override
+  String get sloNew => 'Yeni SLO';
+
+  @override
   String get jobStateOk => 'Tamam';
 
   @override
@@ -289,6 +362,149 @@ class LTr extends L {
 
   @override
   String get jobExit => 'Çıkış';
+
+  @override
+  String get jobCheckCron =>
+      'Beş alan (dakika saat gün ay haftagünü) ya da @daily gibi bir makro girin.';
+
+  @override
+  String get jobCheckGrace => '0 ile 86400 arasında saniye girin.';
+
+  @override
+  String get jobCheckInterval => '60 ile 7776000 arasında saniye girin.';
+
+  @override
+  String get jobCheckRequired => 'Bir ad girin.';
+
+  @override
+  String get jobCheckTimeZone =>
+      'Europe/Istanbul gibi bir IANA zaman dilimi girin.';
+
+  @override
+  String jobDeleteBody(String name) {
+    return '“$name” için ping adresi çalışmaz olur ve kaçan çalışmalar artık fark edilmez.';
+  }
+
+  @override
+  String get jobDeleteTitle => 'Monitör silinsin mi?';
+
+  @override
+  String get jobDetailCommand => 'Komut';
+
+  @override
+  String get jobDetailPingHint =>
+      'Bunu crontab satırının sonuna ekleyin. \$?, kendinden önceki komutun çıkış kodudur; böylece tek satır hem işin çalıştığını hem de başarılı olup olmadığını bildirir.';
+
+  @override
+  String get jobDetailPingTitle => 'İş nasıl bildirir';
+
+  @override
+  String get jobDetailRotate => 'Yeni ping URL\'si';
+
+  @override
+  String get jobDetailSimpleCommand => 'Tek satırlık hâlini göster';
+
+  @override
+  String get jobDetailStartCommand => 'Başlangıcı da bildir';
+
+  @override
+  String get jobDetailStartHint =>
+      'Başlangıcı bildirmek aşımı görünür kılar: başlayıp bitişi bildirmeyen bir koşu, hiç başlamamış bir koşuyla aynı şey değildir.';
+
+  @override
+  String get jobDetailTokenNote =>
+      'URL doğası gereği açıktır — crontab\'da durur. Yetkisi yalnızca bu monitörün durumunu bildirmektir; sızarsa “Yeni ping URL\'si” ile değiştirin.';
+
+  @override
+  String get jobFormCreate => 'Monitör oluştur';
+
+  @override
+  String get jobFormCreateTitle => 'Yeni iş monitörü';
+
+  @override
+  String get jobFormCron => 'Cron ifadesi';
+
+  @override
+  String get jobFormCronHint =>
+      'Beş alan (dakika saat gün ay haftagünü) ya da @daily gibi bir makro. İşi çalıştıran crontab satırının aynısı.';
+
+  @override
+  String get jobFormDescription => 'Açıklama';
+
+  @override
+  String get jobFormDescriptionHint =>
+      'İşin ne yaptığı; hakkındaki alarmın yanında gösterilir.';
+
+  @override
+  String get jobFormEditTitle => 'Monitörü düzenle';
+
+  @override
+  String get jobFormEnabled => 'Bu işin bildirmesini bekle';
+
+  @override
+  String get jobFormEnabledHint =>
+      'Kapatmak kaçırılan koşu denetimini durdurur; ping URL\'si çalışmaya devam eder.';
+
+  @override
+  String get jobFormGrace => 'Tolerans süresi';
+
+  @override
+  String get jobFormGraceHint =>
+      'Beklenen zamandan sonra bildirimin hâlâ kabul edileceği süre; sonrasında koşu kaçırılmış sayılır.';
+
+  @override
+  String get jobFormInterval => 'En az şu sıklıkta bildirmeli';
+
+  @override
+  String get jobFormIntervalHint =>
+      '60 saniye ile 90 gün arası. Sabit bir ızgaradan değil, son bildirimden itibaren ölçülür.';
+
+  @override
+  String get jobFormKind => 'Takvim türü';
+
+  @override
+  String get jobFormName => 'Ad';
+
+  @override
+  String get jobFormSave => 'Kaydet';
+
+  @override
+  String get jobFormTags => 'Etiketler';
+
+  @override
+  String get jobFormTagsHint =>
+      'Virgülle ayrılır; listede monitörleri gruplar.';
+
+  @override
+  String get jobFormTimeZone => 'Zaman dilimi';
+
+  @override
+  String get jobFormTimeZoneHint =>
+      'İfadenin okunacağı dilim; böylece gece çalışan iş, yaz saati değişiminde yerel saatini korur.';
+
+  @override
+  String get jobKindCron => 'Cron takvimi';
+
+  @override
+  String get jobKindHintCron =>
+      'İşi başlatan crontab ifadesi; openlog her oluşumda bir bildirim bekler.';
+
+  @override
+  String get jobKindHintInterval =>
+      'İş ne zaman çalışırsa çalışsın en az bu sıklıkla bildirir — bir servisin heartbeat\'i budur.';
+
+  @override
+  String get jobKindInterval => 'Heartbeat';
+
+  @override
+  String get jobNew => 'Yeni monitör';
+
+  @override
+  String get jobRotateBody =>
+      'Eski adres hemen çalışmaz olur. Yenisini crontab\'a yazın, yoksa çalışmalar kaçmış sayılır.';
+
+  @override
+  String get jobRotateTitle => 'Ping adresi yenilensin mi?';
 
   @override
   String get vulnSeverityCritical => 'Kritik';
@@ -831,8 +1047,91 @@ class LTr extends L {
   String get twoFactorRetry => 'Kurdum';
 
   @override
+  String get twoFactorDescription =>
+      'openlog paroladan sonra telefonunuzdaki kimlik doğrulama uygulamasından bir kod ister. Tahmin edilen ya da sızan bir parola giriş için yetmez.';
+
+  @override
+  String get twoFactorSetUp => 'İki adımlı girişi kur';
+
+  @override
+  String get twoFactorUnavailable =>
+      'Bu hesap için kullanılamıyor. Bir parola (tek oturum açmada ikinci adımı kimlik sağlayıcı ister) ve sunucuda OPENLOG_SECRETS_KEY gerekir.';
+
+  @override
+  String get twoFactorScan =>
+      'Bu kodu kimlik doğrulama uygulamanızla tarayın, sonra gösterdiği altı rakamı girin.';
+
+  @override
+  String get twoFactorQrLabel => 'Kimlik doğrulama uygulaması için QR kodu';
+
+  @override
+  String get twoFactorManual => 'Ya da bu anahtarı uygulamaya yazın:';
+
+  @override
+  String get twoFactorOpenApp => 'Bu telefondaki doğrulama uygulamasını aç';
+
+  @override
+  String get twoFactorNoApp =>
+      'Bu telefonda anahtarı alan bir uygulama yok. Anahtarı doğrulama uygulamanıza elle yazın.';
+
+  @override
+  String get twoFactorTurnOffBody =>
+      'Bundan sonra yalnızca parolayla giriş yapılır.';
+
+  @override
+  String get twoFactorNewCodesBody => 'Elinizdeki kodlar artık çalışmaz.';
+
+  @override
+  String get twoFactorResetTitle => 'İkinci adım kaldırılsın mı?';
+
+  @override
+  String twoFactorResetBody(String email) {
+    return '$email, yeniden kurana kadar yalnızca parolayla giriş yapar.';
+  }
+
+  @override
+  String get twoFactorCodesLeave =>
+      'Bu kodlar yalnızca şimdi gösterilir. Kaydettiyseniz kapatın.';
+
+  @override
+  String get twoFactorCode => 'Uygulamadaki kod';
+
+  @override
+  String get twoFactorTurnOn => 'Aç';
+
+  @override
+  String get twoFactorTurnOff => 'Kapat';
+
+  @override
+  String get twoFactorNewCodes => 'Yeni kurtarma kodları';
+
+  @override
+  String twoFactorCodesLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kurtarma kodu kaldı',
+      one: '$count kurtarma kodu kaldı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get twoFactorRecoveryTitle => 'Kurtarma kodlarınız';
+
+  @override
+  String get twoFactorRecoveryNote =>
+      'Telefonunuzu kaybederseniz her biri bir kez giriş yapmanızı sağlar. Yalnızca şimdi gösterilir: güvenli bir yerde saklayın, ama o telefonda değil.';
+
+  @override
+  String get twoFactorSaved => 'Sakladım';
+
+  @override
+  String get twoFactorReset => 'Sıfırla';
+
+  @override
   String twoFactorGate(String org, String url) {
-    return '$org iki adımlı giriş istiyor. Tarayıcıda $url adresinde, Ayarlar → Güvenlik altında kur, sonra geri gel.';
+    return '$org iki adımlı giriş istiyor. Burada ya da tarayıcıda $url adresinde Ayarlar → Güvenlik altında kurup geri dönün.';
   }
 
   @override
@@ -960,6 +1259,23 @@ class LTr extends L {
 
   @override
   String get cancel => 'Vazgeç';
+
+  @override
+  String get editPickFromList => 'Listeden seç';
+
+  @override
+  String get editUnit => 'Birim';
+
+  @override
+  String recordCopyOf(String name) {
+    return '$name (kopya)';
+  }
+
+  @override
+  String get recordDuplicate => 'Çoğalt';
+
+  @override
+  String get recordRetry => 'Yeniden dene';
 
   @override
   String errorUnexpected(String detail) {
@@ -1116,12 +1432,6 @@ class LTr extends L {
 
   @override
   String get dashboardWidgetFailed => 'Bu bileşenin sorgusu yanıt vermedi.';
-
-  @override
-  String get dashboardOnWeb => 'En iyi web\'de okunur';
-
-  @override
-  String get dashboardNoData => 'Veri yok';
 
   @override
   String get dashboardLoading => 'Sorgular çalışıyor…';
@@ -1725,13 +2035,103 @@ class LTr extends L {
 
   @override
   String get identityPasswordsWithheld =>
-      'Bir yönetici web konsolunda onaylayana kadar bu sunucuya entegrasyon parolası gönderilmez.';
+      'Gönderilmiyor: önce birinin bu sunucuyu onaylaması gerekiyor. Makinede sudo openlog-infra-agent -identity çalıştırıp parmak izini karşılaştırın.';
 
   @override
   String get identityUnenrolled => 'Anahtarsız';
 
   @override
   String get identityAll => 'Tümü';
+
+  @override
+  String get identityDescription =>
+      'Her infra agent gönderdiğini makineden hiç çıkmayan bir anahtarla imzalar. openlog sunucuyu gördüğü ilk anahtara bağlar; çalınmış bir lisans anahtarı o sunucu adına konuşmaya yetmez.';
+
+  @override
+  String get identityMode => 'Mod';
+
+  @override
+  String get identityModesOff => 'Kapalı';
+
+  @override
+  String get identityModesObserve => 'Gözlem';
+
+  @override
+  String get identityModesEnforce => 'Zorunlu';
+
+  @override
+  String get identityModeHelpOff =>
+      'İmzalar denetlenmez, yeni sunuculara anahtar bağlanmaz.';
+
+  @override
+  String get identityModeHelpObserve =>
+      'İmzalar denetlenir ve sorunlar aşağıda sayılır. Hiçbir veri reddedilmez.';
+
+  @override
+  String get identityModeHelpEnforce =>
+      'Anahtarı olan bir sunucunun metrikleri, envanteri ve logları yalnızca kendi imzasıyla kabul edilir. Uygulama trace\'leri, metrikleri ve logları etkilenmez.';
+
+  @override
+  String get identitySaveMode => 'Modu değiştir';
+
+  @override
+  String get identitySaveModeConfirmOff => 'Kapat';
+
+  @override
+  String get identitySaveModeConfirmObserve => 'Gözleme al';
+
+  @override
+  String get identitySaveModeConfirmEnforce => 'Şimdi zorunlu yap';
+
+  @override
+  String identityEnforceWarning(String failing, String pending) {
+    return 'Son 24 saatte denetimi geçemeyen sunucu: $failing. Anahtarı karar bekleyen sunucu: $pending. Zorunlu moda geçtiğiniz anda bu tür veri reddedilir; önce bunlara bakın.';
+  }
+
+  @override
+  String get identityBound => 'Bağlandı';
+
+  @override
+  String get identityFirstUse => 'ilk kullanımda';
+
+  @override
+  String identityApprovedBy(String email) {
+    return '$email onayladı';
+  }
+
+  @override
+  String get identityRevokedAt => 'İptal edildi';
+
+  @override
+  String get identityOtherKeysHint =>
+      'Makinede sudo openlog-infra-agent -identity çalıştırıp parmak izini karşılaştırın. Yalnızca aynıysa onaylayın.';
+
+  @override
+  String get identityApprove => 'Onayla';
+
+  @override
+  String get identityApproveHost => 'Sunucuyu onayla';
+
+  @override
+  String get identityApproveConfirm => 'Parmak izi aynı, onayla';
+
+  @override
+  String get identityReject => 'Reddet';
+
+  @override
+  String get identityRejectConfirm => 'Bu anahtarı reddet';
+
+  @override
+  String get identityRevoke => 'Anahtarı iptal et';
+
+  @override
+  String get identityRevokeConfirm => 'Bu anahtarı artık kabul etme';
+
+  @override
+  String get identityForget => 'Sunucuyu unut';
+
+  @override
+  String get identityForgetConfirm => 'Unut: sonraki anahtar bağlanır';
 
   @override
   String get identityEmpty => 'Eşleşen sunucu yok.';
@@ -1772,7 +2172,7 @@ class LTr extends L {
 
   @override
   String get identityExplainPending =>
-      'Bu host id\'si için başka bir anahtar imza atıyor: yeniden kurulmuş bir makine, bir klon ya da başka biri. Parmak izini karşılaştırıp kararı web konsolunda, Agent\'lar sayfasında verin.';
+      'Bu host id\'si için başka bir anahtar imza atıyor. Yeniden kurulmuş bir makine, bir klon ya da başka biri olabilir: onaylamadan önce parmak izini karşılaştırın.';
 
   @override
   String get identityExplainRevoked =>
@@ -1890,6 +2290,461 @@ class LTr extends L {
   String get fleetStateRolledBack => 'geri alındı';
 
   @override
+  String get fleetHostsVersion => 'Sürüm';
+
+  @override
+  String get fleetHostsAllVersions => 'Tüm sürümler';
+
+  @override
+  String get fleetHostsState => 'Güncelleme durumu';
+
+  @override
+  String get fleetHostsAllStates => 'Tüm durumlar';
+
+  @override
+  String get fleetHostsColumnsInstall => 'Kurulum';
+
+  @override
+  String get fleetHostsColumnsStatus => 'Sonraki güncelleme';
+
+  @override
+  String get fleetHostsColumnsOverride => 'İstisna';
+
+  @override
+  String get fleetHostsColumnsLastSync => 'Son eşitleme';
+
+  @override
+  String get fleetHostsNotCapable => 'Elle güncelleme';
+
+  @override
+  String get fleetHostsHold => 'Beklet';
+
+  @override
+  String get fleetHostsPin => 'Sabitle';
+
+  @override
+  String get fleetPinTitle => 'Bu sunucunun sabitleneceği sürüm';
+
+  @override
+  String get fleetHostsPinSave => 'Sabitle';
+
+  @override
+  String get fleetHostsClear => 'İstisnayı kaldır';
+
+  @override
+  String get fleetHostsHeld => 'Bekletiliyor';
+
+  @override
+  String fleetHostsPinnedTo(String version) {
+    return '$version sürümüne sabit';
+  }
+
+  @override
+  String fleetHostsError(String message) {
+    return 'Hata: $message';
+  }
+
+  @override
+  String get fleetHostsPhpNone => 'PHP bulunamadı';
+
+  @override
+  String get fleetHostsPhpNotReported => 'Bu agent sürümü raporlamıyor';
+
+  @override
+  String fleetHostsPhpRuntime(String bin, String version) {
+    return '$bin: PHP $version';
+  }
+
+  @override
+  String get fleetHostsPhpLoaded => 'openlog yüklü';
+
+  @override
+  String get fleetHostsPhpNotLoaded => 'yüklü değil';
+
+  @override
+  String get fleetHostsPhpUnsupported => 'modül yok';
+
+  @override
+  String get fleetHostsPhpExcluded => 'hariç';
+
+  @override
+  String fleetHostsPhpInstalled(String version) {
+    return 'PHP agent $version';
+  }
+
+  @override
+  String get fleetHostsPhpFollowPolicy => 'Politikayı izle';
+
+  @override
+  String get fleetHostsPhpForceAuto => 'Bu sunucuda etkinleştir';
+
+  @override
+  String get fleetHostsPhpForceManual => 'Bu sunucuda elle';
+
+  @override
+  String get fleetHostsPhpForceOff => 'Bu sunucuda kapat';
+
+  @override
+  String get fleetHostsJavaNotReported => 'Bu agent sürümü raporlamıyor';
+
+  @override
+  String get fleetHostsJavaNoJvms => 'JVM yok';
+
+  @override
+  String fleetHostsJavaInstalled(String version) {
+    return 'Java agent $version';
+  }
+
+  @override
+  String fleetHostsJavaRestartPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count yeniden başlatma bekliyor',
+      one: '$count yeniden başlatma bekliyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fleetHostsJavaFollowPolicy => 'Politikayı izle';
+
+  @override
+  String get fleetHostsJavaForceAuto => 'Bu sunucuda güncelle';
+
+  @override
+  String get fleetHostsJavaForceManual => 'Bu sunucuda elle';
+
+  @override
+  String get fleetHostsJavaForceOff => 'Bu sunucuda kaldır';
+
+  @override
+  String fleetPhpStatusOffer(String version) {
+    return '$version kuruluyor';
+  }
+
+  @override
+  String get fleetPhpStatusUpToDate => 'Güncel';
+
+  @override
+  String get fleetPhpStatusModeOff => 'Kapalı';
+
+  @override
+  String get fleetPhpStatusManual => 'Elle';
+
+  @override
+  String get fleetPhpStatusNotReported => 'Raporlanmıyor';
+
+  @override
+  String get fleetPhpStatusNotCapable => 'Kurulamaz';
+
+  @override
+  String get fleetPhpStatusManagedElsewhere => 'Paketle kurulmuş';
+
+  @override
+  String get fleetPhpStatusNoPhp => 'Desteklenen PHP yok';
+
+  @override
+  String get fleetPhpStatusInvalidVersion => 'Bilinmeyen agent sürümü';
+
+  @override
+  String get fleetPhpStatusNoCatalog => 'Sürüm kataloğu yok';
+
+  @override
+  String get fleetPhpStatusTargetUnavailable => 'Sürüm bulunamadı';
+
+  @override
+  String get fleetPhpStatusNoArtifact => 'Platform için derleme yok';
+
+  @override
+  String get fleetPhpStatusAlreadyFailed => 'Geri döndü';
+
+  @override
+  String get fleetPhpStatusNotInWave => 'Sonraki dalgada';
+
+  @override
+  String get fleetPhpStatusOutsideWindow => 'Bakım penceresi dışında';
+
+  @override
+  String get fleetPhpStateDownloading => 'İndiriliyor';
+
+  @override
+  String get fleetPhpStateRestarting => 'Kuruluyor';
+
+  @override
+  String get fleetPhpStateConfirming => 'Sağlık kontrolü';
+
+  @override
+  String get fleetPhpStateApplied => 'Kuruldu';
+
+  @override
+  String get fleetPhpStateFailed => 'Başarısız';
+
+  @override
+  String get fleetPhpStateRolledBack => 'Geri döndü';
+
+  @override
+  String get fleetPhpStateUninstalled => 'Kaldırıldı';
+
+  @override
+  String fleetJavaStatusOffer(String version) {
+    return '$version kuruluyor';
+  }
+
+  @override
+  String get fleetJavaStatusUpToDate => 'Güncel';
+
+  @override
+  String get fleetJavaStatusModeOff => 'Kapalı';
+
+  @override
+  String get fleetJavaStatusManual => 'Elle';
+
+  @override
+  String get fleetJavaStatusNotReported => 'Raporlanmıyor';
+
+  @override
+  String get fleetJavaStatusNotCapable => 'Kurulamaz';
+
+  @override
+  String get fleetJavaStatusInvalidVersion => 'Bilinmeyen agent sürümü';
+
+  @override
+  String get fleetJavaStatusNoCatalog => 'Sürüm kataloğu yok';
+
+  @override
+  String get fleetJavaStatusTargetUnavailable => 'Sürüm bulunamadı';
+
+  @override
+  String get fleetJavaStatusNoArtifact => 'Sürümde jar yok';
+
+  @override
+  String get fleetJavaStatusAlreadyFailed => 'Geri döndü';
+
+  @override
+  String get fleetJavaStatusNotInWave => 'Sonraki dalgada';
+
+  @override
+  String get fleetJavaStatusOutsideWindow => 'Bakım penceresi dışında';
+
+  @override
+  String get fleetJavaStateInstalled => 'Kurulu';
+
+  @override
+  String get fleetJavaStateStaged => 'Kuruluyor';
+
+  @override
+  String get fleetJavaStateRestartPending => 'Yeniden başlatma bekliyor';
+
+  @override
+  String get fleetJavaStateUnmanaged => 'Yönetilmiyor';
+
+  @override
+  String get fleetJavaStateError => 'Hata';
+
+  @override
+  String get fleetJavaStateNotFound => 'Kurulu değil';
+
+  @override
+  String get fleetStatusOffer => 'Güncelleme sunuldu';
+
+  @override
+  String get fleetStatusNoCatalog => 'Sürüm kataloğu yok';
+
+  @override
+  String get fleetStatusModeOff => 'Güncellemeler kapalı';
+
+  @override
+  String get fleetStatusNotifyOnly => 'Yalnızca bildirim';
+
+  @override
+  String get fleetStatusInvalidVersion => 'Bilinmeyen sürüm';
+
+  @override
+  String get fleetStatusHold => 'Beklemede';
+
+  @override
+  String get fleetStatusNotCapable => 'Kendini güncelleyemez';
+
+  @override
+  String get fleetStatusNoRollout => 'Rollout yok';
+
+  @override
+  String get fleetStatusRolloutPaused => 'Rollout duraklatıldı';
+
+  @override
+  String get fleetStatusRolloutHalted => 'Rollout durduruldu';
+
+  @override
+  String get fleetStatusRolloutOutdated => 'Yeni rollout bekleniyor';
+
+  @override
+  String get fleetStatusNotInRollout => 'Rollout\'ta değil';
+
+  @override
+  String get fleetStatusUpToDate => 'Güncel';
+
+  @override
+  String get fleetStatusNotInWave => 'Sonraki dalgada';
+
+  @override
+  String get fleetStatusTargetUnavailable => 'Hedef sürüm yok';
+
+  @override
+  String get fleetStatusIncompatible => 'Yükseltme yolu yok';
+
+  @override
+  String get fleetStatusAlreadyFailed => 'Güncelleme başarısız';
+
+  @override
+  String get fleetStatusNoArtifact => 'Platform için derleme yok';
+
+  @override
+  String get fleetStatusOutsideWindow => 'Bakım penceresi dışında';
+
+  @override
+  String get fleetInstallMethodsTarball => 'Tarball';
+
+  @override
+  String get fleetInstallMethodsDeb => 'deb paketi';
+
+  @override
+  String get fleetInstallMethodsRpm => 'rpm paketi';
+
+  @override
+  String get fleetInstallMethodsContainer => 'Container';
+
+  @override
+  String get fleetInstallMethodsDev => 'Geliştirme derlemesi';
+
+  @override
+  String get fleetInstallMethodsZip => 'Zip arşivi (install.ps1)';
+
+  @override
+  String get fleetInstallMethodsMsi => 'MSI paketi';
+
+  @override
+  String get fleetInstallMethodsUnknown => 'Bilinmiyor';
+
+  @override
+  String fleetJavaRestartHint(String version) {
+    return 'Java agent $version sürümünü yüklemek için bu uygulamaları yeniden başlatın. Infra agent onları asla yeniden başlatmaz; o zamana kadar başladıkları sürümle çalışırlar.';
+  }
+
+  @override
+  String get fleetJavaContainer => 'Container';
+
+  @override
+  String get fleetJavaNotManaged => 'Yönetilmiyor';
+
+  @override
+  String get fleetJavaRestart => 'Yeniden başlatma bekliyor';
+
+  @override
+  String get fleetJavaCurrent => 'Güncel';
+
+  @override
+  String get fleetJavaUnknown => 'Bilinmiyor';
+
+  @override
+  String fleetSummaryActive(String active, String total) {
+    return '$total agent\'tan $active tanesi aktif';
+  }
+
+  @override
+  String fleetSummaryCapable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count agent kendini güncelleyebilir',
+      one: '$count agent kendini güncelleyebilir',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fleetSummaryNotCapable => 'Kendini güncelleyemeyenler';
+
+  @override
+  String get fleetSummaryVersions => 'Sürümler';
+
+  @override
+  String fleetSummaryHostsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count agent',
+      one: '$count agent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fleetSummaryLatest => 'en yeni';
+
+  @override
+  String get fleetSummaryOutdated => 'eski';
+
+  @override
+  String get fleetSummaryUnsupportedCount => 'Desteklenmeyen';
+
+  @override
+  String get fleetSummaryHeld => 'Beklemede';
+
+  @override
+  String get fleetSummaryPinned => 'Sabitlenmiş';
+
+  @override
+  String get fleetSummaryReleases => 'Sürümler (release)';
+
+  @override
+  String get fleetSummaryStable => 'Kararlı';
+
+  @override
+  String get fleetSummaryBeta => 'Beta';
+
+  @override
+  String get fleetSummaryNone => 'Sürüm yok';
+
+  @override
+  String get fleetSummaryTarget => 'Politika hedefi';
+
+  @override
+  String get fleetSummaryTargetPatch => 'Her minor sürümün en yeni yaması';
+
+  @override
+  String get fleetSummaryNotes => 'Notlar';
+
+  @override
+  String get fleetSummaryCatalog => 'Sürüm kataloğu';
+
+  @override
+  String get fleetSummaryCatalogStatusOk => 'Doğrulandı';
+
+  @override
+  String get fleetSummaryCatalogStatusPending => 'Yükleniyor';
+
+  @override
+  String get fleetSummaryCatalogStatusError => 'Hata';
+
+  @override
+  String get fleetSummaryCatalogStatusDisabled => 'Kapalı';
+
+  @override
+  String fleetSummaryOldestSupported(String version) {
+    return 'Desteklenen en eski agent: $version';
+  }
+
+  @override
+  String fleetSummaryUpdateAvailable(String count, String version) {
+    return 'Güncelleme var: $count agent $version sürümünün gerisinde.';
+  }
+
+  @override
+  String get fleetSummaryUpdateAvailableNotify =>
+      'Politika yalnızca bildiriyor; göndermek için Otomatik\'i seçin.';
+
+  @override
   String get navIntegrations => 'Entegrasyonlar';
 
   @override
@@ -1914,10 +2769,6 @@ class LTr extends L {
   String integCounts(int enabled, int needs, int error) {
     return '$enabled topluyor, $needs yapılandırma bekliyor, $error hatalı';
   }
-
-  @override
-  String get integConfigureOnWeb =>
-      'Yapılandırma webden yapılır; bu ekran agent\'ların bildirdiğini okur.';
 
   @override
   String get navProfiles => 'Profilleme';
@@ -2184,8 +3035,724 @@ class LTr extends L {
   String get ruleCancel => 'Vazgeç';
 
   @override
-  String get ruleEditOnWeb =>
-      'Eşikler, koşullar ve kanallar webden düzenlenir.';
+  String ruleCheckAnomalySamples(int count) {
+    return 'Bu geçmiş yalnızca $count temel çizgi örneği veriyor.';
+  }
+
+  @override
+  String get ruleCheckAnomalySeason =>
+      'Pencere mevsimi (bir saat, bir gün ya da bir hafta) tam bölmeli.';
+
+  @override
+  String get ruleCheckFilterValues => 'En az bir değer girin.';
+
+  @override
+  String get ruleCheckLabelKey =>
+      'Harf, rakam, nokta, tire ve alt çizgi kullanın.';
+
+  @override
+  String get ruleCheckNumber => 'Bir sayı girin.';
+
+  @override
+  String get ruleCheckOqlQuery =>
+      'Bu sorgu bir alarm kuralında kullanılamaz (aşağıya bakın).';
+
+  @override
+  String ruleCheckRange(String min, String max) {
+    return '$min ile $max arasında olmalı.';
+  }
+
+  @override
+  String get ruleCheckRecoverySide => 'Eşiğin alarm tarafında olamaz.';
+
+  @override
+  String get ruleCheckRenotify =>
+      '0 (hiçbir zaman) ya da 5 dakika ile 7 gün arasında.';
+
+  @override
+  String get ruleCheckRequired => 'Zorunlu.';
+
+  @override
+  String get ruleCheckUrl => 'http(s) URL\'si girin.';
+
+  @override
+  String ruleDeleteBody(String name) {
+    return '“$name” bir daha değerlendirilmez ve açık olayları çözülür.';
+  }
+
+  @override
+  String get ruleDeleteTitle => 'Kural silinsin mi?';
+
+  @override
+  String get ruleFormAddChannel => 'Kanal ekle';
+
+  @override
+  String get ruleFormAddFilter => 'Filtre ekle';
+
+  @override
+  String get ruleFormAddLabel => 'Etiket ekle';
+
+  @override
+  String get ruleFormAggregation => 'Toplama';
+
+  @override
+  String get ruleFormAggregationsAvg => 'ortalama';
+
+  @override
+  String get ruleFormAggregationsCount => 'sayı';
+
+  @override
+  String get ruleFormAggregationsLast => 'son değer';
+
+  @override
+  String get ruleFormAggregationsMax => 'en yüksek';
+
+  @override
+  String get ruleFormAggregationsMin => 'en düşük';
+
+  @override
+  String get ruleFormAggregationsP50 => 'p50';
+
+  @override
+  String get ruleFormAggregationsP95 => 'p95';
+
+  @override
+  String get ruleFormAggregationsP99 => 'p99';
+
+  @override
+  String get ruleFormAggregationsRate => 'saniyelik oran';
+
+  @override
+  String get ruleFormAggregationsSum => 'toplam';
+
+  @override
+  String get ruleFormAnomalyHint =>
+      'Temel çizgi, geçmiş boyunca aynı mevsimsel dilimin medyanıdır. Değer, sapmanın banda oranıdır: kural 1\'de, yani normalden tam duyarlılık kadar standart sapma uzakta alarm verir.';
+
+  @override
+  String get ruleFormAnomalyPreviewHint =>
+      'Grafik ham sinyali değil sapmayı gösterir: 1\'deki çizgi temel çizgi bandının sınırıdır.';
+
+  @override
+  String get ruleFormAnomalySignalsApm => 'APM servisi';
+
+  @override
+  String get ruleFormAnomalySignalsMetric => 'metrik';
+
+  @override
+  String get ruleFormAnySeverity => 'hepsi';
+
+  @override
+  String get ruleFormApmMetric => 'APM metriği';
+
+  @override
+  String get ruleFormApmMetricsApdex => 'Apdex';
+
+  @override
+  String get ruleFormApmMetricsAvgMs => 'ortalama gecikme (ms)';
+
+  @override
+  String get ruleFormApmMetricsErrorRate => 'hata oranı';
+
+  @override
+  String get ruleFormApmMetricsErrors => 'hatalar';
+
+  @override
+  String get ruleFormApmMetricsP50Ms => 'p50 gecikme (ms)';
+
+  @override
+  String get ruleFormApmMetricsP95Ms => 'p95 gecikme (ms)';
+
+  @override
+  String get ruleFormApmMetricsP99Ms => 'p99 gecikme (ms)';
+
+  @override
+  String get ruleFormApmMetricsThroughput => 'verim (istek/dk)';
+
+  @override
+  String get ruleFormAuto => 'otomatik';
+
+  @override
+  String get ruleFormChangeCategory => 'İzlenecek öğe';
+
+  @override
+  String get ruleFormChangeHint =>
+      'İki envanter snapshot\'ının karşılaştırmasında bulunan her değişiklik için bir kez tetiklenir ve pencereden çıkınca kapanır. Agent saatte bir ve portlar, paketler ya da birimler değişince snapshot alır.';
+
+  @override
+  String get ruleFormChangeKinds => 'Değişiklik türleri';
+
+  @override
+  String get ruleFormChannelDisabled => 'kapalı';
+
+  @override
+  String get ruleFormChannels => 'Bildirim kanalları';
+
+  @override
+  String get ruleFormCreate => 'Kural oluştur';
+
+  @override
+  String get ruleFormDescription => 'Açıklama';
+
+  @override
+  String get ruleFormDimensions => 'Öznitelik boyutları';
+
+  @override
+  String get ruleFormDimensionsHint =>
+      'Virgülle ayırın, örn. attr.cpu.mode, resource.env';
+
+  @override
+  String get ruleFormDirection => 'Sinyal şu olduğunda alarm ver';
+
+  @override
+  String get ruleFormDirectionsBoth => 'bandın dışında';
+
+  @override
+  String get ruleFormDirectionsLower => 'bandın altında';
+
+  @override
+  String get ruleFormDirectionsUpper => 'bandın üstünde';
+
+  @override
+  String get ruleFormEditTitle => 'Alarm kuralını düzenle';
+
+  @override
+  String get ruleFormEnabled => 'Açık';
+
+  @override
+  String get ruleFormEnvironment => 'Ortam';
+
+  @override
+  String get ruleFormEnvironmentHint => 'Boş = tüm ortamlar';
+
+  @override
+  String get ruleFormErrorEventHint =>
+      'Olay algılanınca hata grubu başına bir olay açılır; \"en az şu süre\" uygulanmaz.';
+
+  @override
+  String get ruleFormErrorMatch => 'Hata türü veya mesajı şunu içeriyor';
+
+  @override
+  String get ruleFormEvent => 'Olay';
+
+  @override
+  String get ruleFormEventHint =>
+      'Olay kuralları değişiklik algılanınca olay açar; \"en az şu süre\" uygulanmaz.';
+
+  @override
+  String get ruleFormEventsNewGroup => 'yeni bir hata grubu ortaya çıktı';
+
+  @override
+  String get ruleFormEventsPortOpened => 'yeni bir dinleme portu açıldı';
+
+  @override
+  String get ruleFormEventsRegressed => 'çözülmüş bir hata grubu geri döndü';
+
+  @override
+  String get ruleFormEventsServiceDisappeared =>
+      'keşfedilen bir servis kayboldu';
+
+  @override
+  String get ruleFormFieldsAttr => 'öznitelik';
+
+  @override
+  String get ruleFormFieldsHostId => 'sunucu kimliği';
+
+  @override
+  String get ruleFormFieldsHostName => 'sunucu adı';
+
+  @override
+  String get ruleFormFieldsResource => 'kaynak özniteliği';
+
+  @override
+  String get ruleFormFieldsServiceName => 'servis adı';
+
+  @override
+  String get ruleFormFilterField => 'Alan';
+
+  @override
+  String get ruleFormFilterKey => 'Öznitelik anahtarı';
+
+  @override
+  String get ruleFormFilterOp => 'Operatör';
+
+  @override
+  String get ruleFormFilterValues => 'Değerler';
+
+  @override
+  String get ruleFormFilterValuesHint =>
+      'içinde / içinde değil için virgülle ayırın';
+
+  @override
+  String get ruleFormFilters => 'Filtreler';
+
+  @override
+  String get ruleFormFixErrors => 'İşaretli alanları düzeltin.';
+
+  @override
+  String get ruleFormFlapping => 'Kararsız sinyal koruması';
+
+  @override
+  String get ruleFormFlappingHint =>
+      'Bu kadar sık alarm veren bir sinyalin olayı, bekleme süresi boyunca sakin kalana kadar açık kalır';
+
+  @override
+  String get ruleFormFlappingHold => 'İyileşmeyi bekle';
+
+  @override
+  String get ruleFormFlappingTransitions => 'Açılış sayısı';
+
+  @override
+  String get ruleFormFlappingWindow => 'Süre içinde';
+
+  @override
+  String get ruleFormFor => 'En az şu süre boyunca';
+
+  @override
+  String get ruleFormForHint =>
+      'Olay açılmadan önce koşulun bu süre boyunca sağlanması gerekir';
+
+  @override
+  String get ruleFormGroupBy => 'Her biri için ayrı seri';
+
+  @override
+  String get ruleFormGroupEnvironment => 'ortam';
+
+  @override
+  String get ruleFormGroupHost => 'sunucu';
+
+  @override
+  String get ruleFormGroupNamespace => 'ad alanı';
+
+  @override
+  String get ruleFormGroupService => 'servis';
+
+  @override
+  String get ruleFormGroupTransaction => 'transaction';
+
+  @override
+  String get ruleFormInterval => 'Değerlendirme aralığı';
+
+  @override
+  String get ruleFormKeyPattern => 'Öğe anahtarı';
+
+  @override
+  String get ruleFormKeyPatternHint =>
+      'Anahtarda geçen metin, örneğin ssh. Herhangi bir metin yerine * yazılırsa anahtarın tamamı eşleşmelidir. Boş: tüm öğeler.';
+
+  @override
+  String ruleFormLabelKey(String n) {
+    return '$n. etiket anahtarı';
+  }
+
+  @override
+  String ruleFormLabelValue(String n) {
+    return '$n. etiket değeri';
+  }
+
+  @override
+  String get ruleFormLabels => 'Etiketler';
+
+  @override
+  String get ruleFormLookback => 'Beklenen süre';
+
+  @override
+  String get ruleFormLookbackDays => 'Temel çizgi geçmişi (gün)';
+
+  @override
+  String get ruleFormMatch => 'Öğe anahtarı şunu içeriyor';
+
+  @override
+  String get ruleFormMetric => 'Metrik';
+
+  @override
+  String get ruleFormMetricPick =>
+      'Bir ad yazın ya da son 24 saatte raporlanan metriklerden seçin';
+
+  @override
+  String get ruleFormMinCount => 'Pencerede en az oluşum';
+
+  @override
+  String get ruleFormMinDeviation => 'En az sapma';
+
+  @override
+  String get ruleFormMinDeviationHint =>
+      'Bu mutlak değişimin altında alarm verilmez (0 = kapalı)';
+
+  @override
+  String get ruleFormMinRequests => 'Penceredeki en az istek sayısı';
+
+  @override
+  String get ruleFormMinSamples => 'En az temel çizgi örneği';
+
+  @override
+  String get ruleFormMissingBreach => 'eşiği aşmış say';
+
+  @override
+  String get ruleFormMissingData => 'Veri eksik olduğunda';
+
+  @override
+  String get ruleFormMissingKeep => 'mevcut durumu koru';
+
+  @override
+  String get ruleFormMissingOk => 'iyileşmiş say';
+
+  @override
+  String get ruleFormName => 'Ad';
+
+  @override
+  String get ruleFormNewTitle => 'Yeni alarm kuralı';
+
+  @override
+  String get ruleFormNoChannels =>
+      'Henüz kanal yok. Yöneticiler Kanallar bölümünde oluşturur.';
+
+  @override
+  String get ruleFormNoChannelsYet =>
+      'Henüz kanal yok. Buradan ekleyin; kural olduğu gibi kalır.';
+
+  @override
+  String get ruleFormOperator => 'Değer şu olduğunda alarm ver';
+
+  @override
+  String get ruleFormOperatorsGt => 'eşiğin üstünde';
+
+  @override
+  String get ruleFormOperatorsGte => 'eşikte ya da üstünde';
+
+  @override
+  String get ruleFormOperatorsLt => 'eşiğin altında';
+
+  @override
+  String get ruleFormOperatorsLte => 'eşikte ya da altında';
+
+  @override
+  String get ruleFormOpsContains => 'içerir';
+
+  @override
+  String get ruleFormOpsEq => 'eşittir';
+
+  @override
+  String get ruleFormOpsIn => 'içinde';
+
+  @override
+  String get ruleFormOpsNeq => 'eşit değildir';
+
+  @override
+  String get ruleFormOpsNotIn => 'içinde değil';
+
+  @override
+  String get ruleFormOqlQuery => 'OQL sorgusu';
+
+  @override
+  String get ruleFormOqlQueryHint =>
+      'Tam olarak bir sütun; FACET öznitelikleri serilere dönüşür. SINCE/UNTIL yerine pencere kullanılır.';
+
+  @override
+  String get ruleFormQuery => 'Log metni şunu içeriyor';
+
+  @override
+  String get ruleFormRecoveryFor => 'En az şu süre iyileşmiş';
+
+  @override
+  String get ruleFormRecoveryHint => 'Boş = eşikle aynı (histerezis yok)';
+
+  @override
+  String get ruleFormRecoveryThreshold => 'İyileşme eşiği';
+
+  @override
+  String ruleFormRemoveFilter(String n) {
+    return '$n. filtreyi kaldır';
+  }
+
+  @override
+  String ruleFormRemoveLabel(String n) {
+    return '$n. etiketi kaldır';
+  }
+
+  @override
+  String get ruleFormRenotify => 'Yeniden bildirim aralığı';
+
+  @override
+  String get ruleFormRenotifyHint => '0 = hiçbir zaman; üstlenilince durur';
+
+  @override
+  String get ruleFormRunbook => 'Runbook URL\'si';
+
+  @override
+  String get ruleFormSave => 'Kuralı kaydet';
+
+  @override
+  String get ruleFormSaved => 'Kural kaydedildi';
+
+  @override
+  String get ruleFormSeasonalitiesDaily => 'günlük';
+
+  @override
+  String get ruleFormSeasonalitiesHourly => 'saatlik';
+
+  @override
+  String get ruleFormSeasonalitiesNone => 'yok (yakın geçmiş)';
+
+  @override
+  String get ruleFormSeasonalitiesWeekly => 'haftalık';
+
+  @override
+  String get ruleFormSeasonality => 'Mevsimsellik';
+
+  @override
+  String get ruleFormSectionsCondition => 'Koşul';
+
+  @override
+  String get ruleFormSectionsEvaluation => 'Değerlendirme';
+
+  @override
+  String get ruleFormSectionsNotifications => 'Bildirimler';
+
+  @override
+  String get ruleFormSensitivity => 'Duyarlılık (σ)';
+
+  @override
+  String get ruleFormSensitivityHint =>
+      'Bandın yarı genişliği, standart sapma cinsinden; 3 iyi bir başlangıçtır';
+
+  @override
+  String get ruleFormSeriesAggregation => 'Seriler arasında';
+
+  @override
+  String get ruleFormSeriesAggregationsAvg => 'ortalama';
+
+  @override
+  String get ruleFormSeriesAggregationsMax => 'en yüksek';
+
+  @override
+  String get ruleFormSeriesAggregationsMin => 'en düşük';
+
+  @override
+  String get ruleFormSeriesAggregationsSum => 'toplam';
+
+  @override
+  String get ruleFormServiceName => 'Servis';
+
+  @override
+  String get ruleFormServiceNameAllHint => 'Boş = tüm servisler';
+
+  @override
+  String get ruleFormSeverity => 'Önem derecesi';
+
+  @override
+  String get ruleFormSeverityMin => 'En düşük önem derecesi';
+
+  @override
+  String get ruleFormSignal => 'Sinyal';
+
+  @override
+  String get ruleFormSignalsHost => 'sunucu (herhangi bir telemetri)';
+
+  @override
+  String get ruleFormSignalsLog => 'loglar';
+
+  @override
+  String get ruleFormSignalsMetric => 'metrik';
+
+  @override
+  String get ruleFormThreshold => 'Eşik';
+
+  @override
+  String get ruleFormTransactionHint => 'Boş = tüm transaction\'lar';
+
+  @override
+  String get ruleFormTransactionName => 'Transaction';
+
+  @override
+  String get ruleFormType => 'Kural türü';
+
+  @override
+  String get ruleFormUnexplainedOnly =>
+      'Paket kurulumu, yükseltmesi ya da kaldırılmasının açıkladığı değişiklikleri dışarıda bırak';
+
+  @override
+  String get ruleFormUnitsD => 'gün';
+
+  @override
+  String get ruleFormUnitsH => 'saat';
+
+  @override
+  String get ruleFormUnitsM => 'dakika';
+
+  @override
+  String get ruleFormUnitsS => 'saniye';
+
+  @override
+  String get ruleFormUseQuery => 'Bu sorguyu kullan';
+
+  @override
+  String get ruleFormWindow => 'Pencere';
+
+  @override
+  String get ruleOqlColumns => 'Sorgu tam olarak bir sütun döndürmelidir.';
+
+  @override
+  String get ruleOqlCompare => 'COMPARE WITH alarm kurallarında desteklenmez.';
+
+  @override
+  String get ruleOqlHistogram => 'histogram() alarm kurallarında desteklenmez.';
+
+  @override
+  String get ruleOqlSince => 'SINCE\'i kaldırın: aralığı pencere belirler.';
+
+  @override
+  String get ruleOqlTimeseries =>
+      'TIMESERIES\'i kaldırın: kural kendi penceresini değerlendirir.';
+
+  @override
+  String get ruleOqlUntil => 'UNTIL\'i kaldırın: aralığı pencere belirler.';
+
+  @override
+  String get ruleOqlVariables =>
+      'Pano değişkenleri alarm kurallarında desteklenmez.';
+
+  @override
+  String get rulePreviewApproximate =>
+      'Değerler yaklaşıktır: önizleme adımı değerlendirmeden daha kaba.';
+
+  @override
+  String get rulePreviewChartTitle =>
+      'Eşik ve alarm verilecek dönemlerle kural koşulunun önizlemesi';
+
+  @override
+  String rulePreviewHoursOption(int count) {
+    return 'son $count saat';
+  }
+
+  @override
+  String get rulePreviewInvalid => 'Önizlemeyi görmek için koşulu tamamlayın.';
+
+  @override
+  String get rulePreviewLoading => 'Kural değerlendiriliyor…';
+
+  @override
+  String rulePreviewMoreSeries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count seri daha gösterilmiyor',
+      one: '+$count seri daha gösterilmiyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rulePreviewNoSeries => 'Bu aralıkta koşula uyan veri yok.';
+
+  @override
+  String rulePreviewRecoveryLine(String value) {
+    return 'iyileşme $value';
+  }
+
+  @override
+  String get rulePreviewSeries => 'değer';
+
+  @override
+  String rulePreviewThresholdLine(String value) {
+    return 'eşik $value';
+  }
+
+  @override
+  String get rulePreviewTitle => 'Önizleme';
+
+  @override
+  String get rulePreviewTruncated => 'Gösterilenden daha fazla seri eşleşiyor.';
+
+  @override
+  String rulePreviewWouldFire(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bu aralıkta $count olay açılırdı.',
+      one: 'Bu aralıkta $count olay açılırdı.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rulePreviewWouldFireBand => 'alarmda olurdu';
+
+  @override
+  String get ruleSloFactor => 'Kat (×)';
+
+  @override
+  String get ruleSloFast => 'Hızlı pencere';
+
+  @override
+  String get ruleSloLong => 'Uzun pencere';
+
+  @override
+  String get ruleSloNoSlos =>
+      'Henüz SLO yok: önce SLO\'lar sayfasından bir tane oluşturun.';
+
+  @override
+  String get ruleSloShort => 'Kısa pencere';
+
+  @override
+  String get ruleSloSlo => 'SLO';
+
+  @override
+  String get ruleSloSloHint => 'Hata bütçesi bu kuralla izlenecek hedef.';
+
+  @override
+  String get ruleSloSlow => 'Yavaş pencere';
+
+  @override
+  String get ruleSloWindowsHint =>
+      'Bütçe her iki pencerede de `kat` değerinin üstünde tükeniyorsa alarm verilir.';
+
+  @override
+  String get ruleTypeHelpAnomaly =>
+      'Bir sinyal sabit eşik yerine kendi yakın geçmişinin bandından çıkarsa alarm verir.';
+
+  @override
+  String get ruleTypeHelpApm =>
+      'Bir servisin hata oranı, gecikmesi ya da Apdex değeri.';
+
+  @override
+  String get ruleTypeHelpApmError =>
+      'Yeni bir hata grubu çıkınca veya çözülmüş bir grup geri dönünce alarm verir.';
+
+  @override
+  String get ruleTypeHelpApmNoData =>
+      'Bir servis transaction raporlamayı bırakınca alarm verir.';
+
+  @override
+  String get ruleTypeHelpDiscovery =>
+      'Keşfedilen bir servis kaybolunca ya da yeni bir port açılınca alarm verir.';
+
+  @override
+  String get ruleTypeHelpInventoryChange =>
+      'Bir sunucuda port, kullanıcı, paket, servis ya da başka bir envanter öğesi eklenince, silinince veya değişince alarm verir.';
+
+  @override
+  String get ruleTypeHelpLogMatch =>
+      'Metne ve önem derecesine uyan log kayıtlarını sayar.';
+
+  @override
+  String get ruleTypeHelpMetricThreshold =>
+      'Bir metriği pencere üzerinde toplayıp eşikle karşılaştırır.';
+
+  @override
+  String get ruleTypeHelpNoData =>
+      'Bir sunucu, metrik ya da log akışı raporlamayı bırakınca alarm verir.';
+
+  @override
+  String get ruleTypeHelpOql =>
+      'Bir OQL sorgusunun tek değerini eşikle karşılaştırır; her FACET grubu ayrı bir seridir.';
+
+  @override
+  String get ruleTypeHelpSloBurn =>
+      'Bir SLO\'nun hata bütçesi iki pencerede birden çok hızlı tükeniyorsa alarm verir.';
+
+  @override
+  String get ruleTypeUnavailable => 'yakında';
 
   @override
   String get navChannels => 'Kanallar';
@@ -2232,8 +3799,201 @@ class LTr extends L {
   String get channelOff => 'kapalı';
 
   @override
-  String get channelEditOnWeb =>
-      'Kanallar webden oluşturulur ve düzenlenir; burada birinin hâlâ çalıştığını deneyebilirsiniz.';
+  String channelDeleteBody(String name) {
+    return '“$name” kanalına artık hiçbir şey gönderilmez; onu kullanan kurallar da göndermez.';
+  }
+
+  @override
+  String get channelDeleteTitle => 'Kanal silinsin mi?';
+
+  @override
+  String get channelFormApiKey => 'API anahtarı';
+
+  @override
+  String get channelFormApiKeyHint =>
+      'Uyarı oluşturma yetkisi olan Opsgenie API anahtarı';
+
+  @override
+  String get channelFormBotToken => 'Bot token\'ı';
+
+  @override
+  String get channelFormBotTokenHint =>
+      'Bot oluşturduğunuzda @BotFather\'ın verdiği token';
+
+  @override
+  String get channelFormButtons => 'Güvenlik bulgularının altında düğmeler';
+
+  @override
+  String get channelFormButtonsHint =>
+      'Bulguları sohbetten üstlenmeyi sağlar. openlog o zaman bu bot\'un mesajlarını okur ve aynı anda başka bir program okuyamaz; bu yüzden openlog\'a ait ayrı bir bot kullanın. Düğmelere kimin basabileceği Güvenlik → Ayarlar\'da belirlenir.';
+
+  @override
+  String get channelFormChatId => 'Sohbet kimliği';
+
+  @override
+  String get channelFormChatIdHelpDocs => 'Kılavuzun tamamı';
+
+  @override
+  String get channelFormChatIdHelpLink =>
+      'Özel grup ya da kanalda bir mesajın bağlantısını kopyalayın. https://t.me/c/1234567890/57 için kimlik -1001234567890\'dır: -100 ve ilk sayı.';
+
+  @override
+  String get channelFormChatIdHelpStart =>
+      'Botu içeri alın: özel sohbette Başlat\'a basın, gruba ekleyin ya da kanalda yönetici yapın. Herkese açık kanal ve grup için sayı gerekmez, @adı yeter.';
+
+  @override
+  String get channelFormChatIdHelpTitle => 'Sohbet kimliğini nasıl bulurum?';
+
+  @override
+  String get channelFormChatIdHelpUpdates =>
+      'Diğer durumlarda bota bir mesaj yazın ve ne gördüğünü kılavuzdaki komutla Telegram\'a sorun; komut, token\'ı geçmişinize yazmaz. Kimlik, eksi işaretiyle birlikte chat.id değeridir.';
+
+  @override
+  String get channelFormChatIdHint =>
+      'Bir sayı (gruplarda ve kanallarda negatif) ya da herkese açık kanalın @adı. Önce botu sohbete ekleyin.';
+
+  @override
+  String get channelFormCreate => 'Kanal oluştur';
+
+  @override
+  String get channelFormDelete => 'Sil';
+
+  @override
+  String get channelFormEdit => 'Düzenle';
+
+  @override
+  String get channelFormEnabled => 'Açık';
+
+  @override
+  String get channelFormGeneratedSecret =>
+      'X-Openlog-Signature doğrulaması için HMAC gizli anahtarı';
+
+  @override
+  String get channelFormHmacHint => 'Oluşturulması için boş bırakın';
+
+  @override
+  String get channelFormHmacSecret => 'HMAC gizli anahtarı';
+
+  @override
+  String get channelFormLanguage => 'Mesajlarının dili';
+
+  @override
+  String get channelFormLanguageDefault => 'Organizasyonda seçilen';
+
+  @override
+  String get channelFormLanguageHint =>
+      'Seçilmezse güvenlik mesajları Güvenlik, Ayarlar\'daki dilde gelir; diğer alarmlar İngilizcedir.';
+
+  @override
+  String get channelFormName => 'Ad';
+
+  @override
+  String get channelFormNew => 'Yeni kanal';
+
+  @override
+  String get channelFormPriority => 'Öncelik';
+
+  @override
+  String get channelFormPriorityAuto => 'Önem derecesinden (P1/P3/P5)';
+
+  @override
+  String get channelFormReadOnly =>
+      'Kanalları yalnızca yöneticiler oluşturabilir, değiştirebilir ve test edebilir.';
+
+  @override
+  String get channelFormRegion => 'Bölge';
+
+  @override
+  String get channelFormResponderTeam => 'Sorumlu ekip';
+
+  @override
+  String get channelFormRoutingKey => 'Entegrasyon anahtarı';
+
+  @override
+  String get channelFormRoutingKeyHint =>
+      'PagerDuty servisinin Events API v2 entegrasyon anahtarı';
+
+  @override
+  String get channelFormSave => 'Kanalı kaydet';
+
+  @override
+  String get channelFormSaveAndTest => 'Kaydet ve test gönder';
+
+  @override
+  String get channelFormSmtpFrom => 'Gönderen adresi';
+
+  @override
+  String get channelFormSmtpHost => 'SMTP sunucusu';
+
+  @override
+  String get channelFormSmtpOverride => 'Farklı bir SMTP sunucusu kullan';
+
+  @override
+  String get channelFormSmtpPassword => 'SMTP parolası';
+
+  @override
+  String get channelFormSmtpPort => 'SMTP portu';
+
+  @override
+  String get channelFormSmtpTls => 'TLS';
+
+  @override
+  String get channelFormSmtpUsername => 'SMTP kullanıcı adı';
+
+  @override
+  String get channelFormTags => 'Etiketler';
+
+  @override
+  String get channelFormTagsHint =>
+      'Virgülle ayrılmış; openlog her zaman openlog ve severity:<derece> ekler.';
+
+  @override
+  String get channelFormTesting => 'Kaydediliyor ve test gönderiliyor…';
+
+  @override
+  String get channelFormThreadId => 'Konu kimliği';
+
+  @override
+  String get channelFormThreadIdHint =>
+      'İsteğe bağlı: konuları açık bir grubun konusu';
+
+  @override
+  String get channelFormTo => 'Alıcılar';
+
+  @override
+  String get channelFormToHint => 'Virgülle ayrılmış e-posta adresleri';
+
+  @override
+  String get channelFormType => 'Tür';
+
+  @override
+  String get channelFormTypesEmail => 'E-posta';
+
+  @override
+  String get channelFormTypesOpsgenie => 'Opsgenie';
+
+  @override
+  String get channelFormTypesPagerduty => 'PagerDuty';
+
+  @override
+  String get channelFormTypesSlack => 'Slack';
+
+  @override
+  String get channelFormTypesTeams => 'Microsoft Teams';
+
+  @override
+  String get channelFormTypesTelegram => 'Telegram';
+
+  @override
+  String get channelFormTypesWebhook => 'Webhook';
+
+  @override
+  String get channelFormUrl => 'Webhook URL\'si';
+
+  @override
+  String channelFormUrlKeep(String hint) {
+    return 'Kayıtlı: $hint. Korumak için boş bırakın.';
+  }
 
   @override
   String get sessionsTitle => 'Açık oturumlar';
@@ -2433,7 +4193,108 @@ class LTr extends L {
   }
 
   @override
-  String get routesEditOnWeb => 'Koşullar ve kanallar webden düzenlenir.';
+  String routeDeleteBody(String name) {
+    return '“$name” kuralına uyan olaylar bir sonraki kurala geçer.';
+  }
+
+  @override
+  String get routeDeleteTitle => 'Yönlendirme kuralı silinsin mi?';
+
+  @override
+  String get routeFormAddLabel => 'Eşleştirici ekle';
+
+  @override
+  String get routeFormAddService => 'Listeden servis ekle';
+
+  @override
+  String get routeFormChannels => 'Kanallar';
+
+  @override
+  String get routeFormChannelsHint => 'Önce bir bildirim kanalı oluşturun.';
+
+  @override
+  String get routeFormConditions => 'Koşullar';
+
+  @override
+  String get routeFormCreate => 'Yönlendirme kuralı oluştur';
+
+  @override
+  String get routeFormDays => 'Günler';
+
+  @override
+  String get routeFormDescription =>
+      'Bir olayın hangi kanallara gideceğine eşleşen ilk kural karar verir. Hiçbiri eşleşmezse alarm kuralının kendi kanalları bildirilir.';
+
+  @override
+  String get routeFormEnabled => 'Açık';
+
+  @override
+  String get routeFormEndTime => 'Bitiş (yerel saat)';
+
+  @override
+  String get routeFormEndTimeHint => 'Başlangıçtan önceyse ertesi gün.';
+
+  @override
+  String get routeFormIsDefault => 'Varsayılan kural (her olayla eşleşir)';
+
+  @override
+  String routeFormLabelName(String n) {
+    return '$n. etiket';
+  }
+
+  @override
+  String routeFormLabelOp(String n) {
+    return '$n. operatör';
+  }
+
+  @override
+  String routeFormLabelValue(String n) {
+    return '$n. değer';
+  }
+
+  @override
+  String get routeFormLabels => 'Etiket eşleştiricileri';
+
+  @override
+  String get routeFormName => 'Ad';
+
+  @override
+  String get routeFormNew => 'Yeni yönlendirme kuralı';
+
+  @override
+  String get routeFormReadOnly =>
+      'Yönlendirme kurallarını yalnızca yöneticiler oluşturabilir, değiştirebilir ve sıralayabilir.';
+
+  @override
+  String routeFormRemoveLabel(String n) {
+    return '$n. eşleştiriciyi kaldır';
+  }
+
+  @override
+  String get routeFormRuleTypes => 'Kural türleri';
+
+  @override
+  String get routeFormSave => 'Kuralı kaydet';
+
+  @override
+  String get routeFormServices => 'Servisler';
+
+  @override
+  String get routeFormServicesHint =>
+      'Virgülle ayrılmış servis adları; boş = tüm servisler.';
+
+  @override
+  String get routeFormSeverities => 'Önem dereceleri';
+
+  @override
+  String get routeFormStartTime => 'Başlangıç (yerel saat)';
+
+  @override
+  String get routeFormTimeWindowToggle =>
+      'Yalnızca belirli bir zaman aralığında';
+
+  @override
+  String get routeFormTimezone => 'Saat dilimi';
 
   @override
   String get calendarsTitle => 'Tatil takvimleri';
@@ -2626,6 +4487,216 @@ class LTr extends L {
   String get syntheticStateUnknown => 'Bilinmiyor';
 
   @override
+  String get syntheticAssertionContains => 'Gövde şunu içerir';
+
+  @override
+  String get syntheticAssertionJsonPath => 'JSON yolu şuna eşit';
+
+  @override
+  String get syntheticAssertionNone => 'Yok';
+
+  @override
+  String get syntheticAssertionNotContains => 'Gövde şunu içermez';
+
+  @override
+  String get syntheticCheckAssertionPath =>
+      'data.items.0.status gibi noktalı bir yol girin.';
+
+  @override
+  String get syntheticCheckAssertionValue => 'Bu doğrulama için zorunlu.';
+
+  @override
+  String get syntheticCheckExpectedStatus =>
+      '100 ile 599 arasında en fazla 10 durum kodu girin.';
+
+  @override
+  String get syntheticCheckHeaders =>
+      'Her satıra bir başlık, Ad: değer biçiminde girin.';
+
+  @override
+  String get syntheticCheckHostPort =>
+      'host:port girin, örn. shop.example.com:443.';
+
+  @override
+  String get syntheticCheckHostname => 'shop.example.com gibi bir ad girin.';
+
+  @override
+  String get syntheticCheckInterval =>
+      '5 ile 86400 saniye arasında bir değer girin.';
+
+  @override
+  String get syntheticCheckRequired => 'Zorunlu.';
+
+  @override
+  String get syntheticCheckTimeout =>
+      '500 ile 60000 milisaniye arasında, aralıktan uzun olmayan bir değer girin.';
+
+  @override
+  String get syntheticCheckUrl =>
+      'Kimlik bilgisi içermeyen bir http veya https adresi girin.';
+
+  @override
+  String get syntheticCheckWarningDays =>
+      '0 ile 365 arasında tam bir gün sayısı girin.';
+
+  @override
+  String syntheticDeleteBody(String name) {
+    return '“$name” artık çalıştırılmaz.';
+  }
+
+  @override
+  String get syntheticDeleteTitle => 'Kontrol silinsin mi?';
+
+  @override
+  String get syntheticFormAssertionPath => 'JSON yolu';
+
+  @override
+  String get syntheticFormAssertionPathHint => 'Örneğin data.items.0.status';
+
+  @override
+  String get syntheticFormAssertionType => 'Gövde doğrulaması';
+
+  @override
+  String get syntheticFormAssertionValue => 'Beklenen değer';
+
+  @override
+  String get syntheticFormAssertionValueHint =>
+      'JSON yolunda boş bırakılırsa yalnızca yolun bulunması yeterlidir';
+
+  @override
+  String get syntheticFormBody => 'İstek gövdesi';
+
+  @override
+  String get syntheticFormCreate => 'Kontrol oluştur';
+
+  @override
+  String get syntheticFormCreateTitle => 'Yeni kontrol';
+
+  @override
+  String get syntheticFormDnsExpected => 'Beklenen yanıtlar';
+
+  @override
+  String get syntheticFormDnsExpectedHint =>
+      'Virgülle ayrılır. Boş bırakılırsa her yanıt kabul edilir; aksi halde listelenen her yanıt çözülmelidir.';
+
+  @override
+  String get syntheticFormEditTitle => 'Kontrolü düzenle';
+
+  @override
+  String get syntheticFormEnabled => 'Etkin';
+
+  @override
+  String get syntheticFormEnabledHint =>
+      'Duraklatılan kontrol geçmişini korur ama çalıştırılmaz.';
+
+  @override
+  String get syntheticFormExpectedStatus => 'Beklenen durum kodları';
+
+  @override
+  String get syntheticFormExpectedStatusHint =>
+      'Virgülle ayırın; başka bir kodda koşu başarısız sayılır';
+
+  @override
+  String get syntheticFormHeaders => 'İstek başlıkları';
+
+  @override
+  String get syntheticFormHeadersHint =>
+      'Her satıra bir tane, Ad: değer biçiminde. Token gibi değerler saklanır ve bir daha gösterilmez; değiştirmek için başlığı yeniden girin.';
+
+  @override
+  String get syntheticFormHostPort => 'Sunucu ve port';
+
+  @override
+  String get syntheticFormHostPortHint =>
+      'host:port — port açıkça yazılır, böylece kontrol yazdığınız şeyi ifade eder (örn. shop.example.com:443).';
+
+  @override
+  String get syntheticFormHostname => 'Alan adı';
+
+  @override
+  String get syntheticFormHostnameHint =>
+      'Çözülecek ad; şema ya da yol olmadan.';
+
+  @override
+  String get syntheticFormInterval => 'Aralık';
+
+  @override
+  String get syntheticFormIntervalHint => '5 saniye ile 1 gün arası';
+
+  @override
+  String get syntheticFormMethod => 'Yöntem';
+
+  @override
+  String get syntheticFormName => 'Ad';
+
+  @override
+  String get syntheticFormRecordType => 'Kayıt';
+
+  @override
+  String get syntheticFormSave => 'Kaydet';
+
+  @override
+  String get syntheticFormSecretHeaderRemove => 'Kaldır';
+
+  @override
+  String syntheticFormSecretHeaderRemoveLabel(String name) {
+    return '$name başlığını kaldır';
+  }
+
+  @override
+  String get syntheticFormSecretHeaderSet => 'ayarlı, değeri gösterilmez';
+
+  @override
+  String get syntheticFormTimeout => 'Zaman aşımı (ms)';
+
+  @override
+  String get syntheticFormTimeoutHint => '500–60000 ve aralıktan uzun olmamalı';
+
+  @override
+  String get syntheticFormType => 'Kontrol türü';
+
+  @override
+  String get syntheticFormUrl => 'Adres';
+
+  @override
+  String get syntheticFormWarningDays => 'Kaç gün önce uyar';
+
+  @override
+  String get syntheticFormWarningDaysHint =>
+      'Sertifikanın süresi bu kadar gün içinde dolacaksa kontrol başarısız olur; böylece alarm kesintiden önce gelir. 0 = yalnızca süresi dolmuş sertifika başarısız sayılır.';
+
+  @override
+  String get syntheticKindDns => 'DNS kaydı';
+
+  @override
+  String get syntheticKindHintDns =>
+      'Adı çözer ve yanıtı beklediğinizle karşılaştırır.';
+
+  @override
+  String get syntheticKindHintHttp =>
+      'Bir URL\'yi ister; durum kodunu, gövdeyi ve süreyi denetler.';
+
+  @override
+  String get syntheticKindHintTcp =>
+      'Porta bağlantı açıp kapatır; sokete hiçbir şey yazılmaz.';
+
+  @override
+  String get syntheticKindHintTls =>
+      'El sıkışmayı tamamlar; sertifika süresi dolmuşsa, güvenilmiyorsa ya da yakında dolacaksa başarısız olur.';
+
+  @override
+  String get syntheticKindHttp => 'HTTP isteği';
+
+  @override
+  String get syntheticKindTcp => 'TCP portu';
+
+  @override
+  String get syntheticKindTls => 'TLS sertifikası';
+
+  @override
+  String get syntheticNew => 'Yeni kontrol';
+
+  @override
   String get templatesEmpty => 'Bu kategoride hazır kural yok.';
 
   @override
@@ -2636,6 +4707,9 @@ class LTr extends L {
 
   @override
   String get templatesCreate => 'Kuralı oluştur';
+
+  @override
+  String get templatesCustomize => 'Düzenleyicide özelleştir';
 
   @override
   String templatesCreated(String name) {
@@ -3267,6 +5341,12 @@ class LTr extends L {
   String get securityNewPassword => 'Yeni parola';
 
   @override
+  String get securityConfirmPassword => 'Yeni parolayı tekrarlayın';
+
+  @override
+  String get securityMismatch => 'Yeni parolalar eşleşmiyor.';
+
+  @override
   String securityMinLength(int count) {
     return 'En az $count karakter.';
   }
@@ -3365,9 +5445,6 @@ class LTr extends L {
   }
 
   @override
-  String get invitationsTokenOnce => 'Bu kod yalnızca bir kez gösterilir.';
-
-  @override
   String get invitationsDone => 'Tamam';
 
   @override
@@ -3454,6 +5531,36 @@ class LTr extends L {
   }
 
   @override
+  String invitationsBy(String email) {
+    return 'davet eden $email';
+  }
+
+  @override
+  String invitationsSentAt(String when) {
+    return 'e-posta $when gönderildi';
+  }
+
+  @override
+  String get invitationsNotMailed => 'e-posta gönderilmedi';
+
+  @override
+  String invitationsRevokeBody(String email) {
+    return '$email adresine giden bağlantı artık çalışmaz.';
+  }
+
+  @override
+  String get invitationsDescription =>
+      'Davetler henüz e-postayla gönderilmiyor: bağlantıyı davet ettiğiniz kişiye iletin. Bağlantı 7 gün sonra geçersiz olur.';
+
+  @override
+  String get invitationsDescriptionEmail =>
+      'Davet edilen kişiye katılma bağlantısı içeren bir e-posta gönderilir. Bağlantılar 7 gün sonra geçersiz olur; yenilemek için yeniden gönderin.';
+
+  @override
+  String get invitationsLinkNote =>
+      'Bu bağlantıya sahip herkes süresi dolana kadar davet edilen rolle katılabilir. Yalnızca bir kez gösterilir.';
+
+  @override
   String get settingsLicenseKeys => 'Lisans anahtarları';
 
   @override
@@ -3467,6 +5574,9 @@ class LTr extends L {
 
   @override
   String get keysCreate => 'Oluştur';
+
+  @override
+  String get keysSave => 'Kaydet';
 
   @override
   String keysCreated(String name) {
@@ -3505,6 +5615,14 @@ class LTr extends L {
   }
 
   @override
+  String get keysExpired => 'süresi doldu';
+
+  @override
+  String keysCreatedBy(String email) {
+    return 'oluşturan $email';
+  }
+
+  @override
   String get keysForbidden => 'Rolünüz bu anahtarları yönetmeye yetmiyor.';
 
   @override
@@ -3516,6 +5634,32 @@ class LTr extends L {
   @override
   String get licenseKeysRevokeBody =>
       'Bu anahtarla veri gönderen agent\'lar durur. Sunucu, yetki önbelleği dolana kadar kısa bir süre kabul etmeye devam edebilir.';
+
+  @override
+  String get licenseKeysUseOwn => 'Kendi anahtar değerimi kullan';
+
+  @override
+  String get licenseKeysValue => 'Anahtar değeri';
+
+  @override
+  String get licenseKeysValueHelp =>
+      'Başka bir backend\'den gelen mevcut bir anahtarı korumak için kullanın; değer yalnızca hash olarak saklanır ve tekrar gösterilemez.';
+
+  @override
+  String get licenseKeysValueChars =>
+      'Yalnızca yazdırılabilir ASCII karakterler kullanın — boşluk, tırnak veya ters eğik çizgi olmadan.';
+
+  @override
+  String licenseKeysValueLength(String min, String max, String count) {
+    return '$min–$max karakter olmalı (şu an $count).';
+  }
+
+  @override
+  String get licenseKeysCustom => 'özel';
+
+  @override
+  String get licenseKeysUsage =>
+      'openlog-license-key başlığıyla (ya da Authorization: Bearer) gönderin. Yalnızca bir kez gösterilir.';
 
   @override
   String get apiKeysEmpty => 'API anahtarı yok.';
@@ -3530,6 +5674,45 @@ class LTr extends L {
   @override
   String get apiKeysRevokeBody =>
       'Bu anahtarı kullanan betikler hemen çalışmaz olur.';
+
+  @override
+  String get apiKeysExpiry => 'Bitiş';
+
+  @override
+  String get apiKeysExpiryOptionsNever => 'Süresiz';
+
+  @override
+  String get apiKeysExpiryOptionsD30 => '30 gün sonra';
+
+  @override
+  String get apiKeysExpiryOptionsD90 => '90 gün sonra';
+
+  @override
+  String get apiKeysExpiryOptionsD365 => '1 yıl sonra';
+
+  @override
+  String get apiKeysUsageRead =>
+      'Authorization: Bearer <anahtar> olarak gönderin. Yalnızca veri okuyabilir ve yalnızca bir kez gösterilir.';
+
+  @override
+  String get apiKeysUsageWriting =>
+      'Authorization: Bearer <anahtar> olarak gönderin. Veri okuyabilir ve yapılandırmayı değiştirebilir; yalnızca bir kez gösterilir.';
+
+  @override
+  String get apiKeysUsageFindings =>
+      'Authorization: Bearer <anahtar> olarak gönderin. Yalnızca tarayıcı sonuçlarını gönderebilir, hiçbir şey okuyamaz; yalnızca bir kez gösterilir.';
+
+  @override
+  String get apiKeysUsageScanner =>
+      'openlog-scanner için OPENLOG_SCANNER_API_KEY olarak tanımlayın. Yalnızca sırası gelen taramayı alıp sonucunu gönderebilir; yalnızca bir kez gösterilir.';
+
+  @override
+  String get apiKeysUsageSecurityReader =>
+      'Authorization: Bearer <anahtar> olarak gönderin ya da openlog-mcp için OPENLOG_MCP_API_KEY olarak tanımlayın. Viewer\'ın okuduklarını ve güvenlik bulgularını okur, hiçbir şeyi değiştirmez; yalnızca bir kez gösterilir.';
+
+  @override
+  String get apiKeysUsageBuilds =>
+      'CI\'ınızdan Authorization: Bearer <anahtar> olarak gönderin. Yalnızca ne üretildiğini bildirebilir, hiçbir şey okuyamaz; yalnızca bir kez gösterilir.';
 
   @override
   String get browserKeysEmpty => 'Tarayıcı anahtarı yok.';
@@ -3550,28 +5733,71 @@ class LTr extends L {
   String get browserKeysOriginsLabel => 'İzinli adresler';
 
   @override
-  String get browserKeysOriginsHint =>
-      'Her satıra bir tane: https://app.example.com';
-
-  @override
   String get browserKeysAppIds => 'İzinli uygulama kimlikleri';
-
-  @override
-  String get browserKeysAppIdsHint => 'Her satıra bir tane: com.example.shop';
-
-  @override
-  String browserKeysOrigins(int count) {
-    return '$count adres';
-  }
-
-  @override
-  String browserKeysApps(int count) {
-    return '$count uygulama';
-  }
 
   @override
   String get browserKeysRevokeBody =>
       'Bu anahtarla veri gönderen sayfalar ve uygulamalar durur.';
+
+  @override
+  String get browserKeysEnvironment => 'Ortam';
+
+  @override
+  String get browserKeysRateLimit => 'Olay/dk';
+
+  @override
+  String browserKeysRateLimitHelp(String min, String max) {
+    return 'Dakikada $min ile $max olay arasında olmalı.';
+  }
+
+  @override
+  String get browserKeysSampleRate => 'Örnekleme';
+
+  @override
+  String get browserKeysSampleRateHelp =>
+      '0\'dan büyük, en fazla 1 olmalı (1 = her olay gönderilir).';
+
+  @override
+  String get browserKeysAnalyticsMode => 'Analitik';
+
+  @override
+  String get browserKeysAnalyticsModesOff => 'Kapalı';
+
+  @override
+  String get browserKeysAnalyticsModesSessions => 'Oturumlar';
+
+  @override
+  String get browserKeysAnalyticsModesVisitors => 'Ziyaretçiler';
+
+  @override
+  String get browserKeysAnalyticsModeHelp =>
+      'Ziyaretçiler seçeneği DAU, MAU ve elde tutma için her cihazda kalıcı bir kimlik tutar; bu, ziyaretçilerinizin onayını gerektirebilir.';
+
+  @override
+  String get browserKeysKindHelp =>
+      'Tarayıcı anahtarını kökenler sınırlar; kökeni tarayıcı belirler ve sayfa onu taklit edemez. Mobil uygulamanın kökeni yoktur, bunun yerine kendi uygulama kimliğini bildirir — bu daha zayıf bir denetimdir, çünkü herhangi bir şey herhangi bir kimliği iddia edebilir.';
+
+  @override
+  String get browserKeysOriginsHelp =>
+      'Tam kökenler ya da alt alan adı joker\'leri, virgülle ayrılır. Boş liste reddedilir: boş bir alan güvensiz ayar olmamalı.';
+
+  @override
+  String get browserKeysAppIdsHelp =>
+      'Android paket adları ve iOS paket kimlikleri, virgülle ayrılır. Bu liste kopyalanmış bir anahtarın gelişigüzel kullanımını daraltır; bir programın sizin uygulama kimliğinizi iddia etmesini engellemez.';
+
+  @override
+  String get browserKeysEditTitle => 'Anahtarı değiştir';
+
+  @override
+  String get browserKeysEditDescription =>
+      'Kökenler, örnekleme ve hız sınırı bir sonraki önbellek yenilemesinde, siteye dokunmadan geçerli olur.';
+
+  @override
+  String get browserKeysEdit => 'Düzenle';
+
+  @override
+  String get browserKeysUsage =>
+      'Bu değeri sayfadaki ya da uygulamadaki SDK\'ya verin. Kaybolan anahtarın yerine yenisi oluşturulur.';
 
   @override
   String get settingsSourceMaps => 'Source map\'ler';
@@ -3580,11 +5806,50 @@ class LTr extends L {
   String get settingsAuditLog => 'Denetim kaydı';
 
   @override
-  String get sourceMapsEmpty => 'Kayıtlı source map yok.';
+  String get sourceMapsDescription =>
+      'Source map, küçültülmüş tarayıcı stack\'ini kendi dosyalarınıza geri çevirir: hata at n (main.3f2a1b9c.js:1:842) yerine at greet (src/app.ts:5:3) diye okunur. Eşleştirme dosya adıyla yapılır, dolayısıyla her dağıtım kendi yeni paketlerinin map\'lerini yükler.';
 
   @override
-  String get sourceMapsUploadElsewhere =>
-      'Yükleme, dosyanın bulunduğu yerden yapılır: derleme makinesi ya da CI.';
+  String get sourceMapsApplication => 'Uygulama';
+
+  @override
+  String get sourceMapsUpload => 'Yükle';
+
+  @override
+  String get sourceMapsHint =>
+      'Derlemenizin ürettiği .map dosyasını seçin; ait olduğu script adı altında saklanır.';
+
+  @override
+  String sourceMapsWillStoreAs(String script) {
+    return '$script için saklanacak';
+  }
+
+  @override
+  String sourceMapsTooLarge(String size) {
+    return 'Dosya $size sınırından büyük.';
+  }
+
+  @override
+  String get sourceMapsEmptyHint =>
+      'Paketlerin map\'leri buraya yüklenene kadar tarayıcı stack\'leri küçültülmüş kalır.';
+
+  @override
+  String get sourceMapsNote =>
+      'Aynı script\'i yeniden yüklemek mevcut map\'in yerine geçer. Map\'ler geri sunulmaz; yalnızca stack\'i çözmek için okunur.';
+
+  @override
+  String get sourceMapsNoFile => 'Dosya seçilmedi';
+
+  @override
+  String get sourceMapsPick => 'Dosya seç';
+
+  @override
+  String sourceMapsBy(String who) {
+    return 'yükleyen: $who';
+  }
+
+  @override
+  String get sourceMapsEmpty => 'Kayıtlı source map yok.';
 
   @override
   String sourceMapsSize(String kb) {
@@ -3658,6 +5923,9 @@ class LTr extends L {
 
   @override
   String get settingsUsage => 'Kullanım ve plan';
+
+  @override
+  String get usagePeriod => 'Dönem';
 
   @override
   String get usageCurrent => 'Bu dönem';
@@ -3742,71 +6010,402 @@ class LTr extends L {
   }
 
   @override
-  String get installationTitle => 'Sunucu';
-
-  @override
-  String installationHeartbeatOn(String host, String when) {
-    return 'Heartbeat adresi $host, son cevap: $when';
-  }
-
-  @override
   String get installationHeartbeatOff =>
       'Heartbeat ayarlı değil: openlog durursa kimseye haber gitmez.';
-
-  @override
-  String installationBackupLast(String when) {
-    return 'Son iyi yedek: $when';
-  }
-
-  @override
-  String installationBackupCopy(String when) {
-    return 'S3\'e son kopya: $when';
-  }
-
-  @override
-  String get installationBackupEncrypted => 'Yedekler şifreli.';
-
-  @override
-  String get installationBackupPlain =>
-      'Yedekler şifreli değil ve .env içlerinde yok.';
-
-  @override
-  String installationRestoreTest(String when) {
-    return 'Son geri yükleme denemesi: $when';
-  }
-
-  @override
-  String installationSecurityLogs(String when) {
-    return 'Güvenlik loglarının son kopyası: $when';
-  }
 
   @override
   String get installationBackupOff => 'Günlük yedekler kapalı.';
 
   @override
-  String get installationBackupNone =>
-      'Yedek alan bir openlog-updater çalışmıyor.';
+  String get installationOnWeb => 'Bu ayarlar web\'de değiştirilir.';
 
   @override
-  String installationNotices(String name) {
-    return 'openlog\'un sorunları kime haber verilir: $name';
+  String srvFixed(String name) {
+    return 'Sunucuda $name ile ayarlı ve uygulamadan önceliklidir. Değeri burada değiştirmek için oradan kaldırın.';
   }
 
   @override
-  String get installationNoticesNobody =>
-      'openlog\'un sorunları kimseye haber verilmiyor.';
+  String get srvSaved =>
+      'Kaydedildi. Bir dakika içinde, yeniden başlatma olmadan uygulanır.';
 
   @override
-  String get installationNever => 'hiç';
+  String get srvSave => 'Kaydet';
 
   @override
-  String get installationSignupOpen => 'Kayıt olma herkese açık.';
+  String get srvRemove => 'Kaldır';
 
   @override
-  String get installationSignupClosed => 'Kayıt olma kapalı.';
+  String get srvNoSecretsKey =>
+      'Sunucuda OPENLOG_SECRETS_KEY ayarlı değil, bu yüzden gizli değerler saklanamaz.';
 
   @override
-  String get installationOnWeb => 'Bu ayarlar web\'de değiştirilir.';
+  String get srvHeartbeatTitle => 'Heartbeat';
+
+  @override
+  String get srvHeartbeatDescription =>
+      'openlog çalıştığı ve veri yazdığı sürece dışarıdaki bir servisin adresine her dakika istek atar. İstekler kesilince o servis size haber verir. openlog durduğunu kendisi söyleyemez.';
+
+  @override
+  String get srvHeartbeatOn => 'Gönderiliyor';
+
+  @override
+  String get srvHeartbeatOff => 'Ayarlanmadı';
+
+  @override
+  String get srvHeartbeatFailing => 'Gönderilmiyor';
+
+  @override
+  String get srvHeartbeatLast => 'Son cevap:';
+
+  @override
+  String srvHeartbeatProblem(String reason) {
+    return 'İstek atılmıyor, çünkü openlog çalışmıyor: $reason';
+  }
+
+  @override
+  String get srvHeartbeatUrl => 'Adres';
+
+  @override
+  String get srvHeartbeatUrlHelp =>
+      'healthchecks.io ya da benzeri bir serviste periyodu 1 dakika olan bir kontrol oluşturup ping adresini yapıştırın. Şifreli saklanır ve bir daha gösterilmez.';
+
+  @override
+  String get srvHeartbeatUrlReplace =>
+      'Bir adres ayarlı ve bir daha gösterilmez. Değiştirmek için yenisini girin.';
+
+  @override
+  String get srvHeartbeatTest => 'Şimdi dene';
+
+  @override
+  String get srvHeartbeatTestOk => 'Servis cevap verdi.';
+
+  @override
+  String get srvHeartbeatTestHeldBack =>
+      'openlog çalışmadığı için düzenli istekler şu anda atılmıyor.';
+
+  @override
+  String get srvSignupTitle => 'Kayıt olma';
+
+  @override
+  String get srvSignupDescription =>
+      'Bu sunucuya ulaşan herkes hesap ve organizasyon oluşturabilir mi.';
+
+  @override
+  String get srvSignupOpen => 'Herkese açık';
+
+  @override
+  String get srvSignupClosed => 'Kapalı';
+
+  @override
+  String get srvSignupClose => 'Kaydı kapat';
+
+  @override
+  String get srvSignupReopen => 'Kaydı yeniden aç';
+
+  @override
+  String get srvSignupConfirmTitle => 'Kayıt herkese açılsın mı?';
+
+  @override
+  String get srvSignupConfirmBody =>
+      'Bu sunucuya ulaşabilen herkes kendi hesabını ve organizasyonunu oluşturabilecek.';
+
+  @override
+  String get srvSignupConfirm => 'Kaydı aç';
+
+  @override
+  String get srvSignupNote =>
+      'Kapatmak var olan hesap ve organizasyonlara dokunmaz. Davetler ve var olan bir organizasyona tek oturum açma çalışmaya devam eder; daha önce kayıt olmuş biri e-posta adresini yine doğrulayabilir.';
+
+  @override
+  String get srvSignupNotAllowed =>
+      'Bu sunucu OPENLOG_SIGNUP_ENABLED=true ile çalışmıyor. Kayıt yalnızca orada açılabilir, çünkü o ayar sunucuyu kimin yönetebileceğini ve kontrollerin hangi ağlara ulaşabileceğini de belirler.';
+
+  @override
+  String get srvNoticesTitle =>
+      'openlog\'un kendi sorunları kime haber verilir';
+
+  @override
+  String get srvNoticesDescription =>
+      'Dolan disk, yazılamayan veri, eskiyen yedek: openlog sorun başlayınca bir, bitince bir mesaj gönderir. Birden fazla organizasyonu olan kurulumda yalnızca birine haber verilir.';
+
+  @override
+  String get srvNoticesHere => 'Bu organizasyona haber verilir.';
+
+  @override
+  String srvNoticesElsewhere(String name) {
+    return '$name organizasyonuna haber verilir.';
+  }
+
+  @override
+  String get srvNoticesNobody =>
+      'Kimseye haber verilmiyor. Bu organizasyona haber verilmesi için formu kaydedin.';
+
+  @override
+  String get srvNoticesChannels => 'Kanallar';
+
+  @override
+  String get srvNoticesNone =>
+      'Kanal seçilmezse yönlendirme kuralları karar verir; uyan kural yoksa mesaj bütün kanallara gider. PagerDuty ve Opsgenie o durumda yalnızca kritik olanları alır.';
+
+  @override
+  String get srvNoticesNoChannels =>
+      'Bu organizasyonun henüz bildirim kanalı yok. Uyarılar, Kanallar altından ekleyin.';
+
+  @override
+  String get srvNoticesDisabled => 'Kapalı';
+
+  @override
+  String get srvNoticesTakeOver => 'Bunun yerine bu organizasyona haber ver';
+
+  @override
+  String get srvNoticesLevels =>
+      'Diskin yüzde kaçtan itibaren bildirileceği Depolama sekmesinde ayarlanır.';
+
+  @override
+  String get srvBackupTitle => 'Yedekler';
+
+  @override
+  String get srvBackupDescription =>
+      'PostgreSQL veritabanının günlük kopyası: kullanıcılar, organizasyonlar, anahtarlar, kurallar ve dashboard\'lar.';
+
+  @override
+  String get srvBackupLast => 'Son iyi yedek';
+
+  @override
+  String get srvBackupLastCopy => 'S3\'e son kopya';
+
+  @override
+  String get srvBackupOld => 'Son iyi yedek çok eski.';
+
+  @override
+  String get srvBackupUnavailable =>
+      'Yedekleri openlog-updater alır ve burada çalışan yok. Kubernetes\'te PostgreSQL\'i operatörüyle ya da sağlayıcınızla yedekleyin.';
+
+  @override
+  String get srvBackupEnabled => 'Her gün yedek al';
+
+  @override
+  String get srvBackupAt => 'Saat (UTC)';
+
+  @override
+  String get srvBackupKeep => 'Saklama süresi (gün)';
+
+  @override
+  String get srvBackupCopy => 'Her yedeği S3 uyumlu depolamaya kopyala';
+
+  @override
+  String srvBackupCopyTo(String url) {
+    return 'Her yedek $url adresine kopyalanır.';
+  }
+
+  @override
+  String get srvBackupS3Url => 'Bucket adresi';
+
+  @override
+  String get srvBackupS3UrlHelp =>
+      'Ön ekiyle birlikte, / ile bitmeli. openlog orada silme yapmaz: bucket\'a süre dolumu kuralı koyun.';
+
+  @override
+  String get srvBackupS3Region => 'Bölge';
+
+  @override
+  String get srvBackupS3Key => 'Erişim anahtarı';
+
+  @override
+  String get srvBackupS3KeyHelp => 'Boş: sunucunun kendi AWS rolü.';
+
+  @override
+  String get srvBackupS3Secret => 'Gizli anahtar';
+
+  @override
+  String get srvBackupS3SecretNeeded =>
+      'Şifreli saklanır ve bir daha gösterilmez. Adres ya da erişim anahtarı değişince yeniden istenir.';
+
+  @override
+  String get srvBackupS3SecretKept =>
+      'Bir gizli anahtar saklı. Değişmemesi için boş bırakın.';
+
+  @override
+  String get srvBackupLastTest => 'Son geri yükleme denemesi';
+
+  @override
+  String srvBackupTestResult(String tables, String rows, String seconds) {
+    return '$tables tablo, $rows satır, $seconds sn';
+  }
+
+  @override
+  String get srvBackupLastLogs => 'Güvenlik loglarının son kopyası';
+
+  @override
+  String get srvBackupTest =>
+      'En yeni yedeği haftada bir deneme olarak geri yükle';
+
+  @override
+  String get srvBackupTestHelp =>
+      'Çalışandan ayrı, sonra silinen bir veritabanına. Birkaç dakika için biraz boş disk alanı ve yarım işlemci ister.';
+
+  @override
+  String get srvBackupTestNow => 'Geri yüklemeyi şimdi dene';
+
+  @override
+  String get srvBackupLogs => 'Güvenlik loglarını da 15 dakikada bir kopyala';
+
+  @override
+  String get srvBackupLogsHelp =>
+      'Girişler, sudo, hesaplar, cron, sensörün olayları, bulgular ve denetim kaydı. Sunucu yok edilirse öncesinde ne olduğunu bunlar gösterir.';
+
+  @override
+  String get srvBackupNotIn => 'Yedekte olmayanlar';
+
+  @override
+  String get srvBackupNotInTelemetry =>
+      'Loglar, metrikler, trace\'ler ve sensörün olayları. Sunucu giderse onlar da gider; güvenlik loglarının kopyasındakiler dışında.';
+
+  @override
+  String get srvBackupEnvNotIn =>
+      '.env dosyası, çünkü yedekler şifreli değil. .env içindeki OPENLOG_SECRETS_KEY olmadan kayıtlı parolalar okunamaz: bir kopyasını parola yöneticisinde tutun.';
+
+  @override
+  String get srvBackupNotInFiles =>
+      'Sunucuya kendinizin koyduğu dosyalar, örneğin sertifikalar.';
+
+  @override
+  String get srvBackupEncryptionTitle => 'Şifreleme';
+
+  @override
+  String get srvBackupEncryptionOn => 'Şifreli';
+
+  @override
+  String get srvBackupEncryptionOff => 'Şifreli değil';
+
+  @override
+  String get srvBackupEncryptionDescription =>
+      'Yedekler bir açık anahtarla şifrelenir. Onları yalnızca özel anahtar açar; onu sunucunun dışında siz saklarsınız. O olmadan yedeği kimse geri yükleyemez, siz de.';
+
+  @override
+  String get srvBackupEncryptionFromNext =>
+      'Sonraki yedek şifrelenecek. Öncekiler süreleri dolana kadar olduğu gibi kalır.';
+
+  @override
+  String get srvBackupEncryptionMake => 'Anahtar oluştur';
+
+  @override
+  String get srvBackupEncryptionMakeAnother => 'Bir anahtar daha ekle';
+
+  @override
+  String get srvBackupEncryptionOwn => 'Kendi açık anahtarımı kullan';
+
+  @override
+  String get srvBackupEncryptionOwnLabel => 'Açık anahtar (age)';
+
+  @override
+  String get srvBackupEncryptionOwnHelp =>
+      'age1 ile başlar. Örneğin age-keygen ile oluşturulur. Özel anahtarı buraya asla girmeyin.';
+
+  @override
+  String get srvBackupEncryptionKeep =>
+      'Bunu şimdi parola yöneticisine koyun. Bir kez gösterilir ve sunucuda saklanmaz.';
+
+  @override
+  String get srvBackupEncryptionPaste =>
+      'Özel anahtarı koyduğunuz yerden alıp girin';
+
+  @override
+  String get srvBackupEncryptionPasteHelp =>
+      'Anahtarın sizde olduğunu gösterir. Bu telefonda karşılaştırılır, gönderilmez.';
+
+  @override
+  String get srvBackupEncryptionDifferent =>
+      'Bu, yukarıdaki özel anahtar değil.';
+
+  @override
+  String get srvBackupEncryptionUse => 'Yedekleri bu anahtarla şifrele';
+
+  @override
+  String get srvBackupEncryptionRemoveOne =>
+      'Bundan sonraki yedekler bu anahtarla açılamaz. Kaldırılsın mı?';
+
+  @override
+  String get srvBackupEncryptionRemoveLast =>
+      'Bu son anahtar: yedekler artık şifrelenmez ve .env içlerinde olmaz. Kaldırılsın mı?';
+
+  @override
+  String get srvBackupEncryptionRemoveConfirm => 'Anahtarı kaldır';
+
+  @override
+  String get srvBackupRun => 'Şimdi yedek al';
+
+  @override
+  String get srvBackupRunning => 'Yedek alınıyor…';
+
+  @override
+  String get srvBackupRequestDone => 'Yedek yazıldı:';
+
+  @override
+  String get srvBackupRequestFailed => 'Yedek alınamadı:';
+
+  @override
+  String get srvUpdaterTitle => 'Güncelleme zamanı';
+
+  @override
+  String get srvUpdaterDescription =>
+      'openlog-updater yeni sürümlere ne zaman bakar ve ne zaman kurabilir.';
+
+  @override
+  String get srvUpdaterNone =>
+      'Bu ayarları okuyan bir openlog-updater çalışmıyor.';
+
+  @override
+  String get srvUpdaterInterval => 'Kontrol aralığı';
+
+  @override
+  String get srvUpdaterIntervalHelp =>
+      '5m ile 168h arası. Boş: her saat. Kubernetes\'te CronJob\'un zamanlaması geçerlidir.';
+
+  @override
+  String get srvUpdaterWindow => 'Bakım penceresi (UTC)';
+
+  @override
+  String get srvUpdaterWindowHelp =>
+      'Örneğin sat,sun 02:00-05:00; mon-fri 03:00-04:00. Boş: her zaman.';
+
+  @override
+  String get srvTab => 'Sunucu';
+
+  @override
+  String get srvChange => 'Değiştir';
+
+  @override
+  String get srvForbidden =>
+      'Sunucunun ayarlarını yalnızca onu güncelleyebilenler görür.';
+
+  @override
+  String get srvKeyPickFile => 'Kaydedilen dosyayı seç';
+
+  @override
+  String get srvKeySaveFile => 'Dosya olarak kaydet';
+
+  @override
+  String get srvKeyFromFile => 'Dosyada anahtar var.';
+
+  @override
+  String get srvKeyLeave =>
+      'Yeni anahtar henüz kullanılmıyor. Çıkarsanız kaybolur.';
+
+  @override
+  String get srvNever => 'hiç';
+
+  @override
+  String get srvKeepInvalid => '1 ile 365 arasında bir tam sayı.';
+
+  @override
+  String get fieldRequired => 'Zorunlu.';
+
+  @override
+  String get fileSaved => 'Kaydedildi.';
+
+  @override
+  String get fileNotSaved => 'Dosya bu telefona kaydedilemedi.';
 
   @override
   String get storageBroken => 'Disk okunamıyor.';
@@ -4590,11 +7189,116 @@ class LTr extends L {
   String get privacyVerificationSent => 'Doğrulama e-postası gönderildi.';
 
   @override
+  String get exportsExportTitle => 'Veri dışa aktarma';
+
+  @override
+  String get exportsExportDescription =>
+      'Organizasyonun verisini indirin: üyeler, davetler, anahtar metaverisi, dashboard\'lar, alarmlar, tek oturum açma ayarları ve denetim kaydı JSON olarak, isteğe bağlı olarak bir zaman aralığının telemetrisi. Sırlar hiçbir zaman dahil edilmez. Arşiv size süreli bir bağlantıyla e-postayla gönderilir.';
+
+  @override
+  String get exportsSignals => 'Telemetri';
+
+  @override
+  String get exportsSignalLogs => 'Loglar';
+
+  @override
+  String get exportsSignalTraces => 'Trace\'ler';
+
+  @override
+  String get exportsSignalMetrics => 'Metrikler';
+
+  @override
+  String get exportsFrom => 'Başlangıç';
+
+  @override
+  String get exportsTo => 'Bitiş';
+
+  @override
+  String get exportsNoTelemetry =>
+      'Telemetri seçilmezse yalnızca organizasyonun ayarları ve kayıtları dışa aktarılır.';
+
+  @override
+  String get exportsRequest => 'Dışa aktarma iste';
+
+  @override
+  String get exportsRequested =>
+      'Dışa aktarma sıraya alındı. Hazır olduğunda indirme bağlantısını içeren bir e-posta alırsınız.';
+
+  @override
+  String get exportsEmpty => 'Henüz dışa aktarma yok.';
+
+  @override
+  String get exportsStatusPending => 'Sırada';
+
+  @override
+  String get exportsStatusRunning => 'Hazırlanıyor';
+
+  @override
+  String get exportsStatusCompleted => 'Hazır';
+
+  @override
+  String get exportsStatusFailed => 'Başarısız';
+
+  @override
+  String get exportsStatusExpired => 'Süresi doldu';
+
+  @override
+  String get exportsCreated => 'İstendi';
+
+  @override
+  String get exportsExpires => 'Şu tarihe kadar';
+
+  @override
+  String get exportsTruncated =>
+      'Eksik: boyut veya satır sınırına ulaşıldı (manifest.json\'a bakın)';
+
+  @override
+  String get exportsDownload => 'İndir';
+
+  @override
+  String get exportsRangeInvalid => 'Bitiş, başlangıçtan sonra olmalı.';
+
+  @override
+  String get exportsDisabled => 'Bu sunucuda veri dışa aktarma kapalı.';
+
+  @override
+  String get supportTitle => 'openlog destek erişimi';
+
+  @override
+  String get supportDescription =>
+      'openlog desteğinin bu organizasyonun salt okunur görünümünü sınırlı bir süre açmasına izin verin. Desteğin açtığı her sayfa denetim kaydına yazılır.';
+
+  @override
+  String supportActive(String date) {
+    return 'Destek erişimine $date tarihine kadar izin verildi.';
+  }
+
+  @override
+  String get supportInactive => 'Destek erişimine izin verilmiyor.';
+
+  @override
+  String get supportGrant24h => '24 saat izin ver';
+
+  @override
+  String get supportGrant7d => '7 gün izin ver';
+
+  @override
+  String get supportRevoke => 'Erişimi kaldır';
+
+  @override
+  String get supportOwnersOnly =>
+      'Destek erişimini yalnız sahipler değiştirebilir.';
+
+  @override
+  String get supportRevokeBody =>
+      'openlog desteği bu organizasyonu artık açamaz.';
+
+  @override
   String get privacyExport => 'Verilerimin kopyası';
 
   @override
   String get privacyExportHint =>
-      'Hazırlanınca webden indirilir; arşiv açmak telefonun işi değil.';
+      'Profil, üyelikler, oturumlar, anahtarlar ve sizinle ilgili denetim kayıtları, arşiv olarak.';
 
   @override
   String get privacyExportRequest => 'Kopya iste';
@@ -5560,10 +8264,6 @@ class LTr extends L {
       'Bu kurulumda OPENLOG_SECRETS_KEY yok; kimlik bilgisi saklanamadığı için bağlantı da kurulamaz.';
 
   @override
-  String get cloudManageOnWeb =>
-      'Bağlantı kurmak ve kimlik bilgisi girmek webde yapılır.';
-
-  @override
   String get cloudNoCredentials => 'Kimlik bilgisi yok';
 
   @override
@@ -5652,6 +8352,232 @@ class LTr extends L {
 
   @override
   String get cloudNoRuns => 'Henüz yoklama yok.';
+
+  @override
+  String get cloudCheckCredentials => 'Bu sağlayıcı için zorunlu.';
+
+  @override
+  String get cloudCheckInterval =>
+      '60 ile 86400 saniye arasında bir değer girin.';
+
+  @override
+  String get cloudCheckMaxCalls => '1 ile 5000 arasında bir değer girin.';
+
+  @override
+  String get cloudCheckMaxMetrics => '100 ile 200000 arasında bir değer girin.';
+
+  @override
+  String get cloudCheckRequired => 'Zorunlu.';
+
+  @override
+  String get cloudCheckScopes =>
+      'En az bir kapsam girin; yalnızca harf, rakam, \'-\', \'_\' ve \'.\' kullanılabilir.';
+
+  @override
+  String get cloudCheckServices => 'En az bir servis seçin.';
+
+  @override
+  String get cloudCredentialAccessKeyId => 'Erişim anahtarı kimliği';
+
+  @override
+  String get cloudCredentialClientEmail => 'Servis hesabı e-postası';
+
+  @override
+  String get cloudCredentialClientId => 'Uygulama (client) kimliği';
+
+  @override
+  String get cloudCredentialClientSecret => 'İstemci parolası';
+
+  @override
+  String get cloudCredentialPrivateKey => 'Özel anahtar (PEM)';
+
+  @override
+  String get cloudCredentialSecretAccessKey => 'Gizli erişim anahtarı';
+
+  @override
+  String get cloudCredentialSessionToken => 'Oturum belirteci (isteğe bağlı)';
+
+  @override
+  String get cloudCredentialTenantId => 'Dizin (tenant) kimliği';
+
+  @override
+  String get cloudCredentialTokenUri => 'Token adresi (isteğe bağlı)';
+
+  @override
+  String cloudDeleteBody(String name) {
+    return '“$name” artık yoklanmaz ve saklanan kimlik bilgileri silinir.';
+  }
+
+  @override
+  String get cloudDeleteTitle => 'Bağlantı silinsin mi?';
+
+  @override
+  String get cloudDetailAllScopes => 'Tüm kapsamlar';
+
+  @override
+  String get cloudDetailFilterScope => 'Kapsam';
+
+  @override
+  String get cloudFormCreate => 'Bağlantı oluştur';
+
+  @override
+  String get cloudFormCreateTitle => 'Yeni bulut bağlantısı';
+
+  @override
+  String get cloudFormCredentialsKept =>
+      'Kimlik bilgileri kayıtlı. Korumak için alanları boş bırakın, değiştirmek için yenilerini girin.';
+
+  @override
+  String get cloudFormCredentialsNever =>
+      'Kimlik bilgileri şifrelenerek saklanır ve bir daha gösterilmez.';
+
+  @override
+  String get cloudFormCredentialsTitle => 'Kimlik bilgileri';
+
+  @override
+  String get cloudFormEditTitle => 'Bulut bağlantısını düzenle';
+
+  @override
+  String get cloudFormEnabled => 'Etkin';
+
+  @override
+  String get cloudFormEnabledHint =>
+      'Duraklatılan bağlantı ayarlarını korur ama toplanmaz.';
+
+  @override
+  String get cloudFormInterval => 'Yoklama aralığı';
+
+  @override
+  String get cloudFormIntervalHint =>
+      '1 dakika ile 1 gün arası; her kapsam kendi takvimiyle yoklanır';
+
+  @override
+  String get cloudFormLimitsTitle => 'Zamanlama ve sınırlar';
+
+  @override
+  String get cloudFormMaxCalls => 'Toplama başına sağlayıcı isteği';
+
+  @override
+  String get cloudFormMaxCallsHint =>
+      '1–5000; bu API\'ler istek başına ücretlendirilir';
+
+  @override
+  String get cloudFormMaxMetrics => 'Toplama başına veri noktası';
+
+  @override
+  String get cloudFormMaxMetricsHint =>
+      '100–200000; sınıra ulaşan toplama kısmi sayılır';
+
+  @override
+  String get cloudFormName => 'Ad';
+
+  @override
+  String get cloudFormProvider => 'Sağlayıcı';
+
+  @override
+  String get cloudFormSave => 'Kaydet';
+
+  @override
+  String get cloudFormScopesHint => 'Her satıra bir tane, örneğin eu-central-1';
+
+  @override
+  String get cloudFormServices => 'Servisler';
+
+  @override
+  String get cloudFormServicesHint => 'Bu hesaptan neyin toplanacağı';
+
+  @override
+  String get cloudFormTest => 'Bağlantıyı sına';
+
+  @override
+  String cloudFormTestOk(String scope) {
+    return 'Kimlik bilgileri bu $scope için metrik okuyabiliyor.';
+  }
+
+  @override
+  String get cloudFormTesting => 'Sınanıyor…';
+
+  @override
+  String get cloudNew => 'Yeni bağlantı';
+
+  @override
+  String get cloudReadOnly =>
+      'Rolünüz bulut bağlantılarını görebilir ama değiştiremez.';
+
+  @override
+  String get cloudScopeManyProject => 'Projeler';
+
+  @override
+  String get cloudScopeManyRegion => 'Bölgeler';
+
+  @override
+  String get cloudScopeManyScope => 'Kapsamlar';
+
+  @override
+  String get cloudScopeManySubscription => 'Abonelikler';
+
+  @override
+  String get cloudScopeOneProject => 'Proje';
+
+  @override
+  String get cloudScopeOneRegion => 'Bölge';
+
+  @override
+  String get cloudScopeOneScope => 'Kapsam';
+
+  @override
+  String get cloudScopeOneSubscription => 'Abonelik';
+
+  @override
+  String get cloudServiceAzureCosmos => 'Cosmos DB';
+
+  @override
+  String get cloudServiceAzureFunctions => 'Functions';
+
+  @override
+  String get cloudServiceAzureSql => 'Azure SQL';
+
+  @override
+  String get cloudServiceAzureStorage => 'Depolama hesapları';
+
+  @override
+  String get cloudServiceAzureVm => 'Sanal makineler';
+
+  @override
+  String get cloudServiceCloudFunctions => 'Cloud Functions';
+
+  @override
+  String get cloudServiceCloudSql => 'Cloud SQL';
+
+  @override
+  String get cloudServiceDynamodb => 'DynamoDB';
+
+  @override
+  String get cloudServiceElasticache => 'ElastiCache';
+
+  @override
+  String get cloudServiceElb => 'Yük dengeleyiciler';
+
+  @override
+  String get cloudServiceGce => 'Compute Engine';
+
+  @override
+  String get cloudServiceGcs => 'Cloud Storage';
+
+  @override
+  String get cloudServiceLambda => 'Lambda';
+
+  @override
+  String get cloudServicePubsub => 'Pub/Sub';
+
+  @override
+  String get cloudServiceRds => 'RDS';
+
+  @override
+  String get cloudServiceS3 => 'S3';
+
+  @override
+  String get cloudServiceSqs => 'SQS';
 
   @override
   String get fleetRollout => 'Rollout';
@@ -5745,6 +8671,9 @@ class LTr extends L {
   String get fleetPolicy => 'Güncelleme politikası';
 
   @override
+  String get fleetPolicyEdit => 'Politikayı düzenle';
+
+  @override
   String get fleetModeOff => 'Kapalı';
 
   @override
@@ -5779,8 +8708,272 @@ class LTr extends L {
   }
 
   @override
-  String get fleetPolicyOnWeb =>
-      'Dalgalar, pencereler ve agent sürümleri webde düzenlenir.';
+  String get fleetPolicyDescription =>
+      'Bu organizasyonun tüm agent\'larına uygulanır. Agent\'lar değişikliği bir sonraki eşitlemede alır.';
+
+  @override
+  String get fleetPolicyMode => 'Mod';
+
+  @override
+  String get fleetPolicyModesOff => 'Kapalı';
+
+  @override
+  String get fleetPolicyModesNotify => 'Yalnızca bildir';
+
+  @override
+  String get fleetPolicyModesAuto => 'Otomatik';
+
+  @override
+  String get fleetPolicyModeHelpOff => 'Agent\'lar hiç güncellenmez.';
+
+  @override
+  String get fleetPolicyModeHelpNotify =>
+      'Mevcut güncellemeleri gösterir, hiçbir şeyi değiştirmez.';
+
+  @override
+  String get fleetPolicyModeHelpAuto =>
+      'Yeni sürümleri dalgalar halinde gönderir.';
+
+  @override
+  String get fleetPolicyChannel => 'Kanal';
+
+  @override
+  String get fleetPolicyChannelsStable => 'Kararlı';
+
+  @override
+  String get fleetPolicyChannelsBeta => 'Beta (kararlıyı da içerir)';
+
+  @override
+  String get fleetPolicyTarget => 'Hedef';
+
+  @override
+  String get fleetPolicyTargetsLatest => 'En yeni sürüm';
+
+  @override
+  String get fleetPolicyTargetsPatch => 'Çalışan minor sürümün en yeni yaması';
+
+  @override
+  String get fleetPolicyTargetsPinned => 'Sabit sürüm';
+
+  @override
+  String get fleetPolicyPinnedVersion => 'Sabit sürüm';
+
+  @override
+  String get fleetPolicyPinnedError => '0.4.0 gibi bir sürüm girin.';
+
+  @override
+  String get fleetPolicyWaves => 'Dalgalar (%)';
+
+  @override
+  String get fleetPolicyWavesHelp =>
+      'Her dalgadaki agent oranı, ör. 10, 50, 100.';
+
+  @override
+  String get fleetPolicyWavesErrorsEmpty => 'En az bir dalga girin.';
+
+  @override
+  String get fleetPolicyWavesErrorsInvalid =>
+      'Dalgalar 1 ile 100 arasında tam yüzdelerdir (en fazla 20).';
+
+  @override
+  String get fleetPolicyWavesErrorsOrder =>
+      'Her dalga bir öncekinden büyük olmalıdır.';
+
+  @override
+  String get fleetPolicyWavesErrorsLast => 'Son dalga 100 olmalıdır.';
+
+  @override
+  String get fleetPolicySoak => 'Dalga bekleme süresi (dakika)';
+
+  @override
+  String get fleetPolicySoakHelp =>
+      'Bir sonraki dalga başlamadan önce dalganın ne kadar süreceği.';
+
+  @override
+  String get fleetPolicySoakError => '0 ile 43200 arasında dakika girin.';
+
+  @override
+  String get fleetPolicyHaltRate => 'Başarısızlık oranında durdur (%)';
+
+  @override
+  String get fleetPolicyHaltRateHelp =>
+      'Denenen güncellemelerin bu kadarı başarısız olursa rollout\'u durdurur (3 denemeden sonra değerlendirilir; öncesinde yalnızca bütün denemeler başarısızsa).';
+
+  @override
+  String get fleetPolicyHaltRateError => '0 ile 100 arasında bir yüzde girin.';
+
+  @override
+  String get fleetPolicyWindows => 'Bakım pencereleri (UTC)';
+
+  @override
+  String get fleetPolicyWindowsHelp =>
+      'Güncellemeler yalnızca bir pencere içinde başlar. Pencere yoksa her zaman.';
+
+  @override
+  String fleetPolicyWindowLabel(String n) {
+    return 'Pencere $n';
+  }
+
+  @override
+  String get fleetPolicyAddWindow => 'Pencere ekle';
+
+  @override
+  String fleetPolicyRemoveWindow(String n) {
+    return '$n. pencereyi kaldır';
+  }
+
+  @override
+  String get fleetPolicyEveryDay => 'Gün seçilmedi: her gün';
+
+  @override
+  String get fleetPolicyStart => 'Başlangıç';
+
+  @override
+  String get fleetPolicyEnd => 'Bitiş';
+
+  @override
+  String get fleetPolicyWeekdaysMon => 'Pzt';
+
+  @override
+  String get fleetPolicyWeekdaysTue => 'Sal';
+
+  @override
+  String get fleetPolicyWeekdaysWed => 'Çar';
+
+  @override
+  String get fleetPolicyWeekdaysThu => 'Per';
+
+  @override
+  String get fleetPolicyWeekdaysFri => 'Cum';
+
+  @override
+  String get fleetPolicyWeekdaysSat => 'Cmt';
+
+  @override
+  String get fleetPolicyWeekdaysSun => 'Paz';
+
+  @override
+  String get fleetPolicyWindowErrorsClock =>
+      'SS:DD biçimini kullanın (00:00–24:00).';
+
+  @override
+  String get fleetPolicyWindowErrorsEqual =>
+      'Başlangıç ve bitiş farklı olmalıdır.';
+
+  @override
+  String get fleetPolicySave => 'Politikayı kaydet';
+
+  @override
+  String get fleetPolicyDefault => 'Varsayılan politika (henüz kaydedilmedi)';
+
+  @override
+  String fleetPolicyUpdatedBy(String email) {
+    return 'Son değiştiren: $email';
+  }
+
+  @override
+  String get fleetPolicyPhpTitle => 'PHP agent';
+
+  @override
+  String get fleetPolicyPhpDescription =>
+      'Infra agent, PHP çalıştıran sunuculara (PHP-FPM, Apache mod_php, CLI) PHP agent\'ı kurar, günceller ve kaldırır. Paketle veya elle yapılmış kurulumlara hiç dokunulmaz.';
+
+  @override
+  String get fleetPolicyPhpMode => 'PHP agent modu';
+
+  @override
+  String get fleetPolicyPhpModesOff => 'Kapalı';
+
+  @override
+  String get fleetPolicyPhpModesManual => 'Elle';
+
+  @override
+  String get fleetPolicyPhpModesAuto => 'Otomatik';
+
+  @override
+  String get fleetPolicyPhpModeHelpOff =>
+      'openlog\'un yaptığı kurulumlar kaldırılır.';
+
+  @override
+  String get fleetPolicyPhpModeHelpManual =>
+      'Yalnızca PHP çalışma ortamlarını raporla.';
+
+  @override
+  String get fleetPolicyPhpModeHelpAuto =>
+      'Desteklenen PHP bulunan sunuculara yukarıdaki dalgalarla kurulur.';
+
+  @override
+  String get fleetPolicyPhpVersion => 'PHP agent sürümü';
+
+  @override
+  String get fleetPolicyPhpVersionHelp =>
+      'agent = her sunucunun infra agent sürümü, ya da 0.9.1 gibi bir sürüm.';
+
+  @override
+  String get fleetPolicyPhpVersionError =>
+      'agent ya da 0.9.1 gibi bir sürüm girin.';
+
+  @override
+  String get fleetPolicyPhpReload => 'Değişiklikten sonra';
+
+  @override
+  String get fleetPolicyPhpReloadsNone =>
+      'Yeniden yükleme yok (PHP-FPM bir sonraki reload\'da yükler)';
+
+  @override
+  String get fleetPolicyPhpReloadsGraceful =>
+      'PHP-FPM ve Apache\'yi nazikçe yeniden yükle';
+
+  @override
+  String get fleetPolicyPhpExcludeBins => 'Hariç tutulan PHP ikilileri';
+
+  @override
+  String get fleetPolicyPhpExcludeBinsHelp =>
+      'Her satıra bir glob, örn. /usr/bin/php7.4. Bu ikililer hiç etkinleştirilmez.';
+
+  @override
+  String get fleetPolicyPhpExcludeBinsError => 'En fazla 50 glob.';
+
+  @override
+  String get fleetPolicyJavaTitle => 'Java agent';
+
+  @override
+  String get fleetPolicyJavaDescription =>
+      'Infra agent, -javaagent:/opt/openlog/openlog-javaagent.jar ile başlatılan uygulamalar için /opt/openlog/openlog-javaagent.jar dosyasını güncel tutar. Çalışan uygulamalar yeniden başlatılana kadar kendi sürümlerini korur; oraya elle kopyalanmış bir jar\'a hiç dokunulmaz.';
+
+  @override
+  String get fleetPolicyJavaMode => 'Java agent modu';
+
+  @override
+  String get fleetPolicyJavaModesOff => 'Kapalı';
+
+  @override
+  String get fleetPolicyJavaModesManual => 'Elle';
+
+  @override
+  String get fleetPolicyJavaModesAuto => 'Otomatik';
+
+  @override
+  String get fleetPolicyJavaModeHelpOff =>
+      'Hiçbir uygulama kullanmadığında yönetilen jar kaldırılır.';
+
+  @override
+  String get fleetPolicyJavaModeHelpManual => 'Yalnızca JVM\'leri raporla.';
+
+  @override
+  String get fleetPolicyJavaModeHelpAuto =>
+      'Jar yukarıdaki dalgalarla kurulur ve güncellenir.';
+
+  @override
+  String get fleetPolicyJavaVersion => 'Java agent sürümü';
+
+  @override
+  String get fleetPolicyJavaVersionHelp =>
+      'agent = her sunucunun infra agent sürümü, ya da 0.9.1 gibi bir sürüm (daha eski bir sürüm geri döndürür).';
+
+  @override
+  String get fleetPolicyJavaVersionError =>
+      'agent ya da 0.9.1 gibi bir sürüm girin.';
 
   @override
   String get fleetForbidden =>
@@ -5788,25 +8981,6 @@ class LTr extends L {
 
   @override
   String get integConfigure => 'Yapılandır';
-
-  @override
-  String get integCollect => 'Bu örnekten topla';
-
-  @override
-  String get integEndpoint => 'Uç nokta';
-
-  @override
-  String get integUsername => 'Kullanıcı';
-
-  @override
-  String get integPassword => 'Parola';
-
-  @override
-  String get integPasswordKeep => 'Boş bırakırsanız saklanan parola korunur.';
-
-  @override
-  String get integPasswordAgain =>
-      'Adres değişti. Parolayı yeniden girin: saklanan parola yeni bir yere gönderilmez.';
 
   @override
   String get integPasswordsIdentityOff =>
@@ -5821,15 +8995,6 @@ class LTr extends L {
       'Parolalı ayarlar bu sunucuya henüz gönderilmiyor. Bir yönetici web konsolunda, sunucunun Genel bakış sekmesinde onaylamalı.';
 
   @override
-  String get integPasswordClear => 'Saklanan parolayı sil';
-
-  @override
-  String get integDatabase => 'Veritabanı';
-
-  @override
-  String get integSave => 'Kaydet';
-
-  @override
   String get integApplySent =>
       'Değişiklik gönderildi; agent bir sonraki eşleşmede alacak.';
 
@@ -5839,6 +9004,151 @@ class LTr extends L {
   @override
   String get integRemoteOff =>
       'Bu agent\'ta uzaktan yapılandırma kapalı; buradan kaydedilen ayar uygulanmaz.';
+
+  @override
+  String get integAllHosts => 'Tüm sunucular';
+
+  @override
+  String get integCollectAny => 'Metrikleri topla';
+
+  @override
+  String get integDeleteBody =>
+      'Agent keşfettiği değerlere döner ve saklanan parola silinir.';
+
+  @override
+  String get integDeleteTitle => 'Ayar silinsin mi?';
+
+  @override
+  String get integMatchContainer => 'Container';
+
+  @override
+  String get integMatchEndpoint => 'Keşfedilen adres';
+
+  @override
+  String get integMatchHint => 'Tüm örnekler için hepsini boş bırakın.';
+
+  @override
+  String get integMatchInstance => 'Örnek';
+
+  @override
+  String get integMatchPort => 'Port';
+
+  @override
+  String get integMatchTitle => 'Yalnızca şunlar için';
+
+  @override
+  String get integPanelConfigClearPassword => 'Kayıtlı parolayı sil';
+
+  @override
+  String get integPanelConfigDatabase => 'Veritabanı';
+
+  @override
+  String get integPanelConfigDatabasePlaceholder => 'postgres';
+
+  @override
+  String get integPanelConfigEnabled => 'Bu örnekten metrik topla';
+
+  @override
+  String get integPanelConfigEndpoint => 'Uç nokta';
+
+  @override
+  String get integPanelConfigEndpointHelp =>
+      'host:port veya unix:/yol. Boş bırakırsanız keşfedilen uç nokta kullanılır.';
+
+  @override
+  String get integPanelConfigEndpointHelpMssql =>
+      'SQL Server\'ın host:port adresi; uzak bir sunucu da olabilir. Boş bırakırsanız keşfedilen uç nokta kullanılır.';
+
+  @override
+  String get integPanelConfigEndpointHelpNginx =>
+      'stub_status sayfasının URL\'si. Boş bırakırsanız agent kendisi bulur.';
+
+  @override
+  String get integPanelConfigErrorsHostPort =>
+      'host:port veya unix:/mutlak/yol girin.';
+
+  @override
+  String get integPanelConfigErrorsUrl =>
+      'http:// veya https:// ile başlayan bir URL girin.';
+
+  @override
+  String integPanelConfigHostToggle(String name) {
+    return 'Bu sunucuda $name metriklerini topla';
+  }
+
+  @override
+  String integPanelConfigHostToggleHelp(String name, String host) {
+    return 'Kapatırsanız $host üzerindeki tüm $name örnekleri için entegrasyon devre dışı kalır.';
+  }
+
+  @override
+  String integPanelConfigIntro(String host) {
+    return 'Kaydedilen ayarlar $host üzerindeki agent\'a bir sonraki bağlantısında (birkaç dakika içinde) gönderilir. SSH veya yeniden başlatma gerekmez.';
+  }
+
+  @override
+  String get integPanelConfigNoKey =>
+      'Sunucuda OPENLOG_SECRETS_KEY tanımlı değil; parola kaydedilemez.';
+
+  @override
+  String get integPanelConfigNoSettings =>
+      'Yapılandırma gerekmez: bu entegrasyonun ayarı yok. Sorun sürerse servisi ve agent logunu kontrol edin.';
+
+  @override
+  String get integPanelConfigPassword => 'Parola';
+
+  @override
+  String get integPanelConfigPasswordAgain =>
+      'Adres değişti. Parolayı yeniden girin: kayıtlı parola yeni bir yere gönderilmez.';
+
+  @override
+  String get integPanelConfigPasswordSet =>
+      'Kayıtlı bir parola var. Korumak için boş bırakın.';
+
+  @override
+  String get integPanelConfigReadOnly =>
+      'Entegrasyon ayarlarını yalnızca yöneticiler ve sahipler değiştirebilir.';
+
+  @override
+  String get integPanelConfigSave => 'Kaydet ve agent\'a gönder';
+
+  @override
+  String get integPanelConfigUsername => 'Kullanıcı adı';
+
+  @override
+  String integPanelManualIntro(String path, String host) {
+    return 'Alternatif olarak $host üzerindeki $path dosyasına şunu ekleyip agent\'ı yeniden başlatın:';
+  }
+
+  @override
+  String get integPanelManualTitle => 'Elle yapılandırma (config.yaml)';
+
+  @override
+  String get integSettingHost => 'Kapsam';
+
+  @override
+  String get integSettingIntegration => 'Entegrasyon';
+
+  @override
+  String get integSettingTitle => 'Entegrasyon ayarı';
+
+  @override
+  String get integSettingsEmpty =>
+      'Henüz ayar yok: agent\'lar keşfettiklerini kullanır.';
+
+  @override
+  String get integSettingsHint =>
+      'Tüm sunucular için olan ayar varsayılandır. Sunucuya özel olan ondan sonra uygulanır ve en özel olan geçerli olur.';
+
+  @override
+  String get integSettingsNew => 'Yeni ayar';
+
+  @override
+  String get integSettingsOpenHint =>
+      'Tüm sunucular ya da tek bir sunucu için adresler ve kimlik bilgileri.';
+
+  @override
+  String get integSettingsTitle => 'Entegrasyon ayarları';
 
   @override
   String integrationConflict(String message) {
@@ -5860,6 +9170,142 @@ class LTr extends L {
 
   @override
   String get storageLevelsOnWeb => 'Seviyeler webde değiştirilir.';
+
+  @override
+  String get diskRemoteNote =>
+      'Yalnızca yerel diskler ölçülür. Nesne depolama ve önündeki önbellek yer tutucu bir boyut bildirir; oradaki yüzde hiçbir şey ifade etmez.';
+
+  @override
+  String get diskSettingsWarnPercent => 'Uyarı seviyesi';
+
+  @override
+  String get diskSettingsHighPercent => 'Kritik seviye';
+
+  @override
+  String get diskSettingsHysteresis => 'Geri dönüş payı';
+
+  @override
+  String get diskSourcesDefault => 'Yerleşik';
+
+  @override
+  String get diskSourcesConfigured => 'Burada ayarlandı';
+
+  @override
+  String diskBuiltIn(String value) {
+    return 'Yerleşik: $value';
+  }
+
+  @override
+  String get diskUseDefault => 'Yerleşik';
+
+  @override
+  String get diskSave => 'Kaydet';
+
+  @override
+  String get diskReset => 'Yerleşik seviyelere dön';
+
+  @override
+  String diskSaved(String seconds) {
+    return 'Kaydedildi. $seconds sn içinde, bir sonraki kontrolde uygulanır.';
+  }
+
+  @override
+  String get diskInvalid => 'Tam sayı girin.';
+
+  @override
+  String get diskOrder => 'Uyarı seviyesi kritik seviyenin altında kalmalı.';
+
+  @override
+  String get diskAlertsTitle => 'Bildirim seviyeleri';
+
+  @override
+  String get diskAlertsDescription =>
+      'Bir diskin ne zaman dolmakta ya da kritik sayılacağı. Bunlar hiçbir şey silmez.';
+
+  @override
+  String get diskShedTitle => 'Otomatik silme';
+
+  @override
+  String get diskShedDescription =>
+      'Disk buna rağmen dolarsa openlog\'un neyden vazgeçeceği.';
+
+  @override
+  String get diskShedWarning =>
+      'Bu, telemetriyi kalıcı olarak siler ve geri alınamaz. Saklama süresi veriyi sabit bir gün sayısı kadar tutar; trafik büyüdüğünde diskin dolmasını engelleyemez. Bu açıkken openlog, yerin tükenmesi yerine en eski günden vazgeçer.';
+
+  @override
+  String get diskShedEnable =>
+      'Disk aşağıdaki seviyeyi geçtiğinde en eski günü sil';
+
+  @override
+  String get diskShedCurrentlyOff => 'şu an kapalı';
+
+  @override
+  String get diskShedSettingsShedStartPercent => 'Silmeye başlama';
+
+  @override
+  String get diskShedSettingsShedStopPercent => 'Silmeyi bırakma';
+
+  @override
+  String get diskShedSettingsShedMinPartitions =>
+      'Tablo başına her zaman korunan gün';
+
+  @override
+  String get diskShedSettingsShedMaxDropsPerRun =>
+      'Kontrol başına en çok silinen gün';
+
+  @override
+  String get diskShedStopOrder =>
+      'Silmenin bırakıldığı seviye, başladığı seviyenin altında olmalı.';
+
+  @override
+  String diskShedBelowHigh(String high) {
+    return 'Silme, kritik seviyenin (%$high) altında başlayamaz: disk hâlâ sağlıklı olarak bildirilirken veri kaybolmamalı.';
+  }
+
+  @override
+  String get diskShedOrderTitle => 'Sırayla nelerden vazgeçilir:';
+
+  @override
+  String get diskShedOrderProfiles => 'Profiller';
+
+  @override
+  String get diskShedOrderExemplars => 'Metrik exemplar\'ları';
+
+  @override
+  String get diskShedOrderTraces =>
+      'Trace\'ler: span\'ler ve trace indeksi birlikte';
+
+  @override
+  String get diskShedOrderSessionSamples => 'Veritabanı oturum örnekleri';
+
+  @override
+  String get diskShedOrderLogs => 'Loglar';
+
+  @override
+  String get diskShedOrderQueryStats =>
+      'Veritabanı sorgu istatistikleri ve planları';
+
+  @override
+  String get diskShedOrderRawMetrics => 'Ham metrikler';
+
+  @override
+  String get diskShedNever =>
+      'Asla silinmeyenler: dakikalık metrik özeti, kullanım ve faturalama, APM özetleri, ve tüm envanter, uyarı ve güvenlik tabloları.';
+
+  @override
+  String get diskHint =>
+      'Bir disk seviyeye ulaştığında bir kez bildirilir; geri dönüş payı kadar altına düşmeden tekrar bildirilmez. Saklama süresi sinyal bazında ayarlanır ve verinin ne kadar eskiyeceğini sınırlar, ne kadar yer kaplayacağını değil.';
+
+  @override
+  String get diskChange => 'Seviyeleri değiştir';
+
+  @override
+  String get diskResetBody =>
+      'Bütün seviyeler yerleşik değerine döner ve otomatik silme kapanır.';
+
+  @override
+  String get diskShedConfirmTitle => 'openlog telemetri silebilsin mi?';
 
   @override
   String get savedViewNothingToApply =>
@@ -6748,6 +10194,139 @@ class LTr extends L {
       'Bir oturum bir ziyaret, bir kişi değil: kimliği rastgele, sekmeye özel ve sekmeyle birlikte sona eriyor.';
 
   @override
+  String get limitsTitle => 'Sorgu limitleri';
+
+  @override
+  String get limitsDescription =>
+      'Bu organizasyonun her sorgusuna ve alarm değerlendirmesine uygulanan ClickHouse limitleri. Limiti aşan sorgular herkesi yavaşlatmak yerine anlaşılır bir hatayla sonlanır.';
+
+  @override
+  String get limitsSettingsMaxMemoryUsage => 'Sorgu başına bellek';
+
+  @override
+  String get limitsSettingsMaxRowsToRead => 'Sorgu başına okunan satır';
+
+  @override
+  String get limitsSettingsMaxBytesToRead => 'Sorgu başına okunan bayt';
+
+  @override
+  String get limitsSourcesDefault => 'Sunucu varsayılanı';
+
+  @override
+  String get limitsSourcesPlan => 'Plan';
+
+  @override
+  String get limitsSourcesOrganization => 'Organizasyon';
+
+  @override
+  String get limitsSourcesEnvironment => 'Sunucu geçersiz kılması';
+
+  @override
+  String limitsLayers(String defaults, String plan) {
+    return 'Sunucu varsayılanı $defaults · plan $plan';
+  }
+
+  @override
+  String get limitsUnlimited => 'Sınırsız';
+
+  @override
+  String get limitsInherit => 'Devral (boş)';
+
+  @override
+  String get limitsSave => 'Limitleri kaydet';
+
+  @override
+  String get limitsReset => 'Plan ve sunucu varsayılanlarını kullan';
+
+  @override
+  String limitsSaved(String seconds) {
+    return 'Kaydedildi. Tüm sunucular $seconds sn içinde uygular.';
+  }
+
+  @override
+  String get limitsInvalid =>
+      '0 veya daha büyük tam sayılar girin (bayt veya satır) ya da devralmak için alanı boş bırakın.';
+
+  @override
+  String get limitsReadOnly =>
+      'Bu limitleri yalnızca organizasyon sahipleri (SaaS modunda openlog operatörleri) değiştirebilir.';
+
+  @override
+  String get limitsEnvironmentNote =>
+      'Sunucu yapılandırması (OPENLOG_QUERY_TENANT_LIMITS) bu organizasyonun limitlerini geçersiz kılıyor; kaldırılana kadar buradaki değişikliklerin etkisi olmaz.';
+
+  @override
+  String get limitsHint =>
+      'Sıra: sunucu varsayılanı < plan < organizasyon < sunucu geçersiz kılması. 0, openlog\'un limiti ayarlamadığı anlamına gelir.';
+
+  @override
+  String get limitsChange => 'Limitleri değiştir';
+
+  @override
+  String get limitsResetBody => 'Bu organizasyonun limitleri kaldırılır.';
+
+  @override
+  String get planTitle => 'Plan ataması (operatör)';
+
+  @override
+  String get planDescription =>
+      'openlog operatörlerine (OPENLOG_SUPERADMIN_EMAILS) görünür. Organizasyona plan ve organizasyona özel limitler atar; değişiklik denetim kaydına yazılır.';
+
+  @override
+  String get planPlan => 'Plan';
+
+  @override
+  String get planNote => 'Not';
+
+  @override
+  String get planOverrides => 'Özel limitler (JSON)';
+
+  @override
+  String get planSave => 'Planı kaydet';
+
+  @override
+  String get planSaved => 'Plan kaydedildi.';
+
+  @override
+  String get planInvalidJson => 'Özel limitler bir JSON nesnesi olmalı.';
+
+  @override
+  String get planOverridesHint =>
+      'İçinde olmayan değer plandaki gibi kalır. Adlar plandakiyle aynıdır: hosts, users, ingest_gb_month, retention_days.';
+
+  @override
+  String get planAssign => 'Plan ataması';
+
+  @override
+  String get planDefault => 'varsayılan';
+
+  @override
+  String planUpdatedBy(String who, String when) {
+    return 'Son değiştiren: $who, $when';
+  }
+
+  @override
+  String get usageExportCsv => 'CSV dışa aktar';
+
+  @override
+  String get usageExportJson => 'JSON dışa aktar';
+
+  @override
+  String get usageQueryCpu => 'Sorgu CPU süresi';
+
+  @override
+  String get usageExportTitle => 'Dışa aktar';
+
+  @override
+  String get saasSuspended =>
+      'Bu organizasyon askıya alındı: salt okunur ve yeni veriler reddediliyor. Giriş yapıp verilerinizi dışa aktarabilirsiniz. openlog desteğiyle iletişime geçin.';
+
+  @override
+  String saasTrial(String plan, String date) {
+    return '$plan deneme süreniz $date bitiyor.';
+  }
+
+  @override
   String get usageDailyTitle => 'Gün gün';
 
   @override
@@ -6835,6 +10414,214 @@ class LTr extends L {
   String get settingsTabStatus => 'Durum';
 
   @override
+  String get incidentsIncidentStatusInvestigating => 'İnceleniyor';
+
+  @override
+  String get incidentsIncidentStatusIdentified => 'Neden belirlendi';
+
+  @override
+  String get incidentsIncidentStatusMonitoring => 'İzleniyor';
+
+  @override
+  String get incidentsIncidentStatusResolved => 'Çözüldü';
+
+  @override
+  String get incidentsIncidentStatusScheduled => 'Planlandı';
+
+  @override
+  String get incidentsIncidentStatusInProgress => 'Sürüyor';
+
+  @override
+  String get incidentsIncidentStatusCompleted => 'Tamamlandı';
+
+  @override
+  String get incidentsImpactNone => 'Etki yok';
+
+  @override
+  String get incidentsImpactMinor => 'Düşük etki';
+
+  @override
+  String get incidentsImpactMajor => 'Yüksek etki';
+
+  @override
+  String get incidentsImpactCritical => 'Kritik etki';
+
+  @override
+  String get incidentsKindIncident => 'Olay';
+
+  @override
+  String get incidentsKindMaintenance => 'Bakım';
+
+  @override
+  String get incidentsAdminTitle => 'Durum sayfası olayları';
+
+  @override
+  String get incidentsAdminDescription =>
+      'Genel durum sayfasında olay ve bakım pencerelerini yayınlayın. Bileşen sağlığı ve erişilebilirlik otomatik denetimlerden gelir.';
+
+  @override
+  String get incidentsFieldKind => 'Tür';
+
+  @override
+  String get incidentsFieldTitle => 'Başlık';
+
+  @override
+  String get incidentsFieldStatus => 'Durum';
+
+  @override
+  String get incidentsFieldImpact => 'Etki';
+
+  @override
+  String get incidentsFieldComponents => 'Etkilenen bileşenler';
+
+  @override
+  String get incidentsFieldMessage => 'Mesaj';
+
+  @override
+  String get incidentsCreate => 'Yayınla';
+
+  @override
+  String get incidentsPostUpdate => 'Güncelleme ekle';
+
+  @override
+  String get incidentsDelete => 'Sil';
+
+  @override
+  String get incidentsEmpty => 'Henüz olay veya bakım penceresi yok.';
+
+  @override
+  String get incidentsFieldStart => 'Başlangıç';
+
+  @override
+  String get incidentsFieldEnd => 'Bitiş (bakım)';
+
+  @override
+  String get incidentsNow => 'Şimdi';
+
+  @override
+  String get incidentsNoEnd => 'Girilmedi';
+
+  @override
+  String get incidentsNew => 'Yeni olay ya da bakım';
+
+  @override
+  String get incidentsManage => 'Olayları yönet';
+
+  @override
+  String get incidentsDeleteBody =>
+      'Bütün güncellemeleriyle birlikte genel durum sayfasından kalkar.';
+
+  @override
+  String get incidentsClear => 'Temizle';
+
+  @override
+  String get orgDelTitle => 'Organizasyon silme';
+
+  @override
+  String get orgDelDescription =>
+      'Organizasyonu geçici olarak siler: üyeler erişimini, lisans anahtarları geçerliliğini hemen kaybeder; bekleme süresi bitince tüm veriler kalıcı olarak silinir. Kurulum denetim kaydına yazılır.';
+
+  @override
+  String get orgDelSchedule => 'Silme planla';
+
+  @override
+  String orgDelWarning(String name) {
+    return '$name bekleme süresinden sonra kalıcı olarak silinecek. Sahipler e-postayla bilgilendirilir.';
+  }
+
+  @override
+  String get orgDelImmediate => 'Hemen sil (bekleme süresini atla)';
+
+  @override
+  String get orgDelImmediateWarning =>
+      'Silme işi bir sonraki çalışmasında başlar; başladıktan sonra silme iptal edilemez.';
+
+  @override
+  String orgDelConfirmTenant(String tenant) {
+    return 'Onaylamak için kiracı kimliğini ($tenant) yazın';
+  }
+
+  @override
+  String get orgDelConfirmSchedule => 'Silmeyi planla';
+
+  @override
+  String get orgDelConfirmImmediate => 'Hemen sil';
+
+  @override
+  String get orgDelScheduled => 'Silinmek üzere planlandı; kalıcı silme zamanı';
+
+  @override
+  String get orgDelDeleting => 'Bekleme süresi bittiği için silme sürüyor';
+
+  @override
+  String get orgDelInitiator => 'İsteyen';
+
+  @override
+  String get orgDelInitiatorsOwner => 'Sahip';
+
+  @override
+  String get orgDelInitiatorsOperator => 'Operatör';
+
+  @override
+  String get orgDelInitiatorsSelf => 'Hesap sahibi';
+
+  @override
+  String get orgDelRequested => 'İstenme zamanı';
+
+  @override
+  String get orgDelReasonLabel => 'Gerekçe';
+
+  @override
+  String get orgDelLastError => 'Son hata';
+
+  @override
+  String get orgDelCancel => 'Silmeyi iptal et';
+
+  @override
+  String get orgDelConfirmCancel => 'İptali onayla';
+
+  @override
+  String get orgDelNotCancellable => 'Silme başladı ve artık iptal edilemez.';
+
+  @override
+  String get orgDelHistory => 'Önceki silme istekleri';
+
+  @override
+  String get orgDelStatusScheduled => 'Planlandı';
+
+  @override
+  String get orgDelStatusCancelled => 'İptal edildi';
+
+  @override
+  String get orgDelStatusDeleting => 'Siliniyor';
+
+  @override
+  String get orgDelStatusCompleted => 'Tamamlandı';
+
+  @override
+  String get orgDelCertificates => 'Silme sertifikaları';
+
+  @override
+  String get orgDelNoCertificates => 'Bu kiracı için silme sertifikası yok.';
+
+  @override
+  String get orgDelVerified => 'doğrulandı';
+
+  @override
+  String get orgDelUnverified => 'doğrulanmadı';
+
+  @override
+  String orgDelRows(String postgres, String clickhouse) {
+    return '$postgres PostgreSQL satırı · $clickhouse ClickHouse satırı';
+  }
+
+  @override
+  String get orgDelReason => 'Gerekçe (organizasyonun denetim kaydına yazılır)';
+
+  @override
+  String get orgDelReasonShort => 'En az 3 karakter.';
+
+  @override
   String get statusOverall => 'Genel';
 
   @override
@@ -6890,6 +10677,959 @@ class LTr extends L {
   String get statusComponentProcessing => 'İşleme';
 
   @override
+  String get dashboardsAddWidget => 'Widget ekle';
+
+  @override
+  String get dashboardsColumnsActions => 'İşlemler';
+
+  @override
+  String get dashboardsColumnsName => 'Ad';
+
+  @override
+  String get dashboardsColumnsOwner => 'Oluşturan';
+
+  @override
+  String get dashboardsColumnsUpdated => 'Güncellendi';
+
+  @override
+  String get dashboardsColumnsVisibility => 'Görünürlük';
+
+  @override
+  String get dashboardsColumnsWidgets => 'İçerik';
+
+  @override
+  String get dashboardsConflict =>
+      'Bu pano bu arada değiştirildi. En son sürümü görmek için yeniden yükleyin (son değişikliğiniz atılır).';
+
+  @override
+  String get dashboardsCopySuffix => '(kopya)';
+
+  @override
+  String get dashboardsCreate => 'Yeni pano';
+
+  @override
+  String get dashboardsCreateTitle => 'Yeni pano';
+
+  @override
+  String get dashboardsDefaultPage => 'Sayfa 1';
+
+  @override
+  String get dashboardsDelete => 'Sil';
+
+  @override
+  String get dashboardsDeleteBody =>
+      'Widget\'ları, sürümleri, paylaşım bağlantıları ve raporları da silinir. Geri alınamaz.';
+
+  @override
+  String dashboardsDeleteTitle(String name) {
+    return '$name silinsin mi?';
+  }
+
+  @override
+  String get dashboardsDoneEditing => 'Bitti';
+
+  @override
+  String get dashboardsDuplicate => 'Kopyala';
+
+  @override
+  String get dashboardsEdit => 'Düzenle';
+
+  @override
+  String get dashboardsEmptyPage => 'Bu sayfada henüz widget yok.';
+
+  @override
+  String get dashboardsExport => 'Dışa aktar';
+
+  @override
+  String get dashboardsFieldsDescription => 'Açıklama';
+
+  @override
+  String get dashboardsFieldsName => 'Ad';
+
+  @override
+  String get dashboardsFieldsVisibility => 'Görünürlük';
+
+  @override
+  String dashboardsFiltersAdd(String value) {
+    return 'Panoyu $value ile filtrele';
+  }
+
+  @override
+  String get dashboardsFiltersClear => 'Filtreleri temizle';
+
+  @override
+  String dashboardsFiltersIgnored(String attributes) {
+    return 'Bu widget\'a uygulanmayan filtreler: $attributes';
+  }
+
+  @override
+  String dashboardsFiltersRemove(String attribute, String value) {
+    return '$attribute = $value filtresini kaldır';
+  }
+
+  @override
+  String get dashboardsHistoryChanges => 'Bu sürümdeki değişiklikler';
+
+  @override
+  String dashboardsHistoryConfirmRestore(int version) {
+    return '$version. sürümü yeni sürüm olarak kaydet';
+  }
+
+  @override
+  String get dashboardsHistoryCurrent => 'Güncel';
+
+  @override
+  String get dashboardsHistoryDiffDescription => 'Açıklama değişti';
+
+  @override
+  String get dashboardsHistoryDiffName => 'Ad değişti';
+
+  @override
+  String get dashboardsHistoryDiffNone => 'Fark yok.';
+
+  @override
+  String dashboardsHistoryDiffPagesAdded(String names) {
+    return 'Eklenen sayfalar: $names';
+  }
+
+  @override
+  String dashboardsHistoryDiffPagesRemoved(String names) {
+    return 'Kaldırılan sayfalar: $names';
+  }
+
+  @override
+  String dashboardsHistoryDiffPagesRenamed(String names) {
+    return 'Yeniden adlandırılan sayfalar: $names';
+  }
+
+  @override
+  String get dashboardsHistoryDiffVariables => 'Değişkenler değişti';
+
+  @override
+  String get dashboardsHistoryDiffVisibility => 'Görünürlük değişti';
+
+  @override
+  String dashboardsHistoryDiffWidgetChanged(String name, String fields) {
+    return '$name değişti: $fields';
+  }
+
+  @override
+  String dashboardsHistoryDiffWidgetsAdded(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count widget eklendi: $names',
+      one: '$count widget eklendi: $names',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dashboardsHistoryDiffWidgetsRemoved(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count widget kaldırıldı: $names',
+      one: '$count widget kaldırıldı: $names',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardsHistoryFieldsLayout => 'konum veya boyut';
+
+  @override
+  String get dashboardsHistoryFieldsMarkdown => 'metin';
+
+  @override
+  String get dashboardsHistoryFieldsOptions => 'seçenekler';
+
+  @override
+  String get dashboardsHistoryFieldsPage => 'sayfa';
+
+  @override
+  String get dashboardsHistoryFieldsQuery => 'sorgu';
+
+  @override
+  String get dashboardsHistoryFieldsThresholds => 'eşikler';
+
+  @override
+  String get dashboardsHistoryFieldsTitle => 'başlık';
+
+  @override
+  String get dashboardsHistoryFieldsUnit => 'birim';
+
+  @override
+  String get dashboardsHistoryFieldsVisualization => 'görselleştirme';
+
+  @override
+  String get dashboardsHistoryFirstVersion =>
+      'Saklanan en eski sürüm bu: karşılaştırılacak önceki sürüm yok.';
+
+  @override
+  String dashboardsHistoryHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count kayıtlı sürüm (son 50 sürüm saklanır). Neyin değiştiğini görmek için bir sürüm seçin.',
+      one:
+          '$count kayıtlı sürüm (son 50 sürüm saklanır). Neyin değiştiğini görmek için bir sürüm seçin.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardsHistoryRestore => 'Bu sürümü geri yükle';
+
+  @override
+  String get dashboardsHistoryRestoreAction => 'Geri yükle';
+
+  @override
+  String get dashboardsHistoryRestoreEffect =>
+      'Geri yüklemek güncel panoyu şöyle değiştirir:';
+
+  @override
+  String dashboardsHistoryRestoredFrom(int version) {
+    return '$version. sürümden geri yüklendi';
+  }
+
+  @override
+  String get dashboardsHistoryTitle => 'Sürüm geçmişi';
+
+  @override
+  String get dashboardsHistoryUnknownAuthor => 'bilinmeyen kullanıcı';
+
+  @override
+  String dashboardsHistoryVersion(int version) {
+    return 'Sürüm $version';
+  }
+
+  @override
+  String get dashboardsImport => 'İçe aktar';
+
+  @override
+  String get dashboardsImportErrorsFormat =>
+      'Bu bir openlog pano dışa aktarımı değil.';
+
+  @override
+  String get dashboardsImportErrorsJson => 'Bu geçerli bir JSON değil.';
+
+  @override
+  String get dashboardsImportFile => 'Dosya';
+
+  @override
+  String get dashboardsImportHint =>
+      'Dışa aktarılmış bir panoyu (JSON) yapıştırın ya da bir dosya seçin.';
+
+  @override
+  String get dashboardsImportJson => 'Pano JSON\'u';
+
+  @override
+  String get dashboardsImportTitle => 'Panoyu içe aktar';
+
+  @override
+  String get dashboardsImportTooLarge => 'Bu dosya 4 MB\'tan büyük.';
+
+  @override
+  String get dashboardsNoMatches => 'Aramayla eşleşen pano yok.';
+
+  @override
+  String get dashboardsPhoneEditHint =>
+      'Oklar okuma sırasını değiştirir; \"Boyut\" web\'deki genişlik ve yüksekliği. Değişiklikler otomatik kaydedilir.';
+
+  @override
+  String get dashboardsReload => 'Yeniden yükle';
+
+  @override
+  String get dashboardsReportsCreate => 'Yeni rapor';
+
+  @override
+  String get dashboardsReportsDaily => 'Günlük';
+
+  @override
+  String get dashboardsReportsDelete => 'Sil';
+
+  @override
+  String get dashboardsReportsDeleteBody => 'Artık gönderilmez. Geri alınamaz.';
+
+  @override
+  String dashboardsReportsDeleteTitle(String name) {
+    return '$name raporu silinsin mi?';
+  }
+
+  @override
+  String get dashboardsReportsDomains => 'İzin verilen rapor alan adları';
+
+  @override
+  String get dashboardsReportsDomainsHint =>
+      'Raporlar bu alan adlarındaki adreslere de gönderilebilir (listeyi yöneticiler ve sahipler değiştirir).';
+
+  @override
+  String get dashboardsReportsEdit => 'Düzenle';
+
+  @override
+  String get dashboardsReportsEditTitle => 'Raporu düzenle';
+
+  @override
+  String get dashboardsReportsEnabled => 'Bu raporu gönder';
+
+  @override
+  String get dashboardsReportsFrequency => 'Sıklık';
+
+  @override
+  String get dashboardsReportsHint =>
+      'Bu panonun e-posta özetleri: widget değerleri tablo olarak ve panoya bağlantı. Grafikler dahil değildir.';
+
+  @override
+  String get dashboardsReportsLanguage => 'Dil';
+
+  @override
+  String get dashboardsReportsLockVariables =>
+      'Geçerli değişken seçimlerini kullan';
+
+  @override
+  String get dashboardsReportsName => 'Ad';
+
+  @override
+  String dashboardsReportsNext(String time) {
+    return 'sonraki $time';
+  }
+
+  @override
+  String get dashboardsReportsNone => 'Henüz zamanlanmış rapor yok.';
+
+  @override
+  String get dashboardsReportsPaused => 'Duraklatıldı';
+
+  @override
+  String get dashboardsReportsRange => 'Veri aralığı';
+
+  @override
+  String dashboardsReportsRangeOf(String range) {
+    return 'son $range';
+  }
+
+  @override
+  String get dashboardsReportsRecipients => 'Alıcılar';
+
+  @override
+  String get dashboardsReportsRecipientsHint =>
+      'Organizasyon üyeleri veya izin verilen rapor alan adlarındaki adresler, virgülle ayrılmış.';
+
+  @override
+  String get dashboardsReportsRecipientsPrivate =>
+      'Özel bir panonun raporu yalnızca oluşturana gönderilebilir.';
+
+  @override
+  String get dashboardsReportsSave => 'Raporu kaydet';
+
+  @override
+  String get dashboardsReportsSaveDomains => 'Alan adlarını kaydet';
+
+  @override
+  String dashboardsReportsScheduleDaily(String time, String timezone) {
+    return 'Her gün $time ($timezone)';
+  }
+
+  @override
+  String dashboardsReportsScheduleWeekly(
+    String day,
+    String time,
+    String timezone,
+  ) {
+    return 'Her $day $time ($timezone)';
+  }
+
+  @override
+  String get dashboardsReportsStatusFailed => 'Başarısız';
+
+  @override
+  String get dashboardsReportsStatusPartial => 'Kısmen gönderildi';
+
+  @override
+  String get dashboardsReportsStatusRunning => 'Gönderiliyor';
+
+  @override
+  String get dashboardsReportsStatusSent => 'Gönderildi';
+
+  @override
+  String get dashboardsReportsStatusSkipped => 'Atlandı';
+
+  @override
+  String get dashboardsReportsTime => 'Saat';
+
+  @override
+  String get dashboardsReportsTimezone => 'Saat dilimi';
+
+  @override
+  String get dashboardsReportsTitle => 'Zamanlanmış raporlar';
+
+  @override
+  String get dashboardsReportsWeekday => 'Gün';
+
+  @override
+  String get dashboardsReportsWeekly => 'Haftalık';
+
+  @override
+  String get dashboardsSaving => 'Kaydediliyor…';
+
+  @override
+  String get dashboardsSettingsAddPage => 'Sayfa ekle';
+
+  @override
+  String dashboardsSettingsMoveDown(String name) {
+    return '$name sayfasını aşağı taşı';
+  }
+
+  @override
+  String dashboardsSettingsMoveUp(String name) {
+    return '$name sayfasını yukarı taşı';
+  }
+
+  @override
+  String dashboardsSettingsNewPage(int n) {
+    return 'Sayfa $n';
+  }
+
+  @override
+  String dashboardsSettingsPageName(int n) {
+    return '$n. sayfanın adı';
+  }
+
+  @override
+  String dashboardsSettingsPageWidgets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count widget (sayfayla birlikte silinir)',
+      one: '$count widget (sayfayla birlikte silinir)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardsSettingsPages => 'Sayfalar';
+
+  @override
+  String dashboardsSettingsRemovePage(String name) {
+    return '$name sayfasını kaldır';
+  }
+
+  @override
+  String get dashboardsSettingsSave => 'Ayarları kaydet';
+
+  @override
+  String get dashboardsSettingsTitle => 'Pano ayarları';
+
+  @override
+  String get dashboardsShareAskAdmin => 'Bir yönetici veya sahip açabilir.';
+
+  @override
+  String get dashboardsShareCopyOnce =>
+      'Bağlantıyı şimdi kopyalayın: yalnızca bir kez gösterilir.';
+
+  @override
+  String get dashboardsShareCreate => 'Yeni paylaşım bağlantısı';
+
+  @override
+  String get dashboardsShareCreateButton => 'Bağlantı oluştur';
+
+  @override
+  String get dashboardsShareCreated => 'Paylaşım bağlantısı';
+
+  @override
+  String dashboardsShareDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gün',
+      one: '$count gün',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardsShareDisable =>
+      'Organizasyonda paylaşım bağlantılarını kapat';
+
+  @override
+  String get dashboardsShareDisableAction => 'Kapat';
+
+  @override
+  String get dashboardsShareDisableHint =>
+      'Kapatmak organizasyonun tüm paylaşım bağlantılarını hemen durdurur. Süresi dolmamış veya iptal edilmemiş bağlantılar yeniden açıldığında tekrar çalışır.';
+
+  @override
+  String get dashboardsShareDisabled =>
+      'Bu organizasyonda paylaşım bağlantıları kapalı.';
+
+  @override
+  String get dashboardsShareEnable => 'Paylaşım bağlantılarını aç';
+
+  @override
+  String dashboardsShareExpires(String time) {
+    return 'bitiş $time';
+  }
+
+  @override
+  String get dashboardsShareExpiry => 'Geçerlilik süresi';
+
+  @override
+  String get dashboardsShareHint =>
+      'Bağlantıya sahip herkesin oturum açmadan açabileceği salt okunur bağlantılar. Widget sorguları organizasyonunuzun verisinde, onun limitleriyle çalışır.';
+
+  @override
+  String get dashboardsShareLabel => 'Etiket';
+
+  @override
+  String get dashboardsShareLabelPlaceholder => 'ör. Ofis TV\'si';
+
+  @override
+  String dashboardsShareLastUsed(String time) {
+    return 'son kullanım $time';
+  }
+
+  @override
+  String get dashboardsShareLinks => 'Bağlantılar';
+
+  @override
+  String dashboardsShareLockedVariables(String variables) {
+    return 'Kilitli değişkenler: $variables';
+  }
+
+  @override
+  String get dashboardsShareModeFixed => 'Sabit (geçerli aralık)';
+
+  @override
+  String get dashboardsShareModeRelative => 'Göreli (zamanla ilerler)';
+
+  @override
+  String get dashboardsShareNeverUsed => 'hiç kullanılmadı';
+
+  @override
+  String get dashboardsShareNoVariables =>
+      'Kilitli değişken değeri yok (Tümü).';
+
+  @override
+  String get dashboardsShareNone => 'Henüz paylaşım bağlantısı yok.';
+
+  @override
+  String get dashboardsShareRange => 'Zaman aralığı';
+
+  @override
+  String dashboardsShareRangeFixed(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String dashboardsShareRangeRelative(String range) {
+    return 'Son $range';
+  }
+
+  @override
+  String get dashboardsShareRelativeRange => 'Göreli aralık';
+
+  @override
+  String get dashboardsShareRevoke => 'İptal et';
+
+  @override
+  String get dashboardsShareRevokeBody =>
+      'Bağlantı hemen çalışmaz olur, şu an açık olanlarda da. Geri alınamaz.';
+
+  @override
+  String dashboardsShareRevokeNamed(String name) {
+    return '$name bağlantısını iptal et';
+  }
+
+  @override
+  String get dashboardsShareStatusActive => 'Etkin';
+
+  @override
+  String get dashboardsShareStatusExpired => 'Süresi doldu';
+
+  @override
+  String get dashboardsShareStatusRevoked => 'İptal edildi';
+
+  @override
+  String get dashboardsShareTitle => 'Paylaşım bağlantıları';
+
+  @override
+  String get dashboardsShareUnnamed => 'Adsız bağlantı';
+
+  @override
+  String get dashboardsSharedAll => 'Tümü';
+
+  @override
+  String dashboardsSizeColumns(int columns) {
+    return '12 sütunun $columns tanesi';
+  }
+
+  @override
+  String get dashboardsSizeFull => 'Tam genişlik';
+
+  @override
+  String get dashboardsSizeHalf => 'Yarım';
+
+  @override
+  String get dashboardsSizeHeight => 'Web\'de yükseklik';
+
+  @override
+  String get dashboardsSizeHint =>
+      'Telefon her widget\'ı tek sütunda gösterir. Yer açmak gerekirse altındaki widget aşağı kayar.';
+
+  @override
+  String get dashboardsSizeQuarter => 'Dörtte bir';
+
+  @override
+  String dashboardsSizeRows(int count) {
+    return '$count satır';
+  }
+
+  @override
+  String get dashboardsSizeSave => 'Boyutu uygula';
+
+  @override
+  String get dashboardsSizeThird => 'Üçte bir';
+
+  @override
+  String get dashboardsSizeThreeQuarters => 'Dörtte üç';
+
+  @override
+  String get dashboardsSizeTitle => 'Boyut';
+
+  @override
+  String get dashboardsSizeTwoThirds => 'Üçte iki';
+
+  @override
+  String get dashboardsSizeWidth => 'Web\'de genişlik';
+
+  @override
+  String get dashboardsUnavailable =>
+      'Panolar bu sunucuda kullanılamıyor (OPENLOG_AUTH_MODE=postgres gerekir).';
+
+  @override
+  String get dashboardsUnitsAuto => 'Otomatik';
+
+  @override
+  String get dashboardsUnitsBytes => 'Bayt';
+
+  @override
+  String get dashboardsUnitsBytesPerSec => 'Saniyede bayt';
+
+  @override
+  String get dashboardsUnitsMs => 'Milisaniye';
+
+  @override
+  String get dashboardsUnitsNumber => 'Sayı';
+
+  @override
+  String get dashboardsUnitsPercent => 'Yüzde (0–1)';
+
+  @override
+  String get dashboardsUnitsS => 'Saniye';
+
+  @override
+  String get dashboardsValidationName => 'Bir ad girin (1–200 karakter).';
+
+  @override
+  String get dashboardsValidationPageName => 'Bir sayfa adı girin.';
+
+  @override
+  String get dashboardsValidationVariableDuplicate =>
+      'Değişken adları benzersiz olmalı.';
+
+  @override
+  String get dashboardsValidationVariableName =>
+      'Harf, rakam ve _ kullanın; rakamla başlamasın.';
+
+  @override
+  String get dashboardsVariablesAdd => 'Değişken ekle';
+
+  @override
+  String get dashboardsVariablesDefault => 'Varsayılan (virgülle ayrılmış)';
+
+  @override
+  String dashboardsVariablesHint(String syntax, String example) {
+    return 'Widget sorgularında bir değişkeni $syntax biçiminde kullanın, örneğin $example.';
+  }
+
+  @override
+  String get dashboardsVariablesIncludeAll => '“Tümü” seçeneğini sun';
+
+  @override
+  String get dashboardsVariablesLabel => 'Etiket';
+
+  @override
+  String get dashboardsVariablesMulti => 'Birden fazla değere izin ver';
+
+  @override
+  String get dashboardsVariablesName => 'Ad';
+
+  @override
+  String get dashboardsVariablesQuery => 'Değer sorgusu';
+
+  @override
+  String dashboardsVariablesRemove(String name) {
+    return '$name değişkenini kaldır';
+  }
+
+  @override
+  String dashboardsVariablesSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seçili',
+      one: '$count seçili',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dashboardsVariablesTitle => 'Değişkenler';
+
+  @override
+  String get dashboardsVariablesType => 'Tür';
+
+  @override
+  String get dashboardsVariablesTypesList => 'Değer listesi';
+
+  @override
+  String get dashboardsVariablesTypesQuery => 'Sorgu (ilk FACET değeri)';
+
+  @override
+  String get dashboardsVariablesTypesText => 'Serbest metin';
+
+  @override
+  String get dashboardsVariablesValue => 'Değer';
+
+  @override
+  String get dashboardsVariablesValues => 'Değerler (virgülle ayrılmış)';
+
+  @override
+  String get dashboardsVisibilityOrg => 'Organizasyon';
+
+  @override
+  String get dashboardsVisibilityPrivate => 'Özel';
+
+  @override
+  String get dashboardsVisualizationsArea => 'Alan';
+
+  @override
+  String get dashboardsVisualizationsBar => 'Çubuk';
+
+  @override
+  String get dashboardsVisualizationsBillboard => 'Büyük sayı';
+
+  @override
+  String get dashboardsVisualizationsHeatmap => 'Isı haritası';
+
+  @override
+  String get dashboardsVisualizationsLine => 'Çizgi';
+
+  @override
+  String get dashboardsVisualizationsMarkdown => 'Metin (Markdown)';
+
+  @override
+  String get dashboardsVisualizationsPie => 'Pasta';
+
+  @override
+  String get dashboardsVisualizationsTable => 'Tablo';
+
+  @override
+  String get dashboardsWidgetAddThreshold => 'Eşik ekle';
+
+  @override
+  String get dashboardsWidgetAddTitle => 'Widget ekle';
+
+  @override
+  String get dashboardsWidgetDelete => 'Sil';
+
+  @override
+  String get dashboardsWidgetDeleteBody =>
+      'Sürüm geçmişi panonun önceki halini saklar.';
+
+  @override
+  String dashboardsWidgetDeleteTitle(String title) {
+    return '$title silinsin mi?';
+  }
+
+  @override
+  String get dashboardsWidgetDuplicate => 'Kopyala';
+
+  @override
+  String get dashboardsWidgetEdit => 'Düzenle';
+
+  @override
+  String get dashboardsWidgetEditTitle => 'Widget\'ı düzenle';
+
+  @override
+  String get dashboardsWidgetLegend => 'Göstergeyi göster';
+
+  @override
+  String get dashboardsWidgetMarkdown => 'Metin (Markdown)';
+
+  @override
+  String get dashboardsWidgetMarkdownHint =>
+      'Başlıklar (#), **kalın**, *italik*, `kod`, listeler ve http(s) bağlantıları.';
+
+  @override
+  String dashboardsWidgetMenu(String title) {
+    return '$title için işlemler';
+  }
+
+  @override
+  String dashboardsWidgetMoveDown(String title) {
+    return '$title widget\'ını aşağı taşı';
+  }
+
+  @override
+  String dashboardsWidgetMoveUp(String title) {
+    return '$title widget\'ını yukarı taşı';
+  }
+
+  @override
+  String get dashboardsWidgetPreview => 'Önizleme';
+
+  @override
+  String get dashboardsWidgetQuery => 'Sorgu';
+
+  @override
+  String dashboardsWidgetRemoveThreshold(int n) {
+    return '$n. eşiği kaldır';
+  }
+
+  @override
+  String get dashboardsWidgetSave => 'Widget\'ı kaydet';
+
+  @override
+  String get dashboardsWidgetStacked => 'Yığılmış';
+
+  @override
+  String dashboardsWidgetThresholdSeverity(int n) {
+    return '$n. eşik önem derecesi';
+  }
+
+  @override
+  String dashboardsWidgetThresholdValue(int n) {
+    return '$n. eşik değeri';
+  }
+
+  @override
+  String get dashboardsWidgetThresholds => 'Eşikler';
+
+  @override
+  String get dashboardsWidgetThresholdsHint =>
+      'Bir eşiğe ulaşan ya da onu aşan değerler vurgulanır; kritik eşik uyarının altındaysa düşük değerler daha kötüdür.';
+
+  @override
+  String get dashboardsWidgetTitle => 'Başlık';
+
+  @override
+  String get dashboardsWidgetUnit => 'Birim';
+
+  @override
+  String get dashboardsWidgetUntitled => 'Başlıksız widget';
+
+  @override
+  String get dashboardsWidgetVisualization => 'Görselleştirme';
+
+  @override
+  String get explorerOqlUnsupportedKey =>
+      'Bir filtre ya da gruplama anahtarının OQL karşılığı yok (ör. zaman damgaları veya JSON gövde alanları)';
+
+  @override
+  String get explorerOqlUnsupportedRegex =>
+      'Düzenli ifade filtrelerinin OQL karşılığı yok';
+
+  @override
+  String get logsExplorerVolumeTitle => 'Log hacmi';
+
+  @override
+  String get metricsExplorerOqlUnsupportedAggregation =>
+      'Bu toplamanın bu metrik türü için OQL karşılığı yok';
+
+  @override
+  String oqlAddToDashboardAdded(String name) {
+    return '$name panosuna eklendi.';
+  }
+
+  @override
+  String get oqlAddToDashboardButton => 'Panoya ekle';
+
+  @override
+  String get oqlAddToDashboardDashboard => 'Pano';
+
+  @override
+  String get oqlAddToDashboardExisting => 'Mevcut bir pano';
+
+  @override
+  String get oqlAddToDashboardNew => 'Yeni bir pano';
+
+  @override
+  String get oqlAddToDashboardOpen => 'Panoyu aç';
+
+  @override
+  String get oqlAddToDashboardPage => 'Sayfa';
+
+  @override
+  String get oqlAddToDashboardSubmit => 'Widget ekle';
+
+  @override
+  String get oqlAddToDashboardTarget => 'Nereye eklensin';
+
+  @override
+  String get oqlAddToDashboardTitle => 'Panoya ekle';
+
+  @override
+  String get oqlResultBucket => 'Aralık';
+
+  @override
+  String get oqlResultDelta => 'Değişim';
+
+  @override
+  String get oqlResultEmpty => 'Seçili aralıkta bu sorgu için veri yok';
+
+  @override
+  String get oqlResultEmptyValue => '(boş)';
+
+  @override
+  String get oqlResultOther => 'Diğer';
+
+  @override
+  String get oqlResultPrevious => 'önceki';
+
+  @override
+  String oqlResultPreviousColumn(String name) {
+    return '$name (önceki)';
+  }
+
+  @override
+  String oqlResultPreviousValue(String value) {
+    return 'önceki: $value';
+  }
+
+  @override
+  String oqlResultShowAll(int count) {
+    return 'Tümünü göster ($count)';
+  }
+
+  @override
+  String get oqlResultThresholdCritical => 'Kritik';
+
+  @override
+  String get oqlResultThresholdWarning => 'Uyarı';
+
+  @override
+  String get tracesExplorerChartsCount => 'Span sayısı';
+
+  @override
+  String get tracesExplorerChartsLatency => 'Span süresi';
+
+  @override
+  String get dashboardsFileNotSaved => 'Dosya kaydedilemedi.';
+
+  @override
   String get dashboardSharing => 'Pano paylaşımı';
 
   @override
@@ -6900,10 +11640,6 @@ class LTr extends L {
 
   @override
   String get dashboardReportDomains => 'Rapor alan adları';
-
-  @override
-  String get dashboardSharingWeb =>
-      'Tarayıcıdan değiştiriliyor: bütün organizasyonu ilgilendiren bir ayar telefonda yanlışlıkla açılacak bir şey değil.';
 
   @override
   String get rumFacetDevice => 'Cihaz';
@@ -8008,7 +12744,8 @@ class LTr extends L {
   String get reviewHistoryFailed => 'AI ile inceleme başarısız oldu';
 
   @override
-  String get securityRulesHint => 'Kurallar web\'de yazılır, açılıp kapatılır.';
+  String get securityRulesHint =>
+      'Kurallar sunucularınızın gönderdiği logları ve güvenlik sensörünün bildirdiklerini okur. Yerleşik kurallar kapatılabilir ama değiştirilemez.';
 
   @override
   String get securityRulesEmpty => 'Kural yok.';
@@ -10378,13 +15115,19 @@ class LTr extends L {
   String get securityTabLog => 'Güvenlik logu';
 
   @override
-  String get unsavedLeave => 'Kaydetmeden çık';
+  String get settingsUnsaved => 'Kaydedilmemiş değişiklikler var.';
 
   @override
   String get unsavedStay => 'Düzenlemeye devam et';
 
   @override
-  String get settingsUnsaved => 'Kaydedilmemiş değişiklikler var.';
+  String get unsavedLeaveTitle => 'Kaydetmeden çıkılsın mı?';
+
+  @override
+  String get unsavedLeaveBody => 'Burada yaptığınız değişiklikler kaybolur.';
+
+  @override
+  String get unsavedLeave => 'Çık';
 
   @override
   String get findingSettingsTitle => 'Mesajlar ve süreler';
@@ -10719,7 +15462,7 @@ class LTr extends L {
 
   @override
   String get securityScannerOff =>
-      'Tarama kapalı. Neyin ne zaman taranacağı web konsolundan seçilir.';
+      'Tarama kapalı. Ayarlar altında açıp hedef ekleyebilirsiniz.';
 
   @override
   String get securityScannerNone =>
@@ -10787,7 +15530,7 @@ class LTr extends L {
 
   @override
   String get securityScannerNoTargets =>
-      'Henüz hedef yok. Web konsolundan ekleyin.';
+      'Henüz hedef yok. Ayarlar altında ekleyebilirsiniz.';
 
   @override
   String get securityScannerUnproven => 'Alan adı kanıtlanmadı';
@@ -12926,6 +17669,265 @@ class LTr extends L {
   String get scannerStatusRemove => 'Kaldır';
 
   @override
+  String get scannerSettingsTitle => 'Taramalar ne zaman çalışır';
+
+  @override
+  String get scannerSettingsDescription =>
+      'Her seferinde tek hedef, bu zaman penceresinin içinde taranır. Pencerenin ya da süre sınırının bitirdiği tarama yarım sayılır ve hiçbir bulguyu kapatmaz.';
+
+  @override
+  String get scannerSettingsEnabled => 'Aşağıdaki hedefleri tara';
+
+  @override
+  String get scannerSettingsStart => 'Başlangıç';
+
+  @override
+  String get scannerSettingsEnd => 'Bitiş';
+
+  @override
+  String get scannerSettingsNextDay => 'Ertesi gün';
+
+  @override
+  String get scannerSettingsDays => 'Pencerenin başladığı günler';
+
+  @override
+  String get scannerSettingsTimezone => 'Saat dilimi';
+
+  @override
+  String get scannerSettingsSaved => 'Kaydedildi.';
+
+  @override
+  String get scannerSettingsMaxMinutes => 'En uzun tarama (dakika)';
+
+  @override
+  String get scannerSettingsMinQod => 'Tespit kalitesi (%)';
+
+  @override
+  String get scannerSettingsMinQodHint =>
+      'Bunun altındaki OpenVAS sonuçları gösterilmez. 70, yalnızca sürüm numarasından tahmin edilenleri gizler.';
+
+  @override
+  String get scannerSettingsSources => 'Tarayıcının adresleri';
+
+  @override
+  String get scannerSettingsSourcesHint =>
+      'Sunucuların tarayıcıyı gördüğü adresler, en çok 4. Tarama sırasındaki başarısız girişleri o zaman taramayla birlikte kaydedilir, bulgu olmaz.';
+
+  @override
+  String get scannerConsentTitle => 'Tarama hedefe ne yapar';
+
+  @override
+  String get scannerConsentCommands =>
+      'Testler hedefte komut çalıştırabilir. Bir açığı kanıtlamak için test onu kullanır, örneğin id programını çalıştırır.';
+
+  @override
+  String get scannerConsentTraffic =>
+      'Testler çoğu saldırıya benzeyen binlerce istek gönderir ve bütün portlara bağlanır.';
+
+  @override
+  String get scannerConsentLoad =>
+      'Zayıf ya da eski bir servis yavaşlayabilir veya durabilir. Servisi durdurmayı amaçlayan testler ve parola denemeleri kapalıdır.';
+
+  @override
+  String get scannerConsentLogs =>
+      'Hedefteki loglar ve başka güvenlik araçları taramayı gösterir.';
+
+  @override
+  String get scannerConsentAgree =>
+      'Bunu anladım ve bu sistemleri taratmaya yetkiliyim.';
+
+  @override
+  String scannerConsentGiven(String email) {
+    return 'Onaylayan: $email,';
+  }
+
+  @override
+  String get scannerProofIntro =>
+      'Alan adının size ait olduğunu kanıtlayın: değeri iki yerden birinde yayınlayın, sonra kontrol edin.';
+
+  @override
+  String get scannerProofDns => 'TXT kaydı:';
+
+  @override
+  String get scannerProofWeb => 'Ya da içinde başka bir şey olmayan bir sayfa:';
+
+  @override
+  String get scannerProofValue => 'Değer:';
+
+  @override
+  String get scannerProofCheck => 'Kanıtı kontrol et';
+
+  @override
+  String get scannerTargetsTitle => 'Hedefler';
+
+  @override
+  String scannerTargetsDescription(String max) {
+    return 'Yalnızca burada listelenenler taranır, en çok $max hedef. Her biri her taramadan önce yeniden kontrol edilir.';
+  }
+
+  @override
+  String get scannerTargetsEmpty => 'Henüz hedef yok.';
+
+  @override
+  String get scannerTargetsAdd => 'Hedef ekle';
+
+  @override
+  String get scannerTargetsKind => 'Tür';
+
+  @override
+  String get scannerTargetsEvery => 'Sıklık';
+
+  @override
+  String scannerTargetsDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gün',
+      one: '$count gün',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scannerTargetsNext => 'sıradaki';
+
+  @override
+  String get scannerTargetsRequested => 'sırada ilk';
+
+  @override
+  String get scannerTargetsSixHours => '6 saatte bir';
+
+  @override
+  String get scannerTargetsSixHoursDomain =>
+      'Alan adının kayıtlarına ve sertifikalarına 6 saatte bir bakılır.';
+
+  @override
+  String get scannerTargetsNoEngine =>
+      'başlayamaz: bağlı tarayıcıların hiçbiri bunu yapamıyor. Yukarıdaki tarayıcılara bakın; OpenVAS ayrıca kurulur.';
+
+  @override
+  String get scannerTargetsOff => 'Kapalı';
+
+  @override
+  String get scannerTargetsRun => 'Şimdi tara';
+
+  @override
+  String get scannerTargetsEnable => 'Aç';
+
+  @override
+  String get scannerTargetsDisable => 'Kapat';
+
+  @override
+  String get scannerTargetsRemove => 'Kaldır';
+
+  @override
+  String scannerTargetsRemoveTitle(String name) {
+    return '$name kaldırılsın mı?';
+  }
+
+  @override
+  String get scannerTargetsRemoveBody => 'Artık taranmaz. Bulguları kalır.';
+
+  @override
+  String get scannerTargetsEdit => 'Düzenle';
+
+  @override
+  String get scannerTargetsEditTitle => 'Hedefi değiştir';
+
+  @override
+  String get scannerAddHost => 'Sunucu ve adres';
+
+  @override
+  String get scannerAddHostHint =>
+      'Sunucunun son 24 saatte kendisinin bildirdiği ve başka hiçbir sunucuda olmayan özel adresler.';
+
+  @override
+  String get scannerAddNoHosts =>
+      'Son 24 saatte hiçbir sunucu yalnız kendisine ait özel bir adres bildirmedi.';
+
+  @override
+  String get scannerAddDomain => 'Alan adı';
+
+  @override
+  String get scannerAddDomainHint =>
+      'Sonraki adımda kanıtlarsınız. Alt alan adları ayrı hedeflerdir. Tarayıcı sertifikalarını crt.sh\'e sorar.';
+
+  @override
+  String get scannerAddDomainExample => 'example.com';
+
+  @override
+  String get scannerAddImage => 'Image';
+
+  @override
+  String get scannerAddImageHint => 'Registry\'sinden, oturum açmadan okunur.';
+
+  @override
+  String get scannerAddImageExample => 'ghcr.io/acme/shop:1.4';
+
+  @override
+  String get scannerAddGithub => 'Hesap ya da repo';
+
+  @override
+  String get scannerAddGithubHint =>
+      'Tarayıcıya verilen salt okunur token ile.';
+
+  @override
+  String get scannerAddGithubExample => 'acme ya da acme/shop';
+
+  @override
+  String get scannerAddNetwork => 'Ağ';
+
+  @override
+  String get scannerAddNetworkHint =>
+      'Agent\'ı olmayan makineleri arar, açık aramaz. Sunucularınızdan birinin içinde olduğu, en çok /22 büyüklüğünde özel bir ağ.';
+
+  @override
+  String get scannerAddNetworkExample => '10.0.4.0/24';
+
+  @override
+  String scannerAddNetworkHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sunucu',
+      one: '$count sunucu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scannerAddDays => 'Kaç günde bir';
+
+  @override
+  String get scannerAddIssuers => 'Beklenen sertifika otoriteleri';
+
+  @override
+  String get scannerAddIssuersHint =>
+      'Virgülle ayırın. Diğerlerinin sertifikaları o zaman yüksek önemde bildirilir.';
+
+  @override
+  String get scannerAddDkim => 'DKIM selector\'ları';
+
+  @override
+  String get scannerAddDkimHint =>
+      'Virgülle ayırın. Var olmaları gerekir; yaygın olanlara zaten bakılır.';
+
+  @override
+  String get scannerKindsHost => 'Sunucu';
+
+  @override
+  String get scannerKindsDomain => 'Alan adı';
+
+  @override
+  String get scannerKindsImage => 'Container image\'ı';
+
+  @override
+  String get scannerKindsGithub => 'GitHub hesabı';
+
+  @override
+  String get scannerKindsNetwork => 'Özel ağ';
+
+  @override
   String get checksIntro =>
       'Kendi veriniz hakkında kendi kurallarınız: bir sunucunun kendi veritabanında çalıştırdığı bir sorgu ya da bir veritabanını kimin kullandığının izlenmesi. openlog hiçbir veritabanını değiştirmez. Bir sorgunun neyi okuyabileceğini sunucunun ayarı ve veritabanı hesabının yetkileri belirler.';
 
@@ -13218,6 +18220,13 @@ class LTr extends L {
       'Bu değişiklik parolanızı yeniden ister. Ardından 10 dakika boyunca, yalnızca bu cihazda ve bu organizasyonda çalışır.';
 
   @override
+  String get stepUpOnceTitle => 'Bu değişikliği doğrulayın';
+
+  @override
+  String get stepUpOnceBody =>
+      'Kalıcı bir değişiklik olduğu için parolanız her seferinde sorulur, hassas değişiklikler açıkken de. Sunucu e-posta gönderiyorsa size bir e-posta gelir.';
+
+  @override
   String get stepUpCodeHint =>
       'Kimlik doğrulama uygulamanızdaki kod ya da bir kurtarma kodu. Bir kod bir kez çalışır.';
 
@@ -13301,7 +18310,7 @@ class LTr extends L {
 
   @override
   String scannerConnected(String name) {
-    return '$name bağlandı. Şimdi web konsolunda taramayı açın ve hedef ekleyin.';
+    return '$name bağlandı. Şimdi aşağıda taramayı açın ve hedef ekleyin.';
   }
 
   @override
@@ -14078,4 +19087,1084 @@ class LTr extends L {
   String securityReportDays(String value) {
     return '$value gün';
   }
+
+  @override
+  String get securityRuleFormNewTitle => 'Yeni kural';
+
+  @override
+  String get ruleFormCopyTitle => 'Yerleşik kuralın kopyası';
+
+  @override
+  String get ruleFormCopy => 'Kendi kuralım olarak kopyala';
+
+  @override
+  String get ruleFormNotCopied =>
+      'Bu kuralın olaylarını yalnızca openlog üretebilir, bu yüzden kopyalanamaz.';
+
+  @override
+  String get ruleFormStartTitle => 'Nereden başlamak istersiniz?';
+
+  @override
+  String get ruleFormStartLine => 'Logdaki bir satırdan';
+
+  @override
+  String get ruleFormStartLineHint =>
+      'İlginizi çeken bir satır bulun, gerisini openlog önerir.';
+
+  @override
+  String get ruleFormStartEmpty => 'Boş kural';
+
+  @override
+  String get ruleFormStartEmptyHint => 'Her şeyi kendiniz tarif edin.';
+
+  @override
+  String get ruleFormStartAgain => 'Başka bir şeyden başla';
+
+  @override
+  String get ruleFormStartSearch => 'Satırda geçen metin';
+
+  @override
+  String get ruleFormStartProgram => 'Program';
+
+  @override
+  String get ruleFormStartPeriod => 'Dönem';
+
+  @override
+  String ruleFormStartSimilar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Böyle $count satır',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormStartNone =>
+      'Satır bulunamadı. Kurallar sistem logunu okur; uygulama ve container logları burada yoktur.';
+
+  @override
+  String get ruleFormHoursH1 => 'Son 1 saat';
+
+  @override
+  String get ruleFormHoursH24 => 'Son 24 saat';
+
+  @override
+  String get ruleFormHoursH168 => 'Son 7 gün';
+
+  @override
+  String get ruleFormInHoursH1 => 'Son 1 saatte';
+
+  @override
+  String get ruleFormInHoursH24 => 'Son 24 saatte';
+
+  @override
+  String get ruleFormInHoursH168 => 'Son 7 günde';
+
+  @override
+  String get ruleFormStep1 => 'Ne fark edilsin';
+
+  @override
+  String get ruleFormStep2 => 'Bulgu ne desin';
+
+  @override
+  String get ruleFormStep3 => 'Deneyin';
+
+  @override
+  String get ruleFormSource => 'Nereye bakılsın';
+
+  @override
+  String get ruleFormSourcesSsh => 'SSH girişleri';
+
+  @override
+  String get ruleFormSourcesSudo => 'sudo ile çalıştırılan komutlar';
+
+  @override
+  String get ruleFormSourcesProgram => 'Bir programın logu';
+
+  @override
+  String get ruleFormSourcesAnyProgram => 'Sistem logu, bütün programlar';
+
+  @override
+  String get ruleFormSourcesProcessCreation => 'Başlatılan programlar (sensör)';
+
+  @override
+  String get ruleFormSourcesNetworkConnection =>
+      'Programların bağlantıları (sensör)';
+
+  @override
+  String get ruleFormSourcesFileEvent => 'Değişen dosyalar (sensör)';
+
+  @override
+  String get ruleFormSourcesDatabaseActivity => 'İzlenen bir veritabanı';
+
+  @override
+  String get ruleFormProgramName => 'Programın adı';
+
+  @override
+  String get ruleFormProgramHint =>
+      'Logda yazdığı gibi, örneğin nginx ya da backup.';
+
+  @override
+  String get ruleFormGroupsAll => 'Hepsi doğruysa';
+
+  @override
+  String get ruleFormGroupsAny => 'En az biri doğruysa';
+
+  @override
+  String get ruleFormGroupsExcept => 'Şunlar hariç';
+
+  @override
+  String get ruleFormAddAll => 'Koşul';
+
+  @override
+  String get ruleFormAddAny => 'Ya da bu';
+
+  @override
+  String get ruleFormAddExcept => 'İstisna';
+
+  @override
+  String get ruleFormAddGroupAny => '\"En az biri\" grubu ekle';
+
+  @override
+  String get ruleFormAddGroupExcept => 'İstisna ekle';
+
+  @override
+  String get ruleFormAddAnd => 've ayrıca';
+
+  @override
+  String get ruleFormAddValue => 'ya da başka bir değer';
+
+  @override
+  String get ruleFormField => 'Neye bakılsın';
+
+  @override
+  String get ruleFormComparison => 'Nasıl';
+
+  @override
+  String get ruleFormValue => 'Değer';
+
+  @override
+  String get ruleFormRemove => 'Kaldır';
+
+  @override
+  String get ruleFormNot => 'değil';
+
+  @override
+  String get ruleFormOr => 'ya da';
+
+  @override
+  String get ruleFormIs => 'Doğruysa';
+
+  @override
+  String get ruleFormIsNot => 'Doğru değilse';
+
+  @override
+  String get ruleFormComparisonsEquals => 'tam olarak şu';
+
+  @override
+  String get ruleFormComparisonsContains => 'şunu içeriyor';
+
+  @override
+  String get ruleFormComparisonsStartsWith => 'şununla başlıyor';
+
+  @override
+  String get ruleFormComparisonsEndsWith => 'şununla bitiyor';
+
+  @override
+  String get ruleFormComparisonsRegex => 'şu desene uyuyor';
+
+  @override
+  String get ruleFormComparisonsRegexIgnoreCase =>
+      'şu desene uyuyor (büyük/küçük harf fark etmez)';
+
+  @override
+  String get ruleFormFieldsLogMessage => 'Satır';
+
+  @override
+  String get ruleFormFieldsLogProgram => 'Program';
+
+  @override
+  String get ruleFormFieldsLogHostName => 'Sunucu';
+
+  @override
+  String get ruleFormFieldsLogUnit => 'systemd birimi';
+
+  @override
+  String get ruleFormFieldsLogCommand => 'Süreç';
+
+  @override
+  String get ruleFormFieldsLogFilePath => 'Log dosyası';
+
+  @override
+  String get ruleFormFieldsLogSyslogHost => 'Satırdaki sunucu adı';
+
+  @override
+  String get ruleFormFieldsLogSource => 'journald ya da dosya';
+
+  @override
+  String get ruleFormFieldsLogPid => 'Süreç numarası';
+
+  @override
+  String get ruleFormFieldsLogSrcIp => 'adres';
+
+  @override
+  String get ruleFormFieldsLogDstIp => 'ikinci adres';
+
+  @override
+  String get ruleFormFieldsLogSrcNet => 'adres ya da /64 ağı';
+
+  @override
+  String get ruleFormFieldsLogSrcListed => 'adresin olduğu liste';
+
+  @override
+  String get ruleFormFieldsLogUser => 'kullanıcı';
+
+  @override
+  String get ruleFormFieldsLogPath => 'yol';
+
+  @override
+  String get ruleFormFieldsLogNumber => 'sayı';
+
+  @override
+  String get ruleFormFieldsImage => 'Program';
+
+  @override
+  String get ruleFormFieldsCommandLine => 'Komut satırı';
+
+  @override
+  String get ruleFormFieldsParentImage => 'Başlatan program';
+
+  @override
+  String get ruleFormFieldsUser => 'Kullanıcı';
+
+  @override
+  String get ruleFormFieldsLogonUser => 'Oturumu açan';
+
+  @override
+  String get ruleFormFieldsStartedBy => 'Kim başlattı';
+
+  @override
+  String get ruleFormFieldsCurrentDirectory => 'Dizin';
+
+  @override
+  String get ruleFormFieldsTool => 'Program türü';
+
+  @override
+  String get ruleFormFieldsRoot => 'root olarak çalışıyor';
+
+  @override
+  String get ruleFormFieldsContainer => 'Container içinde';
+
+  @override
+  String get ruleFormFieldsDeleted => 'Program dosyası silinmiş';
+
+  @override
+  String get ruleFormFieldsSocket => 'Girdi ve çıktısı bir bağlantı';
+
+  @override
+  String get ruleFormFieldsNewProgram => 'Bu kişi için yeni';
+
+  @override
+  String get ruleFormFieldsSetuid => 'setuid program';
+
+  @override
+  String get ruleFormFieldsDestination => 'Hedef';
+
+  @override
+  String get ruleFormFieldsDestinationIp => 'Adres';
+
+  @override
+  String get ruleFormFieldsDestinationPort => 'Port';
+
+  @override
+  String get ruleFormFieldsDestinationService => 'Port ve protokol';
+
+  @override
+  String get ruleFormFieldsProtocol => 'Protokol';
+
+  @override
+  String get ruleFormFieldsDestinationScope => 'Nereye';
+
+  @override
+  String get ruleFormFieldsListed => 'Bilinen kötü listede';
+
+  @override
+  String get ruleFormFieldsAllowed => 'İzin listesinde';
+
+  @override
+  String get ruleFormFieldsTargetFilename => 'Dosya';
+
+  @override
+  String get ruleFormFieldsChange => 'Ne oldu';
+
+  @override
+  String get ruleFormFieldsFileCategory => 'Dosya türü';
+
+  @override
+  String get ruleFormFieldsDetail => 'Ayrıntı';
+
+  @override
+  String get ruleFormFieldsPackage => 'Paket';
+
+  @override
+  String get ruleFormFieldsOwner => 'Sahibi';
+
+  @override
+  String get ruleFormFieldsMode => 'İzinler';
+
+  @override
+  String get ruleFormFieldsAccount => 'Hesap';
+
+  @override
+  String get ruleFormFieldsOperation => 'Ne yapıldı';
+
+  @override
+  String get ruleFormFieldsCommand => 'Komut';
+
+  @override
+  String get ruleFormFieldsRole => 'Veritabanı kullanıcısı';
+
+  @override
+  String get ruleFormFieldsClient => 'İstemci adresi';
+
+  @override
+  String get ruleFormFieldsDatabase => 'Veritabanı';
+
+  @override
+  String get ruleFormFieldsTable => 'Tablo';
+
+  @override
+  String get ruleFormFieldsObject => 'Nesne';
+
+  @override
+  String get ruleFormFieldsEngine => 'Veritabanı sistemi';
+
+  @override
+  String get ruleFormFieldsWatch => 'İzleme';
+
+  @override
+  String get ruleFormFieldsSensitive => 'Tablo izleniyor';
+
+  @override
+  String get ruleFormFieldsDecoy => 'Tuzak';
+
+  @override
+  String get ruleFormValuesTrue => 'evet';
+
+  @override
+  String get ruleFormValuesFalse => 'hayır';
+
+  @override
+  String get ruleFormValuesShell => 'kabuk (shell)';
+
+  @override
+  String get ruleFormValuesInterpreter => 'script yorumlayıcısı';
+
+  @override
+  String get ruleFormValuesDownload => 'indirme aracı';
+
+  @override
+  String get ruleFormValuesPerson => 'bir kişi';
+
+  @override
+  String get ruleFormValuesJob => 'zamanlanmış iş';
+
+  @override
+  String get ruleFormValuesPackage => 'paket yöneticisi';
+
+  @override
+  String get ruleFormValuesTcp => 'TCP';
+
+  @override
+  String get ruleFormValuesUdp => 'UDP';
+
+  @override
+  String get ruleFormValuesExternal => 'internet';
+
+  @override
+  String get ruleFormValuesInternal => 'kendi ağınız';
+
+  @override
+  String get ruleFormValuesLoopback => 'sunucunun kendisi';
+
+  @override
+  String get ruleFormValuesC2 => 'zararlı yazılım sunucusu';
+
+  @override
+  String get ruleFormValuesHijacked => 'suç ağı';
+
+  @override
+  String get ruleFormValuesTor => 'Tor';
+
+  @override
+  String get ruleFormValuesAdded => 'eklendi';
+
+  @override
+  String get ruleFormValuesModified => 'değişti';
+
+  @override
+  String get ruleFormValuesRemoved => 'silindi';
+
+  @override
+  String get ruleFormValuesKeyAdded => 'SSH anahtarı eklendi';
+
+  @override
+  String get ruleFormValuesKeyChanged => 'SSH anahtarının ayarı değişti';
+
+  @override
+  String get ruleFormValuesKeyRemoved => 'SSH anahtarı silindi';
+
+  @override
+  String get ruleFormValuesAccountShell => 'hesaba shell verildi';
+
+  @override
+  String get ruleFormValuesAccountGroup => 'hesap yetkili bir gruba girdi';
+
+  @override
+  String get ruleFormValuesSshd => 'SSH sunucusu ayarları';
+
+  @override
+  String get ruleFormValuesPam => 'oturum açma ayarları (PAM)';
+
+  @override
+  String get ruleFormValuesSudoers => 'sudo yetkileri';
+
+  @override
+  String get ruleFormValuesCron => 'zamanlanmış işler';
+
+  @override
+  String get ruleFormValuesSystemd => 'servisler';
+
+  @override
+  String get ruleFormValuesPreload => 'önceden yüklenen kütüphaneler';
+
+  @override
+  String get ruleFormValuesAuthorizedKeys => 'SSH anahtarları';
+
+  @override
+  String get ruleFormValuesSuid => 'setuid programlar';
+
+  @override
+  String get ruleFormValuesAccounts => 'hesaplar ve gruplar';
+
+  @override
+  String get ruleFormValuesProfile => 'shell başlangıç dosyaları';
+
+  @override
+  String get ruleFormValuesWatched => 'eklediğiniz dizinler';
+
+  @override
+  String get ruleFormValuesPrograms => 'kurulu programlar';
+
+  @override
+  String get ruleFormValuesWrite => 'yazdı';
+
+  @override
+  String get ruleFormValuesRead => 'okudu';
+
+  @override
+  String get ruleFormValuesSchema => 'tabloları değiştirdi';
+
+  @override
+  String get ruleFormValuesPrivilege => 'yetkileri değiştirdi';
+
+  @override
+  String get ruleFormValuesConnect => 'bağlandı';
+
+  @override
+  String get ruleFormValuesRefused => 'reddedildi';
+
+  @override
+  String get ruleFormValuesSettings => 'denetim ayarını değiştirdi';
+
+  @override
+  String get ruleFormRepeatOn => 'Yalnızca birkaç kez olursa';
+
+  @override
+  String get ruleFormRepeatAtLeast => 'En az';
+
+  @override
+  String get ruleFormRepeatTimes => 'kez, şu kadar dakika içinde:';
+
+  @override
+  String get ruleFormRepeatMinutes => 'dakika; her seferinde aynı olan:';
+
+  @override
+  String get ruleFormRepeatSameEvents => 'Aynı olayı say';
+
+  @override
+  String get ruleFormRepeatOtherEvents => 'Ondan önce gelen başka olayları say';
+
+  @override
+  String get ruleFormRepeatOtherHint => 'Önce hangi olaylar olmalı?';
+
+  @override
+  String get ruleFormRepeatNeedValue =>
+      'Önce aşağıda satırdan bir değer alın, örneğin adresi. Hangi olayların birbirine ait olduğunu o söyler.';
+
+  @override
+  String get ruleFormRepeatOtherValue => 'Önceki satırlardaki aynı değer';
+
+  @override
+  String get ruleFormRepeatOtherLine =>
+      'Önceki satırlardan birini yapıştırın ve içindeki değeri seçin.';
+
+  @override
+  String get ruleFormLearnOn => 'Yalnızca sunucuda yeni olan';
+
+  @override
+  String get ruleFormLearnValue => 'Yeni sayılan şey';
+
+  @override
+  String get ruleFormLearnDays => 'Önce kaç gün öğrensin';
+
+  @override
+  String get ruleFormLearnHint =>
+      'openlog önce neyin normal olduğunu öğrenir ve bir şey söylemez. Sonra, daha önce görmediğini bildirir.';
+
+  @override
+  String get securityRuleFormName => 'Kuralın adı';
+
+  @override
+  String get ruleFormNamePlaceholder => 'Ne hakkında?';
+
+  @override
+  String get securityRuleFormSeverity => 'Ne kadar ciddi?';
+
+  @override
+  String get ruleFormFindingTitle => 'Bulgunun başlığı';
+
+  @override
+  String get ruleFormFindingTitleHint => 'Boşsa kuralın adı kullanılır.';
+
+  @override
+  String get ruleFormItem => 'Her biri için ayrı bulgu';
+
+  @override
+  String get ruleFormItemHint =>
+      'Değeri aynı olan olaylar tek bulguda sayılır. Boşsa sunucu başına tek bulgu olur.';
+
+  @override
+  String get ruleFormRemediation => 'Ne yapılmalı';
+
+  @override
+  String get ruleFormRemediationPlaceholder => 'Mesajı gece alan kişi için.';
+
+  @override
+  String get ruleFormInsert => 'Ekle:';
+
+  @override
+  String ruleFormInsertField(String field) {
+    return '$field ekle';
+  }
+
+  @override
+  String get ruleFormExtractHint =>
+      'Satırın değişen bir parçasını, örneğin kullanıcı adını seçin ve ona bir ad verin. Böylece başlıkta kullanılabilir.';
+
+  @override
+  String get ruleFormExtractNoLine =>
+      'Bir satır eşleşince ya da \"Deneyin\" bölümüne bir satır yapıştırınca, değer alabileceğiniz satır burada görünür.';
+
+  @override
+  String get ruleFormExtractLine => 'Değer alınacak satır';
+
+  @override
+  String get ruleFormExtractOther => 'Başka satır';
+
+  @override
+  String get ruleFormExtractFound => 'Bu satırda bulunanlar:';
+
+  @override
+  String get ruleFormExtractTaken => 'Kullanılanlar:';
+
+  @override
+  String ruleFormExtractDrop(String name) {
+    return '$name değerini kullanma';
+  }
+
+  @override
+  String ruleFormExtractNameLabel(String text) {
+    return '\"$text\" için ad';
+  }
+
+  @override
+  String get ruleFormExtractNamePlaceholder => 'örneğin musteri';
+
+  @override
+  String get ruleFormExtractAdd => 'Kullan';
+
+  @override
+  String get ruleFormExtractPatterns => 'Arkadaki desenler';
+
+  @override
+  String get ruleFormMore => 'Diğer ayrıntılar';
+
+  @override
+  String get ruleFormId => 'Kimlik';
+
+  @override
+  String get ruleFormIdHint =>
+      'Addan üretilir. Bulgular buna göre saklandığı için sonradan değişmez.';
+
+  @override
+  String get securityRuleFormDescription => 'Açıklama';
+
+  @override
+  String get ruleFormReferences => 'Bağlantılar, her satıra bir tane';
+
+  @override
+  String get ruleFormFalsePositives =>
+      'Bilinen yanlış alarmlar, her satıra bir tane';
+
+  @override
+  String get ruleFormTags => 'Etiketler, her satıra bir tane';
+
+  @override
+  String get ruleFormTryAgain => 'Yeniden dene';
+
+  @override
+  String get ruleFormTryRunning => 'Deneniyor...';
+
+  @override
+  String get ruleFormTryPeriod => 'Şununla dene';
+
+  @override
+  String ruleFormTryFinding(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bulgu',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ruleFormTryLine(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count log satırı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ruleFormTryEvent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count olay',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ruleFormTryFine(String findings, String lines, String period) {
+    return '$period $findings açardı ($lines).';
+  }
+
+  @override
+  String ruleFormTryLearning(int count, String period) {
+    return '$period $count farklı değer öğrenir, hiçbir şey bildirmezdi. Sonrasında yeni bir değer böyle bir bulgu olur.';
+  }
+
+  @override
+  String ruleFormTryNothing(String period) {
+    return '$period hiçbir şey eşleşmedi. Bu doğru olabilir; kendi satırınızla deneyin.';
+  }
+
+  @override
+  String ruleFormTryNothingRepeat(String lines, String period) {
+    return '$period $lines eşleşti ama yeterince tekrarlanmadı.';
+  }
+
+  @override
+  String ruleFormTryTooMany(String findings) {
+    return 'Günde yaklaşık $findings açardı. Bu çok fazla; kuralı daraltın.';
+  }
+
+  @override
+  String get ruleFormTryNoEvents => 'Denenecek bir şey yok.';
+
+  @override
+  String get ruleFormTryBroken => 'Henüz hazır değil. Eksikler:';
+
+  @override
+  String ruleFormTryPartial(String from, String to) {
+    return 'Tek seferde okunamayacak kadar çok kayıt var. Bu sonuç yalnızca $from ile $to arası için.';
+  }
+
+  @override
+  String ruleFormTryNotesLearning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'İlk $count gün öğrenmeye ayrılır. Bu sürede kural sessizdir.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ruleFormTryNotesScans(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count olay, openlog\'un kendi taraması yüzünden oluştuğu için sayılmadı.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormTryNotesRepeatExcept =>
+      'İstisnalar, sayılan önceki olaylara uygulanmaz.';
+
+  @override
+  String get ruleFormTryNotesNoSystemLog =>
+      'Hiçbir sunucu sistem logunu göndermiyor. Önce infra agent\'ta log toplamayı açın.';
+
+  @override
+  String get ruleFormTryNotesNoSensor =>
+      'Bu dönemde hiçbir güvenlik sensöründen veri gelmedi.';
+
+  @override
+  String get ruleFormTryNotesNoWatch =>
+      'Henüz izlenen veritabanı yok. Özel kontroller sayfasından ekleyin.';
+
+  @override
+  String ruleFormTryNotesFilesUnknown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count bildirim sayılmadı, çünkü dosyaların önceki hali bilinmiyor.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormTryNotesNewProgram =>
+      'Programın o kişi için yeni olup olmadığı ancak kural çalışırken belli olur, burada gösterilemez.';
+
+  @override
+  String get ruleFormTryNotesAllowedUnknown =>
+      'Bağlantının izin listesinde olup olmadığı henüz bilinmiyor, burada gösterilemez.';
+
+  @override
+  String get ruleFormTryChart => 'Ne zaman bildirilirdi';
+
+  @override
+  String get ruleFormTryFindingCard => 'Bulgu';
+
+  @override
+  String get ruleFormTryMessage => 'Mesaj';
+
+  @override
+  String ruleFormTryTimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kez',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ruleFormTryMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 've $count bulgu daha',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormTryMatches => 'Eşleşen satırlar';
+
+  @override
+  String get ruleFormTryMissed => 'Bakılan ama eşleşmeyen satırlar';
+
+  @override
+  String ruleFormTryShowAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tane daha göster',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormTryShouldMatch => 'Eşleşmeli';
+
+  @override
+  String get ruleFormTryShouldNot => 'Eşleşmemeli';
+
+  @override
+  String get ruleFormTryOwn => 'Kendi satırınızla deneyin';
+
+  @override
+  String get ruleFormTryOwnHint =>
+      'Logdan bir satır yapıştırın. Hiçbir yere kaydedilmez.';
+
+  @override
+  String get ruleFormTryYes => 'Bu satır eşleşiyor.';
+
+  @override
+  String ruleFormTryYesCounts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Bu satır sayılıyor. Öncesinde $count tane daha olursa bulguya dönüşür.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFormTryNo => 'Bu satır eşleşmiyor:';
+
+  @override
+  String get ruleFormTrySamples => 'Kuralla birlikte saklananlar';
+
+  @override
+  String get ruleFormTrySamplesHint =>
+      'Kuralı denetleyen örnekler: biri yanlış çıkarsa kural kaydedilmez. Siz seçmezseniz openlog yukarıdaki satırlardan iki tane alır.';
+
+  @override
+  String get ruleFormTrySampleMatch => 'eşleşmeli';
+
+  @override
+  String get ruleFormTrySampleClean => 'eşleşmemeli';
+
+  @override
+  String get ruleFormTrySampleOk => 'doğru';
+
+  @override
+  String get ruleFormTrySampleWrong => 'yanlış çıkıyor';
+
+  @override
+  String ruleFormReasonsProgram(String got, String want) {
+    return '$got programından geliyor, kural ise $want programına bakıyor.';
+  }
+
+  @override
+  String ruleFormReasonsProgramNone(String want) {
+    return 'İçinde program adı bulunamadı; kural $want programına bakıyor.';
+  }
+
+  @override
+  String get ruleFormReasonsExtract =>
+      'Alınacak değerler (örneğin adres) içinde bulunamadı.';
+
+  @override
+  String ruleFormReasonsCondition(
+    String comparison,
+    String field,
+    String values,
+  ) {
+    return '$field $comparison $values: burada doğru değil.';
+  }
+
+  @override
+  String ruleFormReasonsExcept(String comparison, String field, String values) {
+    return 'Bir istisnaya uyuyor: $field $comparison $values.';
+  }
+
+  @override
+  String get ruleFormReasonsProtocol =>
+      'UDP ile ilgili. Bunu istiyorsanız protokol için bir koşul ekleyin.';
+
+  @override
+  String ruleFormReasonsKnown(String got) {
+    return '$got değeri zaten biliniyor.';
+  }
+
+  @override
+  String get ruleFormProblemsTitle => 'Kurala bir ad';
+
+  @override
+  String get ruleFormProblemsConditions => 'En az bir koşul';
+
+  @override
+  String get ruleFormProblemsValue => 'Bir koşulun değeri';
+
+  @override
+  String get ruleFormProblemsFieldUnknown =>
+      'Bir koşul, bu olaylarda olmayan bir şeye bakıyor';
+
+  @override
+  String get ruleFormProblemsNeedsText =>
+      'Satırın metniyle ilgili, en az 4 harflik bir koşul. Yoksa bütün log satırlarını okumak gerekir';
+
+  @override
+  String get ruleFormProblemsPattern => 'Doğru yazılmış bir desen';
+
+  @override
+  String get ruleFormProblemsWildcard =>
+      'Değerde * ve ? kullanılamaz. \"İçeriyor\", \"başlıyor\" ya da \"bitiyor\" seçin';
+
+  @override
+  String get ruleFormProblemsPlaceholderUnknown =>
+      'Başlık, \"her biri için ayrı bulgu\" ya da \"yeni\" alanı satırdan alınmayan bir değer kullanıyor';
+
+  @override
+  String get ruleFormProblemsPlaceholderChanges =>
+      'Başlıkta ya da \"her biri için ayrı bulgu\" alanında, her olayda değişen bir değer var';
+
+  @override
+  String get ruleFormProblemsLearnValue => 'Neyin yeni olması gerektiği';
+
+  @override
+  String get ruleFormProblemsLearnDays => '1 ile 30 gün arası öğrenme';
+
+  @override
+  String get ruleFormProblemsRepeatSame =>
+      'Tekrarlanan olaylarda hangi değerin aynı olacağı';
+
+  @override
+  String get ruleFormProblemsRepeatField =>
+      'Aynı değerin önceki satırlardan da alınması';
+
+  @override
+  String get ruleFormProblemsRepeatCount => '2 ile 100 arası tekrar';
+
+  @override
+  String get ruleFormProblemsRepeatWithin => 'En fazla 60 dakika';
+
+  @override
+  String get ruleFormProblemsRepeatConditions =>
+      'Sayılan olaylar için daha basit koşullar';
+
+  @override
+  String get ruleFormProblemsMarkUnclear =>
+      'Satırda değerin yarısı değil, tamamı seçilmeli';
+
+  @override
+  String get ruleFormProblemsMarkName =>
+      'Değere başka bir ad: yalnızca harf, openlog\'un kendi kullandığı bir ad da olamaz';
+
+  @override
+  String get ruleFormProblemsMarkRange => 'Satırda seçilmiş bir değer';
+
+  @override
+  String get ruleFormProblemsMarkTwice => 'Satırdaki değerlere farklı adlar';
+
+  @override
+  String get ruleFormProblemsMarkOverlap => 'Üst üste binmeyen seçimler';
+
+  @override
+  String get ruleFormProblemsTests =>
+      'Bir örnek yanlış çıkıyor; \"Kuralla birlikte saklananlar\" bölümüne bakın';
+
+  @override
+  String get ruleFormProblemsId =>
+      'Küçük harf, rakam, nokta ve tireden oluşan bir kimlik';
+
+  @override
+  String get ruleFormProblemsIdReserved => 'openlog. ile başlamayan bir kimlik';
+
+  @override
+  String ruleFormProblemsYaml(String message) {
+    return 'Doğru YAML: $message';
+  }
+
+  @override
+  String get ruleFormProblemsTooManyValues => 'En fazla 200 değer';
+
+  @override
+  String get ruleFormYamlShow => 'Gelişmiş: YAML';
+
+  @override
+  String get ruleFormYamlHide => 'Forma dön';
+
+  @override
+  String get ruleFormYamlLabel => 'Kuralın YAML hali';
+
+  @override
+  String get ruleFormYamlHint =>
+      'Sigma formatı ve openlog\'un kendi bloğu. Buradaki değişiklikler formda, formdakiler burada görünür.';
+
+  @override
+  String get ruleFormYamlComments =>
+      'Kuralı burada değiştirdiğiniz sürece yorum satırları kalır. Formdaki bir değişiklik YAML\'ı yorumsuz olarak yeniden yazar.';
+
+  @override
+  String get ruleFormYamlReasonsBroken =>
+      'Kuralda bir hata olduğu için form açılamıyor. Burada düzeltin.';
+
+  @override
+  String get ruleFormYamlReasonsNested =>
+      'Form bu kuralı gösteremiyor: koşulların içinde koşullar var. Burada değiştirebilirsiniz, hiçbir şey kaybolmaz.';
+
+  @override
+  String get ruleFormYamlReasonsExpected =>
+      'Form, beklenen kayıtları olan bir kuralı gösteremiyor. Burada değiştirebilirsiniz.';
+
+  @override
+  String get ruleFormYamlReasonsBuiltinSource =>
+      'Bu kaynağı yalnızca yerleşik kurallar okuyabilir.';
+
+  @override
+  String get ruleFormYamlReasonsOther =>
+      'Form bu kuraldaki her şeyi gösteremiyor. Burada değiştirebilirsiniz, hiçbir şey kaybolmaz.';
+
+  @override
+  String get ruleFormSaveCreate => 'Kuralı oluştur';
+
+  @override
+  String get ruleFormSaveUpdate => 'Kuralı kaydet';
+
+  @override
+  String get ruleFormSaveAnyway => 'Hiçbir şey eşleşmedi. Yine de kaydet';
+
+  @override
+  String get ruleFormSaveWait => 'Son değişikliğinizin denemesi bekleniyor.';
+
+  @override
+  String get ruleFormSaveNotReady => 'Eksikler tamamlanınca kaydedilebilir.';
+
+  @override
+  String get ruleFormSaveReady => 'Kaydedilebilir.';
+
+  @override
+  String get ruleFormSaveUnchanged => 'Değişiklik yok.';
+
+  @override
+  String get ruleFormLeave => 'Değişiklikleri at';
+
+  @override
+  String get securityRuleFormSaved => 'Kural kaydedildi.';
+
+  @override
+  String ruleFormDeleteQuestion(String rule) {
+    return '$rule kuralı silinsin mi? Bulguları kalır.';
+  }
+
+  @override
+  String get ruleFormNew => 'Yeni kural';
+
+  @override
+  String get ruleFormEdit => 'Düzenle';
+
+  @override
+  String get ruleFormDelete => 'Sil';
+
+  @override
+  String ruleFormToggle(String rule) {
+    return 'Kural açık: $rule';
+  }
+
+  @override
+  String get ruleFormOlder =>
+      'Bu sunucu henüz formla kural yazamıyor. Sunucuyu güncelleyin ya da web konsolunu kullanın.';
+
+  @override
+  String get ruleFormLeaveQuestion => 'Kural kaydedilmedi.';
+
+  @override
+  String get ruleFormStay => 'Yazmaya devam et';
 }

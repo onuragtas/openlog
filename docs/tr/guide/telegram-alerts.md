@@ -52,8 +52,8 @@ konuyu boş bırak.
 
 ## 4. Kanalı ekle
 
-Web'de **Alarmlar → Kanallar → Yeni kanal**'ı aç, **Telegram**'ı seç; token'ı, sohbet kimliğini ve istiyorsan konu kimliğini gir. **Kaydet ve test gönder**,
-sonuç gelene kadar formu açık tutar; yanlış bir kimlik orada düzeltilir. Alarm kuralı formundaki **Kanal ekle** aynısını kuralın yanında yapar ve kural o kanalı kullanır. Mobil konsol kanalı gösterir ve test edebilir; kanallar web'de oluşturulur.
+Web konsolunda ya da mobil uygulamada **Alarmlar → Kanallar → Yeni kanal**'ı aç, **Telegram**'ı seç; token'ı, sohbet kimliğini ve istiyorsan konu kimliğini gir. **Kaydet ve test gönder**,
+sonuç gelene kadar formu açık tutar; yanlış bir kimlik orada düzeltilir. Alarm kuralı formundaki **Kanal ekle** aynısını kuralın yanında yapar ve kural o kanalı kullanır.
 
 Token şifreli saklanır ve bir daha gösterilmez. Değiştirmek için kanalı düzenle ve yenisini gir.
 

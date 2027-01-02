@@ -181,7 +181,7 @@ with the precedence of `docker compose up`:
 | # | Variable | Value in the recreated container |
 |---|---|---|
 | 1 | in the service's `environment`, every referenced variable set in `.env` (or a literal) | computed like compose: `${VAR:-default}` with the `.env` value, literals as written (a compose literal wins over `.env`) |
-| 2 | in the service's `environment`, a referenced variable **not** in `.env` | the container's current value (it came from the shell or another env file when the container was created) |
+| 2 | in the service's `environment`, a referenced variable **not** in `.env` | the container's current value (it came from the shell or another env file when the container was created). When it is the default of the previous compose file, or empty while the new file has a default, the new default |
 | 3 | not in the service's `environment`, set in `.env` | set when the compose files are older than the installed version (their `x-openlog-compose-version` / `.bundle-version`; none = older) **and** do not reference the variable at all — the settings those files predate. Never image, `OPENLOG_UPDATER_*`, listen address (`*_ADDR`) or bundled-dependency TLS/SASL variables. With current compose files such variables are intentionally not passed. |
 | 4 | anything else in the container (a `docker-compose.override.yml` value, …) | kept |
 

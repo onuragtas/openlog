@@ -383,7 +383,10 @@ func samlSchedule(md *saml.EntityDescriptor, now time.Time) (*IdPCache, time.Dur
 // (admin+; POST /api/v1/sso/connections/{id}/metadata/accept). The metadata is fetched again and must still carry
 // the change named by digest; a new metadata signing certificate is pinned.
 func (s *Service) AcceptMetadata(ctx context.Context, p *auth.Principal, id, digest string, meta auth.ClientMeta) (Connection, error) {
-	c, err := s.connectionToChange(ctx, p, id)
+	if err := s.gate(p, auth.ActChangeSSO); err != nil {
+		return Connection{}, err
+	}
+	c, err := s.GetConnection(ctx, p, id)
 	if err != nil {
 		return Connection{}, err
 	}

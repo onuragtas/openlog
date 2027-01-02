@@ -1,0 +1,20 @@
+id: file-changed
+name: {en: A file changes, tr: Bir dosyanın değişmesi}
+description: {en: "One of the files the security sensor watches, such as the scheduled jobs.", tr: "Güvenlik sensörünün izlediği dosyalardan biri, örneğin zamanlanmış işler."}
+title: {en: A scheduled job changed, tr: Zamanlanmış bir iş değişti}
+finding: {en: "{TargetFilename} changed", tr: "{TargetFilename} değişti"}
+remediation: {en: "Look at the file and ask who changed it.", tr: "Dosyaya bakın ve kimin değiştirdiğini sorun."}
+rule: |
+  title: x
+  id: custom.x
+  level: medium
+  logsource: {product: linux, category: file_event}
+  detection:
+    selection: {TargetFilename|startswith: /etc/cron, Change: [added, modified]}
+    condition: selection
+  openlog:
+    finding: x
+    item: '{TargetFilename}'
+    tests:
+      - {expect: match, event: {TargetFilename: /etc/cron.d/backup, Change: modified, FileCategory: cron}}
+      - {expect: clean, event: {TargetFilename: /etc/ssh/sshd_config, Change: modified, FileCategory: sshd}}

@@ -23,6 +23,7 @@ const maxResultsBody = 16 << 20
 // SetSecurity enables /api/v1/security/*. Must be called before Run.
 func (s *Server) SetSecurity(store *security.Store) {
 	s.security = store
+	s.rulePreviews = security.NewRulePreviewer(store, security.ClickHouseLogs{DB: s.db}, security.ClickHouseSensor{DB: s.db})
 	s.srv.Handler = s.Handler()
 }
 
@@ -79,6 +80,7 @@ func (s *Server) securityRoutes(mux *http.ServeMux) {
 	route("PUT /api/v1/security/outbound/alerts", auth.ActWriteSecurity, s.setOutboundAlerts)
 	route("POST /api/v1/security/results", auth.ActIngestFindings, s.ingestResults)
 	route("POST /api/v1/security/results/sarif", auth.ActIngestFindings, s.ingestSARIF)
+	s.ruleFormRoutes(mux, route)  // security_rule_form.go (D-197)
 	s.hostWatchRoutes(mux, route) // security_host.go (D-186)
 	s.learningRoutes(route)       // security_learning.go (D-183)
 	s.checkRoutes(route)          // security_checks.go (D-175)

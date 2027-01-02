@@ -57,44 +57,6 @@ class CopyRow extends StatelessWidget {
   }
 }
 
-/// Asks before a page with changes that are not saved is left.
-class UnsavedGuard extends StatelessWidget {
-  const UnsavedGuard({super.key, required this.dirty, required this.child});
-
-  final bool dirty;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !dirty,
-    onPopInvokedWithResult: (left, _) async {
-      if (left) return;
-      final l = L.of(context);
-      final navigator = Navigator.of(context);
-      final leave = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l.settingsUnsaved),
-          actions: [
-            TextButton(
-              key: const Key('unsaved-stay'),
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l.unsavedStay),
-            ),
-            FilledButton(
-              key: const Key('unsaved-leave'),
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l.unsavedLeave),
-            ),
-          ],
-        ),
-      );
-      if (leave ?? false) navigator.pop();
-    },
-    child: child,
-  );
-}
-
 /// IdP groups to roles, of the organization or of one connection.
 class SsoMappingsScreen extends StatefulWidget {
   const SsoMappingsScreen({
@@ -181,7 +143,7 @@ class _SsoMappingsScreenState extends State<SsoMappingsScreen> with Changes {
     final l = L.of(context);
     final rows = _rows;
     return UnsavedGuard(
-      dirty: _dirty,
+      changed: _dirty,
       child: FormPage(
         title: l.ssoMappingsTitle,
         failure: failure,
@@ -376,7 +338,7 @@ class _SsoEnforcementScreenState extends State<SsoEnforcementScreen>
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.controller,
     builder: (context, _) => UnsavedGuard(
-      dirty: _breakGlass != null,
+      changed: _breakGlass != null,
       child: FormPage(
         title: L.of(context).ssoEnforcementTitle,
         failure: failure ?? _ownersFailed,
@@ -592,7 +554,7 @@ class _SsoScimScreenState extends State<SsoScimScreen> with Changes {
             ),
             if (_secret case final secret?)
               OnceBox(
-                intro: '${l.ssoScimTokenCreated}. ${l.invitationsTokenOnce}',
+                intro: '${l.ssoScimTokenCreated}. ${l.keysShownOnce}',
                 text: secret,
                 onClose: () => setState(() => _secret = null),
               ),

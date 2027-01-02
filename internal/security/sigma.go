@@ -126,29 +126,29 @@ type openlogYAML struct {
 
 // ruleTest is a sample log a rule carries with it. A rule whose samples come out differently is refused.
 type ruleTest struct {
-	OS     string `yaml:"os"`
-	Expect string `yaml:"expect"` // match or clean
+	OS     string `yaml:"os,omitempty" json:"os,omitempty"`
+	Expect string `yaml:"expect" json:"expect"` // match or clean
 	sample `yaml:",inline"`
 	// Before are earlier events, for correlate. Known are values already learned, for learn.
-	Before []sample `yaml:"before"`
-	Known  []string `yaml:"known"`
+	Before []sample `yaml:"before,omitempty" json:"before,omitempty"`
+	Known  []string `yaml:"known,omitempty" json:"known,omitempty"`
 	// Event are the fields of a sensor event, for a rule with a category.
-	Event map[string]string `yaml:"event"`
+	Event map[string]string `yaml:"event,omitempty" json:"event,omitempty"`
 	// Listed is the kind of public list src_ip is on.
-	Listed string `yaml:"listed"`
+	Listed string `yaml:"listed,omitempty" json:"listed,omitempty"`
 	// Decoys are the SSH accounts that exist for an intruder only.
-	Decoys []string `yaml:"decoys"`
+	Decoys []string `yaml:"decoys,omitempty" json:"decoys,omitempty"`
 }
 
 // sample is either a line of a syslog file or a journald record.
 type sample struct {
-	Path    string `yaml:"path"`
-	Line    string `yaml:"line"`
-	Program string `yaml:"program"`
-	Command string `yaml:"command"`
-	PID     string `yaml:"pid"`
-	Message string `yaml:"message"`
-	Repeat  int    `yaml:"repeat"`
+	Path    string `yaml:"path,omitempty" json:"path,omitempty"`
+	Line    string `yaml:"line,omitempty" json:"line,omitempty"`
+	Program string `yaml:"program,omitempty" json:"program,omitempty"`
+	Command string `yaml:"command,omitempty" json:"command,omitempty"`
+	PID     string `yaml:"pid,omitempty" json:"pid,omitempty"`
+	Message string `yaml:"message,omitempty" json:"message,omitempty"`
+	Repeat  int    `yaml:"repeat,omitempty" json:"repeat,omitempty"`
 }
 
 var levels = map[string]string{"critical": SeverityCritical, "high": SeverityHigh, "medium": SeverityMedium, "low": SeverityLow, "informational": SeverityInfo, "info": SeverityInfo}
@@ -167,31 +167,45 @@ var (
 // builtinPrefix is reserved for the rules that come with openlog.
 const builtinPrefix = "openlog."
 
-// ParseRule compiles a rule. Errors are ValidationErrors that name what is wrong.
+// ParseRule compiles a rule and checks its own samples. Errors are ValidationErrors that name what is wrong.
 func ParseRule(src []byte) (*Rule, error) {
+	r, _, err := compileRule(src)
+	if err != nil {
+		return nil, err
+	}
+	return r, r.runTests()
+}
+
+// compileRule is ParseRule without the samples, for the preview, which shows how they come out. It also returns what the rule was made of.
+func compileRule(src []byte) (*Rule, *ruleYAML, error) {
+	var y ruleYAML
+	r, err := compileInto(src, &y)
+	return r, &y, err
+}
+
+func compileInto(src []byte, y *ruleYAML) (*Rule, error) {
 	if len(src) > MaxRuleBytes {
 		return nil, invalid("rule", "at most %d bytes", MaxRuleBytes)
 	}
-	var y ruleYAML
 	dec := yaml.NewDecoder(bytes.NewReader(src))
 	dec.KnownFields(true)
-	if err := dec.Decode(&y); err != nil {
-		return nil, invalid("rule", "%s", Clean(err.Error(), 500))
+	if err := dec.Decode(y); err != nil {
+		return nil, coded("yaml", "rule", "%s", Clean(err.Error(), 500))
 	}
 	if err := dec.Decode(&yaml.Node{}); err == nil {
-		return nil, invalid("rule", "one rule per document")
+		return nil, coded("yaml", "rule", "one rule per document")
 	}
 	r := &Rule{ID: y.ID, Title: oneLine(y.Title, 200), Description: Clean(y.Description, 4000), References: y.References,
 		FalsePositives: y.FalsePositives, Tags: y.Tags, Remediation: Clean(y.Openlog.Remediation, 4000), FindingTitle: y.Openlog.Finding,
 		Item: y.Openlog.Item, tests: y.Openlog.Tests}
 	if !ruleIDPattern.MatchString(r.ID) {
-		return nil, invalid("id", "must match %s", ruleIDPattern)
+		return nil, coded("id", "id", "must match %s", ruleIDPattern)
 	}
 	if r.Title == "" {
-		return nil, invalid("title", "is required")
+		return nil, coded("title", "title", "is required")
 	}
 	if r.Severity = levels[strings.ToLower(y.Level)]; r.Severity == "" {
-		return nil, invalid("level", "must be critical, high, medium, low or informational")
+		return nil, coded("level", "level", "must be critical, high, medium, low or informational")
 	}
 	// Only built-in rules are not about a host: on openlog's own sign-in (signin.go), on its installation (installation.go), on DMARC reports (dmarc.go), on what a scan saw (scan_facts.go), on
 	// what the internet sees (exposure.go) and on images (images.go).
@@ -199,7 +213,7 @@ func ParseRule(src []byte) (*Rule, error) {
 		return nil, invalid("logsource.product", "only linux is supported")
 	}
 	if r.Category = y.LogSource.Category; r.Category != "" {
-		if err := r.checkCategory(&y); err != nil {
+		if err := r.checkCategory(y); err != nil {
 			return nil, err
 		}
 	}
@@ -245,7 +259,7 @@ func ParseRule(src []byte) (*Rule, error) {
 			return nil, err
 		}
 	}
-	return r, r.runTests()
+	return r, nil
 }
 
 func (r *Rule) compileExtras(y *openlogYAML, c *compiler, correlated string) error {
@@ -254,10 +268,10 @@ func (r *Rule) compileExtras(y *openlogYAML, c *compiler, correlated string) err
 			l.Days = 7
 		}
 		if l.Days < 1 || l.Days > 30 {
-			return invalid("openlog.learn.days", "must be between 1 and 30")
+			return coded("learn_days", "openlog.learn.days", "must be between 1 and 30")
 		}
 		if l.Value == "" {
-			return invalid("openlog.learn.value", "is required")
+			return coded("learn_value", "openlog.learn.value", "is required")
 		}
 		if err := r.checkTemplate("openlog.learn.value", l.Value); err != nil {
 			return err
@@ -280,10 +294,10 @@ func (r *Rule) compileExtras(y *openlogYAML, c *compiler, correlated string) err
 	out := &Correlate{Same: in.Same, Count: in.Count}
 	var err error
 	if out.Within, err = time.ParseDuration(in.Within); err != nil || out.Within < time.Second || out.Within > maxCorrelateSpan {
-		return invalid("openlog.correlate.within", "must be a duration between 1s and %s", maxCorrelateSpan)
+		return coded("repeat_within", "openlog.correlate.within", "must be a duration between 1s and %s", maxCorrelateSpan)
 	}
 	if out.Count < 1 || out.Count > maxCorrelateCount {
-		return invalid("openlog.correlate.count", "must be between 1 and %d", maxCorrelateCount)
+		return coded("repeat_count", "openlog.correlate.count", "must be between 1 and %d", maxCorrelateCount)
 	}
 	if out.match = c.named[correlated]; out.match == nil {
 		return invalid("openlog.correlate.selection", "must name a selection of detection")
@@ -292,11 +306,11 @@ func (r *Rule) compileExtras(y *openlogYAML, c *compiler, correlated string) err
 		return err
 	}
 	if len(out.Same) == 0 || len(out.Same) > 5 {
-		return invalid("openlog.correlate.same", "between 1 and 5 fields")
+		return coded("repeat_same", "openlog.correlate.same", "between 1 and 5 fields")
 	}
 	for _, f := range out.Same {
 		if !captures(r.extract, f) || !captures(out.extract, f) {
-			return invalid("openlog.correlate.same", "%s must be extracted from both events", f)
+			return coded("repeat_field", "openlog.correlate.same", "%s must be extracted from both events", f)
 		}
 	}
 	if out.keywords, err = usableKeywords("openlog.correlate.selection", out.match); err != nil {
@@ -326,12 +340,12 @@ func (r *Rule) checkTemplate(name, tpl string) error {
 		case "program", "unit", "host.name", "command", "file.path":
 			continue
 		case "pid", "message":
-			return invalid(name, "{%s} differs from one event to the next; every event would be a new finding", f)
+			return coded("placeholder_changes", name, "{%s} differs from one event to the next; every event would be a new finding", f)
 		case "src_net", "src_listed":
 			f = "src_ip"
 		}
 		if !captures(r.extract, f) {
-			return invalid(name, "{%s} is not extracted by openlog.extract", m[1])
+			return coded("placeholder_unknown", name, "{%s} is not extracted by openlog.extract", m[1])
 		}
 	}
 	return nil
@@ -362,11 +376,20 @@ func (r *Rule) precedes(e *Event) (map[string]string, bool) {
 
 // matchWith extracts first, so that detection can test the extracted fields. With patterns given, one of them has to match.
 func matchWith(m matcher, extract []*regexp.Regexp, e *Event) (map[string]string, bool) {
-	fields := make(map[string]string, len(e.Fields)+4)
+	fields, found := extractFields(extract, e)
+	if !found {
+		return nil, false
+	}
+	return fields, m.match(fields)
+}
+
+// extractFields are the fields a detection tests. found is false when none of the patterns matched the message.
+func extractFields(extract []*regexp.Regexp, e *Event) (fields map[string]string, found bool) {
+	fields = make(map[string]string, len(e.Fields)+4)
 	for k, v := range e.Fields {
 		fields[k] = v
 	}
-	found := len(extract) == 0
+	found = len(extract) == 0
 	for _, re := range extract {
 		sub := re.FindStringSubmatch(e.Message)
 		if sub == nil {
@@ -380,9 +403,6 @@ func matchWith(m matcher, extract []*regexp.Regexp, e *Event) (map[string]string
 		}
 		break
 	}
-	if !found {
-		return nil, false
-	}
 	if ip := fields["src_ip"]; ip != "" {
 		fields["src_net"] = sourceNetwork(ip)
 		if e.listed != nil {
@@ -392,7 +412,7 @@ func matchWith(m matcher, extract []*regexp.Regexp, e *Event) (map[string]string
 	if user := fields["user"]; user != "" {
 		fields["user_decoy"] = yes(slices.Contains(e.decoys, user))
 	}
-	return fields, m.match(fields)
+	return fields, found
 }
 
 func fill(tpl string, fields map[string]string) string {
@@ -426,6 +446,18 @@ type (
 		re    *regexp.Regexp
 	}
 )
+
+// rowTest is one line of a selection: a field, and the values it is compared with. It tests what m says and remembers how it was written, which a
+// form shows (rule_form.go) and the preview explains (rule_preview.go).
+type rowTest struct {
+	field, op string
+	all       bool
+	values    []string
+	m         matcher
+}
+
+func (m rowTest) match(f map[string]string) bool { return m.m.match(f) }
+func (m rowTest) keywords() []string             { return m.m.keywords() }
 
 func (m allOf) match(f map[string]string) bool {
 	for _, x := range m {
@@ -524,6 +556,8 @@ func testsField(m matcher, field string) bool {
 		return slices.ContainsFunc(x, has)
 	case notOf:
 		return has(x.m)
+	case rowTest:
+		return x.field == field
 	case fieldTest:
 		return x.field == field
 	case regexTest:
@@ -535,7 +569,7 @@ func testsField(m matcher, field string) bool {
 func usableKeywords(field string, m matcher) ([]string, error) {
 	k := m.keywords()
 	if len(k) == 0 {
-		return nil, invalid(field, "every way to match needs a text of at least %d characters that the message contains (message with contains, startswith, endswith or an exact value); otherwise every log line would have to be read", minKeywordBytes)
+		return nil, coded("needs_text", field, "every way to match needs a text of at least %d characters that the message contains (message with contains, startswith, endswith or an exact value); otherwise every log line would have to be read", minKeywordBytes)
 	}
 	return k, nil
 }
@@ -548,10 +582,10 @@ type compiler struct {
 
 func (c *compiler) count(field, v string) error {
 	if c.patterns++; c.patterns > maxPatterns {
-		return invalid(field, "at most %d values in one rule", maxPatterns)
+		return coded("too_many_values", field, "at most %d values in one rule", maxPatterns)
 	}
 	if v == "" || len(v) > maxPatternBytes {
-		return invalid(field, "values must be 1-%d bytes", maxPatternBytes)
+		return coded("value", field, "values must be 1-%d bytes", maxPatternBytes)
 	}
 	return nil
 }
@@ -564,7 +598,7 @@ func (c *compiler) regexps(field string, in []string) ([]*regexp.Regexp, error) 
 		}
 		re, err := regexp.Compile(src)
 		if err != nil {
-			return nil, invalid(field, "%v", err)
+			return nil, coded("pattern", field, "%v", err)
 		}
 		out = append(out, re)
 	}
@@ -612,7 +646,9 @@ func (c *compiler) selection(field string, n *yaml.Node) (matcher, error) {
 				err error
 			)
 			if item.Kind == yaml.ScalarNode { // keywords
-				m, err = c.value(field, "message", "contains", item)
+				if m, err = c.value(field, "message", "contains", item); err == nil {
+					m = rowTest{field: "message", op: "contains", values: []string{item.Value}, m: m}
+				}
 			} else {
 				m, err = c.selection(field, item)
 			}
@@ -633,7 +669,7 @@ func (c *compiler) field(path, key string, n *yaml.Node) (matcher, error) {
 	name, op, all := parts[0], "", false
 	path += "." + key
 	if name == "" {
-		return nil, invalid(path, "needs a field name")
+		return nil, coded("field", path, "needs a field name")
 	}
 	for _, mod := range parts[1:] {
 		switch {
@@ -652,10 +688,12 @@ func (c *compiler) field(path, key string, n *yaml.Node) (matcher, error) {
 		values = n.Content
 	}
 	if len(values) == 0 {
-		return nil, invalid(path, "needs a value")
+		return nil, coded("value", path, "needs a value")
 	}
+	row := rowTest{field: name, op: op, all: all && len(values) > 1}
 	ms := make([]matcher, 0, len(values))
 	for _, v := range values {
+		row.values = append(row.values, v.Value)
 		m, err := c.value(path, name, op, v)
 		if err != nil {
 			return nil, err
@@ -664,11 +702,13 @@ func (c *compiler) field(path, key string, n *yaml.Node) (matcher, error) {
 	}
 	switch {
 	case len(ms) == 1:
-		return ms[0], nil
+		row.m = ms[0]
 	case all:
-		return allOf(ms), nil
+		row.m = allOf(ms)
+	default:
+		row.m = anyOf(ms)
 	}
-	return anyOf(ms), nil
+	return row, nil
 }
 
 func (c *compiler) value(path, field, op string, n *yaml.Node) (matcher, error) {
@@ -685,12 +725,12 @@ func (c *compiler) value(path, field, op string, n *yaml.Node) (matcher, error) 
 		}
 		re, err := regexp.Compile(src)
 		if err != nil {
-			return nil, invalid(path, "%v", err)
+			return nil, coded("pattern", path, "%v", err)
 		}
 		return regexTest{field, re}, nil
 	}
 	if strings.ContainsAny(n.Value, "*?") {
-		return nil, invalid(path, "the wildcards * and ? are not supported; use contains, startswith, endswith or re")
+		return nil, coded("wildcard", path, "the wildcards * and ? are not supported; use contains, startswith, endswith or re")
 	}
 	return fieldTest{field, op, strings.ToLower(n.Value)}, nil
 }
@@ -835,19 +875,26 @@ func (r *Rule) runTests() error {
 			return invalid("openlog.tests", "sample %d: expect must be match or clean", i+1)
 		}
 		if got := r.testSample(t); got != (t.Expect == "match") {
-			return invalid("openlog.tests", "sample %d is expected to be %q and is not", i+1, t.Expect)
+			return coded("tests", "openlog.tests", "sample %d is expected to be %q and is not", i+1, t.Expect)
 		}
 	}
 	return nil
 }
 
-func (r *Rule) testSample(t ruleTest) bool {
-	now := time.Date(2027, 1, 5, 12, 0, 0, 0, time.UTC)
-	e := t.event(now)
-	e.listed, e.decoys = func(string) string { return t.Listed }, t.Decoys
+// sampleTime is when the samples happen.
+var sampleTime = time.Date(2027, 1, 5, 12, 0, 0, 0, time.UTC)
+
+func (r *Rule) sampleEvent(t ruleTest) Event {
 	if r.Category != "" {
-		e = sensorSample(r.Category, t.Event, now)
+		return sensorSample(r.Category, t.Event, sampleTime)
 	}
+	e := t.event(sampleTime)
+	e.listed, e.decoys = func(string) string { return t.Listed }, t.Decoys
+	return e
+}
+
+func (r *Rule) testSample(t ruleTest) bool {
+	now, e := sampleTime, r.sampleEvent(t)
 	fields, ok := r.Match(&e)
 	if !ok {
 		return false

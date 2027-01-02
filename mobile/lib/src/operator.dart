@@ -45,7 +45,7 @@ class OperatorOrgsController extends PagedListController<OperatorOrg> {
 
   Future<void> loadPlans() async {
     try {
-      plans = await client.plans();
+      plans = (await client.plans()).plans;
       notifyListeners();
     } on ApiException {
       // No filter then.

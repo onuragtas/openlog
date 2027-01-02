@@ -1,16 +1,14 @@
-// The alert rules, and the one write worth making from a phone: turning a
-// noisy rule off.
-//
-// Making one is the Şablonlar tab next door, as on the web; editing an
-// existing rule is still on the web, because that form is a metric, an
-// aggregation, a window and two thresholds, and three in the morning on a
-// phone is the worst place to fill it in.
+// The alert rules: turning a noisy one off on the row, and everything else of
+// one behind it (rule_screen.dart) or in its form (rule_form_screen.dart).
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
+import '../roles.dart';
 import '../sections.dart';
 import '../session.dart';
+import 'edit_page.dart';
+import 'rule_form_screen.dart';
 import 'rule_screen.dart';
 import 'sections_screen.dart';
 import 'severity.dart';
@@ -38,26 +36,30 @@ class RulesBody extends StatelessWidget {
       searchHint: (l) => l.rulesSearch,
       active: active,
       emptyTitle: (l) => l.rulesEmpty,
-      header: Padding(
-        padding: const EdgeInsets.only(bottom: 8, left: 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              L.of(context).ruleEditOnWeb,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+      header: !can(session.me?.role, 'alerts.write')
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(bottom: 8, left: 4),
+              child: NewButton(
+                key: const Key('rules-new'),
+                label: L.of(context).rulesNew,
+                onPressed: () =>
+                    openRuleForm(context, session: session, sections: sections),
               ),
             ),
-          ],
-        ),
-      ),
       card: (context, rule) => ListenableBuilder(
         listenable: c,
         builder: (context, _) => _RuleCard(
           rule: rule,
           busy: c.busy == rule.id,
-          onToggle: () => _confirm(context, c, rule),
+          onToggle:
+              canEditOwnedMute(
+                session.me?.role,
+                rule.createdByUserId,
+                session.me?.user?.id,
+              )
+              ? () => _confirm(context, c, rule)
+              : null,
           onOpen: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => RuleScreen(
@@ -128,7 +130,9 @@ class _RuleCard extends StatelessWidget {
 
   final AlertRule rule;
   final bool busy;
-  final VoidCallback onToggle;
+
+  /// Null for somebody who may not change this rule.
+  final VoidCallback? onToggle;
   final VoidCallback onOpen;
 
   @override
@@ -218,7 +222,7 @@ class _RuleCard extends StatelessWidget {
                 : Switch(
                     key: Key('rule-switch-${rule.id}'),
                     value: rule.enabled,
-                    onChanged: (_) => onToggle(),
+                    onChanged: onToggle == null ? null : (_) => onToggle!(),
                   ),
           ],
         ),

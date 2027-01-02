@@ -49,7 +49,7 @@ export type SecurityTelegramCode = S["SecurityTelegramCode"];
 export type SecurityOutboundRuleInput = S["SecurityOutboundRuleInput"];
 
 type FindingsQuery = NonNullable<operations["listSecurityFindings"]["parameters"]["query"]>;
-export type SecurityFindingsFilter = Pick<FindingsQuery, "status" | "severity" | "source" | "kind" | "overdue" | "q" | "subject_type" | "subject_id">;
+export type SecurityFindingsFilter = Pick<FindingsQuery, "status" | "severity" | "source" | "kind" | "overdue" | "q" | "subject_type" | "subject_id" | "rule_id">;
 export type SecurityFindingSort = NonNullable<FindingsQuery["sort"]>;
 
 /** Lists refresh once a minute. A finding itself never does: every read of one is an audit event. */
@@ -216,6 +216,58 @@ export async function deleteSecurityRule(id: string): Promise<void> {
 export async function enableSecurityRule(id: string, enabled: boolean): Promise<void> {
   expectOk(await api.PUT("/api/v1/security/rules/{id}/enabled", { params: { path: { id } }, body: { enabled } }));
 }
+
+// ---- Writing a rule with a form (security.md §4.2, §4.3, D-197) ----
+
+export type SecurityRuleForm = S["SecurityRuleForm"];
+export type SecurityRuleGroup = S["SecurityRuleGroup"];
+export type SecurityRuleRow = S["SecurityRuleRow"];
+export type SecurityRuleSet = S["SecurityRuleSet"];
+export type SecurityRuleMark = S["SecurityRuleMark"];
+export type SecurityRuleExtract = S["SecurityRuleExtract"];
+export type SecurityRuleTest = S["SecurityRuleTest"];
+export type SecurityRuleProblem = S["SecurityRuleProblem"];
+export type SecurityRuleConversion = S["SecurityRuleConversion"];
+export type SecurityRulePreview = S["SecurityRulePreview"];
+export type SecurityRulePreviewInput = S["SecurityRulePreviewInput"];
+export type SecurityRulePreviewRun = S["SecurityRulePreviewRun"];
+export type SecurityRulePreviewLine = S["SecurityRulePreviewLine"];
+export type SecurityRulePreviewExample = S["SecurityRulePreviewExample"];
+export type SecurityRuleReason = S["SecurityRuleReason"];
+export type SecurityRuleLine = S["SecurityRuleLine"];
+export type SecurityRuleRecentLine = S["SecurityRuleRecentLine"];
+
+/** YAML to a form, a form to YAML, or a log line to a form to start from. */
+export async function convertSecurityRule(body: { source: string; copy?: boolean } | { form: SecurityRuleForm } | { line: SecurityRuleLine }): Promise<SecurityRuleConversion> {
+  return unwrap(await api.POST("/api/v1/security/rules/form", { body }));
+}
+
+export const securityRulePreviewQuery = (input: SecurityRulePreviewInput | null) =>
+  queryOptions({
+    queryKey: ["security-rule-preview", input],
+    queryFn: async ({ signal }) => unwrap(await api.POST("/api/v1/security/rules/preview", { body: input!, signal })),
+    enabled: input !== null,
+    placeholderData: keepPreviousData,
+    staleTime: Infinity,
+    gcTime: 60_000,
+    retry: false,
+  });
+
+export const securityRuleTemplatesQuery = (lang: "en" | "tr") =>
+  queryOptions({
+    queryKey: ["security-rule-templates", lang],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/rules/templates", { params: { query: { lang } }, signal })).templates,
+    staleTime: Infinity,
+    retry: false,
+  });
+
+export const securityRuleLinesQuery = (input: { q?: string; program?: string; hours: 1 | 24 | 168 }) =>
+  queryOptions({
+    queryKey: ["security-rule-lines", input],
+    queryFn: async ({ signal }) => unwrap(await api.GET("/api/v1/security/rules/lines", { params: { query: input }, signal })).lines,
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
 
 export const securityScansQuery = () =>
   queryOptions({

@@ -15,6 +15,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	wire "github.com/onuragtas/openlog/libs/release/hostidentity"
+
+	"github.com/onuragtas/openlog/internal/auth"
 )
 
 // maxPendingKeys bounds the undecided keys kept per host; the ones not seen for longest go first. Whoever holds a
@@ -514,7 +516,7 @@ func (s *PGStore) Forget(ctx context.Context, orgID, hostID string, a Actor, at 
 
 // audit writes in the transaction of the change: one is never stored without the other.
 func audit(ctx context.Context, tx pgx.Tx, orgID string, a Actor, action, targetType, targetID string, details map[string]any, at time.Time) error {
-	b, err := json.Marshal(details)
+	b, err := json.Marshal(auth.WithDevice(details, a.Device, a.Elevated))
 	if err != nil {
 		return err
 	}

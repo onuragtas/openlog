@@ -216,6 +216,12 @@ func (e *ComposeEngine) envPlanner(template *Container, b *composeBundle, target
 	if err != nil {
 		e.Log.Warn("compose files not usable for the container environment: only OPENLOG_* variables that the containers lack are added from .env", "err", err)
 	}
+	var old *composeProject
+	if b != nil {
+		if paths, err := composeFilePaths(labels, e.Cfg.ComposeDir, nil); err == nil {
+			old, _ = loadComposeProject(paths) // without it only empty values get a new default
+		}
+	}
 	// The files the containers are recreated from: the staged bundle (the target's own files) or the files on disk.
 	stale := true
 	if b != nil {
@@ -225,7 +231,9 @@ func (e *ComposeEngine) envPlanner(template *Container, b *composeBundle, target
 			stale = false
 		}
 	}
-	return func(service string, env []string) envMerge { return mergeServiceEnv(env, service, proj, dot, stale) }, ""
+	return func(service string, env []string) envMerge {
+		return mergeServiceEnv(env, service, proj, old, dot, stale)
+	}, ""
 }
 
 // composeFilesVersion is the version of the compose files on disk: .bundle-version, else the

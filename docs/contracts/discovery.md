@@ -90,7 +90,7 @@ host that was silent for 7 days starts to learn again. The finding goes the way 
 | read the list | everybody who reads hosts (viewer and higher, API keys too); not the roles `findings_writer` and `scanner` |
 | decide, switch the finding on | `security.write`: admin, owner |
 | hosts without the sensor | `security.read`: admin, owner |
-| networks for the scanner | `security.scanner.manage`: admins and owners in a browser session |
+| networks for the scanner | `security.scanner.manage`: signed-in admins and owners, on a device after a [step-up](api.md#step-up-on-a-device) |
 
 Audit log: `discovery.machine.decide`, `discovery.settings.update`, and the scanner's own events for targets and scans. Machines and the setting are part of the organization's data export.
 

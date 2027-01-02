@@ -77,7 +77,17 @@ void main() {
 /// The translatable entries of one .arb: `@key` metadata and `@@locale` are not
 /// strings anyone sees.
 Map<String, String> _read(File f) {
-  final json = jsonDecode(f.readAsStringSync());
+  final text = f.readAsStringSync();
+  // JSON takes the last of two, so one of the screens would show the words of
+  // the other. Two branches that are merged make this.
+  final seen = <String>{};
+  for (final m in RegExp(r'^  "(\w+)":', multiLine: true).allMatches(text)) {
+    if (!seen.add(m.group(1)!)) {
+      stderr.writeln('l10n: ${f.path}: "${m.group(1)}" is there twice');
+      exit(1);
+    }
+  }
+  final json = jsonDecode(text);
   if (json is! Map) throw StateError('${f.path} is not a JSON object');
   return {
     for (final e in json.entries)

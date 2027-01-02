@@ -237,6 +237,34 @@ sorun değil, başka bir olaydır. Öğrenme arka planda sürer, böylece katı 
 
 Container image'larının içindekiler ve internetten erişilenler (`container_image`, `exposure`) §15 ve §16'dadır.
 
+### 4.2 Form olarak kural {#_4-2-a-rule-as-a-form}
+
+İki konsol da kuralı formla yazar; saklanan yine yukarıdaki YAML'dır (D-197). Dönüşüm sunucudadır, yani tektir: `POST /security/rules/form` YAML alıp formu, form alıp YAML'ı, log satırı alıp başlanacak bir formu döner. `GET /security/rules/templates` başlangıç kurallarını, `GET /security/rules/lines` sistem logunun en yeni satırlarını, her biçimden
+birer tane olacak şekilde verir.
+
+- **Koşullar**, hepsinin sağlanması gereken gruplardır: `all` (birlikte doğru olan satırlar), `any` (satır kümelerinden biri), `except` (hiçbiri). Satırın bir alanı, bir karşılaştırması ve değerleri vardır; değerlerden birinin uyması yeter. Selection adları saklanmaz; formun yazdığı kuralda `selection`, `one_of` ve `except` olurlar.
+- **Formun gösteremediği** hiçbir zaman tahmin edilmez. `form` o zaman null'dur, `form_reason` nedenini söyler: `nested` (alternatifin içinde başka alternatifler), `expected` ve `builtin_source` (yalnız yerleşik kurallar), `broken` (derlenmiyor), `other`. Form ancak yazılıp yeniden okunduğunda aynı form çıkıyorsa döner. `status`, `author`, `date`, `modified`, `license` ve
+  `logsource.definition` formda yer almaz, `other` altında saklanır.
+- **YAML'daki yorumlar ve düzen**, kural formla değiştirilmediği sürece kalır. Formdaki değişiklik YAML'ı yeniden yazar.
+- **Satırdaki değerler:** istek, desen yerine bir satır ve `marks` (ad, başlangıç, bitiş; UTF-16 birimiyle) gönderebilir. Desen, doğru yeri bulmaya yetecek kadar az metin alır; çevresindeki sayıların ve bilinen diğer değerlerin değişmesine izin verir. İşaretleneni tam olarak bulamayacaksa reddedilir (`mark_unclear`).
+- **Yerleşik kuralı kopyalamak** (`copy: true`), kimliğini ve `expected` bloğunu dışarıda bırakır.
+
+Organizasyonun kullanabildiği kaynaklara bakan bütün yerleşik kurallar forma sığar.
+
+### 4.3 Kuralı denemek {#_4-3-trying-a-rule}
+
+`POST /security/rules/preview`, YAML ya da form olarak verilen kuralı dener ve hiçbir şey saklamaz. Kural kaydetmek gibi `security.write` ister. Yanıtta şunlar vardır:
+
+- **problems:** her birinin kodu, YAML'daki anahtarı, mesajı ve koşulsa formdaki yeri;
+- **lines:** gönderilen her satır için eşleşip eşleşmediği, koşulların ve değerlerin metnin neresinde bulunduğu, başlık ve item; eşleşmiyorsa sağlanmayan her koşul;
+- **tests:** kuralın kendi örnekleri için aynısı. Kural derleniyor ve örneklerin hepsi doğru çıkıyorsa `valid` true'dur;
+- **run:** son saat, gün ya da 7 günde saklananlarla ne yapacağı: eşleşen olaylar, bulgular, zamana dağılımı, en çok 20 örnek, eşleşmeyen en çok 5 olay, sohbet kanalına gidecek mesaj ve kuralın taşıyabileceği örnekler.
+
+Çalışan, değerlendirmenin (§5) kodudur: ClickHouse'ta aynı filtre, aynı eşleştirme, aynı correlate ve aynı bulgu kimliği; gizli bilgiler de aynı şekilde maskelenir. Gösteremediğini `notes` söyler: öğrenen kural önce susar, bulgular öğreneceği değerlerdir (`learning`); istisnalar
+`correlate`'in saydığı olaylara uygulanmaz (`repeat_except`); openlog'un kendi taraması sayılmadı (`scans`); dosyanın dönemden önceki hali bilinmiyor (`files_unknown`); `NewProgram`'ı yalnız değerlendirme bilir (`new_program`). İstisnalara ve kabul edilen risklere bakılmaz, çünkü onlar var olan bulgulara aittir.
+
+Sınırlar: 12 saniye, filtreden geçen 50 000 olay, 20 satır; organizasyon ve API süreci başına aynı anda tek deneme (ikincisi 4 saniye bekler, sonra 429 alır). Daha fazlasını içeren dönem en yeni ucundan okunur; `covered_from` nereye kadar, `limit` neden olduğunu söyler. Dosyalar en eski rapordan başlayarak oynatılır, orada `covered_to` daha erken olabilir.
+
 ## 5. Değerlendirme {#_5-evaluation}
 
 Kurallar işletim sisteminin loglarını okur: journald ve syslog'un yazdığı dosyalar (`auth.log`, `secure`, `syslog`, `messages`, `cron`…). Container'lar ve

@@ -14,6 +14,8 @@ import 'package:openlog_mobile/src/session.dart';
 import 'package:openlog_mobile/src/storage/token_store.dart';
 import 'package:openlog_mobile/src/ui/calendars_screen.dart';
 
+import 'setup_harness.dart';
+
 AlertHolidayCalendar calendar(
   String id, {
   String name = 'Resmi tatiller',
@@ -64,7 +66,8 @@ Future<void> pump(WidgetTester tester, ScriptedCalendars c) async {
       supportedLocales: L.supportedLocales,
       locale: const Locale('tr'),
       home: CalendarsScreen(
-        session: SessionController(store: MemoryTokenStore()),
+        session: SessionController(store: MemoryTokenStore())
+          ..me = Me.fromJson(meJson()),
         calendars: c,
       ),
     ),

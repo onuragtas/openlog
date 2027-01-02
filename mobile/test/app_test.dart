@@ -1585,7 +1585,7 @@ void main() {
 
     expect(find.byKey(const Key('dashboard-d1')), findsOneWidget);
     expect(find.text('Checkout health'), findsOneWidget);
-    expect(find.text('4 widgets on 1 pages'), findsOneWidget);
+    expect(find.textContaining('4 widgets on 1 pages'), findsOneWidget);
     expect(boards.calls, contains('refresh:'));
   });
 
@@ -1636,7 +1636,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(q.calls, ['SELECT count(*) FROM logs']);
-    expect(find.byKey(const Key('single-query')), findsOneWidget);
+    expect(find.byKey(const Key('query-result')), findsOneWidget);
     expect(find.text('42'), findsOneWidget);
     expect(find.text('1200 rows read in 34 ms'), findsOneWidget);
   });

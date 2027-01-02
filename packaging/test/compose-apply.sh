@@ -93,7 +93,8 @@ mv $W/index.new.sig $W/index.json.sig; mv $W/index.new $W/index.json'
 }
 
 say "starting $DIND_IMAGE"
-docker run -d --privileged --name "$name" -e BASE=http://172.17.0.1:8099 -v "$repo:/repo:ro" "$DIND_IMAGE" >/dev/null
+# The address of the inner bridge is fixed: Docker takes another one than 172.17.0.1 when the outer network has that already.
+docker run -d --privileged --name "$name" -e BASE=http://10.213.77.1:8099 -v "$repo:/repo:ro" "$DIND_IMAGE" --bip=10.213.77.1/24 >/dev/null
 i=0
 until docker exec "$name" docker info >/dev/null 2>&1; do
 	i=$((i + 1))
@@ -112,9 +113,10 @@ release 9.9.0 :
 say "install 9.9.0"
 install() {
 	docker exec -e OPENLOG_IMAGE_REPO=127.0.0.1:5000/openlog -w /root "$name" sh /repo/scripts/install-server.sh --version 9.9.0 \
-		--index-url http://172.17.0.1:8099/index.json --bundle-url http://172.17.0.1:8099/v9.9.0/openlog-compose-9.9.0.tar.gz "$@" </dev/null
+		--index-url http://10.213.77.1:8099/index.json --bundle-url http://10.213.77.1:8099/v9.9.0/openlog-compose-9.9.0.tar.gz "$@" </dev/null
 }
-install --email admin@example.com --password composeapplytest --updater auto --no-start >/dev/null 2>&1
+install --email admin@example.com --password composeapplytest --updater auto --no-start >/tmp/"$name".log 2>&1 || { cat /tmp/"$name".log >&2; exit 1; }
+rm -f /tmp/"$name".log
 run 'set_env() { sed -i "/^#*$1=/d" $D/.env; echo "$1=$2" >>$D/.env; }
 set_env OPENLOG_RELEASE_INDEX_URL $BASE/index.json
 set_env OPENLOG_RELEASE_TRUSTED_KEYS_FILE /releases/test-keys

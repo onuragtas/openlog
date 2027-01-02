@@ -20,7 +20,7 @@ import { openInApp } from "@/lib/links";
 import { useListState } from "@/lib/list";
 import { findingTitle } from "@/lib/rule-text";
 import { FINDING_KINDS, findingsFilter, SECURITY_PAGE_SIZES, SECURITY_SEVERITIES, STATUS_FILTERS, subjectText, type FindingKind, type FindingsSearch, type StatusFilter } from "@/lib/security";
-import { DeploymentLabel, DueText, FindingStatusBadge, SecuritySeverityBadge, SourceNotice } from "./parts";
+import { DeploymentLabel, DueText, FindingStatusBadge, SecuritySeverityBadge, SourceNotice, useRuleName } from "./parts";
 
 export interface FindingsListProps {
   search: FindingsSearch;
@@ -35,6 +35,7 @@ export function FindingsList({ search, onSearch, onOpen, notice }: FindingsListP
   const locale = i18n.resolvedLanguage ?? "en";
   const id = useId();
   const queryClient = useQueryClient();
+  const ruleName = useRuleName();
   const saved = useListState<SecurityFindingSort>("severity", "desc", 50, "SecurityFindings");
   // An address may ask for a longer page than the server sends; the next page would then skip what is between the two.
   const limit = Math.min(saved.state.limit, SECURITY_PAGE_SIZES.at(-1)!);
@@ -106,7 +107,7 @@ export function FindingsList({ search, onSearch, onOpen, notice }: FindingsListP
 
   const summary = q.data?.summary;
   const active = summary ? SECURITY_SEVERITIES.reduce((n, s) => n + (summary.by_severity[s] ?? 0), 0) : 0;
-  const filtered = !!(search.status || search.severity || search.source || search.kind || search.overdue || search.q || search.subject_id);
+  const filtered = !!(search.status || search.severity || search.source || search.kind || search.overdue || search.q || search.subject_id || search.rule_id);
   // The address holds the id; the findings know the name.
   const shownSubject = subjectText(findings.find((f) => f.subject.id === search.subject_id)?.subject ?? { type: search.subject_type ?? "host", id: search.subject_id ?? "", name: "" });
   // A source in the address that no finding has any more must still be shown as the filter that empties the list.
@@ -181,6 +182,15 @@ export function FindingsList({ search, onSearch, onOpen, notice }: FindingsListP
           <span className="[overflow-wrap:anywhere]">{t("security.findings.onlySubject", { subject: shownSubject })}</span>
           <Button type="button" size="sm" variant="outline" onClick={() => onSearch({ subject_type: undefined, subject_id: undefined })}>
             {t("security.findings.allSubjects")}
+          </Button>
+        </p>
+      )}
+
+      {search.rule_id && (
+        <p className="flex flex-wrap items-center gap-2 text-sm" data-testid="rule-filter">
+          <span className="[overflow-wrap:anywhere]">{t("security.findings.onlyRule", { rule: ruleName(search.rule_id) })}</span>
+          <Button type="button" size="sm" variant="outline" onClick={() => onSearch({ rule_id: undefined })}>
+            {t("security.findings.allRules")}
           </Button>
         </p>
       )}

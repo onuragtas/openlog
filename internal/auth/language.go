@@ -32,7 +32,7 @@ func languageError(allowed string) error {
 // SetLanguage sets the signed-in user's language: "auto" (clears the preference; the request's Accept-Language is kept
 // as the stored request language) or a supported language.
 func (s *Service) SetLanguage(ctx context.Context, p *Principal, language string, meta ClientMeta) error {
-	if err := requireSession(p); err != nil {
+	if err := Authorize(p, ActUseOwnAccount); err != nil {
 		return err
 	}
 	language = strings.ToLower(strings.TrimSpace(language))
@@ -56,7 +56,7 @@ func (s *Service) SetLanguage(ctx context.Context, p *Principal, language string
 		p.Language = ""
 	}
 	if from != language {
-		s.audit(ctx, "", p.UserID, p.Email, meta, "user.language_change", "user", p.UserID, map[string]any{"from": from, "to": language})
+		s.auditBy(ctx, p, "", meta, "user.language_change", "user", p.UserID, map[string]any{"from": from, "to": language})
 	}
 	return nil
 }
@@ -78,7 +78,7 @@ func (s *Service) SetOrgLanguage(ctx context.Context, p *Principal, language str
 		if err := s.store.SetOrganizationLocale(ctx, p.OrgID, language); err != nil {
 			return Organization{}, s.fail(err)
 		}
-		s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "org.language_change", "organization", p.OrgID,
+		s.auditBy(ctx, p, p.OrgID, meta, "org.language_change", "organization", p.OrgID,
 			map[string]any{"from": cur.Locale, "to": language})
 	}
 	return s.CurrentOrg(ctx, p)

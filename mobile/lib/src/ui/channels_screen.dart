@@ -1,12 +1,16 @@
-// The notification channels, and the one thing worth doing to them from a
-// phone: finding out whether they still reach anyone.
+// The notification channels: whether they still reach anyone, and the form
+// that writes one (channel_form_screen.dart).
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../api/schema.g.dart';
+import '../roles.dart';
 import '../sections.dart';
 import '../session.dart';
+import 'channel_form_screen.dart';
 import 'deliveries_screen.dart';
+import 'edit_page.dart';
+import 'form_labels.dart';
 import 'list_scaffold.dart';
 import 'sections_screen.dart';
 import 'severity.dart';
@@ -26,6 +30,7 @@ class ChannelsBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = sections.channels;
+    final manages = can(session.me?.role, 'alerts.manage');
 
     return SectionBody<AlertChannel>(
       session: session,
@@ -48,16 +53,30 @@ class ChannelsBody extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  c.secretsConfigured
-                      ? l.channelEditOnWeb
-                      : l.channelsNoSecrets,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: c.secretsConfigured
-                        ? theme.colorScheme.onSurfaceVariant
-                        : severityTextColor(context, SeverityLevel.warning),
+                if (!c.secretsConfigured)
+                  Text(
+                    l.channelsNoSecrets,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: severityTextColor(context, SeverityLevel.warning),
+                    ),
+                  )
+                else if (manages)
+                  NewButton(
+                    key: const Key('channels-new'),
+                    label: l.channelFormNew,
+                    onPressed: () => openChannelForm(
+                      context,
+                      session: session,
+                      sections: sections,
+                    ),
+                  )
+                else
+                  Text(
+                    l.channelFormReadOnly,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
@@ -82,7 +101,16 @@ class ChannelsBody extends StatelessWidget {
           channel: channel,
           busy: c.testing == channel.id,
           result: c.results[channel.id],
-          canTest: c.secretsConfigured,
+          canTest: c.secretsConfigured && manages,
+          onEdit: !manages
+              ? null
+              : () => openChannelForm(
+                  context,
+                  session: session,
+                  sections: sections,
+                  channel: channel,
+                ),
+          onDelete: () => _delete(context, channel),
           onTest: () => c.test(channel.id),
           onDeliveries: () => openDeliveries(
             context,
@@ -95,6 +123,19 @@ class ChannelsBody extends StatelessWidget {
       ),
     );
   }
+
+  Future<void> _delete(BuildContext context, AlertChannel channel) async {
+    final l = L.of(context);
+    final gone = await confirmDelete(
+      context,
+      title: l.channelDeleteTitle,
+      body: l.channelDeleteBody(channel.name),
+      action: l.channelFormDelete,
+      baseUrl: session.baseUrl ?? '',
+      remove: () => sections.client.deleteAlertChannel(channel.id),
+    );
+    if (gone) await sections.channels.refresh();
+  }
 }
 
 class _ChannelCard extends StatelessWidget {
@@ -105,9 +146,15 @@ class _ChannelCard extends StatelessWidget {
     required this.canTest,
     required this.onTest,
     required this.onDeliveries,
+    required this.onEdit,
+    required this.onDelete,
   });
 
   final AlertChannel channel;
+
+  /// Null for somebody who may not change channels.
+  final VoidCallback? onEdit;
+  final VoidCallback onDelete;
   final bool busy;
   final AlertChannelTestResult? result;
   final bool canTest;
@@ -147,7 +194,15 @@ class _ChannelCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(channel.type.wire, style: muted),
+                Text(channelTypeName(l, channel.type.wire), style: muted),
+                if (onEdit != null)
+                  RecordMenu(
+                    key: Key('channel-menu-${channel.id}'),
+                    items: [
+                      ('edit', l.channelFormEdit, onEdit!),
+                      ('delete', l.channelFormDelete, onDelete),
+                    ],
+                  ),
               ],
             ),
             const SizedBox(height: 6),
@@ -169,10 +224,16 @@ class _ChannelCard extends StatelessWidget {
                         : telegram.chatId,
                     style: muted,
                   )
+                else if (channel.config.to case final to? when to.isNotEmpty)
+                  Text(to.join(', '), style: muted)
+                else if (channel.config.pagerduty?.region ??
+                        channel.config.opsgenie?.region
+                    case final region?)
+                  Text('$region'.split('.').last.toUpperCase(), style: muted)
                 else
                   for (final hint in channel.secretHints.values.take(1))
                     Text(hint, style: muted),
-                // Chosen on the web; empty is that of the organization.
+                // Empty is that of the organization.
                 if ((channel.config.language?.wire ?? '').isNotEmpty)
                   Text(
                     l.channelLanguage(
@@ -203,9 +264,11 @@ class _ChannelCard extends StatelessWidget {
                   ),
                 ),
               ),
-            if (result != null) _Result(result: result!),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            if (result != null) ChannelTestResult(result: result!),
+            // Under each other where the texts are long.
+            OverflowBar(
+              alignment: MainAxisAlignment.end,
+              overflowAlignment: OverflowBarAlignment.end,
               children: [
                 TextButton(
                   key: Key('channel-deliveries-${channel.id}'),
@@ -237,8 +300,8 @@ class _ChannelCard extends StatelessWidget {
 /// Read from the body, never from the status code: the server answers 200
 /// with `success: false` when the receiver refused, and "sent" over that
 /// would tell someone their pager works when it does not.
-class _Result extends StatelessWidget {
-  const _Result({required this.result});
+class ChannelTestResult extends StatelessWidget {
+  const ChannelTestResult({super.key, required this.result});
 
   final AlertChannelTestResult result;
 

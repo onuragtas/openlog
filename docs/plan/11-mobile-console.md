@@ -19,9 +19,8 @@ Kapsam dışı, bilerek:
 
 - **Telemetri gönderme.** Konsol uygulaması bir ajan değil. Kendi çökmelerini bildirmek isterse
   `agents/dart`'ı kullanır, ki bu da onu sözleşmenin bir müşterisi yapar, parçası değil.
-- **Yapılandırma yönetimi.** Alarm kuralı yazmak, dashboard düzenlemek masaüstü işleri (D-156 bu kapsamı daralttı: görüntüleme ve günlük işlemler web ile eşittir; güncel liste `.claude/skills/parity-check/parity-exceptions.txt`).
-  Telefonda ekran alanı bunları dürüstçe göstermeye yetmez ve yanlış dokunuşun bedeli yüksektir.
-- **Dashboard düzenleme.** Görüntüleme §5'te var, düzenleme yok.
+- ~~**Yapılandırma yönetimi.**~~ Artık kapsamda: alarm kuralı, kanal, SLO ve benzerleri telefonda da yazılır (D-199). Web'de kalanlar: `.claude/skills/parity-check/parity-exceptions.txt`.
+- ~~**Dashboard düzenleme.**~~ Artık kapsamda: panolar telefonda da düzenlenir ve paylaşılır (D-200).
 
 ## 2. Sunucuya bağlanma
 
@@ -100,8 +99,8 @@ telefon kaybolduğunda iptal edilecek şeyin yanlış şey olması demektir.
   sorgu limitleri, disk alanı ve hesap yönetiminin tamamı kapandı. Test bunu uç nokta listesiyle değil
   **matrisin tamamı üzerinden** doğruluyor, böylece sonradan eklenen bir `UserOnly` eylem eklendiği gün
   kapsama giriyor.
-- **Yeniden doğrulama (D-181).** `UserOnly` eylemlerin `StepUp` işaretli birkaçı, kişi parolasını (ve ikinci adımını)
-  telefonda yeniden girdikten sonra 10 dakika açılır. Liste ve gerekçeleri `docs/contracts/api.md` "Step-up on a device" altında.
+- **Yeniden doğrulama (D-181, D-198).** `UserOnly` eylemler, kişi parolasını (ve ikinci adımını) telefonda yeniden
+  girdikten sonra açılır: çoğu 10 dakikalığına, on dakikadan uzun yaşayan bir şey üretenler (`Fresh`) her istekte ayrıca. Liste ve gerekçeleri `docs/contracts/api.md` "Step-up on a device" altında.
 - **Okumak ayrı bir soru.** Üye listesini ya da anahtarların adlarını ve öneklerini okumak role bağlı, o
   yüzden telefon da okuyabiliyor — aynı rolde bir API anahtarı da okuyabildiği için telefon bununla fazladan
   yetki kazanmıyor. Yasak olan, o listelerdeki şeyleri **üretmek ya da iptal etmek**.
@@ -246,6 +245,8 @@ türlerdir: bir `facets` sonucu, pano ona ister pasta ister çubuk desin, sıral
 ekranda sıralı liste hem okunur hem kesindir, beş dilimli pasta ise ikisi de değildir. Bu yüzden widget'lar
 **türe göre** çiziliyor: tek sayı, sparkline, oranlı sıralı liste. Histogram ve tanınmayan tür "en iyi web'de
 okunur" diyor — boş görünen bir kart, bozuk görünen bir karttır.
+
+*D-200 bunu değiştirdi:* pano telefonda da düzenlendiği için sekiz görselleştirmenin hepsi web'deki gibi çizilir.
 
 Sparkline elle çiziliyor (`CustomPainter`): eksen, gösterge, ipucu ve etkileşim içermeyen tek bir çoklu çizgi
 için bir grafik kütüphanesi bağımlılık, lisans ve sürüm yükü demekti.
@@ -402,16 +403,21 @@ göndermiyordu, yani her ekran sunucunun varsayılanını (son 1 saat) gösteriy
       haftaya açılması, hep son saate açılmasından kötü.
 
 ### 9.1 Alarmlar
-- [x] Susturmalar (`alerts/mutes`): liste, süreli oluşturma, bitirme. Tekrarlayan takvim
-      düzenleyicisi (`mutes/preview`, `AlertMuteScheduleInput`) hâlâ webde; okunuyor, yazılmıyor.
+- [x] Susturmalar (`alerts/mutes`): liste, süreli oluşturma, bitirme ve tekrarlayan takvimiyle
+      bütün form (`mutes/preview`).
 - [x] Yönlendirme kuralları (`alerts/routing-rules`, `.../reorder`): sıralı liste, sürükleyerek
-      yeniden sıralama, açma/kapama. Koşul düzenleyicisi (`AlertRouteMatch` yazma) hâlâ webde.
+      yeniden sıralama, açma/kapama; koşullarıyla oluşturma, düzenleme, silme (D-199).
 - [x] Tatil takvimleri (`alerts/holiday-calendars`): susturmalar ekranından açılan liste,
       oluşturma, düzenleme, silme; tarihler metin olarak (`YYYY-AA-GG` ve her yıl için `AA-GG`).
 - [x] Kural oluşturma (`alerts/templates`, `.../render`, `alerts/rules/preview`, `alerts/rule-types`,
       `POST alerts/rules`): kurallar ekranından "Yeni kural" → hazır kural seç → değerleri gir →
-      önizle → oluştur. Önizlenen kural neyse o saklanıyor. Boş sayfadan kural yazmak (metrik,
-      toplama, pencere, iki eşik) ve var olan kuralı düzenlemek hâlâ webde.
+      önizle → oluştur. Önizlenen kural neyse o saklanıyor.
+- [x] Kural editörü (D-199): webdeki on bir kural tipi, filtreler, değerlendirme, bildirim ve
+      yazarken önizleme; düzenleme, çoğaltma, silme. Şablondan da açılıyor.
+- [x] Kanallar (`alerts/channels`, D-199): yedi tip, kaydet ve test gönder, silme. Sırlar yalnızca
+      giriliyor; sunucunun ürettiği imza sırrı bir kez gösteriliyor.
+- [x] SLO'lar, iş monitörleri ve sentetik kontroller (D-199): oluşturma, düzenleme, silme; monitörde
+      ping komutu ve adresi yenileme.
 - [x] Teslimat günlüğü (`alerts/deliveries`): kanallar ekranından, tümü ya da tek kanal için;
       durum süzgeci sunucuda, her denemenin kodu ve süresiyle. (Webde bu uç için sorgu tanımlı
       ama hiçbir ekran çağırmıyor; web yalnızca olayın kendi teslimatlarını gösteriyor.)
@@ -662,10 +668,8 @@ rolüne göre gizleniyor. Mobil Ayarlar artık aynı yapıda; sekme, içeriği h
       Azure'da abonelik, GCP'de proje), durumunu ve son yoklamasını; bağlantı ekranı
       kapsam başına son yoklamayı (toplanan, API çağrısı, sıradaki yoklama, üst üste
       hata) ve son yoklamaların listesini gösteriyor.
-      Salt okunur: bağlantı kurmak bir erişim anahtarı ve bir gizli anahtar yazmak
-      demek, telefon klavyesinde yapılacak iş değil — ekran bunu söylüyor.
-      `cloud/providers` ve `cloud/connections/test` bu yüzden dışarıda: ikisi de o
-      formun parçası.
+      D-199'dan beri oluşturma, kaydetmeden deneme, düzenleme ve silme de var
+      (`cloud/providers`, `cloud/connections/test`).
 - [x] Filo politikası ve dağıtımlar (`fleet/policy`, `fleet/rollouts`, `.../pause`,
       `.../resume`, `.../deploy-now`, `fleet/rollback`): filo ekranına webin dağıtım
       paneli ve politikası geldi. Süren dağıtım hangi dalgada olduğunu, başarılı/
@@ -678,14 +682,14 @@ rolüne göre gizleniyor. Mobil Ayarlar artık aynı yapıda; sekme, içeriği h
       okunur hâlde, düzenlemesi webde.
       Not: ekranın "burada salt okunur" satırı artık yanlış olduğu için kaldırıldı.
 - [x] Entegrasyon ayarlarını düzenleme (`integrations/settings` yazma): keşfedilen bir
-      örneğe "Yapılandır" dokunuşu webin satır içi formunu bir alt sayfa olarak açıyor —
+      örneğe "Yapılandır" dokunuşu webin satır içi formunu bir ekran olarak açıyor —
       uç nokta, kullanıcı, parola ve veritabanı, entegrasyonun kullandığı kadarıyla
       (`web/src/lib/integration-settings.ts`'in alan tablosu birebir taşındı). Parola
       yazma amaçlı: boş kutu saklananı korur, silmek ayrı bir seçim. Kaydedilen ayarın
       uygulanması ajanın bir sonraki eşleşmesine kalıyor, ekran bunu söylüyor; ajanda
       uzaktan yapılandırma kapalıysa kaydetmeden önce söylüyor.
-      Yalnızca yapılandırılabilen entegrasyonlarda ve yalnızca yöneticide görünüyor —
-      docker ve IIS'i ajan kendi yapılandırır, üyenin dokunuşu 403 alırdı.
+      Yalnızca yöneticide görünüyor. Entegrasyonu host için kapatan anahtar, elle yapılandırma
+      parçası ve tüm ayarların listesi (tüm hostlar için olanlar dahil) D-199 ile geldi.
 - [x] Depolama (`storage/disk`): depolama sekmesi diskleri ve seviyeleri gösteriyordu;
       artık yer açmak için eski verinin silinip silinmediğini (hangi seviyede başlayıp
       hangisinde durduğunu), seviyeleri kimin ne zaman ayarladığını da söylüyor.
@@ -748,7 +752,7 @@ rolüne göre gizleniyor. Mobil Ayarlar artık aynı yapıda; sekme, içeriği h
       ilgilendiren bir ayar telefonda yanlışlıkla açılacak bir şey değil, değiştirme
       webde kalıyor. Okuyamayan rol listeyi yine görüyor.
       `dashboards/import` dışarıda: içe aktarma bir JSON gövdesi yapıştırmak demek ve
-      telefon bunun için yanlış alet.
+      telefon bunun için yanlış alet. (D-200: ikisi de artık telefonda yapılır.)
 - [x] Güvenlik açığı kataloğu durumu (`vulnerabilities/catalog/status`): zafiyet
       listesinin üstünde. Boş bir bulgu listesinin üç ayrı anlamı var ve yalnız biri
       iyi haber -- hiçbir şey zafiyetli değil, besleme hiç eşitlenmedi, ya da bu kurulum

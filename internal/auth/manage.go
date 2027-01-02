@@ -82,7 +82,7 @@ func (s *Service) UpdateMemberRole(ctx context.Context, p *Principal, userID str
 	if err != nil {
 		return nil, s.fail(err)
 	}
-	s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "member.role_change", "user", userID,
+	s.auditBy(ctx, p, p.OrgID, meta, "member.role_change", "user", userID,
 		RoleChangeDetails(map[string]any{"from": cur.Role, "to": role}, revoked))
 	return revoked, nil
 }
@@ -131,14 +131,14 @@ func (s *Service) RemoveMember(ctx context.Context, p *Principal, userID string,
 	details := map[string]any{"role": cur.Role}
 	if rd := map[string]any{"user_id": userID}; cleanup.Details(rd) {
 		details["report_recipient_removed"] = len(cleanup.ReportsUpdated)
-		s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "dashboard.report.recipient_remove", "user", userID, rd)
+		s.auditBy(ctx, p, p.OrgID, meta, "dashboard.report.recipient_remove", "user", userID, rd)
 	}
 	if n, err := s.store.RevokeAPIKeysCreatedBy(ctx, p.OrgID, userID, p.UserID, s.now()); err != nil {
 		s.log.Error("cannot revoke API keys of a removed member", "org_id", p.OrgID, "user_id", userID, "err", err)
 	} else if n > 0 {
 		details["revoked_api_keys"] = n
 	}
-	s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "member.remove", "user", userID, details)
+	s.auditBy(ctx, p, p.OrgID, meta, "member.remove", "user", userID, details)
 	return nil
 }
 
@@ -149,7 +149,7 @@ func (s *Service) RemoveMember(ctx context.Context, p *Principal, userID string,
 // enabled the invitation is also e-mailed; the returned LastSentAt is set when
 // that succeeded.
 func (s *Service) CreateInvitation(ctx context.Context, p *Principal, email string, role Role, meta ClientMeta) (Invitation, string, error) {
-	if err := s.gate(p, ActManageInvitations); err != nil {
+	if err := s.gate(p, ActSendInvitation); err != nil {
 		return Invitation{}, "", err
 	}
 	if err := s.requireVerified(p); err != nil {
@@ -193,7 +193,7 @@ func (s *Service) CreateInvitation(ctx context.Context, p *Principal, email stri
 	if sent := s.mailInvitation(ctx, p, inv, token, meta.Locale); sent != nil {
 		inv.LastSentAt, inv.SendCount = sent, inv.SendCount+1
 	}
-	s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "invitation.create", "invitation", inv.ID,
+	s.auditBy(ctx, p, p.OrgID, meta, "invitation.create", "invitation", inv.ID,
 		map[string]any{"email": email, "role": role, "email_sent": inv.LastSentAt != nil})
 	return inv, token, nil
 }
@@ -201,7 +201,7 @@ func (s *Service) CreateInvitation(ctx context.Context, p *Principal, email stri
 // ListInvitations lists pending invitations (admin+); with includeExpired also
 // expired ones that were neither accepted nor revoked (they can be resent).
 func (s *Service) ListInvitations(ctx context.Context, p *Principal, includeExpired bool) ([]Invitation, error) {
-	if err := s.gate(p, ActManageInvitations); err != nil {
+	if err := s.gate(p, ActListInvitations); err != nil {
 		return nil, err
 	}
 	invs, err := s.store.ListInvitations(ctx, p.OrgID, s.now(), includeExpired)
@@ -217,7 +217,7 @@ func (s *Service) ListInvitations(ctx context.Context, p *Principal, includeExpi
 // previous link stops working. Returns the new token (shown once) and whether
 // the e-mail was sent by this call.
 func (s *Service) ResendInvitation(ctx context.Context, p *Principal, id string, meta ClientMeta) (Invitation, string, bool, error) {
-	if err := s.gate(p, ActManageInvitations); err != nil {
+	if err := s.gate(p, ActSendInvitation); err != nil {
 		return Invitation{}, "", false, err
 	}
 	if err := s.requireVerified(p); err != nil {
@@ -258,7 +258,7 @@ func (s *Service) ResendInvitation(ctx context.Context, p *Principal, id string,
 		inv.LastSentAt, inv.SendCount = sent, inv.SendCount+1
 	}
 	inv.TokenHash = nil
-	s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "invitation.resend", "invitation", inv.ID,
+	s.auditBy(ctx, p, p.OrgID, meta, "invitation.resend", "invitation", inv.ID,
 		map[string]any{"email": inv.Email, "role": inv.Role, "email_sent": sent != nil})
 	return inv, token, sent != nil, nil
 }
@@ -272,7 +272,7 @@ func (s *Service) RevokeInvitation(ctx context.Context, p *Principal, id string,
 	if err != nil {
 		return s.fail(err)
 	}
-	s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "invitation.revoke", "invitation", id, map[string]any{"email": inv.Email})
+	s.auditBy(ctx, p, p.OrgID, meta, "invitation.revoke", "invitation", id, map[string]any{"email": inv.Email})
 	return nil
 }
 
@@ -404,7 +404,7 @@ func (s *Service) ListLicenseKeys(ctx context.Context, p *Principal) ([]LicenseK
 // key is marked Custom and the returned plaintext is "". A value that already
 // exists in any organization, active or revoked, fails with already_exists.
 func (s *Service) CreateLicenseKey(ctx context.Context, p *Principal, name, customKey string, meta ClientMeta) (LicenseKey, string, error) {
-	if err := s.gate(p, ActManageLicenseKeys); err != nil {
+	if err := s.gate(p, ActCreateLicenseKey); err != nil {
 		return LicenseKey{}, "", err
 	}
 	if err := s.requireVerified(p); err != nil {
@@ -441,7 +441,7 @@ func (s *Service) CreateLicenseKey(ctx context.Context, p *Principal, name, cust
 		details["custom"] = true
 		secret = "" // the caller already knows it
 	}
-	s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "license_key.create", "license_key", k.ID, details)
+	s.auditBy(ctx, p, p.OrgID, meta, "license_key.create", "license_key", k.ID, details)
 	return k, secret, nil
 }
 
@@ -455,7 +455,7 @@ func (s *Service) RevokeLicenseKey(ctx context.Context, p *Principal, id string,
 	if err != nil {
 		return LicenseKey{}, s.fail(err)
 	}
-	s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "license_key.revoke", "license_key", id, map[string]any{"name": k.Name, "prefix": k.Prefix})
+	s.auditBy(ctx, p, p.OrgID, meta, "license_key.revoke", "license_key", id, map[string]any{"name": k.Name, "prefix": k.Prefix})
 	return k, nil
 }
 
@@ -523,7 +523,7 @@ func (s *Service) CreateAPIKey(ctx context.Context, p *Principal, name string, r
 	if err := s.store.CreateAPIKey(ctx, &k); err != nil {
 		return APIKey{}, "", s.fail(err)
 	}
-	s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "api_key.create", "api_key", k.ID,
+	s.auditBy(ctx, p, p.OrgID, meta, "api_key.create", "api_key", k.ID,
 		map[string]any{"name": name, "prefix": k.Prefix, "role": string(role)})
 	return k, secret, nil
 }
@@ -553,7 +553,7 @@ func (s *Service) RevokeAPIKey(ctx context.Context, p *Principal, id string, met
 	if err != nil {
 		return APIKey{}, s.fail(err)
 	}
-	s.audit(ctx, p.OrgID, p.UserID, p.Email, meta, "api_key.revoke", "api_key", id, map[string]any{"name": k.Name, "prefix": k.Prefix})
+	s.auditBy(ctx, p, p.OrgID, meta, "api_key.revoke", "api_key", id, map[string]any{"name": k.Name, "prefix": k.Prefix})
 	return k, nil
 }
 
@@ -561,7 +561,7 @@ func (s *Service) RevokeAPIKey(ctx context.Context, p *Principal, id string, met
 
 // ListSessions lists the caller's active sessions.
 func (s *Service) ListSessions(ctx context.Context, p *Principal) ([]Session, error) {
-	if err := requireSession(p); err != nil {
+	if err := Authorize(p, ActUseOwnAccount); err != nil {
 		return nil, err
 	}
 	now := s.now()
@@ -589,7 +589,7 @@ func (s *Service) RevokeSession(ctx context.Context, p *Principal, id string, me
 		}
 		return s.fail(err)
 	}
-	s.audit(ctx, "", p.UserID, p.Email, meta, "session.revoke", "session", id, nil)
+	s.auditBy(ctx, p, "", meta, "session.revoke", "session", id, nil)
 	return nil
 }
 

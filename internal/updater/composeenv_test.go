@@ -129,7 +129,7 @@ OPENLOG_AUTH_MODE=static
 	// The container of an older compose file: no OPENLOG_SAAS_MODE, a value from the shell for the SMTP host.
 	current := []string{"OPENLOG_LOG_LEVEL=info", "OPENLOG_KAFKA_BROKERS=kafka:19092", "OPENLOG_SMTP_HOST=smtp.shell", "OPENLOG_OVERRIDE=from-override", "NOEQUALS"}
 
-	m := mergeServiceEnv(current, "openlog", proj, dot, true)
+	m := mergeServiceEnv(current, "openlog", proj, nil, dot, true)
 	got := envMap(m.env)
 	want := map[string]string{
 		"OPENLOG_LOG_LEVEL":     "debug",       // rule 1: variable set in .env
@@ -151,16 +151,16 @@ OPENLOG_AUTH_MODE=static
 	}
 
 	// Current compose files: keys they do not pass are intentionally not passed.
-	if got := envMap(mergeServiceEnv(current, "openlog", proj, dot, false).env); got["OPENLOG_NEW_SETTING"] != "" {
+	if got := envMap(mergeServiceEnv(current, "openlog", proj, nil, dot, false).env); got["OPENLOG_NEW_SETTING"] != "" {
 		t.Errorf("current files: unreferenced key added: %v", got)
 	}
 	// List syntax, literal and pass-through entries.
-	alert := envMap(mergeServiceEnv([]string{"OPENLOG_PASSTHROUGH=shell"}, "openlog-alert", proj, dot, false).env)
+	alert := envMap(mergeServiceEnv([]string{"OPENLOG_PASSTHROUGH=shell"}, "openlog-alert", proj, nil, dot, false).env)
 	if alert["OPENLOG_AUTH_MODE"] != "postgres" || alert["OPENLOG_PASSTHROUGH"] != "shell" {
 		t.Errorf("alert env %v", alert)
 	}
 	// Fallback (no usable compose files): only missing or empty OPENLOG_* settings, never images or topology.
-	fb := mergeServiceEnv([]string{"OPENLOG_LOG_LEVEL=info", "OPENLOG_SAAS_MODE="}, "openlog", nil, dot, true)
+	fb := mergeServiceEnv([]string{"OPENLOG_LOG_LEVEL=info", "OPENLOG_SAAS_MODE="}, "openlog", nil, nil, dot, true)
 	fbEnv := envMap(fb.env)
 	if !fb.fallback || fbEnv["OPENLOG_LOG_LEVEL"] != "info" || fbEnv["OPENLOG_SAAS_MODE"] != "true" || fbEnv["OPENLOG_NEW_SETTING"] != "on" {
 		t.Errorf("fallback env %v", fbEnv)
@@ -171,7 +171,7 @@ OPENLOG_AUTH_MODE=static
 		}
 	}
 	// No .env: unchanged.
-	if m := mergeServiceEnv(current, "openlog", proj, nil, true); !slices.Equal(m.env, current) || len(m.changed) != 0 {
+	if m := mergeServiceEnv(current, "openlog", proj, nil, nil, true); !slices.Equal(m.env, current) || len(m.changed) != 0 {
 		t.Errorf("without .env: %v", m)
 	}
 }
@@ -200,7 +200,7 @@ func TestComposeProjectOverrides(t *testing.T) {
 		t.Errorf("refs %v", proj.refs)
 	}
 	dot, _ := parseDotenv([]byte("OPENLOG_DATA_EXPORT_LOCAL_PATH=/elsewhere\nOPENLOG_API_PORT=8080\n"))
-	env := envMap(mergeServiceEnv(nil, "openlog", proj, dot, false).env)
+	env := envMap(mergeServiceEnv(nil, "openlog", proj, nil, dot, false).env)
 	// env_file: .env passes every .env variable the environment does not define; the override's literal wins.
 	if env["OPENLOG_DATA_EXPORT_LOCAL_PATH"] != "/exports" || env["OPENLOG_API_PORT"] != "8080" {
 		t.Errorf("env %v", env)
@@ -228,5 +228,46 @@ func TestComposeFilePaths(t *testing.T) {
 	}
 	if _, err := loadComposeProject([]string{filepath.Join(t.TempDir(), "missing.yml")}); !os.IsNotExist(err) {
 		t.Errorf("missing file: %v", err)
+	}
+}
+
+// A default that a release changed reaches a container whose owner never set the variable.
+func TestMergeServiceEnvNewDefaults(t *testing.T) {
+	project := func(interval string) *composeProject {
+		p, err := parseComposeProject([][]byte{[]byte(`services:
+  openlog:
+    environment:
+      OPENLOG_INTERVAL: ${OPENLOG_INTERVAL:-` + interval + `}
+      OPENLOG_LEVEL: ${OPENLOG_LEVEL:-info}
+      OPENLOG_PLAIN: ${OPENLOG_PLAIN:-}
+`)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	dot, err := parseDotenv([]byte("OPENLOG_OTHER=1\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, c := range map[string]struct {
+		old           *composeProject
+		current, want string
+	}{
+		"had the old default":                   {project("2s"), "OPENLOG_INTERVAL=2s", "5s"},
+		"had none":                              {project(""), "OPENLOG_INTERVAL=", "5s"},
+		"had none, and the files are new":       {project("5s"), "OPENLOG_INTERVAL=", "5s"},
+		"came from the shell":                   {project("2s"), "OPENLOG_INTERVAL=9s", "9s"},
+		"is not the default, old files unknown": {nil, "OPENLOG_INTERVAL=2s", "2s"},
+		"did not exist":                         {project("2s"), "OPENLOG_X=1", "5s"},
+	} {
+		got := envMap(mergeServiceEnv([]string{c.current, "OPENLOG_LEVEL=debug", "OPENLOG_PLAIN=kept"}, "openlog", project("5s"), c.old, dot, false).env)
+		if got["OPENLOG_INTERVAL"] != c.want || got["OPENLOG_LEVEL"] != "debug" || got["OPENLOG_PLAIN"] != "kept" {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+	set, _ := parseDotenv([]byte("OPENLOG_INTERVAL=3s\n"))
+	if got := envMap(mergeServiceEnv([]string{"OPENLOG_INTERVAL=2s"}, "openlog", project("5s"), project("2s"), set, false).env); got["OPENLOG_INTERVAL"] != "3s" {
+		t.Errorf(".env does not win: %v", got)
 	}
 }

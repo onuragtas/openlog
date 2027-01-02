@@ -9,11 +9,12 @@ import '../api/schema.g.dart';
 import '../operator.dart';
 import '../session.dart';
 import '../usage.dart';
+import 'admin_edit_page.dart' show dateTimeText;
 import 'detail_scaffold.dart';
 import 'form_parts.dart';
 import 'list_scaffold.dart' show relativeTimeOf;
 import 'operator_screen.dart';
-import 'security_labels.dart' show securityMoment;
+import 'org_admin_screen.dart';
 import 'severity.dart';
 import 'theme.dart';
 
@@ -185,7 +186,7 @@ class _OperatorOrgScreenState extends State<OperatorOrgScreen> {
           ),
           KeyValue(
             name: l.operatorDetailCreated,
-            value: securityMoment(o.createdAt),
+            value: dateTimeText(context, o.createdAt),
           ),
           KeyValue(
             name: l.operatorDetailPlan,
@@ -196,19 +197,19 @@ class _OperatorOrgScreenState extends State<OperatorOrgScreen> {
           if (o.suspendedAt case final at?)
             KeyValue(
               name: l.operatorStatesSuspended,
-              value: '${securityMoment(at)} · ${o.suspendReason}',
+              value: '${dateTimeText(context, at)} · ${o.suspendReason}',
             ),
           if (o.trialEndsAt case final at?)
             KeyValue(
               name: l.operatorDetailTrialEnds,
-              value: '${o.trialPlanId} · ${securityMoment(at)}',
+              value: '${o.trialPlanId} · ${dateTimeText(context, at)}',
             ),
           KeyValue(
             name: l.operatorDetailSupportAccess,
             value: o.supportAccessUntil == null
                 ? '–'
                 : [
-                    securityMoment(o.supportAccessUntil!),
+                    dateTimeText(context, o.supportAccessUntil!),
                     if (o.supportAccessGrantedBy.isNotEmpty)
                       '(${o.supportAccessGrantedBy})',
                   ].join(' '),
@@ -252,6 +253,15 @@ class _OperatorOrgScreenState extends State<OperatorOrgScreen> {
             _bars(context, d.usage.days),
           ],
         ],
+      ),
+      OrgAdminSections(
+        session: widget.session,
+        client: widget.client,
+        orgId: o.id,
+        tenantId: o.tenantId,
+        name: o.name,
+        seen: d,
+        onChanged: _c.refresh,
       ),
       DetailSection(
         title: l.operatorDetailMembers,
@@ -330,7 +340,7 @@ class _OperatorOrgScreenState extends State<OperatorOrgScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
-                '${s.operatorEmail} · ${securityMoment(s.startedAt)} · ${s.reason}',
+                '${s.operatorEmail} · ${dateTimeText(context, s.startedAt)} · ${s.reason}',
               ),
             ),
         ],
@@ -362,7 +372,7 @@ class _OperatorOrgScreenState extends State<OperatorOrgScreen> {
                     style: mono(Theme.of(context).textTheme.bodySmall),
                   ),
                   Text(
-                    '${e.actorEmail} · ${securityMoment(e.createdAt)}',
+                    '${e.actorEmail} · ${dateTimeText(context, e.createdAt)}',
                     style: mutedText(context),
                   ),
                 ],

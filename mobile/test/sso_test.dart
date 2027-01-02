@@ -158,6 +158,7 @@ class SsoServer extends SetupServer {
     super.elevated = true,
     super.stepUp,
     super.browser,
+    super.confirmEach,
     bool scim = true,
     String role = 'owner',
   }) : super((r) {
@@ -467,6 +468,24 @@ void main() {
     // What was typed as a secret is gone with the save.
     await tapKey(tester, 'sso-step-2');
     expect(find.text('a secret'), findsNothing);
+  });
+
+  testWidgets('who may sign in is confirmed each time', (tester) async {
+    final server = SsoServer(
+      connections: [oidc()],
+      confirmEach: ['PUT sso/connections/c1'],
+    );
+    await server.controller.load();
+    await showSetup(tester, server, server.page('c1'));
+    for (final id in ['one', 'two']) {
+      await type(tester, 'sso-client-id', id);
+      await tapAndBeAsked(tester, 'sso-save');
+      await confirmPassword(tester);
+      expect(
+        (server.bodyOf('PUT sso/connections/c1')['oidc']! as Map)['client_id'],
+        id,
+      );
+    }
   });
 
   testWidgets('a stored secret is kept, or removed on purpose', (tester) async {

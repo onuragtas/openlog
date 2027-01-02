@@ -1,9 +1,5 @@
 // Cloud connections: the accounts openlog polls for managed-service
 // metrics, and how the last poll of each went.
-//
-// Read-only here. Creating one means typing an access key and a secret on
-// a phone keyboard, which is both miserable and a bad idea; the web's form
-// stays the place for that, and this screen says so.
 import 'api/client.dart';
 import 'api/schema.g.dart';
 import 'detail.dart';
@@ -37,11 +33,19 @@ class CloudRunsController extends DetailController<CloudRunList> {
   final OpenlogClient _client;
   final String id;
 
+  /// The scope whose polls are shown, or empty for all of them.
+  String scope = '';
+
+  Future<void> show(String scope) {
+    this.scope = scope;
+    return refresh();
+  }
+
   @override
   String get forbiddenKind => 'sectionForbidden';
 
   @override
-  Future<CloudRunList> fetch() => _client.cloudRuns(id);
+  Future<CloudRunList> fetch() => _client.cloudRuns(id, scope: scope);
 }
 
 /// How a connection as a whole is doing, as the web decides it: paused

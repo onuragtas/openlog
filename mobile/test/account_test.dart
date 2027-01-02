@@ -8,33 +8,6 @@ import 'package:openlog_mobile/src/api/client.dart';
 import 'fake_server.dart';
 
 void main() {
-  test(
-    'a wrong current password is said plainly, not as a server error',
-    () async {
-      final server = await FakeServer.start((req, seen) {
-        writeJson(req, 403, {
-          'error': {'message': 'invalid credentials'},
-        });
-      });
-      addTearDown(server.stop);
-      final c = AccountController(
-        OpenlogClient(baseUrl: server.baseUrl)..token = 'olm_x',
-      );
-      addTearDown(c.dispose);
-
-      expect(
-        await c.changePassword(
-          currentPassword: 'wrong',
-          newPassword: 'muzyedi8',
-        ),
-        isFalse,
-      );
-      // The usual reason, and the one the person can do something about.
-      expect(c.failure?.kind, 'badCredentials');
-      expect(c.passwordChanged, isFalse);
-    },
-  );
-
   test('too many tries is its own answer', () async {
     final server = await FakeServer.start((req, seen) {
       writeJson(req, 429, {
@@ -47,8 +20,10 @@ void main() {
     );
     addTearDown(c.dispose);
 
-    await c.changePassword(currentPassword: 'a', newPassword: 'muzyedi8');
-    expect(c.failure?.kind, 'rateLimited');
+    await c.changePassword('muzyedi8');
+    expect(c.failure?.kind, 'refused');
+    expect(c.failure?.detail, 'slow down');
+    expect(c.passwordChanged, isFalse);
   });
 
   test('a changed password is reported, with what else happened', () async {
@@ -63,11 +38,9 @@ void main() {
     );
     addTearDown(c.dispose);
 
-    expect(
-      await c.changePassword(currentPassword: 'eski', newPassword: 'muzyedi8'),
-      isTrue,
-    );
-    expect(body, {'current_password': 'eski', 'new_password': 'muzyedi8'});
+    expect(await c.changePassword('muzyedi8'), isTrue);
+    // The current one goes with the proof and not with the request.
+    expect(body, {'new_password': 'muzyedi8'});
     // The screen says the other sessions are gone, which it can only do
     // because the controller remembers that the change went through.
     expect(c.passwordChanged, isTrue);

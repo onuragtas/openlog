@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../account.dart';
 import '../api/schema.g.dart';
 import '../session.dart';
+import 'data_exports_screen.dart';
 import 'failure_text.dart';
 import 'list_scaffold.dart';
 import 'severity.dart';
@@ -215,18 +216,17 @@ class PrivacyCard extends StatelessWidget {
                           style: theme.textTheme.titleSmall,
                         ),
                         Text(
-                          // The file is downloaded from the web: a phone
-                          // is not where anybody opens an archive.
                           l.privacyExportHint,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
                         for (final e in c.exports.take(3))
-                          Text(
-                            '${e.status.wire} · '
-                            '${whenOf(e.createdAt, (t) => relativeTimeOf(l, t))}',
-                            style: theme.textTheme.bodySmall,
+                          ExportRow(
+                            key: Key('privacy-export-${e.id}'),
+                            export: e,
+                            session: session,
+                            client: c.client,
                           ),
                         if (c.exportQueued)
                           Text(

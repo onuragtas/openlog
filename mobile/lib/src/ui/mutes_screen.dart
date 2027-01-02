@@ -62,8 +62,8 @@ class _MutesBodyState extends State<MutesBody> {
         listenable: c,
         builder: (context, _) => Column(
           children: [
-            _NewMute(controller: c),
-            if (can(widget.session.me?.role, 'alerts.write'))
+            if (can(widget.session.me?.role, 'alerts.write')) ...[
+              _NewMute(controller: c),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
@@ -73,6 +73,7 @@ class _MutesBodyState extends State<MutesBody> {
                   label: Text(L.of(context).mutesDetailed),
                 ),
               ),
+            ],
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
@@ -264,7 +265,7 @@ class _MuteCard extends StatelessWidget {
   final bool busy;
   final VoidCallback onEnd;
 
-  /// Null where this person may not change it.
+  /// Null where this person may not change it, nor end it.
   final VoidCallback? onEdit;
 
   /// To name a mute's rules, where the rules have been loaded.
@@ -386,6 +387,8 @@ class _MuteCard extends StatelessWidget {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   )
+                : onEdit == null
+                ? const SizedBox.shrink()
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -399,12 +402,11 @@ class _MuteCard extends StatelessWidget {
                               : l.mutesEnd,
                         ),
                       ),
-                      if (onEdit != null)
-                        TextButton(
-                          key: Key('mute-edit-${mute.id}'),
-                          onPressed: onEdit,
-                          child: Text(l.mutesEdit),
-                        ),
+                      TextButton(
+                        key: Key('mute-edit-${mute.id}'),
+                        onPressed: onEdit,
+                        child: Text(l.mutesEdit),
+                      ),
                     ],
                   ),
           ],

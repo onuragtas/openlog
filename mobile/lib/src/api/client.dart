@@ -3,6 +3,7 @@
 // and error mapping exist once.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show HandshakeException, SocketException;
 
 import 'package:http/http.dart' as http;
 
@@ -49,6 +50,10 @@ class ApiException implements Exception {
 
   /// This device may do it after the person has proved themselves again.
   bool get needsStepUp => code == 'step_up_required';
+
+  /// The same, but for this one request, however recent the last proof is
+  /// (D-198): what it makes outlives the ten minutes of a step-up.
+  bool get needsConfirmation => code == 'confirmation_required';
   bool get isForbidden => status == 403;
 
   /// The server has no such endpoint, as opposed to no such record. The app
@@ -190,6 +195,18 @@ class OpenlogClient {
   /// The question being asked now, which every request in that time waits for.
   Future<bool>? _steppingUp;
 
+  /// The request that led to the question, as the server wants it named. It is
+  /// always sent along, so that one that needs a proof of its own after all is
+  /// not asked about twice.
+  String? _confirming;
+
+  /// What [stepUp] got for it. It works once.
+  String? _confirmation;
+
+  /// Whether the question is about that one request, rather than about the next
+  /// ten minutes.
+  bool confirmingOnce = false;
+
   void close() => _http.close();
 
   /// The window every ranged request carries, or null while nothing has
@@ -286,15 +303,22 @@ class OpenlogClient {
   );
 
   /// Proves again who holds this device, so that it may make sensitive changes
-  /// for a few minutes. Answers until when.
-  Future<StepUp> stepUp({required String password, String code = ''}) async =>
-      StepUp.fromJson(
-        await _send(
-          'POST',
-          '/api/v1/auth/device/elevation',
-          body: {'password': password, if (code.isNotEmpty) 'code': code},
-        ),
-      );
+  /// for a few minutes, and for the request that led to it. Answers until when.
+  Future<StepUp> stepUp({required String password, String code = ''}) async {
+    final state = StepUp.fromJson(
+      await _send(
+        'POST',
+        '/api/v1/auth/device/elevation',
+        body: {
+          'password': password,
+          if (code.isNotEmpty) 'code': code,
+          'request': ?_confirming,
+        },
+      ),
+    );
+    _confirmation = state.confirmation;
+    return state;
+  }
 
   Future<void> endStepUp() => _send('DELETE', '/api/v1/auth/device/elevation');
 
@@ -510,6 +534,22 @@ class OpenlogClient {
     },
   );
 
+  /// Stores a routing rule, an `AlertRoutingRuleInput` of the contract.
+  Future<void> createAlertRoutingRule(Map<String, Object?> input) =>
+      _send('POST', '/api/v1/alerts/routing-rules', body: input);
+
+  Future<void> updateAlertRoutingRule(String id, Map<String, Object?> input) =>
+      _send(
+        'PUT',
+        '/api/v1/alerts/routing-rules/${Uri.encodeComponent(id)}',
+        body: input,
+      );
+
+  Future<void> deleteAlertRoutingRule(String id) => _send(
+    'DELETE',
+    '/api/v1/alerts/routing-rules/${Uri.encodeComponent(id)}',
+  );
+
   /// The mute windows: what is silenced, and until when. The ones that ended
   /// too, as on the web, which sorts them last.
   Future<AlertMutePage> alertMutes() async => AlertMutePage.fromJson(
@@ -640,6 +680,28 @@ class OpenlogClient {
   Future<AlertChannelPage> alertChannels() async =>
       AlertChannelPage.fromJson(await _send('GET', '/api/v1/alerts/channels'));
 
+  /// Stores a channel, an `AlertChannelInput` of the contract. The answer
+  /// carries a signing secret the server made, and only this once.
+  Future<AlertChannel> createAlertChannel(Map<String, Object?> input) async =>
+      AlertChannel.fromJson(
+        await _send('POST', '/api/v1/alerts/channels', body: input),
+      );
+
+  /// Writes over one. A secret that is not in [input] stays as it is.
+  Future<AlertChannel> updateAlertChannel(
+    String id,
+    Map<String, Object?> input,
+  ) async => AlertChannel.fromJson(
+    await _send(
+      'PUT',
+      '/api/v1/alerts/channels/${Uri.encodeComponent(id)}',
+      body: input,
+    ),
+  );
+
+  Future<void> deleteAlertChannel(String id) =>
+      _send('DELETE', '/api/v1/alerts/channels/${Uri.encodeComponent(id)}');
+
   /// Sends a test notification through one, synchronously and without
   /// retries.
   ///
@@ -728,6 +790,28 @@ class OpenlogClient {
   /// Stores it. The body is the rendered rule as the server wrote it.
   Future<void> createAlertRule(Map<String, Object?> rule) =>
       _send('POST', '/api/v1/alerts/rules', body: rule);
+
+  /// Writes over one. `version` in [rule] is the one that was read, and the
+  /// server answers 409 when somebody changed the rule since.
+  Future<void> updateAlertRule(String id, Map<String, Object?> rule) => _send(
+    'PUT',
+    '/api/v1/alerts/rules/${Uri.encodeComponent(id)}',
+    body: rule,
+  );
+
+  Future<void> deleteAlertRule(String id) =>
+      _send('DELETE', '/api/v1/alerts/rules/${Uri.encodeComponent(id)}');
+
+  /// The metrics reported in the last day, for picking one in a rule.
+  Future<List<MetricMeta>> metricNames() async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return MetricNamePage.fromJson(
+      await _send(
+        'GET',
+        '/api/v1/metrics/names?from=${now - 86400000}&to=$now',
+      ),
+    ).names;
+  }
 
   /// The rules behind the incidents, ordered by name.
   Future<AlertRulePage> alertRules() async =>
@@ -1387,6 +1471,49 @@ class OpenlogClient {
     ),
   );
 
+  /// Stores an SLO, a `SloInput` of the contract.
+  Future<void> createSlo(Map<String, Object?> input) =>
+      _send('POST', '/api/v1/slos', body: input);
+
+  Future<void> updateSlo(String id, Map<String, Object?> input) =>
+      _send('PUT', '/api/v1/slos/${Uri.encodeComponent(id)}', body: input);
+
+  Future<void> deleteSlo(String id) =>
+      _send('DELETE', '/api/v1/slos/${Uri.encodeComponent(id)}');
+
+  /// Stores a job monitor, a `JobMonitorInput` of the contract.
+  Future<JobMonitor> createJobMonitor(Map<String, Object?> input) async =>
+      JobMonitor.fromJson(
+        await _send('POST', '/api/v1/jobs/monitors', body: input),
+      );
+
+  Future<void> updateJobMonitor(String id, Map<String, Object?> input) => _send(
+    'PUT',
+    '/api/v1/jobs/monitors/${Uri.encodeComponent(id)}',
+    body: input,
+  );
+
+  Future<void> deleteJobMonitor(String id) =>
+      _send('DELETE', '/api/v1/jobs/monitors/${Uri.encodeComponent(id)}');
+
+  /// Gives the monitor a new ping URL. The old one stops working at once.
+  Future<void> rotateJobMonitor(String id) =>
+      _send('POST', '/api/v1/jobs/monitors/${Uri.encodeComponent(id)}/rotate');
+
+  /// Stores a synthetic check, a `SyntheticCheckInput` of the contract.
+  Future<void> createSyntheticCheck(Map<String, Object?> input) =>
+      _send('POST', '/api/v1/synthetics/checks', body: input);
+
+  Future<void> updateSyntheticCheck(String id, Map<String, Object?> input) =>
+      _send(
+        'PUT',
+        '/api/v1/synthetics/checks/${Uri.encodeComponent(id)}',
+        body: input,
+      );
+
+  Future<void> deleteSyntheticCheck(String id) =>
+      _send('DELETE', '/api/v1/synthetics/checks/${Uri.encodeComponent(id)}');
+
   /// One SLO: its budget, its burn windows and its burndown. The SLO itself
   /// is in the answer, which is why nothing asks `/slos/{id}` on its own.
   Future<SloResults> sloResults(String id) async => SloResults.fromJson(
@@ -1581,17 +1708,25 @@ class OpenlogClient {
 
   /// The integration settings that apply to one host, in the order they
   /// are applied, with the revisions the host has and has applied.
+  ///
+  /// Without [hostId]: every setting of the organization, the ones for all
+  /// hosts first.
   Future<IntegrationSettingsList> integrationSettings({
-    required String hostId,
+    String hostId = '',
   }) async => IntegrationSettingsList.fromJson(
     await _send(
       'GET',
       _listPath(
         '/api/v1/integrations/settings',
         '',
-        extra: {'host_id': hostId},
+        extra: {if (hostId.isNotEmpty) 'host_id': hostId},
       ),
     ),
+  );
+
+  Future<void> deleteIntegrationSetting(String id) => _send(
+    'DELETE',
+    '/api/v1/integrations/settings/${Uri.encodeComponent(id)}',
   );
 
   /// Stores a new setting.
@@ -1673,10 +1808,14 @@ class OpenlogClient {
   /// The agents themselves, ordered by host name.
   Future<FleetHostPage> fleetHosts({
     String q = '',
+    String version = '',
+    String state = '',
     int limit = 100,
     String? cursor,
   }) async {
     final query = <String, String>{'limit': '$limit'};
+    if (version.isNotEmpty) query['version'] = version;
+    if (state.isNotEmpty) query['state'] = state;
     if (cursor != null && cursor.isNotEmpty) query['cursor'] = cursor;
     if (q.trim().isNotEmpty) query['q'] = q.trim();
     return FleetHostPage.fromJson(
@@ -1686,6 +1825,72 @@ class OpenlogClient {
       ),
     );
   }
+
+  /// Keeps one agent at its version ([version] null) or at another, whatever
+  /// the policy says.
+  Future<void> setFleetOverride(String hostId, {String? version}) => _send(
+    'PUT',
+    '/api/v1/fleet/hosts/${Uri.encodeComponent(hostId)}/override',
+    body: {'action': version == null ? 'hold' : 'pin', 'version': ?version},
+  );
+
+  Future<void> clearFleetOverride(String hostId) => _send(
+    'DELETE',
+    '/api/v1/fleet/hosts/${Uri.encodeComponent(hostId)}/override',
+  );
+
+  /// What one host does about the PHP agent, whatever the policy says.
+  Future<void> setFleetPhpMode(String hostId, String mode) => _send(
+    'PUT',
+    '/api/v1/fleet/hosts/${Uri.encodeComponent(hostId)}/php-agent',
+    body: {'mode': mode},
+  );
+
+  Future<void> clearFleetPhpMode(String hostId) => _send(
+    'DELETE',
+    '/api/v1/fleet/hosts/${Uri.encodeComponent(hostId)}/php-agent',
+  );
+
+  /// The same for the Java agent.
+  Future<void> setFleetJavaMode(String hostId, String mode) => _send(
+    'PUT',
+    '/api/v1/fleet/hosts/${Uri.encodeComponent(hostId)}/java-agent',
+    body: {'mode': mode},
+  );
+
+  Future<void> clearFleetJavaMode(String hostId) => _send(
+    'DELETE',
+    '/api/v1/fleet/hosts/${Uri.encodeComponent(hostId)}/java-agent',
+  );
+
+  Future<void> setHostIdentityMode(String mode) =>
+      _send('PUT', '/api/v1/host-identity', body: {'mode': mode});
+
+  /// Each of these names the key it is about: one that appeared meanwhile is
+  /// never approved by accident.
+  Future<void> approveHostKey(String hostId, String fingerprint) => _send(
+    'POST',
+    '/api/v1/host-identity/hosts/${Uri.encodeComponent(hostId)}/approve',
+    body: {'fingerprint': fingerprint},
+  );
+
+  Future<void> rejectHostKey(String hostId, String fingerprint) => _send(
+    'POST',
+    '/api/v1/host-identity/hosts/${Uri.encodeComponent(hostId)}/reject',
+    body: {'fingerprint': fingerprint},
+  );
+
+  Future<void> revokeHostKey(String hostId, String fingerprint) => _send(
+    'POST',
+    '/api/v1/host-identity/hosts/${Uri.encodeComponent(hostId)}/revoke',
+    body: {'fingerprint': fingerprint},
+  );
+
+  /// Forgets a host: the next key that signs for it is bound to it.
+  Future<void> forgetHostIdentity(String hostId) => _send(
+    'DELETE',
+    '/api/v1/host-identity/hosts/${Uri.encodeComponent(hostId)}',
+  );
 
   /// Whether the organization checks host signatures, and how many hosts are
   /// in which state. An older server answers 404.
@@ -2147,13 +2352,159 @@ class OpenlogClient {
 
   /// One dashboard with its pages and widgets. The widgets carry queries, not
   /// data: each one is run separately with [runQuery].
-  Future<Dashboard> dashboard(String id) async => Dashboard.fromJson(
-    await _send('GET', '/api/v1/dashboards/${Uri.encodeComponent(id)}'),
+  ///
+  /// The JSON as it came, and so are the answers of every change: a dashboard
+  /// is saved as a whole, and what this build does not know has to go back.
+  Future<Map<String, Object?>> dashboard(String id) =>
+      _document('GET', '/api/v1/dashboards/${Uri.encodeComponent(id)}');
+
+  Future<Map<String, Object?>> createDashboard(Map<String, Object?> input) =>
+      _document('POST', '/api/v1/dashboards', input);
+
+  /// Replaces the document. 409 when `version` is not the stored one any more.
+  Future<Map<String, Object?>> updateDashboard(
+    String id,
+    Map<String, Object?> input,
+  ) => _document('PUT', '/api/v1/dashboards/${Uri.encodeComponent(id)}', input);
+
+  Future<void> deleteDashboard(String id) =>
+      _send('DELETE', '/api/v1/dashboards/${Uri.encodeComponent(id)}');
+
+  Future<Map<String, Object?>> duplicateDashboard(String id) => _document(
+    'POST',
+    '/api/v1/dashboards/${Uri.encodeComponent(id)}/duplicate',
+    const {},
   );
 
-  /// Runs one OQL query, which is what a dashboard widget holds.
-  Future<OqlResult> runQuery(String query) async => OqlResult.fromJson(
-    await _send('POST', '/api/v1/query', body: {'query': query}),
+  Future<Map<String, Object?>> exportDashboard(String id) =>
+      _document('GET', '/api/v1/dashboards/${Uri.encodeComponent(id)}/export');
+
+  Future<Map<String, Object?>> importDashboard(Map<String, Object?> file) =>
+      _document('POST', '/api/v1/dashboards/import', file);
+
+  /// Puts a widget under the others of a page, the first one without [pageId].
+  Future<Map<String, Object?>> addDashboardWidget(
+    String id,
+    Map<String, Object?> widget, {
+    String pageId = '',
+  }) => _document(
+    'POST',
+    '/api/v1/dashboards/${Uri.encodeComponent(id)}/widgets',
+    {if (pageId.isNotEmpty) 'page_id': pageId, 'widget': widget},
+  );
+
+  Future<DashboardVersionList> dashboardVersions(String id) async =>
+      DashboardVersionList.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/dashboards/${Uri.encodeComponent(id)}/versions',
+        ),
+      );
+
+  Future<DashboardVersionDetail> dashboardVersion(
+    String id,
+    int version,
+  ) async => DashboardVersionDetail.fromJson(
+    await _send(
+      'GET',
+      '/api/v1/dashboards/${Uri.encodeComponent(id)}/versions/$version',
+    ),
+  );
+
+  /// Saves an old version as the new one. 409 when [current] is not the stored
+  /// version any more.
+  Future<Map<String, Object?>> restoreDashboardVersion(
+    String id,
+    int version, {
+    required int current,
+  }) => _document(
+    'POST',
+    '/api/v1/dashboards/${Uri.encodeComponent(id)}/versions/$version/restore',
+    {'version': current},
+  );
+
+  Future<DashboardSharePage> dashboardShares(String id) async =>
+      DashboardSharePage.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/dashboards/${Uri.encodeComponent(id)}/shares',
+        ),
+      );
+
+  Future<DashboardShareCreated> createDashboardShare(
+    String id,
+    Map<String, Object?> input,
+  ) async => DashboardShareCreated.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/dashboards/${Uri.encodeComponent(id)}/shares',
+      body: input,
+    ),
+  );
+
+  Future<void> revokeDashboardShare(String id, String shareId) => _send(
+    'DELETE',
+    '/api/v1/dashboards/${Uri.encodeComponent(id)}/shares/${Uri.encodeComponent(shareId)}',
+  );
+
+  Future<DashboardReportPage> dashboardReports(String id) async =>
+      DashboardReportPage.fromJson(
+        await _send(
+          'GET',
+          '/api/v1/dashboards/${Uri.encodeComponent(id)}/reports',
+        ),
+      );
+
+  Future<void> createDashboardReport(String id, Map<String, Object?> input) =>
+      _send(
+        'POST',
+        '/api/v1/dashboards/${Uri.encodeComponent(id)}/reports',
+        body: input,
+      );
+
+  Future<void> updateDashboardReport(
+    String id,
+    String reportId,
+    Map<String, Object?> input,
+  ) => _send(
+    'PUT',
+    '/api/v1/dashboards/${Uri.encodeComponent(id)}/reports/${Uri.encodeComponent(reportId)}',
+    body: input,
+  );
+
+  Future<void> deleteDashboardReport(String id, String reportId) => _send(
+    'DELETE',
+    '/api/v1/dashboards/${Uri.encodeComponent(id)}/reports/${Uri.encodeComponent(reportId)}',
+  );
+
+  Future<Map<String, Object?>> _document(
+    String method,
+    String path, [
+    Map<String, Object?>? body,
+  ]) async {
+    final answer = await _send(method, path, body: body);
+    if (answer is Map<String, Object?>) return answer;
+    throw ApiShapeError(path, 'not an object');
+  }
+
+  /// Runs one OQL query, which is what a dashboard widget holds. [range] is
+  /// `from` and `to`, [variables] and [filters] are those of a dashboard.
+  Future<OqlResult> runQuery(
+    String query, {
+    Map<String, String>? range,
+    Map<String, Object?> variables = const {},
+    List<Map<String, Object?>> filters = const [],
+  }) async => OqlResult.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/query',
+      body: {
+        'query': query,
+        ...?range,
+        if (variables.isNotEmpty) 'variables': variables,
+        if (filters.isNotEmpty) 'filters': filters,
+      },
+    ),
   );
 
   /// Parses and plans a query without reading any telemetry.
@@ -2161,10 +2512,16 @@ class OpenlogClient {
   /// A query the server will not run answers 200 here with the reasons in
   /// it: this is how the console can say what is wrong before somebody
   /// spends a minute of ClickHouse on it.
-  Future<OqlValidation> validateQuery(String query) async =>
-      OqlValidation.fromJson(
-        await _send('POST', '/api/v1/query/validate', body: {'query': query}),
-      );
+  Future<OqlValidation> validateQuery(
+    String query, {
+    Map<String, Object?> variables = const {},
+  }) async => OqlValidation.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/query/validate',
+      body: {'query': query, if (variables.isNotEmpty) 'variables': variables},
+    ),
+  );
 
   /// The language itself: event types with their attributes, the functions
   /// and the keywords. With [eventType] also that type's frequent map keys
@@ -2303,14 +2660,47 @@ class OpenlogClient {
 
   /// One connection's recent polls, newest first: what each one collected,
   /// what it cost in provider requests and what failed.
-  Future<CloudRunList> cloudRuns(String id, {int limit = 50}) async =>
-      CloudRunList.fromJson(
-        await _send(
-          'GET',
-          '/api/v1/cloud/connections/${Uri.encodeComponent(id)}/runs'
-              '?limit=$limit',
-        ),
+  Future<CloudRunList> cloudRuns(
+    String id, {
+    String scope = '',
+    int limit = 50,
+  }) async => CloudRunList.fromJson(
+    await _send(
+      'GET',
+      '/api/v1/cloud/connections/${Uri.encodeComponent(id)}/runs'
+          '?limit=$limit${scope.isEmpty ? '' : '&scope=${Uri.encodeQueryComponent(scope)}'}',
+    ),
+  );
+
+  /// What each cloud provider asks for and which services it can be read
+  /// from: the form is built from this.
+  Future<CloudProviderCatalog> cloudProviders() async =>
+      CloudProviderCatalog.fromJson(
+        await _send('GET', '/api/v1/cloud/providers'),
       );
+
+  /// Stores a connection, a `CloudConnectionInput` of the contract.
+  Future<void> createCloudConnection(Map<String, Object?> input) =>
+      _send('POST', '/api/v1/cloud/connections', body: input);
+
+  /// Writes over one. Null `credentials` in [input] keep the stored ones.
+  Future<void> updateCloudConnection(String id, Map<String, Object?> input) =>
+      _send(
+        'PUT',
+        '/api/v1/cloud/connections/${Uri.encodeComponent(id)}',
+        body: input,
+      );
+
+  Future<void> deleteCloudConnection(String id) =>
+      _send('DELETE', '/api/v1/cloud/connections/${Uri.encodeComponent(id)}');
+
+  /// Makes one real call to the provider, with credentials that were typed or
+  /// with the stored ones of a connection. A 200 can say that it failed.
+  Future<CloudTestResult> testCloudConnection(
+    Map<String, Object?> input,
+  ) async => CloudTestResult.fromJson(
+    await _send('POST', '/api/v1/cloud/connections/test', body: input),
+  );
 
   /// The clusters with data in the window, by name.
   Future<KubernetesClusterPage> k8sClusters() async =>
@@ -2411,9 +2801,15 @@ class OpenlogClient {
 
   /// `status=true` asks the server to compute each SLO's budget, which is the
   /// only reason to look at this list on a phone.
-  Future<SloPage> slos({String q = ''}) async => SloPage.fromJson(
-    await _send('GET', _listPath('/api/v1/slos', q, extra: {'status': 'true'})),
-  );
+  /// Computing the budgets is the slow part, so a form that only needs the
+  /// names asks without [status].
+  Future<SloPage> slos({String q = '', bool status = true}) async =>
+      SloPage.fromJson(
+        await _send(
+          'GET',
+          _listPath('/api/v1/slos', q, extra: {if (status) 'status': 'true'}),
+        ),
+      );
 
   Future<SyntheticPage> synthetics({String q = ''}) async =>
       SyntheticPage.fromJson(
@@ -3154,6 +3550,185 @@ class OpenlogClient {
         await _send('GET', '/api/v1/installation/settings'),
       );
 
+  /// Changes what [patch] has in it: an InstallationSettingsPatch of the
+  /// contract.
+  Future<InstallationSettings> updateInstallation(
+    Map<String, Object?> patch,
+  ) async => InstallationSettings.fromJson(
+    await _send('PATCH', '/api/v1/installation/settings', body: patch),
+  );
+
+  /// Has the server request the heartbeat address now.
+  Future<InstallationHeartbeatTest> testHeartbeat() async =>
+      InstallationHeartbeatTest.fromJson(
+        await _send('POST', '/api/v1/installation/heartbeat/test'),
+      );
+
+  /// Queues a backup, which openlog-updater makes.
+  Future<void> runBackup() => _send('POST', '/api/v1/installation/backup/run');
+
+  /// A backup that is restored into a throw-away database.
+  Future<void> testBackup() =>
+      _send('POST', '/api/v1/installation/backup/test');
+
+  /// Makes a key pair. The server keeps neither of them; the private key is in
+  /// this answer only.
+  Future<InstallationBackupKey> createBackupKey() async =>
+      InstallationBackupKey.fromJson(
+        await _send('POST', '/api/v1/installation/backup/key'),
+      );
+
+  /// Sets the levels: a DiskSpaceSettingsInput, where null is the built-in one.
+  Future<DiskSpace> updateDiskSpace(Map<String, Object?> levels) async =>
+      DiskSpace.fromJson(
+        await _send('PUT', '/api/v1/storage/disk/settings', body: levels),
+      );
+
+  Future<DiskSpace> resetDiskSpace() async => DiskSpace.fromJson(
+    await _send('DELETE', '/api/v1/storage/disk/settings'),
+  );
+
+  /// The plans an operator can assign.
+  Future<PlanCatalog> plans() async =>
+      PlanCatalog.fromJson(await _send('GET', '/api/v1/plans'));
+
+  /// The plan of any organization, by its id or tenant id. Operators only.
+  Future<OrgPlan> orgPlan(String org) async => OrgPlan.fromJson(
+    await _send('GET', '/api/v1/admin/orgs/${Uri.encodeComponent(org)}/plan'),
+  );
+
+  Future<OrgPlan> updateOrgPlan(String org, Map<String, Object?> plan) async =>
+      OrgPlan.fromJson(
+        await _send(
+          'PUT',
+          '/api/v1/admin/orgs/${Uri.encodeComponent(org)}/plan',
+          body: plan,
+        ),
+      );
+
+  /// Scheduled and finished deletions of organizations. Operators only.
+  Future<List<OrgDeletion>> orgDeletions() async => _objects(
+    await _send('GET', '/api/v1/admin/org-deletions?limit=500'),
+    'deletions',
+    OrgDeletion.fromJson,
+  );
+
+  /// [immediate] leaves the grace period out.
+  Future<void> adminScheduleOrgDeletion(
+    String org, {
+    required String reason,
+    required bool immediate,
+  }) => _send(
+    'POST',
+    '/api/v1/admin/orgs/${Uri.encodeComponent(org)}/deletion',
+    body: {'reason': reason, 'immediate': immediate},
+  );
+
+  Future<void> adminCancelOrgDeletion(String id) => _send(
+    'POST',
+    '/api/v1/admin/org-deletions/${Uri.encodeComponent(id)}/cancel',
+  );
+
+  /// The certificates of one subject, found by the hash of its id.
+  Future<List<DeletionCertificate>> deletionCertificates(
+    String subjectHash,
+  ) async => _objects(
+    await _send(
+      'GET',
+      '/api/v1/admin/deletion-certificates?subject_hash=$subjectHash&limit=100',
+    ),
+    'certificates',
+    DeletionCertificate.fromJson,
+  );
+
+  /// What the public status page announces, for the operators who write it.
+  Future<List<StatusIncident>> statusIncidents() async => _objects(
+    await _send('GET', '/api/v1/admin/status/incidents'),
+    'incidents',
+    StatusIncident.fromJson,
+  );
+
+  /// Publishes a StatusIncidentInput of the contract.
+  Future<void> createStatusIncident(Map<String, Object?> incident) =>
+      _send('POST', '/api/v1/admin/status/incidents', body: incident);
+
+  Future<void> addStatusIncidentUpdate(
+    String id, {
+    required String status,
+    required String message,
+  }) => _send(
+    'POST',
+    '/api/v1/admin/status/incidents/${Uri.encodeComponent(id)}/updates',
+    body: {'status': status, 'message': message},
+  );
+
+  Future<void> deleteStatusIncident(String id) => _send(
+    'DELETE',
+    '/api/v1/admin/status/incidents/${Uri.encodeComponent(id)}',
+  );
+
+  /// Suspension, trial and support access of this organization. 404 where the
+  /// server has no accounts.
+  Future<OrgSaaSState> orgSaaSState() async =>
+      OrgSaaSState.fromJson(await _send('GET', '/api/v1/orgs/current/saas'));
+
+  /// Lets openlog support look at this organization for [duration], `24h` or
+  /// `7d`.
+  Future<OrgSaaSState> allowSupport(String duration) async =>
+      OrgSaaSState.fromJson(
+        await _send(
+          'PUT',
+          '/api/v1/orgs/current/support-access',
+          body: {'duration': duration},
+        ),
+      );
+
+  Future<OrgSaaSState> endSupport() async => OrgSaaSState.fromJson(
+    await _send('DELETE', '/api/v1/orgs/current/support-access'),
+  );
+
+  /// The exports of the organization, newest first. Owners only.
+  Future<DataExportList> orgExports() async =>
+      DataExportList.fromJson(await _send('GET', '/api/v1/data-exports'));
+
+  /// Queues one. [from] and [to] belong to [signals]; without any, only the
+  /// settings and records are exported.
+  Future<void> requestOrgExport({
+    List<String> signals = const [],
+    DateTime? from,
+    DateTime? to,
+  }) => _send(
+    'POST',
+    '/api/v1/data-exports',
+    body: {
+      'signals': signals,
+      if (signals.isNotEmpty) ...{
+        'from': from?.toUtc().toIso8601String(),
+        'to': to?.toUtc().toIso8601String(),
+      },
+    },
+  );
+
+  /// The archive of an export, of the organization or of this person.
+  Future<void> downloadExport(String id, Sink<List<int>> out) => _download(
+    '/api/v1/data-exports/${Uri.encodeComponent(id)}/download',
+    out,
+  );
+
+  /// The usage of a period as `csv` or `json`. Admins and owners.
+  Future<void> downloadUsage({
+    required String period,
+    required String format,
+    required Sink<List<int>> out,
+  }) => _download(
+    _listPath(
+      '/api/v1/usage/export',
+      '',
+      extra: {'period': period, 'format': format},
+    ),
+    out,
+  );
+
   /// What the organization used this billing period, against its plan.
   ///
   /// [period] is `current`, `previous` or a `YYYY-MM` month, as the server
@@ -3169,6 +3744,21 @@ class OpenlogClient {
       DashboardSettings.fromJson(
         await _send('GET', '/api/v1/dashboards/settings'),
       );
+
+  /// Both settings go in every time: one that is left out is taken away.
+  Future<DashboardSettings> updateDashboardSettings({
+    required bool shareLinks,
+    required List<String> reportDomains,
+  }) async => DashboardSettings.fromJson(
+    await _send(
+      'PUT',
+      '/api/v1/dashboards/settings',
+      body: {
+        'share_links_enabled': shareLinks,
+        'report_domains': reportDomains,
+      },
+    ),
+  );
 
   /// What the vulnerability catalog holds and when each feed last synced.
   ///
@@ -3221,6 +3811,16 @@ class OpenlogClient {
   Future<OrgQueryLimits> queryLimits() async =>
       OrgQueryLimits.fromJson(await _send('GET', '/api/v1/usage/query-limits'));
 
+  /// Sets the organization's own limits; null inherits.
+  Future<OrgQueryLimits> updateQueryLimits(Map<String, Object?> limits) async =>
+      OrgQueryLimits.fromJson(
+        await _send('PUT', '/api/v1/usage/query-limits', body: limits),
+      );
+
+  Future<OrgQueryLimits> resetQueryLimits() async => OrgQueryLimits.fromJson(
+    await _send('DELETE', '/api/v1/usage/query-limits'),
+  );
+
   Future<UsageOverview> usage({String period = ''}) async =>
       UsageOverview.fromJson(
         await _send(
@@ -3257,6 +3857,19 @@ class OpenlogClient {
   Future<SourceMapPage> sourceMaps() async =>
       SourceMapPage.fromJson(await _send('GET', '/api/v1/source-maps'));
 
+  /// Stores the map of [script] for [app], in place of the one held for it.
+  Future<void> uploadSourceMap({
+    required String app,
+    required String script,
+    required List<int> file,
+  }) => _send(
+    'POST',
+    _listPath('/api/v1/source-maps', '', extra: {'app': app, 'script': script}),
+    bytes: file,
+    // The time is for the whole upload, which a phone network makes long.
+    within: const Duration(minutes: 5),
+  );
+
   Future<void> deleteSourceMap(String id) =>
       _send('DELETE', '/api/v1/source-maps/${Uri.encodeComponent(id)}');
 
@@ -3290,10 +3903,17 @@ class OpenlogClient {
       LicenseKeyPage.fromJson(await _send('GET', '/api/v1/license-keys'));
 
   /// Makes one. The generated value comes back once and never again.
-  Future<LicenseKeyCreated> createLicenseKey(String name) async =>
-      LicenseKeyCreated.fromJson(
-        await _send('POST', '/api/v1/license-keys', body: {'name': name}),
-      );
+  /// With [value] the key has that value, which is stored as a hash only.
+  Future<LicenseKeyCreated> createLicenseKey(
+    String name, {
+    String? value,
+  }) async => LicenseKeyCreated.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/license-keys',
+      body: {'name': name, 'key': ?value},
+    ),
+  );
 
   /// Revokes one. Ingest keeps accepting it for up to the auth cache TTL,
   /// which is the server's own behaviour and worth saying on screen.
@@ -3306,8 +3926,17 @@ class OpenlogClient {
   Future<ApiKeyCreated> createApiKey({
     required String name,
     required String role,
+    DateTime? expiresAt,
   }) async => ApiKeyCreated.fromJson(
-    await _send('POST', '/api/v1/api-keys', body: {'name': name, 'role': role}),
+    await _send(
+      'POST',
+      '/api/v1/api-keys',
+      body: {
+        'name': name,
+        'role': role,
+        'expires_at': ?expiresAt?.toUtc().toIso8601String(),
+      },
+    ),
   );
 
   /// Revokes one, effective immediately.
@@ -3322,24 +3951,16 @@ class OpenlogClient {
   /// Exactly one allowlist goes with the kind -- `origins` for a browser
   /// key, `app_ids` for a mobile one -- and sending the other, or neither,
   /// is a 400. The screen asks for the one that belongs to the choice.
-  Future<BrowserKeyCreated> createBrowserKey({
-    required String name,
-    required String serviceName,
-    required String kind,
-    required List<String> allowlist,
-    String environment = '',
-  }) async => BrowserKeyCreated.fromJson(
-    await _send(
-      'POST',
-      '/api/v1/browser-keys',
-      body: {
-        'name': name,
-        'service_name': serviceName,
-        if (environment.isNotEmpty) 'environment': environment,
-        'kind': kind,
-        if (kind == 'mobile') 'app_ids': allowlist else 'origins': allowlist,
-      },
-    ),
+  Future<BrowserKeyCreated> createBrowserKey(Map<String, Object?> key) async =>
+      BrowserKeyCreated.fromJson(
+        await _send('POST', '/api/v1/browser-keys', body: key),
+      );
+
+  /// Replaces what a key may do. Its value stays, so the page does not change.
+  Future<void> updateBrowserKey(String id, Map<String, Object?> key) => _send(
+    'PUT',
+    '/api/v1/browser-keys/${Uri.encodeComponent(id)}',
+    body: key,
   );
 
   Future<void> revokeBrowserKey(String id) =>
@@ -3765,12 +4386,91 @@ class OpenlogClient {
   Future<SecurityRuleList> securityRules() async =>
       SecurityRuleList.fromJson(await _send('GET', '/api/v1/security/rules'));
 
+  /// A rule as YAML, as a form, or a line of the log to start one from: exactly
+  /// one of [source], [form] and [line]. [copy] makes a rule of one's own out
+  /// of a built-in one.
+  Future<SecurityRuleConversion> convertSecurityRule({
+    String? source,
+    bool copy = false,
+    SecurityRuleForm? form,
+    SecurityRuleRecentLine? line,
+  }) async => SecurityRuleConversion.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/security/rules/form',
+      body: {
+        if (source != null) ...{'source': source, 'copy': copy},
+        if (form != null) 'form': form.toJson(),
+        if (line != null)
+          'line': {'program': line.program, 'message': line.message},
+      },
+    ),
+  );
+
+  /// What a rule that nobody stored yet would have done. [input] has the rule as
+  /// source or form, lines to try it with, and hours of stored logs.
+  Future<SecurityRulePreview> previewSecurityRule(
+    Map<String, Object?> input,
+  ) async => SecurityRulePreview.fromJson(
+    await _send('POST', '/api/v1/security/rules/preview', body: input),
+  );
+
+  Future<List<SecurityRuleTemplate>> securityRuleTemplates(String lang) async {
+    final body = await _send(
+      'GET',
+      '/api/v1/security/rules/templates?lang=$lang',
+    );
+    return [
+      for (final t in (body as Map)['templates'] as List)
+        SecurityRuleTemplate.fromJson(t),
+    ];
+  }
+
+  /// The newest lines of the system log, one of each shape.
+  Future<List<SecurityRuleRecentLine>> securityRuleLines({
+    String q = '',
+    String program = '',
+    int hours = 24,
+  }) async {
+    final query = <String, String>{
+      if (q.isNotEmpty) 'q': q,
+      if (program.isNotEmpty) 'program': program,
+      'hours': '$hours',
+    };
+    final body = await _send(
+      'GET',
+      '/api/v1/security/rules/lines?${Uri(queryParameters: query).query}',
+    );
+    return [
+      for (final l in (body as Map)['lines'] as List)
+        SecurityRuleRecentLine.fromJson(l),
+    ];
+  }
+
+  Future<void> createSecurityRule(String source) =>
+      _send('POST', '/api/v1/security/rules', body: {'source': source});
+
+  Future<void> updateSecurityRule(String id, String source) => _send(
+    'PUT',
+    '/api/v1/security/rules/${Uri.encodeComponent(id)}',
+    body: {'source': source},
+  );
+
+  Future<void> deleteSecurityRule(String id) =>
+      _send('DELETE', '/api/v1/security/rules/${Uri.encodeComponent(id)}');
+
+  Future<void> enableSecurityRule(String id, {required bool enabled}) => _send(
+    'PUT',
+    '/api/v1/security/rules/${Uri.encodeComponent(id)}/enabled',
+    body: {'enabled': enabled},
+  );
+
   /// The latest run of every external scanner and scope.
   Future<SecurityScanPage> securityScans() async =>
       SecurityScanPage.fromJson(await _send('GET', '/api/v1/security/scans'));
 
   /// openlog-scanner: whether the installation offers it, its settings and the
-  /// scanners that asked for work. What it scans is chosen on the web.
+  /// scanners that asked for work.
   Future<SecurityScanner> securityScanner() async =>
       SecurityScanner.fromJson(await _send('GET', '/api/v1/security/scanner'));
 
@@ -3778,6 +4478,45 @@ class OpenlogClient {
       SecurityScanTargetPage.fromJson(
         await _send('GET', '/api/v1/security/scanner/targets'),
       );
+
+  /// Whether and when scans run, and the consent to them.
+  Future<void> updateSecurityScanner(Map<String, Object?> settings) =>
+      _send('PUT', '/api/v1/security/scanner/settings', body: settings);
+
+  /// What can become a target.
+  Future<SecurityScanCandidates> securityScanCandidates() async =>
+      SecurityScanCandidates.fromJson(
+        await _send('GET', '/api/v1/security/scanner/candidates'),
+      );
+
+  Future<void> createSecurityScanTarget(Map<String, Object?> target) =>
+      _send('POST', '/api/v1/security/scanner/targets', body: target);
+
+  Future<void> updateSecurityScanTarget(
+    String id,
+    Map<String, Object?> target,
+  ) => _send(
+    'PUT',
+    '/api/v1/security/scanner/targets/${Uri.encodeComponent(id)}',
+    body: target,
+  );
+
+  Future<void> deleteSecurityScanTarget(String id) => _send(
+    'DELETE',
+    '/api/v1/security/scanner/targets/${Uri.encodeComponent(id)}',
+  );
+
+  /// Looks for the proof that a domain is the organization's.
+  Future<void> verifySecurityScanTarget(String id) => _send(
+    'POST',
+    '/api/v1/security/scanner/targets/${Uri.encodeComponent(id)}/verify',
+  );
+
+  /// Scans it at the next moment inside the time window.
+  Future<void> runSecurityScanTarget(String id) => _send(
+    'POST',
+    '/api/v1/security/scanner/targets/${Uri.encodeComponent(id)}/run',
+  );
 
   /// The last runs, newest first.
   Future<SecurityScanJobList> securityScanJobs({
@@ -3867,10 +4606,6 @@ class OpenlogClient {
     'DELETE',
     '/api/v1/security/telegram/links/${Uri.encodeComponent(userId)}',
   );
-
-  /// The plans of this installation.
-  Future<List<Plan>> plans() async =>
-      PlanCatalog.fromJson(await _send('GET', '/api/v1/plans')).plans;
 
   /// Whether this person operates the installation. An older server says no to
   /// a phone; then only the scanner may be allowed from here, if it says so.
@@ -4682,13 +5417,21 @@ class OpenlogClient {
     return [
       if (keys is List)
         for (final k in keys)
-          if (k is Map<String, Object?>) APIKey.fromJson(k).name,
+          if (k is Map<String, Object?>)
+            if (APIKey.fromJson(k) case final key)
+              '${key.name} (${key.prefix}…)',
     ];
   }
 
   /// Removes a member. Any member may remove themselves, which is leaving.
   Future<void> removeMember(String userId) =>
       _send('DELETE', '/api/v1/members/${Uri.encodeComponent(userId)}');
+
+  /// Removes the second factor of a member who lost it.
+  Future<void> resetMemberTwoFactor(String userId) => _send(
+    'DELETE',
+    '/api/v1/members/${Uri.encodeComponent(userId)}/two-factor',
+  );
 
   /// The invitations nobody has accepted yet.
   Future<InvitationPage> invitations({bool includeExpired = false}) async =>
@@ -4730,14 +5473,43 @@ class OpenlogClient {
 
   /// Changes the password. The server revokes the person's other sessions,
   /// which is why this screen says so before asking.
-  Future<void> changePassword({
-    required String currentPassword,
-    required String newPassword,
-  }) => _send(
+  ///
+  /// The current one is not sent along: the server asks for it, and for a
+  /// code, as the proof for this request (D-198).
+  Future<void> changePassword(String newPassword) => _send(
     'POST',
     '/api/v1/auth/password',
-    body: {'current_password': currentPassword, 'new_password': newPassword},
+    body: {'new_password': newPassword},
   );
+
+  /// Begins the setup of a second factor: its key, and the address that an
+  /// authenticator app takes it from. Both are in this answer only.
+  Future<TwoFactorSetup> startTwoFactor() async => TwoFactorSetup.fromJson(
+    await _send('POST', '/api/v1/auth/two-factor', body: const {}),
+  );
+
+  /// Turns it on with the first code of the app. Answers the recovery codes,
+  /// once.
+  Future<List<String>> confirmTwoFactor(String code) async =>
+      RecoveryCodes.fromJson(
+        await _send(
+          'POST',
+          '/api/v1/auth/two-factor/confirm',
+          body: {'code': code},
+        ),
+      ).recoveryCodes;
+
+  Future<void> disableTwoFactor() =>
+      _send('POST', '/api/v1/auth/two-factor/disable', body: const {});
+
+  /// New recovery codes; the old ones stop working.
+  Future<List<String>> renewRecoveryCodes() async => RecoveryCodes.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/auth/two-factor/recovery-codes',
+      body: const {},
+    ),
+  ).recoveryCodes;
 
   /// Sets the language the server writes in: alert e-mails, generated rule
   /// names. Not the app's own language, which follows the phone.
@@ -4765,21 +5537,147 @@ class OpenlogClient {
     String path, {
     Map<String, Object?>? body,
     List<int>? bytes,
-  }) async {
-    try {
-      return await _sendOnce(method, path, body: body, bytes: bytes);
-    } on ApiException catch (e) {
-      final ask = onStepUp;
-      if (!e.needsStepUp || ask == null) rethrow;
-      // Several requests can run into it at once; the person is asked once.
-      final asking = _steppingUp ??= ask().whenComplete(
-        () => _steppingUp = null,
-      );
-      if (!await asking) {
-        throw ApiException(403, code: 'step_up_cancelled', message: e.message);
+    Duration? within,
+  }) => _proving(
+    '$method ${path.split('?').first}',
+    (confirmation) => _sendOnce(
+      method,
+      path,
+      body: body,
+      bytes: bytes,
+      within: within,
+      confirmation: confirmation,
+    ),
+  );
+
+  /// Runs [send], and once more after the person has proved themselves when the
+  /// server asks for that. [request] is what they prove it for.
+  Future<T> _proving<T>(
+    String request,
+    Future<T> Function(String? confirmation) send,
+  ) async {
+    String? confirmation;
+    String? asked;
+    while (true) {
+      try {
+        return await send(confirmation);
+      } on ApiException catch (e) {
+        if (onStepUp == null || !(e.needsStepUp || e.needsConfirmation)) {
+          rethrow;
+        }
+        // Once, unless the answer went to another request that waited for the
+        // same question, and this one needs its own.
+        if (confirmation != null || asked == e.code) rethrow;
+        asked = e.code;
+        final (given, mine) = await _steppingUpFor(
+          request,
+          once: e.needsConfirmation,
+        );
+        if (!given) {
+          throw ApiException(
+            403,
+            code: 'step_up_cancelled',
+            message: e.message,
+          );
+        }
+        confirmation = mine;
       }
-      return _sendOnce(method, path, body: body, bytes: bytes);
     }
+  }
+
+  /// Asks the person to prove themselves, and answers whether they did and what
+  /// [request] carries to show it. Several requests can run into it at once:
+  /// they share one question, unless one needs a proof of its own ([once]).
+  Future<(bool, String?)> _steppingUpFor(
+    String request, {
+    required bool once,
+  }) async {
+    while (_steppingUp != null) {
+      final given = await _steppingUp!;
+      if (!once || !given) return (given, null);
+    }
+    final ask = onStepUp;
+    if (ask == null) return (false, null);
+    _confirming = request;
+    confirmingOnce = once;
+    _confirmation = null;
+    final given = await (_steppingUp = ask().whenComplete(() {
+      _steppingUp = null;
+      _confirming = null;
+      confirmingOnce = false;
+    }));
+    final mine = _confirmation;
+    _confirmation = null;
+    return (given, mine);
+  }
+
+  /// Writes the answer to [out] as it arrives: an archive can be larger than
+  /// what the phone has in memory.
+  Future<void> _download(String path, Sink<List<int>> out) => _proving(
+    'GET ${path.split('?').first}',
+    (confirmation) async {
+      final request = http.Request('GET', _uri(path))
+        ..headers.addAll(_headers(path))
+        ..headers['accept'] = '*/*';
+      if (confirmation != null) {
+        request.headers['x-openlog-confirmation'] = confirmation;
+      }
+      final http.StreamedResponse answer;
+      try {
+        // The server may have to fetch it first.
+        answer = await _http.send(request).timeout(const Duration(minutes: 1));
+        if (answer.statusCode == 200) {
+          await _copy(answer.stream, out);
+          return;
+        }
+      } on TimeoutException catch (e) {
+        throw ApiUnreachable(baseUrl, e);
+      } on http.ClientException catch (e) {
+        throw ApiUnreachable(baseUrl, e);
+      } on SocketException catch (e) {
+        throw ApiUnreachable(baseUrl, e);
+      } on HandshakeException catch (e) {
+        throw ApiUnreachable(baseUrl, e);
+      }
+      throw _error(await http.Response.fromStream(answer));
+    },
+  );
+
+  /// Passes [from] on to [out], and gives up after a minute without a byte.
+  Future<void> _copy(Stream<List<int>> from, Sink<List<int>> out) {
+    final done = Completer<void>();
+    late final StreamSubscription<List<int>> bytes;
+    Timer? quiet;
+    void end([Object? error, StackTrace? trace]) {
+      if (done.isCompleted) return;
+      quiet?.cancel();
+      unawaited(bytes.cancel());
+      error == null ? done.complete() : done.completeError(error, trace);
+    }
+
+    void wait() {
+      quiet?.cancel();
+      quiet = Timer(
+        const Duration(minutes: 1),
+        () => end(TimeoutException('nothing came for a minute')),
+      );
+    }
+
+    bytes = from.listen(
+      (b) {
+        if (done.isCompleted) return;
+        wait();
+        try {
+          out.add(b);
+        } catch (e, trace) {
+          end(e, trace); // the phone is full
+        }
+      },
+      onDone: end,
+      onError: end,
+    );
+    wait();
+    return done.future;
   }
 
   Future<Object?> _sendOnce(
@@ -4787,9 +5685,14 @@ class OpenlogClient {
     String path, {
     Map<String, Object?>? body,
     List<int>? bytes,
+    String? confirmation,
+    Duration? within,
   }) async {
     final request = http.Request(method, _uri(path))
       ..headers.addAll(_headers(path, json: body != null));
+    if (confirmation != null) {
+      request.headers['x-openlog-confirmation'] = confirmation;
+    }
     if (body != null) request.body = jsonEncode(body);
     if (bytes != null) {
       request.headers['content-type'] = 'application/octet-stream';
@@ -4799,10 +5702,13 @@ class OpenlogClient {
     http.Response response;
     try {
       response = await http.Response.fromStream(
-        await _http.send(request).timeout(timeout),
+        await _http.send(request).timeout(within ?? timeout),
       );
     } on TimeoutException catch (e) {
-      throw ApiUnreachable(baseUrl, 'no answer in ${timeout.inSeconds}s ($e)');
+      throw ApiUnreachable(
+        baseUrl,
+        'no answer in ${(within ?? timeout).inSeconds}s ($e)',
+      );
     } catch (e) {
       // SocketException, HandshakeException, ClientException: all of them mean
       // the same thing to the person reading the screen.
@@ -4824,12 +5730,16 @@ class OpenlogClient {
         );
       }
     }
-    final error = _error(response);
-    if (error.code == 'support_session_ended') onSupportEnded?.call();
-    throw error;
+    throw _error(response);
   }
 
   ApiException _error(http.Response response) {
+    final error = _read(response);
+    if (error.code == 'support_session_ended') onSupportEnded?.call();
+    return error;
+  }
+
+  ApiException _read(http.Response response) {
     try {
       final body = jsonDecode(response.body);
       if (body is Map) {

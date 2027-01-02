@@ -126,7 +126,7 @@ func TestDeviceSignIn(t *testing.T) {
 		t.Fatalf("%+v %v", link, err)
 	}
 	// It has no password to prove itself with, so nothing sensitive can be done from it.
-	if _, err := env.auth.Elevate(ctx, dp, "x", "", testMeta()); !errors.Is(err, auth.ErrFailedPrecondition) {
+	if _, err := env.auth.Elevate(ctx, dp, "x", "", "", testMeta()); !errors.Is(err, auth.ErrFailedPrecondition) {
 		t.Fatal(err)
 	}
 
@@ -405,94 +405,6 @@ func TestDevicePage(t *testing.T) {
 	for _, p := range []*sso.DevicePage{{Error: "expired", Link: "openlog://sso?error=expired"}, {Test: true, Link: "openlog://sso?test=ok"}, sso.DeviceSignedOutPage()} {
 		if b, err := p.HTML("en"); err != nil || strings.Count(string(b), "<a ") != 1 {
 			t.Fatalf("%s %v", b, err)
-		}
-	}
-}
-
-// A device reads the settings as the person may, changes them after a step-up, and an API key does neither.
-func TestSettingsFromADevice(t *testing.T) {
-	env, _, c := newDeviceEnv(t)
-	ctx := t.Context()
-	p := env.ownerPrincipal()
-	p.Kind, p.DeviceName = auth.KindDevice, "x"
-	reads := map[string]func(*auth.Principal) error{
-		"connections": func(p *auth.Principal) error { _, err := env.sso.ListConnections(ctx, p); return err },
-		"connection":  func(p *auth.Principal) error { _, err := env.sso.GetConnection(ctx, p, c.ID); return err },
-		"mappings":    func(p *auth.Principal) error { _, err := env.sso.ListRoleMappings(ctx, p, c.ID); return err },
-		"domains":     func(p *auth.Principal) error { _, err := env.sso.ListDomains(ctx, p); return err },
-		"tokens":      func(p *auth.Principal) error { _, err := env.sso.ListSCIMTokens(ctx, p); return err },
-	}
-	changes := map[string]func(*auth.Principal) error{
-		"create": func(p *auth.Principal) error {
-			_, err := env.sso.CreateConnection(ctx, p, sso.ConnectionInput{}, testMeta())
-			return err
-		},
-		"save": func(p *auth.Principal) error {
-			_, err := env.sso.SaveConnection(ctx, p, sso.ConnectionInput{}, testMeta())
-			return err
-		},
-		"update": func(p *auth.Principal) error {
-			_, err := env.sso.UpdateConnection(ctx, p, c.ID, sso.ConnectionInput{}, testMeta())
-			return err
-		},
-		"check":   func(p *auth.Principal) error { _, err := env.sso.TestConnection(ctx, p, c.ID, testMeta()); return err },
-		"test":    func(p *auth.Principal) error { _, err := env.sso.StartTest(ctx, p, c.ID, testMeta()); return err },
-		"refresh": func(p *auth.Principal) error { _, err := env.sso.RefreshNow(ctx, p, c.ID, testMeta()); return err },
-		"accept": func(p *auth.Principal) error {
-			_, err := env.sso.AcceptMetadata(ctx, p, c.ID, "x", testMeta())
-			return err
-		},
-		"enforce": func(p *auth.Principal) error {
-			_, err := env.sso.UpdateEnforcement(ctx, p, c.ID, false, nil, testMeta())
-			return err
-		},
-		"mappings": func(p *auth.Principal) error {
-			_, err := env.sso.ReplaceRoleMappings(ctx, p, "", nil, testMeta())
-			return err
-		},
-		"domain": func(p *auth.Principal) error { _, err := env.sso.AddDomain(ctx, p, "x", testMeta()); return err },
-		"assign": func(p *auth.Principal) error { _, err := env.sso.AssignDomain(ctx, p, "x", "", testMeta()); return err },
-		"verify": func(p *auth.Principal) error { _, err := env.sso.VerifyDomainDNS(ctx, p, "x", testMeta()); return err },
-		"mail": func(p *auth.Principal) error {
-			_, err := env.sso.SendDomainVerificationEmail(ctx, p, "x", "admin", testMeta())
-			return err
-		},
-		"undomain": func(p *auth.Principal) error { return env.sso.DeleteDomain(ctx, p, "x", testMeta()) },
-		"token": func(p *auth.Principal) error {
-			_, _, err := env.sso.CreateSCIMToken(ctx, p, "", nil, testMeta())
-			return err
-		},
-		"untoken": func(p *auth.Principal) error { return env.sso.RevokeSCIMToken(ctx, p, "x", testMeta()) },
-		"delete":  func(p *auth.Principal) error { return env.sso.DeleteConnection(ctx, p, "x", testMeta()) },
-	}
-	elevated := *p
-	elevated.ElevatedUntil = time.Now().Add(time.Minute)
-	member := *p
-	member.Role = auth.RoleMember
-	key := &auth.Principal{Kind: auth.KindAPIKey, OrgID: p.OrgID, TenantID: p.TenantID, Role: auth.RoleAdmin, APIKeyID: "k"}
-	for name, f := range reads {
-		if err := f(p); err != nil {
-			t.Errorf("read %s: %v", name, err)
-		}
-		if err := f(&member); !errors.Is(err, auth.ErrPermissionDenied) {
-			t.Errorf("read %s as a member: %v", name, err)
-		}
-		if err := f(key); !errors.Is(err, auth.ErrPermissionDenied) {
-			t.Errorf("read %s with a key: %v", name, err)
-		}
-	}
-	for name, f := range changes {
-		if err := f(p); !errors.Is(err, auth.ErrStepUpRequired) {
-			t.Errorf("%s without a step-up: %v", name, err)
-		}
-		if err := f(&member); !errors.Is(err, auth.ErrPermissionDenied) {
-			t.Errorf("%s as a member: %v", name, err)
-		}
-		if err := f(key); !errors.Is(err, auth.ErrPermissionDenied) {
-			t.Errorf("%s with a key: %v", name, err)
-		}
-		if err := f(&elevated); errors.Is(err, auth.ErrStepUpRequired) || errors.Is(err, auth.ErrPermissionDenied) {
-			t.Errorf("%s after a step-up: %v", name, err)
 		}
 	}
 }

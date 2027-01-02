@@ -468,6 +468,10 @@ cross-widget filters, several pages, version history (diff and restore), import/
 links and scheduled PDF-quality PNG reports by e-mail. A billboard can compare against the previous period
 and say so.
 
+The mobile app builds and shares them too. It shows the widgets in one column, in reading order. The arrows change that
+order and **Size** the width and height on the web's grid; only a widget that is in the way moves. If somebody else saved
+the dashboard in the meantime, nothing is overwritten: the app asks you to reload it.
+
 ---
 
 ## Inventory
@@ -522,6 +526,8 @@ addresses, big proxies and what you protect are refused. Off until you set up a 
 
 **Learning and expected logins:** three rules learn for 7 days what is normal on a host. The console says so, shows what they learned, and lets you end it. Mark logins and uses of `sudo` as expected, one by one or from a list, and in strict mode everything else is reported. See
 [Who logs in, and what you expect](guide/expected-logins.md).
+
+**Rules of your own** are written with a form: start from a line in the log, say what the finding should say, and see what the rule would have done with your stored logs before you save it. See [Write a rule](guide/write-a-rule.md).
 
 **Compliance** shows which controls of CIS Controls v8, ISO/IEC 27001:2022 Annex A and the technical measures of KVKK openlog watches a part of, and what is open. It is no certification, and a control that
 nothing watches says "Not monitored". "3 open" leads to the three.

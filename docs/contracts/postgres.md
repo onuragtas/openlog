@@ -133,12 +133,16 @@ ago (hourly, from every API pod; idempotent).
 
 A device session is one table row away from a browser session on purpose: the same user, the same
 membership role, the same revocation, so `GET /api/v1/sessions` lists a phone beside a browser and
-`DELETE /api/v1/sessions/{id}` signs it out. `kind` is what `auth.Allow` reads to refuse a device every
-user-only operation ([api.md](api.md), [11-mobile-console.md](../plan/11-mobile-console.md) §3.2).
+`DELETE /api/v1/sessions/{id}` signs it out. `kind` is what `auth.Allow` reads to refuse a device the
+user-only operations it has not been proved for ([api.md](api.md), [11-mobile-console.md](../plan/11-mobile-console.md) §3.2).
 
 ### `device_elevations` (`0152_device_elevation`)
 `session_id` (primary key, cascades), `org_id`, `credential`, `created_at`, `expires_at`. For ten minutes a device session may do the operations of [Step-up on a device](api.md#step-up-on-a-device) in one organization (D-181).
 `credential` is a SHA-256 over the password hash and the time the second factor was turned on, so that a change of either ends it. Rows are deleted a day after they expire. An older api pod does not know the table and refuses these operations to every device.
+
+### `device_confirmations` (`0165_device_confirmation`)
+`session_id` (primary key, cascades), `org_id` (NULL: the session acts in no organization), `token_hash`, `request` (method and path), `credential` (as above), `created_at`, `expires_at`. A proof for one request of a device session (D-198). The request deletes the row, whatever
+becomes of it; others are deleted a day after they expire.
 
 ### `invitations`
 `id`, `org_id`, `email`, `role`, `token_hash` (UNIQUE), `invited_by`, `created_at`, `expires_at`
