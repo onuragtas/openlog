@@ -105,7 +105,7 @@ export function overviewOf(range: keyof typeof RANGES, scenario: OverviewScenari
   const changes = [
     change({ kind: "deployment", at: deployment.at, name: "frontend", environment: "prod", version: "1.9.4", previous_version: "1.9.3" }),
     change({ at: ago(4 * HOUR), name: "web-1", host_id: HOST_IDS.web, category: "package", change_kind: "changed", count: 12, names: ["curl", "nginx", "openssl"] }),
-    change({ kind: "incident_ended", at: ago(9 * HOUR), name: "shop", duration_seconds: 480, incident: incidentOf({ id: MOCK_ALERT_IDS.incidents.old, rule_name: "Synthetic check failing", subject: "Catalog API", measure: null, state: "resolved" }) }),
+    change({ kind: "incident_ended", at: ago(9 * HOUR), name: "shop", duration_seconds: 480, incident: incidentOf({ id: MOCK_ALERT_IDS.incidents.old, rule_name: "Synthetic check failing", subject: "Catalog API", measure: null, state: "resolved", opened_at: ago(9 * HOUR + 8 * MIN), resolved_at: ago(9 * HOUR) }) }),
     change({ kind: "agent_update", at: ago(11 * HOUR), version: "0.1.185", previous_version: "0.1.184", count: 6 }),
     change({ at: ago(13 * HOUR), name: "web-1", host_id: HOST_IDS.web, category: "container", change_kind: "added", count: 2, names: ["shop-cache-1", "shop-web-3"] }),
     change({ kind: "host_new", at: ago(20 * HOUR), name: "worker-3", host_id: HOST_IDS.worker }),

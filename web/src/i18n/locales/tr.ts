@@ -313,7 +313,6 @@ export const tr: Messages = {
       day: "{{day}}: {{opened}} açıldı, {{fixed}} düzeltildi",
       covered: "{{count}} Linux sunucusundan {{watched}} tanesi izleniyor",
       silent_one: "{{names}} sunucusunun sensörü sessiz", silent_other: "{{count}} sensör sessiz: {{names}}",
-      uncovered_one: "{{count}} Linux sunucusunda sensör yok", uncovered_other: "{{count}} Linux sunucusunda sensör yok",
     },
     checks: {
       title: "Kontroller",
@@ -321,7 +320,6 @@ export const tr: Messages = {
       start: "Sitenize bir kontrol ekleyin",
       synthetics: "Site kontrolleri", jobs: "Zamanlanmış işler", slos: "Hedefler (SLO)", backup: "openlog'un kendi yedeği",
       allGood: "{{count}} tanesi de iyi", failing: "{{count}} taneden {{failing}} tanesi başarısız",
-      uptime: "{{uptime}} ayakta",
       history: "{{name}}: {{uptime}} ayakta, aralığın {{count}} parçasından {{failed}} tanesinde hata var",
       status: { ok: "zamanında", failed: "başarısız", late: "haber vermedi", waiting: "henüz çalışmadı" },
       used: "hata payının {{used}} kadarı kullanıldı", noRequests: "henüz istek yok",
@@ -347,7 +345,6 @@ export const tr: Messages = {
       reset: "Olağan sıra",
       saveFailed: "Değişikliğiniz kaydedilemedi.",
     },
-    chart: { maximum: "en yüksek {{value}}", latest: "son {{value}}", before: "{{before}} {{value}}" },
   },
   fleet: {
     title: "Agent'lar",

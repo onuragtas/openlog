@@ -11,7 +11,7 @@ import 'package:openlog_mobile/src/storage/prefs.dart';
 import 'package:openlog_mobile/src/time_range.dart';
 import 'package:openlog_mobile/src/ui/app_shell.dart';
 
-import 'app_test.dart' show ScriptedAlerts, ScriptedSession, me;
+import 'app_test.dart' show NoOverview, ScriptedAlerts, ScriptedSession, me;
 
 void main() {
   group('the chosen interval', () {
@@ -112,6 +112,7 @@ void main() {
       final alerts = ScriptedAlerts();
       final sections = Sections(
         client: OpenlogClient(baseUrl: 'http://127.0.0.1:1'),
+        overview: NoOverview(), // so that the alerts are on view
         alerts: alerts,
       );
       addTearDown(sections.dispose);

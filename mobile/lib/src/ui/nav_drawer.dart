@@ -1,7 +1,7 @@
 // The web's sidebar, as a phone drawer.
 //
 // The web collapses the same menu into a left Sheet below `lg`, so this is not
-// a mobile-only invention: it is the same eight entries, the same order and the
+// a mobile-only invention: it is the same nine entries, the same order and the
 // same labels.
 import 'package:flutter/material.dart';
 
@@ -14,6 +14,7 @@ import 'theme.dart';
 /// Every screen the app has, by name: what the shell keeps its lists in step
 /// with is the order of [navItems], and nobody should write that as a number.
 enum NavId {
+  overview,
   addData,
   hosts,
   containers,
@@ -57,6 +58,7 @@ class NavItem {
 /// The shell's screens, in the order it builds them. What the drawer shows,
 /// and where, is [navTree].
 final navItems = <NavItem>[
+  NavItem(NavId.overview, Icons.speed_outlined, (l) => l.navOverview),
   NavItem(NavId.addData, Icons.add_circle_outline, (l) => l.navAddData),
   NavItem(NavId.hosts, Icons.dns_outlined, (l) => l.navHosts),
   NavItem(NavId.containers, Icons.inventory_2_outlined, (l) => l.navContainers),
@@ -117,9 +119,10 @@ class NavNode {
   final List<NavId> ids;
 }
 
-/// The web's eight entries (web/src/lib/nav.ts), in its order. Adding data has
+/// The web's nine entries (web/src/lib/nav.ts), in its order. Adding data has
 /// no button in an app bar here, so it is listed with what is set up once.
 final navTree = <NavNode>[
+  const NavNode.item(NavId.overview),
   const NavNode.item(NavId.alerts),
   NavNode.group(Icons.dns_outlined, (l) => l.navGroupInfrastructure, const [
     NavId.hosts,
@@ -167,6 +170,7 @@ class NavDrawer extends StatefulWidget {
     required this.signOutEnabled,
     this.role,
     this.openIncidents = 0,
+    this.overview = true,
     this.alertRules = false,
     this.onAlertRules,
     this.onOperator,
@@ -177,6 +181,9 @@ class NavDrawer extends StatefulWidget {
   /// The groups somebody opened. The shell keeps them, because a drawer is
   /// built anew each time it slides in.
   final Set<int> opened;
+
+  /// Whether this server has the start page; an older one does not.
+  final bool overview;
 
   /// Incidents nobody has taken yet.
   final int openIncidents;
@@ -320,6 +327,7 @@ class _NavDrawerState extends State<NavDrawer> {
   List<Widget> _node(BuildContext context, L l, int n) {
     final node = navTree[n];
     final own = node.id;
+    if (own == NavId.overview && !widget.overview) return const [];
     if (own != null) return [_screen(l, own)];
     final selected = navItems[widget.selected].id;
     final manage = node.ids.contains(NavId.settings);

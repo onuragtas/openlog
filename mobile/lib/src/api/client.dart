@@ -5008,6 +5008,25 @@ class OpenlogClient {
         await _send('GET', '/api/v1/security/coverage'),
       );
 
+  /// The start page in one answer: [range] is 1h, 24h or 7d.
+  Future<Overview> overview(String range) async => Overview.fromJson(
+    await _send('GET', '/api/v1/overview?range=$range'),
+  );
+
+  /// How the signed-in person arranged it in this organization.
+  Future<OverviewLayout> overviewLayout() async => OverviewLayout.fromJson(
+    await _send('GET', '/api/v1/users/me/overview'),
+  );
+
+  Future<OverviewLayout> putOverviewLayout(OverviewLayout layout) async =>
+      OverviewLayout.fromJson(
+        await _send(
+          'PUT',
+          '/api/v1/users/me/overview',
+          body: {'order': layout.order, 'hidden': layout.hidden},
+        ),
+      );
+
   /// The report about the last [days] days: 30, 90 or 365.
   Future<SecurityReport> securityReport(int days) async =>
       SecurityReport.fromJson(

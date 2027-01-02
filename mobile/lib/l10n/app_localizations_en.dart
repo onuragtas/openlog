@@ -5171,6 +5171,1146 @@ class LEn extends L {
   String get navTemplates => 'Templates';
 
   @override
+  String get navOverview => 'Overview';
+
+  @override
+  String get overviewTitle => 'Overview';
+
+  @override
+  String get overviewRange1h => 'Last hour';
+
+  @override
+  String get overviewRange24h => 'Last 24 hours';
+
+  @override
+  String get overviewRange7d => 'Last 7 days';
+
+  @override
+  String get overviewStatusOk => 'Everything is fine';
+
+  @override
+  String get overviewStatusOkDetail =>
+      'No open incidents, nothing failing, nothing overdue.';
+
+  @override
+  String get overviewStatusPartial =>
+      'Nothing needs you, but not everything is known';
+
+  @override
+  String overviewStatusAttention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things need you',
+      one: '$count thing needs you',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewStatusRest => 'Everything else is fine.';
+
+  @override
+  String get overviewStatusTaken => 'Somebody is already working on the rest.';
+
+  @override
+  String get overviewStatusNew => 'No data yet';
+
+  @override
+  String get overviewStatusNewDetail =>
+      'As soon as a machine or an application sends something, this page says how it is.';
+
+  @override
+  String overviewStatusCountsIncident(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count open incidents',
+      one: '$count open incident',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewStatusCountsAnomaly(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sudden changes',
+      one: '$count sudden change',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewStatusCountsAttack(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count attacks going on',
+      one: '$count attack going on',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewStatusCountsFinding(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count findings that are critical or due',
+      one: '$count finding that is critical or due',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewStatusCountsHostSilent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count silent hosts',
+      one: '$count silent host',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewStatusCountsDisk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count disks filling up',
+      one: '$count disk filling up',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewStatusCountsCheck(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count failing checks',
+      one: '$count failing check',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewStatusCountsJob(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count jobs with a problem',
+      one: '$count job with a problem',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewStatusCountsBackup(int count) {
+    return 'openlog\'s own backup';
+  }
+
+  @override
+  String overviewStatusCountsSlo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count error budgets nearly used up',
+      one: '$count error budget nearly used up',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewStatusSensor(String name, String time, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The security sensors of $count hosts are silent, $name for $time.',
+      one: 'The security sensor of $name has been silent for $time.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewStatusUnread(String parts) {
+    return 'Could not be read just now: $parts.';
+  }
+
+  @override
+  String get overviewStatusPartsHosts => 'hosts';
+
+  @override
+  String get overviewStatusPartsIncidents => 'incidents';
+
+  @override
+  String get overviewStatusPartsAnomalies => 'sudden changes';
+
+  @override
+  String get overviewStatusPartsDisks => 'disks';
+
+  @override
+  String get overviewStatusPartsSecurity => 'security';
+
+  @override
+  String get overviewStatusPartsChecks => 'checks';
+
+  @override
+  String get overviewStatusPartsJobs => 'jobs';
+
+  @override
+  String get overviewStatusPartsSlos => 'error budgets';
+
+  @override
+  String get overviewStatusPartsBackup => 'backup';
+
+  @override
+  String get overviewTimeNow => 'now';
+
+  @override
+  String overviewTimeMinutes(int n) {
+    return '$n min';
+  }
+
+  @override
+  String overviewTimeHours(int n) {
+    return '$n h';
+  }
+
+  @override
+  String overviewTimeDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '$count day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewUpdated(String time) {
+    return 'As of $time';
+  }
+
+  @override
+  String overviewAll(int count) {
+    return 'Show all $count';
+  }
+
+  @override
+  String get overviewFewer => 'Show fewer';
+
+  @override
+  String get overviewFailed =>
+      'This could not be read just now. The rest of the page is up to date.';
+
+  @override
+  String get overviewChartFailed => 'Could not be read just now.';
+
+  @override
+  String get overviewChartEmpty => 'No data in this range';
+
+  @override
+  String get overviewFirstTitle => 'First these';
+
+  @override
+  String overviewFirstSince(String time) {
+    return 'since $time';
+  }
+
+  @override
+  String overviewFirstAfter(String time, String service, String version) {
+    return 'began $time after $service $version was deployed';
+  }
+
+  @override
+  String overviewFirstTakenBy(String name) {
+    return '$name is on it';
+  }
+
+  @override
+  String get overviewFirstTaken => 'taken or muted';
+
+  @override
+  String overviewFirstMore(String names, int count) {
+    return '$names and $count more';
+  }
+
+  @override
+  String get overviewFirstSeverityCritical => 'Critical';
+
+  @override
+  String get overviewFirstSeverityWarning => 'Warning';
+
+  @override
+  String overviewFirstIncidents(int count, String name) {
+    return '$count incidents: $name';
+  }
+
+  @override
+  String overviewFirstAnomalyUp(String name, String signal, String ratio) {
+    return '$name: $signal is $ratio times the normal';
+  }
+
+  @override
+  String overviewFirstAnomalyDown(String name, String signal, String share) {
+    return '$name: $signal is $share below the normal';
+  }
+
+  @override
+  String overviewFirstAnomalies(int count) {
+    return '$count sudden changes';
+  }
+
+  @override
+  String overviewFirstAttack(String name, String title) {
+    return 'Attack on $name: $title';
+  }
+
+  @override
+  String overviewFirstAttacks(int count) {
+    return '$count attacks going on';
+  }
+
+  @override
+  String overviewFirstFindings(int count) {
+    return '$count findings are critical or due';
+  }
+
+  @override
+  String get overviewFirstDueOverdue => 'the time to fix it is over';
+
+  @override
+  String get overviewFirstDueToday => 'to be fixed today';
+
+  @override
+  String get overviewFirstDueTomorrow => 'to be fixed by tomorrow';
+
+  @override
+  String overviewFirstHostSilent(String name) {
+    return '$name sends no data';
+  }
+
+  @override
+  String overviewFirstHostsSilent(int count) {
+    return '$count hosts send no data';
+  }
+
+  @override
+  String overviewFirstDisk(String name, String mount, String used) {
+    return '$name: $mount is $used full';
+  }
+
+  @override
+  String overviewFirstDisks(int count) {
+    return '$count disks are filling up';
+  }
+
+  @override
+  String overviewFirstFull(String time) {
+    return 'Full in $time at this rate';
+  }
+
+  @override
+  String overviewFirstCheck(String name) {
+    return 'Check is failing: $name';
+  }
+
+  @override
+  String overviewFirstChecks(int count) {
+    return '$count checks are failing';
+  }
+
+  @override
+  String overviewFirstJobLate(String name) {
+    return 'Job has not reported: $name';
+  }
+
+  @override
+  String overviewFirstJobFailed(String name) {
+    return 'Job failed: $name';
+  }
+
+  @override
+  String overviewFirstJobs(int count) {
+    return '$count jobs failed or did not report';
+  }
+
+  @override
+  String get overviewFirstBackupLate =>
+      'openlog has no recent backup of itself';
+
+  @override
+  String get overviewFirstBackupRestoreTest =>
+      'Restoring openlog\'s backup did not work in the test';
+
+  @override
+  String overviewFirstSlo(String name, String used) {
+    return '$name: $used of the error budget is used';
+  }
+
+  @override
+  String overviewFirstSlos(int count) {
+    return '$count error budgets are nearly used up';
+  }
+
+  @override
+  String get overviewChangesTitle1h => 'What changed in the last hour';
+
+  @override
+  String get overviewChangesTitle24h => 'What changed in the last 24 hours';
+
+  @override
+  String get overviewChangesTitle7d => 'What changed in the last 7 days';
+
+  @override
+  String overviewChangesDeployment(String name, String version) {
+    return '$name $version deployed';
+  }
+
+  @override
+  String overviewChangesRollback(String name, String version) {
+    return '$name went back to $version';
+  }
+
+  @override
+  String overviewChangesFrom(String version) {
+    return 'from $version';
+  }
+
+  @override
+  String overviewChangesOpenlog(String version) {
+    return 'openlog updated to $version';
+  }
+
+  @override
+  String overviewChangesAgents(String version) {
+    return 'Agents updated to $version';
+  }
+
+  @override
+  String overviewChangesAgentCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hosts',
+      one: '$count host',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesHostNew(String name) {
+    return 'New host: $name';
+  }
+
+  @override
+  String overviewChangesHostGone(String name) {
+    return 'Host is gone: $name';
+  }
+
+  @override
+  String get overviewChangesHostGoneHint => 'no data since then';
+
+  @override
+  String overviewChangesIncident(String name) {
+    return 'Incident over: $name';
+  }
+
+  @override
+  String overviewChangesLasted(String time) {
+    return 'lasted $time';
+  }
+
+  @override
+  String overviewChangesHosts(int count) {
+    return '$count hosts';
+  }
+
+  @override
+  String overviewChangesInventoryPackageAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count packages installed',
+      one: '$count package installed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesInventoryPackageRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count packages removed',
+      one: '$count package removed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesInventoryPackageChanged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count packages updated',
+      one: '$count package updated',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesInventoryContainerAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new containers',
+      one: '$count new container',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesInventoryContainerRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count containers are gone',
+      one: '$count container is gone',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesInventoryContainerChanged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count containers changed',
+      one: '$count container changed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesInventoryServiceAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new system services',
+      one: '$count new system service',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesInventoryServiceRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count system services are gone',
+      one: '$count system service is gone',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesInventoryServiceChanged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count system services configured differently',
+      one: '$count system service configured differently',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesInventoryUserAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new users',
+      one: '$count new user',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesInventoryUserRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count users removed',
+      one: '$count user removed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesInventoryUserChanged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count users changed',
+      one: '$count user changed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesInventoryListeningPortAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ports opened',
+      one: '$count port opened',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesInventoryListeningPortRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ports closed',
+      one: '$count port closed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesInventoryListeningPortChanged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ports used by something else',
+      one: '$count port used by something else',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesInventoryOtherAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count settings of the system added',
+      one: '$count setting of the system added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesInventoryOtherRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count settings of the system removed',
+      one: '$count setting of the system removed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewChangesInventoryOtherChanged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count settings of the system changed',
+      one: '$count setting of the system changed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewAnomaliesTitle => 'Sudden changes';
+
+  @override
+  String get overviewAnomaliesHint =>
+      'compared with what is usual at this time';
+
+  @override
+  String overviewAnomaliesNone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Nothing unusual. $count series are watched.',
+      one: 'Nothing unusual. $count series is watched.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewAnomaliesLearning(String time) {
+    return 'openlog is still learning what is normal, until $time at the latest.';
+  }
+
+  @override
+  String overviewAnomaliesLearningSome(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count more series are still being learned, until $time at the latest.',
+      one:
+          '$count more series is still being learned, until $time at the latest.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String overviewAnomaliesUp(String ratio) {
+    return '$ratio times';
+  }
+
+  @override
+  String overviewAnomaliesDown(String share) {
+    return '$share lower';
+  }
+
+  @override
+  String get overviewAnomaliesOver => 'Back to normal';
+
+  @override
+  String overviewAnomaliesNow(String value, String low, String high) {
+    return 'Now $value, usually $low to $high at this time.';
+  }
+
+  @override
+  String overviewAnomaliesEnded(String value, String low, String high) {
+    return 'Was $value, usually $low to $high.';
+  }
+
+  @override
+  String get overviewAnomaliesNormal => 'usual range';
+
+  @override
+  String get overviewAnomaliesValue => 'measured';
+
+  @override
+  String get overviewAnomaliesSignalsResponseTime => 'response time';
+
+  @override
+  String get overviewAnomaliesSignalsRequests => 'requests';
+
+  @override
+  String get overviewAnomaliesSignalsErrorRate => 'error rate';
+
+  @override
+  String get overviewAnomaliesSignalsVisitors => 'visitors';
+
+  @override
+  String get overviewAnomaliesSignalsPageViews => 'page views';
+
+  @override
+  String get overviewAnomaliesSignalsPageLoad => 'page load time';
+
+  @override
+  String get overviewAnomaliesSignalsBrowserErrors => 'browser errors';
+
+  @override
+  String get overviewAnomaliesSignalsCpu => 'CPU';
+
+  @override
+  String get overviewAnomaliesSignalsMemory => 'memory';
+
+  @override
+  String get overviewAnomaliesSignalsDisk => 'disk use';
+
+  @override
+  String get overviewAnomaliesSignalsNetworkIn => 'network in';
+
+  @override
+  String get overviewAnomaliesSignalsNetworkOut => 'network out';
+
+  @override
+  String get overviewAnomaliesSignalsLogLines => 'log lines';
+
+  @override
+  String get overviewAnomaliesSignalsLogErrors => 'error lines';
+
+  @override
+  String overviewAnomaliesPerMinute(String value) {
+    return '$value/min';
+  }
+
+  @override
+  String get overviewMachinesTitle => 'Machines';
+
+  @override
+  String overviewMachinesLink(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hosts',
+      one: '$count host',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewMachinesRunning => 'running';
+
+  @override
+  String get overviewMachinesSilent => 'silent';
+
+  @override
+  String get overviewMachinesContainers => 'containers';
+
+  @override
+  String get overviewMachinesEmpty => 'No host sends data yet.';
+
+  @override
+  String get overviewMachinesStart => 'Add the first host';
+
+  @override
+  String get overviewMachinesCpu => 'CPU';
+
+  @override
+  String get overviewMachinesMemory => 'Memory';
+
+  @override
+  String get overviewMachinesDisk => 'Fullest disk';
+
+  @override
+  String get overviewMachinesNetwork => 'Network';
+
+  @override
+  String overviewMachinesBusiest(String name, String value) {
+    return '$name $value';
+  }
+
+  @override
+  String overviewMachinesRest(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count other hosts',
+      one: '$count other host',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewMachinesDisks => 'Fullest disks';
+
+  @override
+  String overviewMachinesFullIn(String time) {
+    return 'full in $time';
+  }
+
+  @override
+  String get overviewApplicationsTitle => 'Applications';
+
+  @override
+  String overviewApplicationsLink(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count services',
+      one: '$count service',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewApplicationsEmpty => 'No application sends traces yet.';
+
+  @override
+  String get overviewApplicationsStart => 'Connect an application';
+
+  @override
+  String get overviewApplicationsRequests => 'Requests per minute';
+
+  @override
+  String get overviewApplicationsErrorRate => 'Error rate';
+
+  @override
+  String get overviewApplicationsP95 => 'Response time (p95)';
+
+  @override
+  String get overviewApplicationsVisits => 'Visits';
+
+  @override
+  String get overviewApplicationsBefore1h => 'the hour before';
+
+  @override
+  String get overviewApplicationsBefore24h => 'the day before';
+
+  @override
+  String get overviewApplicationsBefore7d => 'the week before';
+
+  @override
+  String get overviewApplicationsBeforeTo1h => 'the hour before';
+
+  @override
+  String get overviewApplicationsBeforeTo24h => 'the day before';
+
+  @override
+  String get overviewApplicationsBeforeTo7d => 'the week before';
+
+  @override
+  String get overviewApplicationsCurrent => 'this period';
+
+  @override
+  String overviewApplicationsMore(String share, String beforeTo) {
+    return '$share more than $beforeTo';
+  }
+
+  @override
+  String overviewApplicationsLess(String share, String beforeTo) {
+    return '$share less than $beforeTo';
+  }
+
+  @override
+  String overviewApplicationsSame(String before) {
+    return 'as $before';
+  }
+
+  @override
+  String get overviewApplicationsSlowest => 'Slowest services';
+
+  @override
+  String get overviewApplicationsFailing => 'Most failing services';
+
+  @override
+  String get overviewApplicationsNoFailing => 'No service had errors.';
+
+  @override
+  String overviewApplicationsNewErrors(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new errors',
+      one: '$count new error',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewApplicationsNoNewErrors => 'No new errors';
+
+  @override
+  String get overviewSecurityTitle => 'Security';
+
+  @override
+  String get overviewSecurityLink => 'Findings';
+
+  @override
+  String get overviewSecurityCritical => 'critical';
+
+  @override
+  String get overviewSecurityHigh => 'high';
+
+  @override
+  String overviewSecurityAttacks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'attacks going on',
+      one: 'attack going on',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewSecurityOverdue => 'overdue';
+
+  @override
+  String get overviewSecurityDueSoon => 'due today';
+
+  @override
+  String get overviewSecurityEmpty => 'No host has the security sensor yet.';
+
+  @override
+  String get overviewSecurityStart => 'See how it is set up';
+
+  @override
+  String get overviewSecurityTrend => 'Findings, last 30 days';
+
+  @override
+  String get overviewSecurityOpened => 'opened';
+
+  @override
+  String get overviewSecurityFixed => 'fixed';
+
+  @override
+  String overviewSecurityCovered(String watched, int count) {
+    return '$watched of $count Linux hosts are watched';
+  }
+
+  @override
+  String overviewSecuritySilent(String names, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sensors are silent: $names',
+      one: 'The sensor of $names is silent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get overviewChecksTitle => 'Checks';
+
+  @override
+  String get overviewChecksEmpty => 'No check, job or objective is set up yet.';
+
+  @override
+  String get overviewChecksStart => 'Add a check of your site';
+
+  @override
+  String get overviewChecksSynthetics => 'Uptime checks';
+
+  @override
+  String get overviewChecksJobs => 'Scheduled jobs';
+
+  @override
+  String get overviewChecksSlos => 'Objectives (SLO)';
+
+  @override
+  String get overviewChecksBackup => 'openlog\'s own backup';
+
+  @override
+  String overviewChecksAllGood(int count) {
+    return 'all $count fine';
+  }
+
+  @override
+  String overviewChecksFailing(String failing, int count) {
+    return '$failing of $count failing';
+  }
+
+  @override
+  String overviewChecksHistory(
+    String name,
+    String uptime,
+    String failed,
+    int count,
+  ) {
+    return '$name: $uptime up, failures in $failed of $count parts of the range';
+  }
+
+  @override
+  String get overviewChecksStatusOk => 'on time';
+
+  @override
+  String get overviewChecksStatusFailed => 'failed';
+
+  @override
+  String get overviewChecksStatusLate => 'not reported';
+
+  @override
+  String get overviewChecksStatusWaiting => 'no run yet';
+
+  @override
+  String overviewChecksUsed(String used) {
+    return '$used of the error budget used';
+  }
+
+  @override
+  String get overviewChecksNoRequests => 'no requests yet';
+
+  @override
+  String overviewChecksBackupAt(String time) {
+    return 'last one $time ago';
+  }
+
+  @override
+  String get overviewChecksBackupNever => 'there is none yet';
+
+  @override
+  String overviewChecksTested(String time) {
+    return 'restore tested $time ago';
+  }
+
+  @override
+  String get overviewChecksUntested => 'never restored as a test';
+
+  @override
+  String get overviewChecksBudget => 'error budget used';
+
+  @override
+  String get overviewChecksProblemLate => 'late';
+
+  @override
+  String get overviewChecksProblemRestoreTest => 'the restore test failed';
+
+  @override
+  String get overviewNewTitle => 'Add your first host';
+
+  @override
+  String get overviewNewText =>
+      'One command installs the agent. The machine, its disks, containers and logs are here a minute later.';
+
+  @override
+  String get overviewNewButton => 'Add a host';
+
+  @override
+  String get overviewNewOther =>
+      'Or start with an application, a website or a database';
+
+  @override
+  String get overviewEditButton => 'Edit';
+
+  @override
+  String get overviewEditTitle => 'Arrange this page';
+
+  @override
+  String get overviewEditHint =>
+      'Drag a section or move it with the arrows. This is for you only, on the web and on the phone.';
+
+  @override
+  String get overviewEditSectionsFirst => 'First these';
+
+  @override
+  String get overviewEditSectionsChanges => 'What changed';
+
+  @override
+  String get overviewEditSectionsAnomalies => 'Sudden changes';
+
+  @override
+  String get overviewEditSectionsMachines => 'Machines';
+
+  @override
+  String get overviewEditSectionsApplications => 'Applications';
+
+  @override
+  String get overviewEditSectionsSecurity => 'Security';
+
+  @override
+  String get overviewEditSectionsChecks => 'Checks';
+
+  @override
+  String overviewEditUp(String name) {
+    return 'Move $name up';
+  }
+
+  @override
+  String overviewEditDown(String name) {
+    return 'Move $name down';
+  }
+
+  @override
+  String overviewEditShow(String name) {
+    return 'Show $name';
+  }
+
+  @override
+  String get overviewEditReset => 'Usual order';
+
+  @override
+  String get overviewEditSaveFailed => 'Your change could not be saved.';
+
+  @override
   String get navIncidents => 'Incidents';
 
   @override

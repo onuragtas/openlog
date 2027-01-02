@@ -9265,6 +9265,1391 @@ abstract class L {
   /// **'Templates'**
   String get navTemplates;
 
+  /// No description provided for @navOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get navOverview;
+
+  /// No description provided for @overviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get overviewTitle;
+
+  /// No description provided for @overviewRange1h.
+  ///
+  /// In en, this message translates to:
+  /// **'Last hour'**
+  String get overviewRange1h;
+
+  /// No description provided for @overviewRange24h.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 24 hours'**
+  String get overviewRange24h;
+
+  /// No description provided for @overviewRange7d.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get overviewRange7d;
+
+  /// No description provided for @overviewStatusOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is fine'**
+  String get overviewStatusOk;
+
+  /// No description provided for @overviewStatusOkDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'No open incidents, nothing failing, nothing overdue.'**
+  String get overviewStatusOkDetail;
+
+  /// No description provided for @overviewStatusPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs you, but not everything is known'**
+  String get overviewStatusPartial;
+
+  /// No description provided for @overviewStatusAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} thing needs you} other{{count} things need you}}'**
+  String overviewStatusAttention(int count);
+
+  /// No description provided for @overviewStatusRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything else is fine.'**
+  String get overviewStatusRest;
+
+  /// No description provided for @overviewStatusTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Somebody is already working on the rest.'**
+  String get overviewStatusTaken;
+
+  /// No description provided for @overviewStatusNew.
+  ///
+  /// In en, this message translates to:
+  /// **'No data yet'**
+  String get overviewStatusNew;
+
+  /// No description provided for @overviewStatusNewDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'As soon as a machine or an application sends something, this page says how it is.'**
+  String get overviewStatusNewDetail;
+
+  /// No description provided for @overviewStatusCountsIncident.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} open incident} other{{count} open incidents}}'**
+  String overviewStatusCountsIncident(int count);
+
+  /// No description provided for @overviewStatusCountsAnomaly.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} sudden change} other{{count} sudden changes}}'**
+  String overviewStatusCountsAnomaly(int count);
+
+  /// No description provided for @overviewStatusCountsAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} attack going on} other{{count} attacks going on}}'**
+  String overviewStatusCountsAttack(int count);
+
+  /// No description provided for @overviewStatusCountsFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} finding that is critical or due} other{{count} findings that are critical or due}}'**
+  String overviewStatusCountsFinding(int count);
+
+  /// No description provided for @overviewStatusCountsHostSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} silent host} other{{count} silent hosts}}'**
+  String overviewStatusCountsHostSilent(int count);
+
+  /// No description provided for @overviewStatusCountsDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} disk filling up} other{{count} disks filling up}}'**
+  String overviewStatusCountsDisk(int count);
+
+  /// No description provided for @overviewStatusCountsCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} failing check} other{{count} failing checks}}'**
+  String overviewStatusCountsCheck(int count);
+
+  /// No description provided for @overviewStatusCountsJob.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} job with a problem} other{{count} jobs with a problem}}'**
+  String overviewStatusCountsJob(int count);
+
+  /// No description provided for @overviewStatusCountsBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog\'s own backup'**
+  String overviewStatusCountsBackup(int count);
+
+  /// No description provided for @overviewStatusCountsSlo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} error budget nearly used up} other{{count} error budgets nearly used up}}'**
+  String overviewStatusCountsSlo(int count);
+
+  /// No description provided for @overviewStatusSensor.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The security sensor of {name} has been silent for {time}.} other{The security sensors of {count} hosts are silent, {name} for {time}.}}'**
+  String overviewStatusSensor(String name, String time, int count);
+
+  /// No description provided for @overviewStatusUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not be read just now: {parts}.'**
+  String overviewStatusUnread(String parts);
+
+  /// No description provided for @overviewStatusPartsHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'hosts'**
+  String get overviewStatusPartsHosts;
+
+  /// No description provided for @overviewStatusPartsIncidents.
+  ///
+  /// In en, this message translates to:
+  /// **'incidents'**
+  String get overviewStatusPartsIncidents;
+
+  /// No description provided for @overviewStatusPartsAnomalies.
+  ///
+  /// In en, this message translates to:
+  /// **'sudden changes'**
+  String get overviewStatusPartsAnomalies;
+
+  /// No description provided for @overviewStatusPartsDisks.
+  ///
+  /// In en, this message translates to:
+  /// **'disks'**
+  String get overviewStatusPartsDisks;
+
+  /// No description provided for @overviewStatusPartsSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'security'**
+  String get overviewStatusPartsSecurity;
+
+  /// No description provided for @overviewStatusPartsChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'checks'**
+  String get overviewStatusPartsChecks;
+
+  /// No description provided for @overviewStatusPartsJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'jobs'**
+  String get overviewStatusPartsJobs;
+
+  /// No description provided for @overviewStatusPartsSlos.
+  ///
+  /// In en, this message translates to:
+  /// **'error budgets'**
+  String get overviewStatusPartsSlos;
+
+  /// No description provided for @overviewStatusPartsBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'backup'**
+  String get overviewStatusPartsBackup;
+
+  /// No description provided for @overviewTimeNow.
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get overviewTimeNow;
+
+  /// No description provided for @overviewTimeMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min'**
+  String overviewTimeMinutes(int n);
+
+  /// No description provided for @overviewTimeHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} h'**
+  String overviewTimeHours(int n);
+
+  /// No description provided for @overviewTimeDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} day} other{{count} days}}'**
+  String overviewTimeDays(int count);
+
+  /// No description provided for @overviewUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'As of {time}'**
+  String overviewUpdated(String time);
+
+  /// No description provided for @overviewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count}'**
+  String overviewAll(int count);
+
+  /// No description provided for @overviewFewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer'**
+  String get overviewFewer;
+
+  /// No description provided for @overviewFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This could not be read just now. The rest of the page is up to date.'**
+  String get overviewFailed;
+
+  /// No description provided for @overviewChartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not be read just now.'**
+  String get overviewChartFailed;
+
+  /// No description provided for @overviewChartEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No data in this range'**
+  String get overviewChartEmpty;
+
+  /// No description provided for @overviewFirstTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'First these'**
+  String get overviewFirstTitle;
+
+  /// No description provided for @overviewFirstSince.
+  ///
+  /// In en, this message translates to:
+  /// **'since {time}'**
+  String overviewFirstSince(String time);
+
+  /// No description provided for @overviewFirstAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'began {time} after {service} {version} was deployed'**
+  String overviewFirstAfter(String time, String service, String version);
+
+  /// No description provided for @overviewFirstTakenBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is on it'**
+  String overviewFirstTakenBy(String name);
+
+  /// No description provided for @overviewFirstTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'taken or muted'**
+  String get overviewFirstTaken;
+
+  /// No description provided for @overviewFirstMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} and {count} more'**
+  String overviewFirstMore(String names, int count);
+
+  /// No description provided for @overviewFirstSeverityCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get overviewFirstSeverityCritical;
+
+  /// No description provided for @overviewFirstSeverityWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get overviewFirstSeverityWarning;
+
+  /// No description provided for @overviewFirstIncidents.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} incidents: {name}'**
+  String overviewFirstIncidents(int count, String name);
+
+  /// No description provided for @overviewFirstAnomalyUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {signal} is {ratio} times the normal'**
+  String overviewFirstAnomalyUp(String name, String signal, String ratio);
+
+  /// No description provided for @overviewFirstAnomalyDown.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {signal} is {share} below the normal'**
+  String overviewFirstAnomalyDown(String name, String signal, String share);
+
+  /// No description provided for @overviewFirstAnomalies.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sudden changes'**
+  String overviewFirstAnomalies(int count);
+
+  /// No description provided for @overviewFirstAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack on {name}: {title}'**
+  String overviewFirstAttack(String name, String title);
+
+  /// No description provided for @overviewFirstAttacks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} attacks going on'**
+  String overviewFirstAttacks(int count);
+
+  /// No description provided for @overviewFirstFindings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} findings are critical or due'**
+  String overviewFirstFindings(int count);
+
+  /// No description provided for @overviewFirstDueOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'the time to fix it is over'**
+  String get overviewFirstDueOverdue;
+
+  /// No description provided for @overviewFirstDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'to be fixed today'**
+  String get overviewFirstDueToday;
+
+  /// No description provided for @overviewFirstDueTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'to be fixed by tomorrow'**
+  String get overviewFirstDueTomorrow;
+
+  /// No description provided for @overviewFirstHostSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} sends no data'**
+  String overviewFirstHostSilent(String name);
+
+  /// No description provided for @overviewFirstHostsSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hosts send no data'**
+  String overviewFirstHostsSilent(int count);
+
+  /// No description provided for @overviewFirstDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {mount} is {used} full'**
+  String overviewFirstDisk(String name, String mount, String used);
+
+  /// No description provided for @overviewFirstDisks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} disks are filling up'**
+  String overviewFirstDisks(int count);
+
+  /// No description provided for @overviewFirstFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full in {time} at this rate'**
+  String overviewFirstFull(String time);
+
+  /// No description provided for @overviewFirstCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check is failing: {name}'**
+  String overviewFirstCheck(String name);
+
+  /// No description provided for @overviewFirstChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} checks are failing'**
+  String overviewFirstChecks(int count);
+
+  /// No description provided for @overviewFirstJobLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Job has not reported: {name}'**
+  String overviewFirstJobLate(String name);
+
+  /// No description provided for @overviewFirstJobFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Job failed: {name}'**
+  String overviewFirstJobFailed(String name);
+
+  /// No description provided for @overviewFirstJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} jobs failed or did not report'**
+  String overviewFirstJobs(int count);
+
+  /// No description provided for @overviewFirstBackupLate.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog has no recent backup of itself'**
+  String get overviewFirstBackupLate;
+
+  /// No description provided for @overviewFirstBackupRestoreTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring openlog\'s backup did not work in the test'**
+  String get overviewFirstBackupRestoreTest;
+
+  /// No description provided for @overviewFirstSlo.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {used} of the error budget is used'**
+  String overviewFirstSlo(String name, String used);
+
+  /// No description provided for @overviewFirstSlos.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} error budgets are nearly used up'**
+  String overviewFirstSlos(int count);
+
+  /// No description provided for @overviewChangesTitle1h.
+  ///
+  /// In en, this message translates to:
+  /// **'What changed in the last hour'**
+  String get overviewChangesTitle1h;
+
+  /// No description provided for @overviewChangesTitle24h.
+  ///
+  /// In en, this message translates to:
+  /// **'What changed in the last 24 hours'**
+  String get overviewChangesTitle24h;
+
+  /// No description provided for @overviewChangesTitle7d.
+  ///
+  /// In en, this message translates to:
+  /// **'What changed in the last 7 days'**
+  String get overviewChangesTitle7d;
+
+  /// No description provided for @overviewChangesDeployment.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} {version} deployed'**
+  String overviewChangesDeployment(String name, String version);
+
+  /// No description provided for @overviewChangesRollback.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} went back to {version}'**
+  String overviewChangesRollback(String name, String version);
+
+  /// No description provided for @overviewChangesFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'from {version}'**
+  String overviewChangesFrom(String version);
+
+  /// No description provided for @overviewChangesOpenlog.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog updated to {version}'**
+  String overviewChangesOpenlog(String version);
+
+  /// No description provided for @overviewChangesAgents.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents updated to {version}'**
+  String overviewChangesAgents(String version);
+
+  /// No description provided for @overviewChangesAgentCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} host} other{{count} hosts}}'**
+  String overviewChangesAgentCount(int count);
+
+  /// No description provided for @overviewChangesHostNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New host: {name}'**
+  String overviewChangesHostNew(String name);
+
+  /// No description provided for @overviewChangesHostGone.
+  ///
+  /// In en, this message translates to:
+  /// **'Host is gone: {name}'**
+  String overviewChangesHostGone(String name);
+
+  /// No description provided for @overviewChangesHostGoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'no data since then'**
+  String get overviewChangesHostGoneHint;
+
+  /// No description provided for @overviewChangesIncident.
+  ///
+  /// In en, this message translates to:
+  /// **'Incident over: {name}'**
+  String overviewChangesIncident(String name);
+
+  /// No description provided for @overviewChangesLasted.
+  ///
+  /// In en, this message translates to:
+  /// **'lasted {time}'**
+  String overviewChangesLasted(String time);
+
+  /// No description provided for @overviewChangesHosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hosts'**
+  String overviewChangesHosts(int count);
+
+  /// No description provided for @overviewChangesInventoryPackageAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} package installed} other{{count} packages installed}}'**
+  String overviewChangesInventoryPackageAdded(int count);
+
+  /// No description provided for @overviewChangesInventoryPackageRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} package removed} other{{count} packages removed}}'**
+  String overviewChangesInventoryPackageRemoved(int count);
+
+  /// No description provided for @overviewChangesInventoryPackageChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} package updated} other{{count} packages updated}}'**
+  String overviewChangesInventoryPackageChanged(int count);
+
+  /// No description provided for @overviewChangesInventoryContainerAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} new container} other{{count} new containers}}'**
+  String overviewChangesInventoryContainerAdded(int count);
+
+  /// No description provided for @overviewChangesInventoryContainerRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} container is gone} other{{count} containers are gone}}'**
+  String overviewChangesInventoryContainerRemoved(int count);
+
+  /// No description provided for @overviewChangesInventoryContainerChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} container changed} other{{count} containers changed}}'**
+  String overviewChangesInventoryContainerChanged(int count);
+
+  /// No description provided for @overviewChangesInventoryServiceAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} new system service} other{{count} new system services}}'**
+  String overviewChangesInventoryServiceAdded(int count);
+
+  /// No description provided for @overviewChangesInventoryServiceRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} system service is gone} other{{count} system services are gone}}'**
+  String overviewChangesInventoryServiceRemoved(int count);
+
+  /// No description provided for @overviewChangesInventoryServiceChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} system service configured differently} other{{count} system services configured differently}}'**
+  String overviewChangesInventoryServiceChanged(int count);
+
+  /// No description provided for @overviewChangesInventoryUserAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} new user} other{{count} new users}}'**
+  String overviewChangesInventoryUserAdded(int count);
+
+  /// No description provided for @overviewChangesInventoryUserRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} user removed} other{{count} users removed}}'**
+  String overviewChangesInventoryUserRemoved(int count);
+
+  /// No description provided for @overviewChangesInventoryUserChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} user changed} other{{count} users changed}}'**
+  String overviewChangesInventoryUserChanged(int count);
+
+  /// No description provided for @overviewChangesInventoryListeningPortAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} port opened} other{{count} ports opened}}'**
+  String overviewChangesInventoryListeningPortAdded(int count);
+
+  /// No description provided for @overviewChangesInventoryListeningPortRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} port closed} other{{count} ports closed}}'**
+  String overviewChangesInventoryListeningPortRemoved(int count);
+
+  /// No description provided for @overviewChangesInventoryListeningPortChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} port used by something else} other{{count} ports used by something else}}'**
+  String overviewChangesInventoryListeningPortChanged(int count);
+
+  /// No description provided for @overviewChangesInventoryOtherAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} setting of the system added} other{{count} settings of the system added}}'**
+  String overviewChangesInventoryOtherAdded(int count);
+
+  /// No description provided for @overviewChangesInventoryOtherRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} setting of the system removed} other{{count} settings of the system removed}}'**
+  String overviewChangesInventoryOtherRemoved(int count);
+
+  /// No description provided for @overviewChangesInventoryOtherChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} setting of the system changed} other{{count} settings of the system changed}}'**
+  String overviewChangesInventoryOtherChanged(int count);
+
+  /// No description provided for @overviewAnomaliesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sudden changes'**
+  String get overviewAnomaliesTitle;
+
+  /// No description provided for @overviewAnomaliesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'compared with what is usual at this time'**
+  String get overviewAnomaliesHint;
+
+  /// No description provided for @overviewAnomaliesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Nothing unusual. {count} series is watched.} other{Nothing unusual. {count} series are watched.}}'**
+  String overviewAnomaliesNone(int count);
+
+  /// No description provided for @overviewAnomaliesLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog is still learning what is normal, until {time} at the latest.'**
+  String overviewAnomaliesLearning(String time);
+
+  /// No description provided for @overviewAnomaliesLearningSome.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} more series is still being learned, until {time} at the latest.} other{{count} more series are still being learned, until {time} at the latest.}}'**
+  String overviewAnomaliesLearningSome(int count, String time);
+
+  /// No description provided for @overviewAnomaliesUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{ratio} times'**
+  String overviewAnomaliesUp(String ratio);
+
+  /// No description provided for @overviewAnomaliesDown.
+  ///
+  /// In en, this message translates to:
+  /// **'{share} lower'**
+  String overviewAnomaliesDown(String share);
+
+  /// No description provided for @overviewAnomaliesOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to normal'**
+  String get overviewAnomaliesOver;
+
+  /// No description provided for @overviewAnomaliesNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now {value}, usually {low} to {high} at this time.'**
+  String overviewAnomaliesNow(String value, String low, String high);
+
+  /// No description provided for @overviewAnomaliesEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Was {value}, usually {low} to {high}.'**
+  String overviewAnomaliesEnded(String value, String low, String high);
+
+  /// No description provided for @overviewAnomaliesNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'usual range'**
+  String get overviewAnomaliesNormal;
+
+  /// No description provided for @overviewAnomaliesValue.
+  ///
+  /// In en, this message translates to:
+  /// **'measured'**
+  String get overviewAnomaliesValue;
+
+  /// No description provided for @overviewAnomaliesSignalsResponseTime.
+  ///
+  /// In en, this message translates to:
+  /// **'response time'**
+  String get overviewAnomaliesSignalsResponseTime;
+
+  /// No description provided for @overviewAnomaliesSignalsRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'requests'**
+  String get overviewAnomaliesSignalsRequests;
+
+  /// No description provided for @overviewAnomaliesSignalsErrorRate.
+  ///
+  /// In en, this message translates to:
+  /// **'error rate'**
+  String get overviewAnomaliesSignalsErrorRate;
+
+  /// No description provided for @overviewAnomaliesSignalsVisitors.
+  ///
+  /// In en, this message translates to:
+  /// **'visitors'**
+  String get overviewAnomaliesSignalsVisitors;
+
+  /// No description provided for @overviewAnomaliesSignalsPageViews.
+  ///
+  /// In en, this message translates to:
+  /// **'page views'**
+  String get overviewAnomaliesSignalsPageViews;
+
+  /// No description provided for @overviewAnomaliesSignalsPageLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'page load time'**
+  String get overviewAnomaliesSignalsPageLoad;
+
+  /// No description provided for @overviewAnomaliesSignalsBrowserErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'browser errors'**
+  String get overviewAnomaliesSignalsBrowserErrors;
+
+  /// No description provided for @overviewAnomaliesSignalsCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'CPU'**
+  String get overviewAnomaliesSignalsCpu;
+
+  /// No description provided for @overviewAnomaliesSignalsMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'memory'**
+  String get overviewAnomaliesSignalsMemory;
+
+  /// No description provided for @overviewAnomaliesSignalsDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'disk use'**
+  String get overviewAnomaliesSignalsDisk;
+
+  /// No description provided for @overviewAnomaliesSignalsNetworkIn.
+  ///
+  /// In en, this message translates to:
+  /// **'network in'**
+  String get overviewAnomaliesSignalsNetworkIn;
+
+  /// No description provided for @overviewAnomaliesSignalsNetworkOut.
+  ///
+  /// In en, this message translates to:
+  /// **'network out'**
+  String get overviewAnomaliesSignalsNetworkOut;
+
+  /// No description provided for @overviewAnomaliesSignalsLogLines.
+  ///
+  /// In en, this message translates to:
+  /// **'log lines'**
+  String get overviewAnomaliesSignalsLogLines;
+
+  /// No description provided for @overviewAnomaliesSignalsLogErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'error lines'**
+  String get overviewAnomaliesSignalsLogErrors;
+
+  /// No description provided for @overviewAnomaliesPerMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}/min'**
+  String overviewAnomaliesPerMinute(String value);
+
+  /// No description provided for @overviewMachinesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Machines'**
+  String get overviewMachinesTitle;
+
+  /// No description provided for @overviewMachinesLink.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} host} other{{count} hosts}}'**
+  String overviewMachinesLink(int count);
+
+  /// No description provided for @overviewMachinesRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'running'**
+  String get overviewMachinesRunning;
+
+  /// No description provided for @overviewMachinesSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'silent'**
+  String get overviewMachinesSilent;
+
+  /// No description provided for @overviewMachinesContainers.
+  ///
+  /// In en, this message translates to:
+  /// **'containers'**
+  String get overviewMachinesContainers;
+
+  /// No description provided for @overviewMachinesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No host sends data yet.'**
+  String get overviewMachinesEmpty;
+
+  /// No description provided for @overviewMachinesStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the first host'**
+  String get overviewMachinesStart;
+
+  /// No description provided for @overviewMachinesCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'CPU'**
+  String get overviewMachinesCpu;
+
+  /// No description provided for @overviewMachinesMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get overviewMachinesMemory;
+
+  /// No description provided for @overviewMachinesDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Fullest disk'**
+  String get overviewMachinesDisk;
+
+  /// No description provided for @overviewMachinesNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get overviewMachinesNetwork;
+
+  /// No description provided for @overviewMachinesBusiest.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} {value}'**
+  String overviewMachinesBusiest(String name, String value);
+
+  /// No description provided for @overviewMachinesRest.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} other host} other{{count} other hosts}}'**
+  String overviewMachinesRest(int count);
+
+  /// No description provided for @overviewMachinesDisks.
+  ///
+  /// In en, this message translates to:
+  /// **'Fullest disks'**
+  String get overviewMachinesDisks;
+
+  /// No description provided for @overviewMachinesFullIn.
+  ///
+  /// In en, this message translates to:
+  /// **'full in {time}'**
+  String overviewMachinesFullIn(String time);
+
+  /// No description provided for @overviewApplicationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications'**
+  String get overviewApplicationsTitle;
+
+  /// No description provided for @overviewApplicationsLink.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} service} other{{count} services}}'**
+  String overviewApplicationsLink(int count);
+
+  /// No description provided for @overviewApplicationsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No application sends traces yet.'**
+  String get overviewApplicationsEmpty;
+
+  /// No description provided for @overviewApplicationsStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect an application'**
+  String get overviewApplicationsStart;
+
+  /// No description provided for @overviewApplicationsRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests per minute'**
+  String get overviewApplicationsRequests;
+
+  /// No description provided for @overviewApplicationsErrorRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Error rate'**
+  String get overviewApplicationsErrorRate;
+
+  /// No description provided for @overviewApplicationsP95.
+  ///
+  /// In en, this message translates to:
+  /// **'Response time (p95)'**
+  String get overviewApplicationsP95;
+
+  /// No description provided for @overviewApplicationsVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits'**
+  String get overviewApplicationsVisits;
+
+  /// No description provided for @overviewApplicationsBefore1h.
+  ///
+  /// In en, this message translates to:
+  /// **'the hour before'**
+  String get overviewApplicationsBefore1h;
+
+  /// No description provided for @overviewApplicationsBefore24h.
+  ///
+  /// In en, this message translates to:
+  /// **'the day before'**
+  String get overviewApplicationsBefore24h;
+
+  /// No description provided for @overviewApplicationsBefore7d.
+  ///
+  /// In en, this message translates to:
+  /// **'the week before'**
+  String get overviewApplicationsBefore7d;
+
+  /// No description provided for @overviewApplicationsBeforeTo1h.
+  ///
+  /// In en, this message translates to:
+  /// **'the hour before'**
+  String get overviewApplicationsBeforeTo1h;
+
+  /// No description provided for @overviewApplicationsBeforeTo24h.
+  ///
+  /// In en, this message translates to:
+  /// **'the day before'**
+  String get overviewApplicationsBeforeTo24h;
+
+  /// No description provided for @overviewApplicationsBeforeTo7d.
+  ///
+  /// In en, this message translates to:
+  /// **'the week before'**
+  String get overviewApplicationsBeforeTo7d;
+
+  /// No description provided for @overviewApplicationsCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'this period'**
+  String get overviewApplicationsCurrent;
+
+  /// No description provided for @overviewApplicationsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{share} more than {beforeTo}'**
+  String overviewApplicationsMore(String share, String beforeTo);
+
+  /// No description provided for @overviewApplicationsLess.
+  ///
+  /// In en, this message translates to:
+  /// **'{share} less than {beforeTo}'**
+  String overviewApplicationsLess(String share, String beforeTo);
+
+  /// No description provided for @overviewApplicationsSame.
+  ///
+  /// In en, this message translates to:
+  /// **'as {before}'**
+  String overviewApplicationsSame(String before);
+
+  /// No description provided for @overviewApplicationsSlowest.
+  ///
+  /// In en, this message translates to:
+  /// **'Slowest services'**
+  String get overviewApplicationsSlowest;
+
+  /// No description provided for @overviewApplicationsFailing.
+  ///
+  /// In en, this message translates to:
+  /// **'Most failing services'**
+  String get overviewApplicationsFailing;
+
+  /// No description provided for @overviewApplicationsNoFailing.
+  ///
+  /// In en, this message translates to:
+  /// **'No service had errors.'**
+  String get overviewApplicationsNoFailing;
+
+  /// No description provided for @overviewApplicationsNewErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} new error} other{{count} new errors}}'**
+  String overviewApplicationsNewErrors(int count);
+
+  /// No description provided for @overviewApplicationsNoNewErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'No new errors'**
+  String get overviewApplicationsNoNewErrors;
+
+  /// No description provided for @overviewSecurityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get overviewSecurityTitle;
+
+  /// No description provided for @overviewSecurityLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Findings'**
+  String get overviewSecurityLink;
+
+  /// No description provided for @overviewSecurityCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'critical'**
+  String get overviewSecurityCritical;
+
+  /// No description provided for @overviewSecurityHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'high'**
+  String get overviewSecurityHigh;
+
+  /// No description provided for @overviewSecurityAttacks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{attack going on} other{attacks going on}}'**
+  String overviewSecurityAttacks(int count);
+
+  /// No description provided for @overviewSecurityOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'overdue'**
+  String get overviewSecurityOverdue;
+
+  /// No description provided for @overviewSecurityDueSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'due today'**
+  String get overviewSecurityDueSoon;
+
+  /// No description provided for @overviewSecurityEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No host has the security sensor yet.'**
+  String get overviewSecurityEmpty;
+
+  /// No description provided for @overviewSecurityStart.
+  ///
+  /// In en, this message translates to:
+  /// **'See how it is set up'**
+  String get overviewSecurityStart;
+
+  /// No description provided for @overviewSecurityTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Findings, last 30 days'**
+  String get overviewSecurityTrend;
+
+  /// No description provided for @overviewSecurityOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'opened'**
+  String get overviewSecurityOpened;
+
+  /// No description provided for @overviewSecurityFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'fixed'**
+  String get overviewSecurityFixed;
+
+  /// No description provided for @overviewSecurityCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'{watched} of {count} Linux hosts are watched'**
+  String overviewSecurityCovered(String watched, int count);
+
+  /// No description provided for @overviewSecuritySilent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The sensor of {names} is silent} other{{count} sensors are silent: {names}}}'**
+  String overviewSecuritySilent(String names, int count);
+
+  /// No description provided for @overviewChecksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks'**
+  String get overviewChecksTitle;
+
+  /// No description provided for @overviewChecksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No check, job or objective is set up yet.'**
+  String get overviewChecksEmpty;
+
+  /// No description provided for @overviewChecksStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a check of your site'**
+  String get overviewChecksStart;
+
+  /// No description provided for @overviewChecksSynthetics.
+  ///
+  /// In en, this message translates to:
+  /// **'Uptime checks'**
+  String get overviewChecksSynthetics;
+
+  /// No description provided for @overviewChecksJobs.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled jobs'**
+  String get overviewChecksJobs;
+
+  /// No description provided for @overviewChecksSlos.
+  ///
+  /// In en, this message translates to:
+  /// **'Objectives (SLO)'**
+  String get overviewChecksSlos;
+
+  /// No description provided for @overviewChecksBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'openlog\'s own backup'**
+  String get overviewChecksBackup;
+
+  /// No description provided for @overviewChecksAllGood.
+  ///
+  /// In en, this message translates to:
+  /// **'all {count} fine'**
+  String overviewChecksAllGood(int count);
+
+  /// No description provided for @overviewChecksFailing.
+  ///
+  /// In en, this message translates to:
+  /// **'{failing} of {count} failing'**
+  String overviewChecksFailing(String failing, int count);
+
+  /// No description provided for @overviewChecksHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {uptime} up, failures in {failed} of {count} parts of the range'**
+  String overviewChecksHistory(
+    String name,
+    String uptime,
+    String failed,
+    int count,
+  );
+
+  /// No description provided for @overviewChecksStatusOk.
+  ///
+  /// In en, this message translates to:
+  /// **'on time'**
+  String get overviewChecksStatusOk;
+
+  /// No description provided for @overviewChecksStatusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'failed'**
+  String get overviewChecksStatusFailed;
+
+  /// No description provided for @overviewChecksStatusLate.
+  ///
+  /// In en, this message translates to:
+  /// **'not reported'**
+  String get overviewChecksStatusLate;
+
+  /// No description provided for @overviewChecksStatusWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'no run yet'**
+  String get overviewChecksStatusWaiting;
+
+  /// No description provided for @overviewChecksUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of the error budget used'**
+  String overviewChecksUsed(String used);
+
+  /// No description provided for @overviewChecksNoRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'no requests yet'**
+  String get overviewChecksNoRequests;
+
+  /// No description provided for @overviewChecksBackupAt.
+  ///
+  /// In en, this message translates to:
+  /// **'last one {time} ago'**
+  String overviewChecksBackupAt(String time);
+
+  /// No description provided for @overviewChecksBackupNever.
+  ///
+  /// In en, this message translates to:
+  /// **'there is none yet'**
+  String get overviewChecksBackupNever;
+
+  /// No description provided for @overviewChecksTested.
+  ///
+  /// In en, this message translates to:
+  /// **'restore tested {time} ago'**
+  String overviewChecksTested(String time);
+
+  /// No description provided for @overviewChecksUntested.
+  ///
+  /// In en, this message translates to:
+  /// **'never restored as a test'**
+  String get overviewChecksUntested;
+
+  /// No description provided for @overviewChecksBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'error budget used'**
+  String get overviewChecksBudget;
+
+  /// No description provided for @overviewChecksProblemLate.
+  ///
+  /// In en, this message translates to:
+  /// **'late'**
+  String get overviewChecksProblemLate;
+
+  /// No description provided for @overviewChecksProblemRestoreTest.
+  ///
+  /// In en, this message translates to:
+  /// **'the restore test failed'**
+  String get overviewChecksProblemRestoreTest;
+
+  /// No description provided for @overviewNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first host'**
+  String get overviewNewTitle;
+
+  /// No description provided for @overviewNewText.
+  ///
+  /// In en, this message translates to:
+  /// **'One command installs the agent. The machine, its disks, containers and logs are here a minute later.'**
+  String get overviewNewText;
+
+  /// No description provided for @overviewNewButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a host'**
+  String get overviewNewButton;
+
+  /// No description provided for @overviewNewOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Or start with an application, a website or a database'**
+  String get overviewNewOther;
+
+  /// No description provided for @overviewEditButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get overviewEditButton;
+
+  /// No description provided for @overviewEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange this page'**
+  String get overviewEditTitle;
+
+  /// No description provided for @overviewEditHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a section or move it with the arrows. This is for you only, on the web and on the phone.'**
+  String get overviewEditHint;
+
+  /// No description provided for @overviewEditSectionsFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First these'**
+  String get overviewEditSectionsFirst;
+
+  /// No description provided for @overviewEditSectionsChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'What changed'**
+  String get overviewEditSectionsChanges;
+
+  /// No description provided for @overviewEditSectionsAnomalies.
+  ///
+  /// In en, this message translates to:
+  /// **'Sudden changes'**
+  String get overviewEditSectionsAnomalies;
+
+  /// No description provided for @overviewEditSectionsMachines.
+  ///
+  /// In en, this message translates to:
+  /// **'Machines'**
+  String get overviewEditSectionsMachines;
+
+  /// No description provided for @overviewEditSectionsApplications.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications'**
+  String get overviewEditSectionsApplications;
+
+  /// No description provided for @overviewEditSectionsSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get overviewEditSectionsSecurity;
+
+  /// No description provided for @overviewEditSectionsChecks.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks'**
+  String get overviewEditSectionsChecks;
+
+  /// No description provided for @overviewEditUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {name} up'**
+  String overviewEditUp(String name);
+
+  /// No description provided for @overviewEditDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {name} down'**
+  String overviewEditDown(String name);
+
+  /// No description provided for @overviewEditShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {name}'**
+  String overviewEditShow(String name);
+
+  /// No description provided for @overviewEditReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual order'**
+  String get overviewEditReset;
+
+  /// No description provided for @overviewEditSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your change could not be saved.'**
+  String get overviewEditSaveFailed;
+
   /// No description provided for @navIncidents.
   ///
   /// In en, this message translates to:

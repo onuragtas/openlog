@@ -36,6 +36,7 @@ import 'volume.dart';
 import 'sso.dart';
 import 'usage.dart';
 import 'version.dart';
+import 'overview.dart';
 import 'oql.dart';
 import 'query.dart';
 import 'analytics.dart';
@@ -64,6 +65,7 @@ class Sections {
   Sections({
     required this.client,
     TimeRangeController? range,
+    OverviewController? overview,
     HostsController? hosts,
     ContainersController? containers,
     PodsController? pods,
@@ -191,7 +193,8 @@ class Sections {
       required String environment,
     })?
     profileFlame,
-  }) : range = range ?? TimeRangeController(),
+  }) : overview = overview ?? OverviewController(client),
+       range = range ?? TimeRangeController(),
        incident = incident ?? ((id) => IncidentController(client, id)),
        syntheticDetail =
            syntheticDetail ?? ((id) => SyntheticDetailController(client, id)),
@@ -454,6 +457,9 @@ class Sections {
       SecurityCoverageController(client);
 
   /// The findings, fixes and risks of a period on one page (D-195).
+  /// The start page.
+  final OverviewController overview;
+
   late final SecurityReportController securityReport = SecurityReportController(
     client,
   );
@@ -702,6 +708,7 @@ class Sections {
   /// does not list them: they are reached from the mutes screen, and a
   /// controller left out of this list is a controller never disposed.
   List<ChangeNotifier> get all => [
+    overview,
     onboarding,
     sessions,
     account,

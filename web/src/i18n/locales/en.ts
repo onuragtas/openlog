@@ -312,7 +312,6 @@ export const en = {
       day: "{{day}}: {{opened}} opened, {{fixed}} fixed",
       covered: "{{watched}} of {{count}} Linux hosts are watched",
       silent_one: "The sensor of {{names}} is silent", silent_other: "{{count}} sensors are silent: {{names}}",
-      uncovered_one: "{{count}} Linux host has no sensor", uncovered_other: "{{count}} Linux hosts have no sensor",
     },
     checks: {
       title: "Checks",
@@ -320,7 +319,6 @@ export const en = {
       start: "Add a check of your site",
       synthetics: "Uptime checks", jobs: "Scheduled jobs", slos: "Objectives (SLO)", backup: "openlog's own backup",
       allGood: "all {{count}} fine", failing: "{{failing}} of {{count}} failing",
-      uptime: "{{uptime}} up",
       history: "{{name}}: {{uptime}} up, failures in {{failed}} of {{count}} parts of the range",
       status: { ok: "on time", failed: "failed", late: "not reported", waiting: "no run yet" },
       used: "{{used}} of the error budget used", noRequests: "no requests yet",
@@ -346,7 +344,6 @@ export const en = {
       reset: "Usual order",
       saveFailed: "Your change could not be saved.",
     },
-    chart: { maximum: "highest {{value}}", latest: "last {{value}}", before: "{{value}} {{before}}" },
   },
   fleet: {
     title: "Fleet",
