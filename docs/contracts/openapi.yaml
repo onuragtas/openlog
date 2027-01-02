@@ -7778,12 +7778,7 @@ paths:
           description: The secret, shown only here
           content:
             application/json:
-              schema:
-                type: object
-                required: [secret, otpauth_uri]
-                properties:
-                  secret: { type: string, description: Base32, to type into an app }
-                  otpauth_uri: { type: string, description: What the QR code says }
+              schema: { $ref: "#/components/schemas/TwoFactorSetup" }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
@@ -19863,6 +19858,13 @@ components:
             message: { type: string }
             pending_token: { type: string, description: Only with two_factor_required }
             expires_at: { type: string, format: date-time, description: Only with two_factor_required }
+
+    TwoFactorSetup:
+      type: object
+      required: [secret, otpauth_uri]
+      properties:
+        secret: { type: string, description: "Base32, to type into an app" }
+        otpauth_uri: { type: string, description: What the QR code says }
 
     RecoveryCodes:
       type: object

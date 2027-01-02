@@ -19,6 +19,7 @@ import 'detail.dart';
 import 'agents.dart';
 import 'discovery.dart';
 import 'fields.dart';
+import 'fleet_policy.dart';
 import 'host_identity.dart';
 import 'errors.dart';
 import 'integration_settings.dart';
@@ -30,6 +31,7 @@ import 'machines.dart';
 import 'members.dart';
 import 'mute_schedule.dart';
 import 'session.dart';
+import 'step_up.dart';
 import 'volume.dart';
 import 'sso.dart';
 import 'usage.dart';
@@ -1288,6 +1290,10 @@ class FleetController extends PagedSectionController<FleetHost> {
 
   FleetSummary? summary;
 
+  /// What the server filters the hosts by; empty is all.
+  String version = '';
+  String updateState = '';
+
   /// How the fleet updates itself, and the rollouts it has run. One fetch
   /// for the three, because the screen shows them together and three
   /// windows of the same fleet would contradict each other.
@@ -1301,17 +1307,24 @@ class FleetController extends PagedSectionController<FleetHost> {
   /// Host identity: null when the server does not have it.
   HostIdentityOverview? identity;
 
+  Future<FleetHostPage> _hosts([String? cursor]) => client.fleetHosts(
+    q: query.trim(),
+    version: version,
+    state: updateState,
+    cursor: cursor,
+  );
+
   /// The first page brings the summary, the policy and the rollouts with
   /// it; a next page is only more hosts.
   @override
   Future<ListPage<FleetHost>> fetchPage(int offset) async {
     if (offset > 0) {
-      final page = await client.fleetHosts(q: query.trim(), cursor: cursor);
+      final page = await _hosts(cursor);
       return ListPage(page.hosts, next: page.nextCursor);
     }
     final answers = await Future.wait([
       client.fleetSummary(),
-      client.fleetHosts(q: query.trim()),
+      _hosts(),
       client.fleetPolicy(),
       client.fleetRollouts(),
       hostIdentityOrNull(client),
@@ -1338,9 +1351,10 @@ class FleetController extends PagedSectionController<FleetHost> {
       failure = const SessionFailure('unreachable', '');
       return false;
     } on ApiException catch (e) {
-      failure = e.status == 403
+      final failed = changeFailureOf(e);
+      failure = failed.kind == 'sectionForbidden'
           ? const SessionFailure('fleetForbidden', '')
-          : SessionFailure('unexpected', e.message);
+          : failed;
       return false;
     } finally {
       acting = false;
@@ -1355,20 +1369,8 @@ class FleetController extends PagedSectionController<FleetHost> {
   Future<bool> setMode(String mode) {
     final p = policy;
     if (p == null) return Future.value(false);
-    return act(
-      () => client.putFleetPolicy({
-        'mode': mode,
-        'channel': p.channel.wire,
-        'target': p.target.wire,
-        'pinned_version': p.pinnedVersion,
-        'waves': p.waves,
-        'wave_soak_minutes': p.waveSoakMinutes,
-        'halt_failure_rate': p.haltFailureRate,
-        'maintenance_windows': [
-          for (final w in p.maintenanceWindows) w.toJson(),
-        ],
-      }),
-    );
+    final draft = FleetPolicyDraft.of(p)..mode = mode;
+    return act(() => client.putFleetPolicy(draft.toJson()));
   }
 }
 

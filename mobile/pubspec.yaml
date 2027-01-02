@@ -54,6 +54,7 @@ dependencies:
   # the app needs no permission and sees only the file that was picked. From
   # the Flutter team, BSD-3-Clause.
   file_selector: ^1.1.0
+  qr: ^4.0.0
 
 dev_dependencies:
   # tool/gen_api.dart reads docs/contracts/openapi.yaml.

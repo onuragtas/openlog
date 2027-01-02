@@ -3,11 +3,6 @@
 POST /api/v1/auth/device  # A phone keeps a device token, and a browser has a session cookie instead.
 POST /api/v1/auth/login  # The browser's cookie session. A phone signs in through /auth/device.
 POST /api/v1/auth/logout  # Ends the browser's cookie session. A phone revokes its device token.
-PUT /api/v1/host-identity  # The server takes this from a browser session only (auth.ActManageFleet is UserOnly), so that a stolen phone cannot decide which key speaks for a machine.
-DELETE /api/v1/host-identity/hosts/{}  # The server takes this from a browser session only (auth.ActManageFleet is UserOnly), so that a stolen phone cannot decide which key speaks for a machine.
-POST /api/v1/host-identity/hosts/{}/approve  # The server takes this from a browser session only (auth.ActManageFleet is UserOnly), so that a stolen phone cannot decide which key speaks for a machine.
-POST /api/v1/host-identity/hosts/{}/reject  # The server takes this from a browser session only (auth.ActManageFleet is UserOnly), so that a stolen phone cannot decide which key speaks for a machine.
-POST /api/v1/host-identity/hosts/{}/revoke  # The server takes this from a browser session only (auth.ActManageFleet is UserOnly), so that a stolen phone cannot decide which key speaks for a machine.
 
 # The same data reached another way, so a second path would add nothing.
 GET /api/v1/logs  # Mobile reads logs through POST /logs/query, which is the explorer's endpoint and the only one that applies filters. Scoped logs (a trace, a pod, a container) go the same way.
@@ -26,9 +21,6 @@ DELETE /api/v1/cloud/connections/{}  # Setting up a cloud connection.
 DELETE /api/v1/dashboards/{}  # Building and sharing a dashboard. Viewing one is on both.
 DELETE /api/v1/dashboards/{}/reports/{}  # Building and sharing a dashboard. Viewing one is on both.
 DELETE /api/v1/dashboards/{}/shares/{}  # Building and sharing a dashboard. Viewing one is on both.
-DELETE /api/v1/fleet/hosts/{}/java-agent  # Fleet configuration.
-DELETE /api/v1/fleet/hosts/{}/override  # Fleet configuration.
-DELETE /api/v1/fleet/hosts/{}/php-agent  # Fleet configuration.
 DELETE /api/v1/integrations/settings/{}  # Setting up an integration.
 DELETE /api/v1/jobs/monitors/{}  # Writing a configuration: rule, channel, SLO or monitor.
 DELETE /api/v1/operator/support-sessions/{}  # The operator console, for whoever runs a hosted installation.
@@ -111,14 +103,10 @@ POST /api/v1/synthetics/checks  # Writing a configuration: rule, channel, SLO or
 PUT /api/v1/admin/orgs/{}/plan  # Installation administration.
 PUT /api/v1/alerts/channels/{}  # Writing a configuration: rule, channel, SLO or monitor.
 PUT /api/v1/alerts/rules/{}  # Writing an alert rule.
-PUT /api/v1/browser-keys/{}  # A build machine's or an administrator's setup.
 PUT /api/v1/cloud/connections/{}  # Setting up a cloud connection.
 PUT /api/v1/dashboards/settings  # Building and sharing a dashboard. Viewing one is on both.
 PUT /api/v1/dashboards/{}  # Building and sharing a dashboard. Viewing one is on both.
 PUT /api/v1/dashboards/{}/reports/{}  # Building and sharing a dashboard. Viewing one is on both.
-PUT /api/v1/fleet/hosts/{}/java-agent  # Fleet configuration.
-PUT /api/v1/fleet/hosts/{}/override  # Fleet configuration.
-PUT /api/v1/fleet/hosts/{}/php-agent  # Fleet configuration.
 PUT /api/v1/jobs/monitors/{}  # Writing a configuration: rule, channel, SLO or monitor.
 PUT /api/v1/orgs/current/support-access  # Plan and support settings of the organization.
 PUT /api/v1/slos/{}  # Writing a configuration: rule, channel, SLO or monitor.
@@ -133,27 +121,13 @@ PUT /api/v1/usage/query-limits  # Exporting and storage settings.
 GET /api/v1/apm/errors/groups/{}/comments  # The web reads comments from the group's detail, and the phone asks for them when they are opened: the same data.
 PATCH /api/v1/sso/connections/{}  # Mobile's enforcement switch; the web sets it through PUT .../enforcement. To be checked if single sign-on ever comes to the phone.
 DELETE /api/v1/security/rules/{}  # Writing a security log rule; the phone shows the rules.
-GET /api/v1/security/settings  # Security settings are set once, on the web.
 POST /api/v1/security/rules  # Writing a security log rule; the phone shows the rules.
 PUT /api/v1/security/rules/{}  # Writing a security log rule; the phone shows the rules.
 PUT /api/v1/security/rules/{}/enabled  # Changing which security log rules run is configuration; the phone shows their state.
-PUT /api/v1/security/settings  # Security settings are set once, on the web.
 params GET /api/v1/security/exceptions  # Both page by limit and offset; the web passes them as one object, which the script does not see.
-DELETE /api/v1/security/scanner/targets/{}  # Choosing what is scanned needs a browser session: the server refuses it to a device (auth.ActManageScanner is UserOnly).
-GET /api/v1/security/scanner/candidates  # Only needed to add a target, which needs a browser session.
-POST /api/v1/security/scanner/targets  # Choosing what is scanned needs a browser session.
-POST /api/v1/security/scanner/targets/{}/run  # Starting a scan needs a browser session; stopping one is on both.
-POST /api/v1/security/scanner/targets/{}/verify  # Choosing what is scanned needs a browser session.
-PUT /api/v1/security/scanner/settings  # Agreeing to scans and their time window needs a browser session.
-PUT /api/v1/security/scanner/targets/{}  # Choosing what is scanned needs a browser session.
 params GET /api/v1/security/scanner/jobs  # Both page by limit and offset; the web passes them as one object, which the script does not see.
 POST /api/v1/auth/login/code  # The browser's cookie session. A phone signs in through /auth/device/code.
 POST /api/v1/auth/device/code  # A phone keeps a device token, and a browser has a session cookie instead.
-POST /api/v1/auth/two-factor  # The server takes changes to how an account is protected from a browser session only (auth.ActManageOwnAccount is UserOnly).
-POST /api/v1/auth/two-factor/confirm  # Needs a browser session, as above.
-POST /api/v1/auth/two-factor/disable  # Needs a browser session, as above.
-POST /api/v1/auth/two-factor/recovery-codes  # Needs a browser session, as above.
-DELETE /api/v1/members/{}/two-factor  # Needs a browser session (auth.ActManageMembers is UserOnly); the phone shows who has a second factor.
 
 # The settings of the installation itself (D-168): the owner decided that the phone shows their state read-only. They hold secrets and need
 # a browser session, which the server enforces.

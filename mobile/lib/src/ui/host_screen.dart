@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../api/client.dart';
 import '../api/schema.g.dart';
 import '../detail.dart';
 import '../discovery.dart';
@@ -15,6 +16,7 @@ import '../security_sensor.dart';
 import '../session.dart';
 import 'cost_host_screen.dart';
 import 'detail_scaffold.dart';
+import 'form_parts.dart';
 import 'host_changes_screen.dart';
 import 'host_identity_screen.dart';
 import 'host_profiler_view.dart';
@@ -23,6 +25,7 @@ import 'host_tabs.dart';
 import 'list_scaffold.dart';
 import 'service_screen.dart';
 import 'severity.dart';
+import 'step_up_sheet.dart';
 
 class HostScreen extends StatefulWidget {
   const HostScreen({
@@ -45,7 +48,7 @@ class HostScreen extends StatefulWidget {
   State<HostScreen> createState() => _HostScreenState();
 }
 
-class _HostScreenState extends State<HostScreen> {
+class _HostScreenState extends State<HostScreen> with Changes<HostScreen> {
   late final HostController _c;
 
   /// Asked only for people who may see it, as on the web.
@@ -66,6 +69,14 @@ class _HostScreenState extends State<HostScreen> {
     _c.dispose();
     _sensor?.dispose();
     super.dispose();
+  }
+
+  Future<void> _decideIdentity(
+    Future<void> Function(OpenlogClient client) what,
+  ) async {
+    if (await run<void>(() => what(widget.sections.client)) != null) {
+      await _c.refresh();
+    }
   }
 
   @override
@@ -186,7 +197,17 @@ class _HostScreenState extends State<HostScreen> {
           key: const Key('host-identity'),
           title: l.identityTitle,
           children: [
-            HostIdentityView(mode: identity.mode, host: identity.host),
+            ChangeFailure(failure: failure, session: widget.session),
+            HostIdentityView(
+              mode: identity.mode,
+              host: identity.host,
+              decide:
+                  can(widget.session.me?.role, 'fleet.manage') &&
+                      canStepUp(widget.session) &&
+                      !busy
+                  ? _decideIdentity
+                  : null,
+            ),
           ],
         ),
 

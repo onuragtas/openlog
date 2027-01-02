@@ -830,8 +830,95 @@ class LEn extends L {
   String get twoFactorRetry => 'I have set it up';
 
   @override
+  String get twoFactorDescription =>
+      'After the password, openlog asks for a code of an authenticator app on your phone. A guessed or leaked password is then not enough to sign in.';
+
+  @override
+  String get twoFactorSetUp => 'Set up two-factor sign-in';
+
+  @override
+  String get twoFactorUnavailable =>
+      'Not available for this account. It needs a password (with single sign-on, the identity provider asks for the second factor) and OPENLOG_SECRETS_KEY on the server.';
+
+  @override
+  String get twoFactorScan =>
+      'Scan this code with your authenticator app, then enter the six digits it shows.';
+
+  @override
+  String get twoFactorQrLabel => 'QR code for the authenticator app';
+
+  @override
+  String get twoFactorManual => 'Or type this key into the app:';
+
+  @override
+  String get twoFactorOpenApp => 'Open an authenticator app on this phone';
+
+  @override
+  String get twoFactorNoApp =>
+      'No app on this phone takes the key. Type it into your authenticator app.';
+
+  @override
+  String get twoFactorTurnOffBody =>
+      'A password alone signs you in after that.';
+
+  @override
+  String get twoFactorNewCodesBody => 'The codes you have now stop working.';
+
+  @override
+  String get twoFactorResetTitle => 'Remove the second factor?';
+
+  @override
+  String twoFactorResetBody(String email) {
+    return '$email signs in with the password alone until they set it up again.';
+  }
+
+  @override
+  String get twoFactorLeave =>
+      'Leave without turning it on? The key is then not used.';
+
+  @override
+  String get twoFactorCodesLeave =>
+      'These codes are shown only now. Close only when you have saved them.';
+
+  @override
+  String get twoFactorCode => 'Code from the app';
+
+  @override
+  String get twoFactorTurnOn => 'Turn on';
+
+  @override
+  String get twoFactorTurnOff => 'Turn off';
+
+  @override
+  String get twoFactorNewCodes => 'New recovery codes';
+
+  @override
+  String twoFactorCodesLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recovery codes left',
+      one: '$count recovery code left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get twoFactorRecoveryTitle => 'Your recovery codes';
+
+  @override
+  String get twoFactorRecoveryNote =>
+      'Each signs you in once if you lose your phone. They are shown only now: keep them somewhere safe, but not on that phone.';
+
+  @override
+  String get twoFactorSaved => 'I have saved them';
+
+  @override
+  String get twoFactorReset => 'Reset';
+
+  @override
   String twoFactorGate(String org, String url) {
-    return '$org requires two-factor sign-in. Set it up in a browser at $url, under Settings → Security, then come back.';
+    return '$org requires two-factor sign-in. Set it up here, or in a browser at $url under Settings → Security, then come back.';
   }
 
   @override
@@ -1722,13 +1809,103 @@ class LEn extends L {
 
   @override
   String get identityPasswordsWithheld =>
-      'Integration passwords are not sent to this host until an admin approves it in the web console.';
+      'Not sent: somebody has to approve this host first. Run sudo openlog-infra-agent -identity on the machine and compare the fingerprint.';
 
   @override
   String get identityUnenrolled => 'Without a key';
 
   @override
   String get identityAll => 'All';
+
+  @override
+  String get identityDescription =>
+      'Each infra agent signs what it sends with a key that never leaves the machine. openlog binds a host to the first key it sees, so a stolen license key is not enough to speak for it.';
+
+  @override
+  String get identityMode => 'Mode';
+
+  @override
+  String get identityModesOff => 'Off';
+
+  @override
+  String get identityModesObserve => 'Observe';
+
+  @override
+  String get identityModesEnforce => 'Enforce';
+
+  @override
+  String get identityModeHelpOff =>
+      'Signatures are not checked and new hosts get no key.';
+
+  @override
+  String get identityModeHelpObserve =>
+      'Signatures are checked and problems are counted below. Nothing is refused.';
+
+  @override
+  String get identityModeHelpEnforce =>
+      'Host metrics, inventory and logs of a host with a key are accepted only with its signature. Application traces, metrics and logs are not affected.';
+
+  @override
+  String get identitySaveMode => 'Change mode';
+
+  @override
+  String get identitySaveModeConfirmOff => 'Turn it off';
+
+  @override
+  String get identitySaveModeConfirmObserve => 'Observe';
+
+  @override
+  String get identitySaveModeConfirmEnforce => 'Enforce now';
+
+  @override
+  String identityEnforceWarning(String failing, String pending) {
+    return 'Hosts with a failed check in the last 24 hours: $failing. Hosts with a key waiting for a decision: $pending. Data like theirs is refused from the moment you enforce; look at them first.';
+  }
+
+  @override
+  String get identityBound => 'Bound';
+
+  @override
+  String get identityFirstUse => 'on first use';
+
+  @override
+  String identityApprovedBy(String email) {
+    return 'approved by $email';
+  }
+
+  @override
+  String get identityRevokedAt => 'Revoked';
+
+  @override
+  String get identityOtherKeysHint =>
+      'On the machine, run sudo openlog-infra-agent -identity and compare the fingerprint. Approve only a match.';
+
+  @override
+  String get identityApprove => 'Approve';
+
+  @override
+  String get identityApproveHost => 'Approve host';
+
+  @override
+  String get identityApproveConfirm => 'Fingerprint matches, approve';
+
+  @override
+  String get identityReject => 'Reject';
+
+  @override
+  String get identityRejectConfirm => 'Reject this key';
+
+  @override
+  String get identityRevoke => 'Revoke key';
+
+  @override
+  String get identityRevokeConfirm => 'Stop accepting this key';
+
+  @override
+  String get identityForget => 'Forget host';
+
+  @override
+  String get identityForgetConfirm => 'Forget: the next key is bound';
 
   @override
   String get identityEmpty => 'No hosts match.';
@@ -1770,7 +1947,7 @@ class LEn extends L {
 
   @override
   String get identityExplainPending =>
-      'Another key signs for this host id: a reinstalled machine, a clone, or somebody else. Compare the fingerprint and decide in the web console, under Fleet.';
+      'Another key signs for this host id. That is a reinstalled machine, a clone, or somebody else: compare the fingerprint before you approve it.';
 
   @override
   String get identityExplainRevoked =>
@@ -1887,6 +2064,507 @@ class LEn extends L {
 
   @override
   String get fleetStateRolledBack => 'rolled back';
+
+  @override
+  String get fleetHostsVersion => 'Version';
+
+  @override
+  String get fleetHostsAllVersions => 'All versions';
+
+  @override
+  String get fleetHostsState => 'Update state';
+
+  @override
+  String get fleetHostsAllStates => 'All states';
+
+  @override
+  String get fleetHostsColumnsHost => 'Host';
+
+  @override
+  String get fleetHostsColumnsVersion => 'Version';
+
+  @override
+  String get fleetHostsColumnsInstall => 'Install';
+
+  @override
+  String get fleetHostsColumnsUpdate => 'Last update';
+
+  @override
+  String get fleetHostsColumnsStatus => 'Next update';
+
+  @override
+  String get fleetHostsColumnsOverride => 'Exception';
+
+  @override
+  String get fleetHostsColumnsLastSync => 'Last sync';
+
+  @override
+  String get fleetHostsColumnsActions => 'Actions';
+
+  @override
+  String get fleetHostsColumnsPhp => 'PHP agent';
+
+  @override
+  String get fleetHostsColumnsJava => 'Java agent';
+
+  @override
+  String get fleetHostsNoMatch => 'No agents match the filters.';
+
+  @override
+  String get fleetHostsNotCapable => 'Manual update';
+
+  @override
+  String get fleetHostsHold => 'Hold';
+
+  @override
+  String get fleetHostsPin => 'Pin';
+
+  @override
+  String get fleetPinTitle => 'Version to pin this host to';
+
+  @override
+  String get fleetHostsPinSave => 'Pin';
+
+  @override
+  String get fleetHostsClear => 'Remove exception';
+
+  @override
+  String get fleetHostsHeld => 'Held';
+
+  @override
+  String fleetHostsPinnedTo(String version) {
+    return 'Pinned to $version';
+  }
+
+  @override
+  String fleetHostsError(String message) {
+    return 'Error: $message';
+  }
+
+  @override
+  String get fleetHostsPhpNone => 'No PHP found';
+
+  @override
+  String get fleetHostsPhpNotReported => 'Not reported by this agent version';
+
+  @override
+  String fleetHostsPhpRuntimes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count PHP runtimes',
+      one: '$count PHP runtime',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fleetHostsPhpRuntime(String bin, String version) {
+    return '$bin: PHP $version';
+  }
+
+  @override
+  String get fleetHostsPhpLoaded => 'openlog loaded';
+
+  @override
+  String get fleetHostsPhpNotLoaded => 'not loaded';
+
+  @override
+  String get fleetHostsPhpUnsupported => 'no module';
+
+  @override
+  String get fleetHostsPhpExcluded => 'excluded';
+
+  @override
+  String fleetHostsPhpInstalled(String version) {
+    return 'PHP agent $version';
+  }
+
+  @override
+  String get fleetHostsPhpFollowPolicy => 'Follow the policy';
+
+  @override
+  String get fleetHostsPhpForceAuto => 'Enable on this host';
+
+  @override
+  String get fleetHostsPhpForceManual => 'Manual on this host';
+
+  @override
+  String get fleetHostsPhpForceOff => 'Disable on this host';
+
+  @override
+  String get fleetHostsJavaNotReported => 'Not reported by this agent version';
+
+  @override
+  String fleetHostsJavaJvms(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count JVMs',
+      one: '$count JVM',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fleetHostsJavaNoJvms => 'No JVMs';
+
+  @override
+  String fleetHostsJavaInstalled(String version) {
+    return 'Java agent $version';
+  }
+
+  @override
+  String fleetHostsJavaRestartPending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count restarts pending',
+      one: '$count restart pending',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fleetHostsJavaFollowPolicy => 'Follow the policy';
+
+  @override
+  String get fleetHostsJavaForceAuto => 'Update on this host';
+
+  @override
+  String get fleetHostsJavaForceManual => 'Manual on this host';
+
+  @override
+  String get fleetHostsJavaForceOff => 'Remove on this host';
+
+  @override
+  String fleetPhpStatusOffer(String version) {
+    return 'Installing $version';
+  }
+
+  @override
+  String get fleetPhpStatusUpToDate => 'Up to date';
+
+  @override
+  String get fleetPhpStatusModeOff => 'Off';
+
+  @override
+  String get fleetPhpStatusManual => 'Manual';
+
+  @override
+  String get fleetPhpStatusNotReported => 'Not reported';
+
+  @override
+  String get fleetPhpStatusNotCapable => 'Cannot install';
+
+  @override
+  String get fleetPhpStatusManagedElsewhere => 'Installed by a package';
+
+  @override
+  String get fleetPhpStatusNoPhp => 'No supported PHP';
+
+  @override
+  String get fleetPhpStatusInvalidVersion => 'Unknown agent version';
+
+  @override
+  String get fleetPhpStatusNoCatalog => 'No release catalog';
+
+  @override
+  String get fleetPhpStatusTargetUnavailable => 'Version unavailable';
+
+  @override
+  String get fleetPhpStatusNoArtifact => 'No build for platform';
+
+  @override
+  String get fleetPhpStatusAlreadyFailed => 'Rolled back';
+
+  @override
+  String get fleetPhpStatusNotInWave => 'Later wave';
+
+  @override
+  String get fleetPhpStatusOutsideWindow => 'Outside maintenance window';
+
+  @override
+  String get fleetPhpStateDownloading => 'Downloading';
+
+  @override
+  String get fleetPhpStateRestarting => 'Installing';
+
+  @override
+  String get fleetPhpStateConfirming => 'Health check';
+
+  @override
+  String get fleetPhpStateApplied => 'Installed';
+
+  @override
+  String get fleetPhpStateFailed => 'Failed';
+
+  @override
+  String get fleetPhpStateRolledBack => 'Rolled back';
+
+  @override
+  String get fleetPhpStateUninstalled => 'Removed';
+
+  @override
+  String fleetJavaStatusOffer(String version) {
+    return 'Installing $version';
+  }
+
+  @override
+  String get fleetJavaStatusUpToDate => 'Up to date';
+
+  @override
+  String get fleetJavaStatusModeOff => 'Off';
+
+  @override
+  String get fleetJavaStatusManual => 'Manual';
+
+  @override
+  String get fleetJavaStatusNotReported => 'Not reported';
+
+  @override
+  String get fleetJavaStatusNotCapable => 'Cannot install';
+
+  @override
+  String get fleetJavaStatusInvalidVersion => 'Unknown agent version';
+
+  @override
+  String get fleetJavaStatusNoCatalog => 'No release catalog';
+
+  @override
+  String get fleetJavaStatusTargetUnavailable => 'Version unavailable';
+
+  @override
+  String get fleetJavaStatusNoArtifact => 'No jar in the release';
+
+  @override
+  String get fleetJavaStatusAlreadyFailed => 'Rolled back';
+
+  @override
+  String get fleetJavaStatusNotInWave => 'Later wave';
+
+  @override
+  String get fleetJavaStatusOutsideWindow => 'Outside maintenance window';
+
+  @override
+  String get fleetJavaStateInstalled => 'Installed';
+
+  @override
+  String get fleetJavaStateStaged => 'Installing';
+
+  @override
+  String get fleetJavaStateRestartPending => 'Restart pending';
+
+  @override
+  String get fleetJavaStateUnmanaged => 'Not managed';
+
+  @override
+  String get fleetJavaStateError => 'Error';
+
+  @override
+  String get fleetJavaStateNotFound => 'Not installed';
+
+  @override
+  String get fleetStatusOffer => 'Update offered';
+
+  @override
+  String get fleetStatusNoCatalog => 'No release catalog';
+
+  @override
+  String get fleetStatusModeOff => 'Updates off';
+
+  @override
+  String get fleetStatusNotifyOnly => 'Notify only';
+
+  @override
+  String get fleetStatusInvalidVersion => 'Unknown version';
+
+  @override
+  String get fleetStatusHold => 'On hold';
+
+  @override
+  String get fleetStatusNotCapable => 'Cannot self-update';
+
+  @override
+  String get fleetStatusNoRollout => 'No rollout';
+
+  @override
+  String get fleetStatusRolloutPaused => 'Rollout paused';
+
+  @override
+  String get fleetStatusRolloutHalted => 'Rollout halted';
+
+  @override
+  String get fleetStatusRolloutOutdated => 'Waiting for a new rollout';
+
+  @override
+  String get fleetStatusNotInRollout => 'Not in rollout';
+
+  @override
+  String get fleetStatusUpToDate => 'Up to date';
+
+  @override
+  String get fleetStatusNotInWave => 'Later wave';
+
+  @override
+  String get fleetStatusTargetUnavailable => 'Target unavailable';
+
+  @override
+  String get fleetStatusIncompatible => 'No upgrade path';
+
+  @override
+  String get fleetStatusAlreadyFailed => 'Update failed';
+
+  @override
+  String get fleetStatusNoArtifact => 'No build for platform';
+
+  @override
+  String get fleetStatusOutsideWindow => 'Outside maintenance window';
+
+  @override
+  String get fleetInstallMethodsTarball => 'Tarball';
+
+  @override
+  String get fleetInstallMethodsDeb => 'deb package';
+
+  @override
+  String get fleetInstallMethodsRpm => 'rpm package';
+
+  @override
+  String get fleetInstallMethodsContainer => 'Container';
+
+  @override
+  String get fleetInstallMethodsDev => 'Development build';
+
+  @override
+  String get fleetInstallMethodsZip => 'Zip archive (install.ps1)';
+
+  @override
+  String get fleetInstallMethodsMsi => 'MSI package';
+
+  @override
+  String get fleetInstallMethodsUnknown => 'Unknown';
+
+  @override
+  String fleetJavaRestartHint(String version) {
+    return 'Restart these applications to load Java agent $version. The infra agent never restarts them; until then they keep running the version they started with.';
+  }
+
+  @override
+  String get fleetJavaContainer => 'Container';
+
+  @override
+  String get fleetJavaNotManaged => 'Not managed';
+
+  @override
+  String get fleetJavaRestart => 'Restart pending';
+
+  @override
+  String get fleetJavaCurrent => 'Current';
+
+  @override
+  String get fleetJavaUnknown => 'Unknown';
+
+  @override
+  String fleetSummaryActive(String active, String total) {
+    return '$active active of $total';
+  }
+
+  @override
+  String fleetSummaryCapable(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count agents can update themselves',
+      one: '$count agent can update itself',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fleetSummaryNotCapable => 'Not update-capable';
+
+  @override
+  String get fleetSummaryNotCapableNone => 'All agents can update themselves';
+
+  @override
+  String get fleetSummaryVersions => 'Versions';
+
+  @override
+  String fleetSummaryHostsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count agents',
+      one: '$count agent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fleetSummaryLatest => 'latest';
+
+  @override
+  String get fleetSummaryOutdated => 'outdated';
+
+  @override
+  String get fleetSummaryUnsupportedCount => 'Unsupported';
+
+  @override
+  String get fleetSummaryHeld => 'On hold';
+
+  @override
+  String get fleetSummaryPinned => 'Pinned';
+
+  @override
+  String get fleetSummaryReleases => 'Releases';
+
+  @override
+  String get fleetSummaryStable => 'Stable';
+
+  @override
+  String get fleetSummaryBeta => 'Beta';
+
+  @override
+  String get fleetSummaryNone => 'No release';
+
+  @override
+  String get fleetSummaryTarget => 'Policy target';
+
+  @override
+  String get fleetSummaryTargetPatch => 'Newest patch per minor';
+
+  @override
+  String get fleetSummaryNotes => 'Notes';
+
+  @override
+  String get fleetSummaryCatalog => 'Release catalog';
+
+  @override
+  String get fleetSummaryCatalogStatusOk => 'Verified';
+
+  @override
+  String get fleetSummaryCatalogStatusPending => 'Loading';
+
+  @override
+  String get fleetSummaryCatalogStatusError => 'Error';
+
+  @override
+  String get fleetSummaryCatalogStatusDisabled => 'Disabled';
+
+  @override
+  String fleetSummaryOldestSupported(String version) {
+    return 'Oldest supported agent: $version';
+  }
+
+  @override
+  String fleetSummaryUpdateAvailable(String count, String version) {
+    return 'Update available: $count agents are behind $version.';
+  }
+
+  @override
+  String get fleetSummaryUpdateAvailableNotify =>
+      'The policy only notifies; choose Automatic to roll it out.';
 
   @override
   String get navIntegrations => 'Integrations';
@@ -3266,6 +3944,12 @@ class LEn extends L {
   String get securityNewPassword => 'New password';
 
   @override
+  String get securityConfirmPassword => 'Repeat new password';
+
+  @override
+  String get securityMismatch => 'The new passwords do not match.';
+
+  @override
   String securityMinLength(int count) {
     return 'At least $count characters.';
   }
@@ -3375,6 +4059,36 @@ class LEn extends L {
   }
 
   @override
+  String invitationsBy(String email) {
+    return 'by $email';
+  }
+
+  @override
+  String invitationsSentAt(String when) {
+    return 'e-mail sent $when';
+  }
+
+  @override
+  String get invitationsNotMailed => 'no e-mail sent';
+
+  @override
+  String invitationsRevokeBody(String email) {
+    return 'The link that $email got stops working.';
+  }
+
+  @override
+  String get invitationsDescription =>
+      'Invitations are not emailed yet: send the link to the person you invite. It expires after 7 days.';
+
+  @override
+  String get invitationsDescriptionEmail =>
+      'The invited person gets an e-mail with a link to join. Links expire after 7 days; resend to renew.';
+
+  @override
+  String get invitationsLinkNote =>
+      'Anyone with this link can join with the invited role until it expires. It is shown only once.';
+
+  @override
   String get settingsLicenseKeys => 'License keys';
 
   @override
@@ -3388,6 +4102,9 @@ class LEn extends L {
 
   @override
   String get keysCreate => 'Create';
+
+  @override
+  String get keysSave => 'Save';
 
   @override
   String keysCreated(String name) {
@@ -3426,6 +4143,14 @@ class LEn extends L {
   }
 
   @override
+  String get keysExpired => 'expired';
+
+  @override
+  String keysCreatedBy(String email) {
+    return 'created by $email';
+  }
+
+  @override
   String get keysForbidden => 'Your role does not allow managing these keys.';
 
   @override
@@ -3439,6 +4164,32 @@ class LEn extends L {
       'Agents sending data with this key stop. The server may keep accepting it for a short while, until its auth cache expires.';
 
   @override
+  String get licenseKeysUseOwn => 'Use my own key value';
+
+  @override
+  String get licenseKeysValue => 'Key value';
+
+  @override
+  String get licenseKeysValueHelp =>
+      'Use this to keep an existing key from another backend; the value is stored only as a hash and can\'t be shown again.';
+
+  @override
+  String get licenseKeysValueChars =>
+      'Use printable ASCII characters only — no spaces, quotes or backslashes.';
+
+  @override
+  String licenseKeysValueLength(String min, String max, String count) {
+    return 'Must be $min–$max characters ($count now).';
+  }
+
+  @override
+  String get licenseKeysCustom => 'custom';
+
+  @override
+  String get licenseKeysUsage =>
+      'Send it as the openlog-license-key header (or Authorization: Bearer). It is shown only once.';
+
+  @override
   String get apiKeysEmpty => 'No API keys.';
 
   @override
@@ -3450,6 +4201,45 @@ class LEn extends L {
   @override
   String get apiKeysRevokeBody =>
       'Scripts using this key stop working immediately.';
+
+  @override
+  String get apiKeysExpiry => 'Expires';
+
+  @override
+  String get apiKeysExpiryOptionsNever => 'Never';
+
+  @override
+  String get apiKeysExpiryOptionsD30 => 'In 30 days';
+
+  @override
+  String get apiKeysExpiryOptionsD90 => 'In 90 days';
+
+  @override
+  String get apiKeysExpiryOptionsD365 => 'In 1 year';
+
+  @override
+  String get apiKeysUsageRead =>
+      'Send it as Authorization: Bearer <key>. It can only read data and is shown only once.';
+
+  @override
+  String get apiKeysUsageWriting =>
+      'Send it as Authorization: Bearer <key>. It can read data and change configuration, and is shown only once.';
+
+  @override
+  String get apiKeysUsageFindings =>
+      'Send it as Authorization: Bearer <key>. It can only send scanner results and read nothing, and is shown only once.';
+
+  @override
+  String get apiKeysUsageScanner =>
+      'Set it as OPENLOG_SCANNER_API_KEY of openlog-scanner. It can only take the scan that is due and send its results, and is shown only once.';
+
+  @override
+  String get apiKeysUsageSecurityReader =>
+      'Send it as Authorization: Bearer <key>, or set it as OPENLOG_MCP_API_KEY of openlog-mcp. It reads what a viewer reads and the security findings, changes nothing, and is shown only once.';
+
+  @override
+  String get apiKeysUsageBuilds =>
+      'Send it as Authorization: Bearer <key> from your CI. It can only say what was built and read nothing, and is shown only once.';
 
   @override
   String get browserKeysEmpty => 'No browser keys.';
@@ -3491,6 +4281,69 @@ class LEn extends L {
   @override
   String get browserKeysRevokeBody =>
       'Pages and apps sending data with this key stop.';
+
+  @override
+  String get browserKeysEnvironment => 'Environment';
+
+  @override
+  String get browserKeysRateLimit => 'Events/min';
+
+  @override
+  String browserKeysRateLimitHelp(String min, String max) {
+    return 'Between $min and $max events per minute.';
+  }
+
+  @override
+  String get browserKeysSampleRate => 'Sampling';
+
+  @override
+  String get browserKeysSampleRateHelp =>
+      'A fraction above 0 and at most 1 (1 keeps every event).';
+
+  @override
+  String get browserKeysAnalyticsMode => 'Analytics';
+
+  @override
+  String get browserKeysAnalyticsModesOff => 'Off';
+
+  @override
+  String get browserKeysAnalyticsModesSessions => 'Sessions';
+
+  @override
+  String get browserKeysAnalyticsModesVisitors => 'Visitors';
+
+  @override
+  String get browserKeysAnalyticsModeHelp =>
+      'Visitors keeps a persistent id on each device for DAU, MAU and retention, which may need your visitors\' consent.';
+
+  @override
+  String get browserKeysKind => 'Key type';
+
+  @override
+  String get browserKeysKindHelp =>
+      'A browser key is scoped by origins, which the browser sets and a page cannot forge. A mobile app has no origin, so it declares its own application id instead — a weaker check, because anything can claim any id.';
+
+  @override
+  String get browserKeysOriginsHelp =>
+      'Exact origins or subdomain wildcards, separated by commas. An empty list is refused: a blank field must not be the unsafe setting.';
+
+  @override
+  String get browserKeysAppIdsHelp =>
+      'Android package names and iOS bundle identifiers, separated by commas. This narrows casual reuse of a copied key; it does not stop a program from claiming your app id.';
+
+  @override
+  String get browserKeysEditTitle => 'Change key';
+
+  @override
+  String get browserKeysEditDescription =>
+      'Origins, sampling and the rate limit take effect on the next cache refresh, without touching the site.';
+
+  @override
+  String get browserKeysEdit => 'Edit';
+
+  @override
+  String get browserKeysUsage =>
+      'Give this value to the SDK in the page or app. A lost key is replaced, not looked up.';
 
   @override
   String get settingsSourceMaps => 'Source maps';
@@ -5005,7 +5858,13 @@ class LEn extends L {
   }
 
   @override
+  String get fleetRollbackVersion => 'Version to roll back to';
+
+  @override
   String get fleetPolicy => 'Update policy';
+
+  @override
+  String get fleetPolicyEdit => 'Edit the policy';
 
   @override
   String get fleetModeOff => 'Off';
@@ -5042,8 +5901,277 @@ class LEn extends L {
   }
 
   @override
-  String get fleetPolicyOnWeb =>
-      'Waves, windows and agent versions are edited on the web.';
+  String get fleetPolicyDescription =>
+      'Applies to every agent of this organization. Agents pick up changes on their next sync.';
+
+  @override
+  String get fleetPolicyMode => 'Mode';
+
+  @override
+  String get fleetPolicyModesOff => 'Off';
+
+  @override
+  String get fleetPolicyModesNotify => 'Notify only';
+
+  @override
+  String get fleetPolicyModesAuto => 'Automatic';
+
+  @override
+  String get fleetPolicyModeHelpOff => 'Agents are never updated.';
+
+  @override
+  String get fleetPolicyModeHelpNotify =>
+      'Show available updates, change nothing.';
+
+  @override
+  String get fleetPolicyModeHelpAuto => 'Roll out new versions in waves.';
+
+  @override
+  String get fleetPolicyChannel => 'Channel';
+
+  @override
+  String get fleetPolicyChannelsStable => 'Stable';
+
+  @override
+  String get fleetPolicyChannelsBeta => 'Beta (includes stable)';
+
+  @override
+  String get fleetPolicyTarget => 'Target';
+
+  @override
+  String get fleetPolicyTargetsLatest => 'Latest release';
+
+  @override
+  String get fleetPolicyTargetsPatch => 'Latest patch of the running minor';
+
+  @override
+  String get fleetPolicyTargetsPinned => 'Pinned version';
+
+  @override
+  String get fleetPolicyPinnedVersion => 'Pinned version';
+
+  @override
+  String get fleetPolicyPinnedError => 'Enter a version such as 0.4.0.';
+
+  @override
+  String get fleetPolicyWaves => 'Waves (%)';
+
+  @override
+  String get fleetPolicyWavesHelp =>
+      'Share of agents per wave, e.g. 10, 50, 100.';
+
+  @override
+  String get fleetPolicyWavesErrorsEmpty => 'Enter at least one wave.';
+
+  @override
+  String get fleetPolicyWavesErrorsInvalid =>
+      'Waves are whole percentages from 1 to 100 (at most 20).';
+
+  @override
+  String get fleetPolicyWavesErrorsOrder =>
+      'Each wave must be larger than the previous one.';
+
+  @override
+  String get fleetPolicyWavesErrorsLast => 'The last wave must be 100.';
+
+  @override
+  String get fleetPolicySoak => 'Wave soak time (minutes)';
+
+  @override
+  String get fleetPolicySoakHelp =>
+      'How long a wave runs before the next one may start.';
+
+  @override
+  String get fleetPolicySoakError => 'Enter minutes from 0 to 43200.';
+
+  @override
+  String get fleetPolicyHaltRate => 'Halt at failure rate (%)';
+
+  @override
+  String get fleetPolicyHaltRateHelp =>
+      'Stops the rollout when this share of attempted updates fails (evaluated after 3 attempts; before that, only when every attempt failed).';
+
+  @override
+  String get fleetPolicyHaltRateError => 'Enter a percentage from 0 to 100.';
+
+  @override
+  String get fleetPolicyWindows => 'Maintenance windows (UTC)';
+
+  @override
+  String get fleetPolicyWindowsHelp =>
+      'Updates start only inside a window. No window means any time.';
+
+  @override
+  String fleetPolicyWindowLabel(String n) {
+    return 'Window $n';
+  }
+
+  @override
+  String get fleetPolicyAddWindow => 'Add window';
+
+  @override
+  String fleetPolicyRemoveWindow(String n) {
+    return 'Remove window $n';
+  }
+
+  @override
+  String get fleetPolicyDays => 'Days';
+
+  @override
+  String get fleetPolicyEveryDay => 'No day selected: every day';
+
+  @override
+  String get fleetPolicyStart => 'Start';
+
+  @override
+  String get fleetPolicyEnd => 'End';
+
+  @override
+  String get fleetPolicyWeekdaysMon => 'Mon';
+
+  @override
+  String get fleetPolicyWeekdaysTue => 'Tue';
+
+  @override
+  String get fleetPolicyWeekdaysWed => 'Wed';
+
+  @override
+  String get fleetPolicyWeekdaysThu => 'Thu';
+
+  @override
+  String get fleetPolicyWeekdaysFri => 'Fri';
+
+  @override
+  String get fleetPolicyWeekdaysSat => 'Sat';
+
+  @override
+  String get fleetPolicyWeekdaysSun => 'Sun';
+
+  @override
+  String get fleetPolicyWindowErrorsClock => 'Use HH:MM (00:00–24:00).';
+
+  @override
+  String get fleetPolicyWindowErrorsEqual => 'Start and end must differ.';
+
+  @override
+  String get fleetPolicySave => 'Save policy';
+
+  @override
+  String get fleetPolicySaved => 'Policy saved';
+
+  @override
+  String get fleetPolicyReset => 'Discard changes';
+
+  @override
+  String get fleetPolicyDefault => 'Default policy (not saved yet)';
+
+  @override
+  String fleetPolicyUpdatedBy(String email) {
+    return 'Last changed by $email';
+  }
+
+  @override
+  String get fleetPolicyPhpTitle => 'PHP agent';
+
+  @override
+  String get fleetPolicyPhpDescription =>
+      'The infra agent installs, upgrades and removes the PHP agent on hosts that run PHP (PHP-FPM, Apache mod_php, CLI). Installations from packages or by hand are never changed.';
+
+  @override
+  String get fleetPolicyPhpMode => 'PHP agent mode';
+
+  @override
+  String get fleetPolicyPhpModesOff => 'Off';
+
+  @override
+  String get fleetPolicyPhpModesManual => 'Manual';
+
+  @override
+  String get fleetPolicyPhpModesAuto => 'Automatic';
+
+  @override
+  String get fleetPolicyPhpModeHelpOff =>
+      'Remove installations made by the fleet.';
+
+  @override
+  String get fleetPolicyPhpModeHelpManual => 'Only report PHP runtimes.';
+
+  @override
+  String get fleetPolicyPhpModeHelpAuto =>
+      'Install where a supported PHP runtime is found, in the waves above.';
+
+  @override
+  String get fleetPolicyPhpVersion => 'PHP agent version';
+
+  @override
+  String get fleetPolicyPhpVersionHelp =>
+      'agent = the version of each host\'s infra agent, or a version such as 0.9.1.';
+
+  @override
+  String get fleetPolicyPhpVersionError =>
+      'Enter agent or a version such as 0.9.1.';
+
+  @override
+  String get fleetPolicyPhpReload => 'After a change';
+
+  @override
+  String get fleetPolicyPhpReloadsNone =>
+      'No reload (PHP-FPM loads it at its next reload)';
+
+  @override
+  String get fleetPolicyPhpReloadsGraceful =>
+      'Reload PHP-FPM and Apache gracefully';
+
+  @override
+  String get fleetPolicyPhpExcludeBins => 'Excluded PHP binaries';
+
+  @override
+  String get fleetPolicyPhpExcludeBinsHelp =>
+      'One glob per line, e.g. /usr/bin/php7.4. These binaries are never enabled.';
+
+  @override
+  String get fleetPolicyPhpExcludeBinsError => 'At most 50 globs.';
+
+  @override
+  String get fleetPolicyJavaTitle => 'Java agent';
+
+  @override
+  String get fleetPolicyJavaDescription =>
+      'The infra agent keeps /opt/openlog/openlog-javaagent.jar current for applications started with -javaagent:/opt/openlog/openlog-javaagent.jar. Running applications keep their version until they are restarted; a jar copied there by hand is never changed.';
+
+  @override
+  String get fleetPolicyJavaMode => 'Java agent mode';
+
+  @override
+  String get fleetPolicyJavaModesOff => 'Off';
+
+  @override
+  String get fleetPolicyJavaModesManual => 'Manual';
+
+  @override
+  String get fleetPolicyJavaModesAuto => 'Automatic';
+
+  @override
+  String get fleetPolicyJavaModeHelpOff =>
+      'Remove the managed jar once no application uses it.';
+
+  @override
+  String get fleetPolicyJavaModeHelpManual => 'Only report JVMs.';
+
+  @override
+  String get fleetPolicyJavaModeHelpAuto =>
+      'Install and upgrade the jar, in the waves above.';
+
+  @override
+  String get fleetPolicyJavaVersion => 'Java agent version';
+
+  @override
+  String get fleetPolicyJavaVersionHelp =>
+      'agent = the version of each host\'s infra agent, or a version such as 0.9.1 (an older version rolls back).';
+
+  @override
+  String get fleetPolicyJavaVersionError =>
+      'Enter agent or a version such as 0.9.1.';
 
   @override
   String get fleetForbidden => 'Managing the fleet needs an admin.';
@@ -9667,6 +10795,15 @@ class LEn extends L {
   String get settingsUnsaved => 'You have changes that are not saved.';
 
   @override
+  String get unsavedLeaveTitle => 'Leave without saving?';
+
+  @override
+  String get unsavedLeaveBody => 'What you changed here is lost.';
+
+  @override
+  String get unsavedLeave => 'Leave';
+
+  @override
   String get findingSettingsTitle => 'Messages and deadlines';
 
   @override
@@ -10006,7 +11143,7 @@ class LEn extends L {
 
   @override
   String get securityScannerOff =>
-      'Scanning is switched off. What is scanned and when is chosen in the web console.';
+      'Scanning is switched off. Switch it on and add targets under Settings.';
 
   @override
   String get securityScannerNone =>
@@ -10074,7 +11211,7 @@ class LEn extends L {
 
   @override
   String get securityScannerNoTargets =>
-      'No targets yet. Add them in the web console.';
+      'No targets yet. Add them under Settings.';
 
   @override
   String get securityScannerUnproven => 'Domain not proven';
@@ -12249,6 +13386,278 @@ class LEn extends L {
   String get scannerStatusRemove => 'Remove';
 
   @override
+  String get scannerSettingsTitle => 'When scans run';
+
+  @override
+  String get scannerSettingsDescription =>
+      'One target is scanned at a time, inside this time window. A scan that the window or the limit ends counts as partial and closes no finding.';
+
+  @override
+  String get scannerSettingsEnabled => 'Scan the targets below';
+
+  @override
+  String get scannerSettingsStart => 'From';
+
+  @override
+  String get scannerSettingsEnd => 'Until';
+
+  @override
+  String get scannerSettingsNextDay => 'On the next day';
+
+  @override
+  String get scannerSettingsDays => 'Days on which the window starts';
+
+  @override
+  String get scannerSettingsTimezone => 'Time zone';
+
+  @override
+  String get scannerSettingsSaved => 'Saved.';
+
+  @override
+  String get scannerSettingsMaxMinutes => 'Longest scan (minutes)';
+
+  @override
+  String get scannerSettingsMinQod => 'Quality of detection (%)';
+
+  @override
+  String get scannerSettingsMinQodHint =>
+      'OpenVAS results below this are left out. 70 hides what was only guessed from a version number.';
+
+  @override
+  String get scannerSettingsSources => 'Scanner addresses';
+
+  @override
+  String get scannerSettingsSourcesHint =>
+      'The addresses your hosts see the scanner come from, at most 4. Its failed logins during a scan are then recorded with the scan and not reported.';
+
+  @override
+  String get scannerConsentTitle => 'What a scan does to a target';
+
+  @override
+  String get scannerConsentCommands =>
+      'Checks can run commands on the target. To prove a hole, a check uses it, for example to run the program id.';
+
+  @override
+  String get scannerConsentTraffic =>
+      'Checks send thousands of requests, many of which look like an attack, and connect to every port.';
+
+  @override
+  String get scannerConsentLoad =>
+      'A weak or old service can become slow, or stop. Checks that are meant to stop a service, and password guessing, are off.';
+
+  @override
+  String get scannerConsentLogs =>
+      'Logs and other security tools on the target will show the scan.';
+
+  @override
+  String get scannerConsentAgree =>
+      'I understand this and am allowed to have these systems scanned.';
+
+  @override
+  String scannerConsentGiven(String email) {
+    return 'Agreed by $email,';
+  }
+
+  @override
+  String get scannerProofIntro =>
+      'Prove that the domain is yours: publish the value in one of the two places, then check.';
+
+  @override
+  String get scannerProofDns => 'TXT record:';
+
+  @override
+  String get scannerProofWeb => 'Or a page with nothing else:';
+
+  @override
+  String get scannerProofValue => 'Value:';
+
+  @override
+  String get scannerProofCheck => 'Check proof';
+
+  @override
+  String get scannerTargetsTitle => 'Targets';
+
+  @override
+  String scannerTargetsDescription(String max) {
+    return 'Only what is listed here is scanned, at most $max targets. Each is checked again before every scan.';
+  }
+
+  @override
+  String get scannerTargetsEmpty => 'No targets yet.';
+
+  @override
+  String get scannerTargetsAdd => 'Add target';
+
+  @override
+  String get scannerTargetsTarget => 'Target';
+
+  @override
+  String get scannerTargetsKind => 'Kind';
+
+  @override
+  String get scannerTargetsScans => 'Scans';
+
+  @override
+  String get scannerTargetsEvery => 'Every';
+
+  @override
+  String scannerTargetsDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '$count day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scannerTargetsNext => 'due';
+
+  @override
+  String get scannerTargetsRequested => 'starts next';
+
+  @override
+  String get scannerTargetsSixHours => 'every 6 hours';
+
+  @override
+  String get scannerTargetsSixHoursDomain =>
+      'The records and certificates of the domain are read every 6 hours.';
+
+  @override
+  String get scannerTargetsNoEngine =>
+      'cannot start: no connected scanner can do this. See Scanners above; OpenVAS is installed separately.';
+
+  @override
+  String get scannerTargetsOff => 'Off';
+
+  @override
+  String get scannerTargetsRun => 'Scan now';
+
+  @override
+  String get scannerTargetsEnable => 'Switch on';
+
+  @override
+  String get scannerTargetsDisable => 'Switch off';
+
+  @override
+  String get scannerTargetsRemove => 'Remove';
+
+  @override
+  String scannerTargetsRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get scannerTargetsRemoveBody =>
+      'It is not scanned any more. Its findings stay.';
+
+  @override
+  String get scannerTargetsEdit => 'Edit';
+
+  @override
+  String get scannerTargetsEditTitle => 'Change target';
+
+  @override
+  String get scannerTargetsConfirmRemove => 'Confirm remove';
+
+  @override
+  String get scannerAddHost => 'Host and address';
+
+  @override
+  String get scannerAddHostHint =>
+      'Private addresses the host itself reported in the last 24 hours and no other host has.';
+
+  @override
+  String get scannerAddNoHosts =>
+      'No host has reported a private address of its own in the last 24 hours.';
+
+  @override
+  String get scannerAddChoose => 'Choose a host';
+
+  @override
+  String get scannerAddDomain => 'Domain';
+
+  @override
+  String get scannerAddDomainHint =>
+      'You prove it in the next step. Subdomains are targets of their own. The scanner asks crt.sh about its certificates.';
+
+  @override
+  String get scannerAddDomainExample => 'example.com';
+
+  @override
+  String get scannerAddImage => 'Image';
+
+  @override
+  String get scannerAddImageHint => 'Read from its registry without a login.';
+
+  @override
+  String get scannerAddImageExample => 'ghcr.io/acme/shop:1.4';
+
+  @override
+  String get scannerAddGithub => 'Account or repository';
+
+  @override
+  String get scannerAddGithubHint =>
+      'With the read-only token the scanner was given.';
+
+  @override
+  String get scannerAddGithubExample => 'acme or acme/shop';
+
+  @override
+  String get scannerAddNetwork => 'Network';
+
+  @override
+  String get scannerAddNetworkHint =>
+      'Looks for machines without an agent, and for no holes. A private network of at most /22 that one of your hosts is in.';
+
+  @override
+  String get scannerAddNetworkExample => '10.0.4.0/24';
+
+  @override
+  String scannerAddNetworkHosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hosts',
+      one: '$count host',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scannerAddDays => 'Scan every (days)';
+
+  @override
+  String get scannerAddIssuers => 'Expected certificate authorities';
+
+  @override
+  String get scannerAddIssuersHint =>
+      'Separated by commas. Certificates of others are then reported as high.';
+
+  @override
+  String get scannerAddDkim => 'DKIM selectors';
+
+  @override
+  String get scannerAddDkimHint =>
+      'Separated by commas. They have to exist; common ones are looked up anyway.';
+
+  @override
+  String get scannerKindsHost => 'Host';
+
+  @override
+  String get scannerKindsDomain => 'Domain';
+
+  @override
+  String get scannerKindsImage => 'Container image';
+
+  @override
+  String get scannerKindsGithub => 'GitHub account';
+
+  @override
+  String get scannerKindsNetwork => 'Private network';
+
+  @override
   String get checksIntro =>
       'Rules of your own about your own data: a query that a host runs on its database, or a watch over who uses a database. openlog never changes a database. What a query may read is decided in the configuration of the host and by the rights of its database account.';
 
@@ -12541,6 +13950,13 @@ class LEn extends L {
       'This change needs your password again. After that it works for 10 minutes, on this device and in this organization only.';
 
   @override
+  String get stepUpOnceTitle => 'Confirm this change';
+
+  @override
+  String get stepUpOnceBody =>
+      'It stays in force after today, so your password is asked for every time, also while sensitive changes are open. You get an e-mail about it if the server sends any.';
+
+  @override
   String get stepUpCodeHint =>
       'From your authenticator app, or a recovery code. A code works once.';
 
@@ -12624,7 +14040,7 @@ class LEn extends L {
 
   @override
   String scannerConnected(String name) {
-    return '$name is connected. Now switch scanning on and add targets in the web console.';
+    return '$name is connected. Now switch scanning on and add targets below.';
   }
 
   @override

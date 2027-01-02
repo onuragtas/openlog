@@ -130,6 +130,9 @@ const schemaTargets = <String>[
   'SecurityTimeline', // and what else happened around it
   'SecurityRuleList', // the log rules, and how far the logs were evaluated
   'SecurityScanner', // openlog-scanner: whether it is there and when it may run
+  'SecurityScanCandidates', // what can become a target
+  'TwoFactorSetup',
+  'RecoveryCodes',
   'SecurityScanJobList', // what it did last
   'SecurityCompliance',
   'SecurityExposure', // which controls something watches

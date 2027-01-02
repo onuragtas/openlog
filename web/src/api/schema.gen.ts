@@ -15021,6 +15021,12 @@ export interface components {
                 expires_at?: string;
             };
         };
+        TwoFactorSetup: {
+            /** @description Base32, to type into an app */
+            secret: string;
+            /** @description What the QR code says */
+            otpauth_uri: string;
+        };
         RecoveryCodes: {
             recovery_codes: string[];
         };
@@ -27323,12 +27329,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description Base32 */
-                        secret: string;
-                        /** @description What the QR code says */
-                        otpauth_uri: string;
-                    };
+                    "application/json": components["schemas"]["TwoFactorSetup"];
                 };
             };
             401: components["responses"]["Unauthenticated"];

@@ -233,6 +233,7 @@ does not prolong it. It ends by itself after ten minutes, and at once by signing
 | `security.review.manage` | ten minutes | The key goes in and never comes out. What is sent needs the same consent, with the whole text on the screen ([security-review.md](security-review.md)) |
 | `security.scanner.setup`, `security.scanner.manage` | ten minutes | A code works once, for 30 minutes, and gives a key that can only take scans. A target takes the same consent and proof of ownership as on the web ([scanner.md](scanner.md)), and a stranger's address is refused whoever asks |
 | `security.telegram.link` | ten minutes | Links only the caller's own account, which can then acknowledge findings |
+| `operator.console` | ten minutes | The operator console. Operators only, and what is done to an organization is in its audit log with a reason |
 | `operator.scanner_permission` | ten minutes | Letting an organization use the scanner or the installation's reviewer. Operators only, with a reason in the organization's audit log. Includes the list of organizations, to find the one it is about |
 | `invitations.manage`, `license_keys.manage`, `api_keys.revoke`, `browser_keys.manage`, `source_maps.manage` | ten minutes | Revoking only takes access away. A browser key is public: it is in every page that uses it |
 | `fleet.manage`, `updates.request` | ten minutes | Policies, holds and the key of a host can be changed back, and only signed releases are installed |

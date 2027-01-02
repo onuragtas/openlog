@@ -64,6 +64,8 @@ var stepUpOperations = []operation{
 	{"DELETE", "/api/v1/invitations/" + noID, nil},
 	{"DELETE", "/api/v1/sessions/" + noID, nil},
 	{"GET", "/api/v1/operator/orgs", nil},
+	{"GET", "/api/v1/operator/orgs/" + noID, nil},
+	{"POST", "/api/v1/operator/orgs/" + noID + "/suspend", map[string]any{"reason": "asked for it"}},
 	{"POST", "/api/v1/operator/orgs/" + noID + "/allow-scanner", map[string]any{"reason": "asked for it"}},
 	{"POST", "/api/v1/operator/orgs/" + noID + "/deny-scanner", map[string]any{"reason": "asked for it"}},
 	{"POST", "/api/v1/operator/orgs/" + noID + "/allow-reviewer", map[string]any{"reason": "asked for it"}},
@@ -83,12 +85,6 @@ var freshOperations = []operation{
 	{"POST", "/api/v1/auth/two-factor", map[string]any{}},
 	{"POST", "/api/v1/auth/two-factor/disable", map[string]any{}},
 	{"POST", "/api/v1/auth/two-factor/recovery-codes", map[string]any{}},
-}
-
-// browserOnly is a sample of what stays with the browser whatever the phone proved. TestStepUpOpensOnlyWhatIsListed has the whole matrix.
-var browserOnly = []operation{
-	{"POST", "/api/v1/operator/orgs/" + noID + "/suspend", map[string]any{"reason": "asked for it"}},
-	{"GET", "/api/v1/operator/orgs/" + noID, nil},
 }
 
 func errorCode(b []byte) string {
@@ -184,11 +180,6 @@ func TestStepUpOfADevice(t *testing.T) {
 		}
 		if rec := key.do(x.method, x.path, x.body); rec.Code != 403 || errorCode(rec.Body.Bytes()) != "permission_denied" {
 			t.Errorf("API key: %s %s: %d %s", x.method, x.path, rec.Code, rec.Body)
-		}
-	}
-	for _, x := range browserOnly {
-		if rec := phone.do(x.method, x.path, x.body); rec.Code != 403 || errorCode(rec.Body.Bytes()) != "permission_denied" {
-			t.Errorf("elevated, outside the list: %s %s: %d %s", x.method, x.path, rec.Code, rec.Body)
 		}
 	}
 	e.refused("another device", tablet)

@@ -49,6 +49,10 @@ class ApiException implements Exception {
 
   /// This device may do it after the person has proved themselves again.
   bool get needsStepUp => code == 'step_up_required';
+
+  /// The same, but for this one request, however recent the last proof is
+  /// (D-198): what it makes outlives the ten minutes of a step-up.
+  bool get needsConfirmation => code == 'confirmation_required';
   bool get isForbidden => status == 403;
 
   /// The server has no such endpoint, as opposed to no such record. The app
@@ -183,6 +187,18 @@ class OpenlogClient {
   /// The question being asked now, which every request in that time waits for.
   Future<bool>? _steppingUp;
 
+  /// The request that led to the question, as the server wants it named. It is
+  /// always sent along, so that one that needs a proof of its own after all is
+  /// not asked about twice.
+  String? _confirming;
+
+  /// What [stepUp] got for it. It works once.
+  String? _confirmation;
+
+  /// Whether the question is about that one request, rather than about the next
+  /// ten minutes.
+  bool confirmingOnce = false;
+
   void close() => _http.close();
 
   /// The window every ranged request carries, or null while nothing has
@@ -275,15 +291,22 @@ class OpenlogClient {
   );
 
   /// Proves again who holds this device, so that it may make sensitive changes
-  /// for a few minutes. Answers until when.
-  Future<StepUp> stepUp({required String password, String code = ''}) async =>
-      StepUp.fromJson(
-        await _send(
-          'POST',
-          '/api/v1/auth/device/elevation',
-          body: {'password': password, if (code.isNotEmpty) 'code': code},
-        ),
-      );
+  /// for a few minutes, and for the request that led to it. Answers until when.
+  Future<StepUp> stepUp({required String password, String code = ''}) async {
+    final state = StepUp.fromJson(
+      await _send(
+        'POST',
+        '/api/v1/auth/device/elevation',
+        body: {
+          'password': password,
+          if (code.isNotEmpty) 'code': code,
+          'request': ?_confirming,
+        },
+      ),
+    );
+    _confirmation = state.confirmation;
+    return state;
+  }
 
   Future<void> endStepUp() => _send('DELETE', '/api/v1/auth/device/elevation');
 
@@ -1562,10 +1585,14 @@ class OpenlogClient {
   /// The agents themselves, ordered by host name.
   Future<FleetHostPage> fleetHosts({
     String q = '',
+    String version = '',
+    String state = '',
     int limit = 100,
     String? cursor,
   }) async {
     final query = <String, String>{'limit': '$limit'};
+    if (version.isNotEmpty) query['version'] = version;
+    if (state.isNotEmpty) query['state'] = state;
     if (cursor != null && cursor.isNotEmpty) query['cursor'] = cursor;
     if (q.trim().isNotEmpty) query['q'] = q.trim();
     return FleetHostPage.fromJson(
@@ -1575,6 +1602,72 @@ class OpenlogClient {
       ),
     );
   }
+
+  /// Keeps one agent at its version ([version] null) or at another, whatever
+  /// the policy says.
+  Future<void> setFleetOverride(String hostId, {String? version}) => _send(
+    'PUT',
+    '/api/v1/fleet/hosts/${Uri.encodeComponent(hostId)}/override',
+    body: {'action': version == null ? 'hold' : 'pin', 'version': ?version},
+  );
+
+  Future<void> clearFleetOverride(String hostId) => _send(
+    'DELETE',
+    '/api/v1/fleet/hosts/${Uri.encodeComponent(hostId)}/override',
+  );
+
+  /// What one host does about the PHP agent, whatever the policy says.
+  Future<void> setFleetPhpMode(String hostId, String mode) => _send(
+    'PUT',
+    '/api/v1/fleet/hosts/${Uri.encodeComponent(hostId)}/php-agent',
+    body: {'mode': mode},
+  );
+
+  Future<void> clearFleetPhpMode(String hostId) => _send(
+    'DELETE',
+    '/api/v1/fleet/hosts/${Uri.encodeComponent(hostId)}/php-agent',
+  );
+
+  /// The same for the Java agent.
+  Future<void> setFleetJavaMode(String hostId, String mode) => _send(
+    'PUT',
+    '/api/v1/fleet/hosts/${Uri.encodeComponent(hostId)}/java-agent',
+    body: {'mode': mode},
+  );
+
+  Future<void> clearFleetJavaMode(String hostId) => _send(
+    'DELETE',
+    '/api/v1/fleet/hosts/${Uri.encodeComponent(hostId)}/java-agent',
+  );
+
+  Future<void> setHostIdentityMode(String mode) =>
+      _send('PUT', '/api/v1/host-identity', body: {'mode': mode});
+
+  /// Each of these names the key it is about: one that appeared meanwhile is
+  /// never approved by accident.
+  Future<void> approveHostKey(String hostId, String fingerprint) => _send(
+    'POST',
+    '/api/v1/host-identity/hosts/${Uri.encodeComponent(hostId)}/approve',
+    body: {'fingerprint': fingerprint},
+  );
+
+  Future<void> rejectHostKey(String hostId, String fingerprint) => _send(
+    'POST',
+    '/api/v1/host-identity/hosts/${Uri.encodeComponent(hostId)}/reject',
+    body: {'fingerprint': fingerprint},
+  );
+
+  Future<void> revokeHostKey(String hostId, String fingerprint) => _send(
+    'POST',
+    '/api/v1/host-identity/hosts/${Uri.encodeComponent(hostId)}/revoke',
+    body: {'fingerprint': fingerprint},
+  );
+
+  /// Forgets a host: the next key that signs for it is bound to it.
+  Future<void> forgetHostIdentity(String hostId) => _send(
+    'DELETE',
+    '/api/v1/host-identity/hosts/${Uri.encodeComponent(hostId)}',
+  );
 
   /// Whether the organization checks host signatures, and how many hosts are
   /// in which state. An older server answers 404.
@@ -3103,10 +3196,17 @@ class OpenlogClient {
       LicenseKeyPage.fromJson(await _send('GET', '/api/v1/license-keys'));
 
   /// Makes one. The generated value comes back once and never again.
-  Future<LicenseKeyCreated> createLicenseKey(String name) async =>
-      LicenseKeyCreated.fromJson(
-        await _send('POST', '/api/v1/license-keys', body: {'name': name}),
-      );
+  /// With [value] the key has that value, which is stored as a hash only.
+  Future<LicenseKeyCreated> createLicenseKey(
+    String name, {
+    String? value,
+  }) async => LicenseKeyCreated.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/license-keys',
+      body: {'name': name, 'key': ?value},
+    ),
+  );
 
   /// Revokes one. Ingest keeps accepting it for up to the auth cache TTL,
   /// which is the server's own behaviour and worth saying on screen.
@@ -3119,8 +3219,17 @@ class OpenlogClient {
   Future<ApiKeyCreated> createApiKey({
     required String name,
     required String role,
+    DateTime? expiresAt,
   }) async => ApiKeyCreated.fromJson(
-    await _send('POST', '/api/v1/api-keys', body: {'name': name, 'role': role}),
+    await _send(
+      'POST',
+      '/api/v1/api-keys',
+      body: {
+        'name': name,
+        'role': role,
+        'expires_at': ?expiresAt?.toUtc().toIso8601String(),
+      },
+    ),
   );
 
   /// Revokes one, effective immediately.
@@ -3135,24 +3244,16 @@ class OpenlogClient {
   /// Exactly one allowlist goes with the kind -- `origins` for a browser
   /// key, `app_ids` for a mobile one -- and sending the other, or neither,
   /// is a 400. The screen asks for the one that belongs to the choice.
-  Future<BrowserKeyCreated> createBrowserKey({
-    required String name,
-    required String serviceName,
-    required String kind,
-    required List<String> allowlist,
-    String environment = '',
-  }) async => BrowserKeyCreated.fromJson(
-    await _send(
-      'POST',
-      '/api/v1/browser-keys',
-      body: {
-        'name': name,
-        'service_name': serviceName,
-        if (environment.isNotEmpty) 'environment': environment,
-        'kind': kind,
-        if (kind == 'mobile') 'app_ids': allowlist else 'origins': allowlist,
-      },
-    ),
+  Future<BrowserKeyCreated> createBrowserKey(Map<String, Object?> key) async =>
+      BrowserKeyCreated.fromJson(
+        await _send('POST', '/api/v1/browser-keys', body: key),
+      );
+
+  /// Replaces what a key may do. Its value stays, so the page does not change.
+  Future<void> updateBrowserKey(String id, Map<String, Object?> key) => _send(
+    'PUT',
+    '/api/v1/browser-keys/${Uri.encodeComponent(id)}',
+    body: key,
   );
 
   Future<void> revokeBrowserKey(String id) =>
@@ -3583,7 +3684,7 @@ class OpenlogClient {
       SecurityScanPage.fromJson(await _send('GET', '/api/v1/security/scans'));
 
   /// openlog-scanner: whether the installation offers it, its settings and the
-  /// scanners that asked for work. What it scans is chosen on the web.
+  /// scanners that asked for work.
   Future<SecurityScanner> securityScanner() async =>
       SecurityScanner.fromJson(await _send('GET', '/api/v1/security/scanner'));
 
@@ -3591,6 +3692,45 @@ class OpenlogClient {
       SecurityScanTargetPage.fromJson(
         await _send('GET', '/api/v1/security/scanner/targets'),
       );
+
+  /// Whether and when scans run, and the consent to them.
+  Future<void> updateSecurityScanner(Map<String, Object?> settings) =>
+      _send('PUT', '/api/v1/security/scanner/settings', body: settings);
+
+  /// What can become a target.
+  Future<SecurityScanCandidates> securityScanCandidates() async =>
+      SecurityScanCandidates.fromJson(
+        await _send('GET', '/api/v1/security/scanner/candidates'),
+      );
+
+  Future<void> createSecurityScanTarget(Map<String, Object?> target) =>
+      _send('POST', '/api/v1/security/scanner/targets', body: target);
+
+  Future<void> updateSecurityScanTarget(
+    String id,
+    Map<String, Object?> target,
+  ) => _send(
+    'PUT',
+    '/api/v1/security/scanner/targets/${Uri.encodeComponent(id)}',
+    body: target,
+  );
+
+  Future<void> deleteSecurityScanTarget(String id) => _send(
+    'DELETE',
+    '/api/v1/security/scanner/targets/${Uri.encodeComponent(id)}',
+  );
+
+  /// Looks for the proof that a domain is the organization's.
+  Future<void> verifySecurityScanTarget(String id) => _send(
+    'POST',
+    '/api/v1/security/scanner/targets/${Uri.encodeComponent(id)}/verify',
+  );
+
+  /// Scans it at the next moment inside the time window.
+  Future<void> runSecurityScanTarget(String id) => _send(
+    'POST',
+    '/api/v1/security/scanner/targets/${Uri.encodeComponent(id)}/run',
+  );
 
   /// The last runs, newest first.
   Future<SecurityScanJobList> securityScanJobs({
@@ -4391,13 +4531,21 @@ class OpenlogClient {
     return [
       if (keys is List)
         for (final k in keys)
-          if (k is Map<String, Object?>) APIKey.fromJson(k).name,
+          if (k is Map<String, Object?>)
+            if (APIKey.fromJson(k) case final key)
+              '${key.name} (${key.prefix}…)',
     ];
   }
 
   /// Removes a member. Any member may remove themselves, which is leaving.
   Future<void> removeMember(String userId) =>
       _send('DELETE', '/api/v1/members/${Uri.encodeComponent(userId)}');
+
+  /// Removes the second factor of a member who lost it.
+  Future<void> resetMemberTwoFactor(String userId) => _send(
+    'DELETE',
+    '/api/v1/members/${Uri.encodeComponent(userId)}/two-factor',
+  );
 
   /// The invitations nobody has accepted yet.
   Future<InvitationPage> invitations({bool includeExpired = false}) async =>
@@ -4439,14 +4587,43 @@ class OpenlogClient {
 
   /// Changes the password. The server revokes the person's other sessions,
   /// which is why this screen says so before asking.
-  Future<void> changePassword({
-    required String currentPassword,
-    required String newPassword,
-  }) => _send(
+  ///
+  /// The current one is not sent along: the server asks for it, and for a
+  /// code, as the proof for this request (D-198).
+  Future<void> changePassword(String newPassword) => _send(
     'POST',
     '/api/v1/auth/password',
-    body: {'current_password': currentPassword, 'new_password': newPassword},
+    body: {'new_password': newPassword},
   );
+
+  /// Begins the setup of a second factor: its key, and the address that an
+  /// authenticator app takes it from. Both are in this answer only.
+  Future<TwoFactorSetup> startTwoFactor() async => TwoFactorSetup.fromJson(
+    await _send('POST', '/api/v1/auth/two-factor', body: const {}),
+  );
+
+  /// Turns it on with the first code of the app. Answers the recovery codes,
+  /// once.
+  Future<List<String>> confirmTwoFactor(String code) async =>
+      RecoveryCodes.fromJson(
+        await _send(
+          'POST',
+          '/api/v1/auth/two-factor/confirm',
+          body: {'code': code},
+        ),
+      ).recoveryCodes;
+
+  Future<void> disableTwoFactor() =>
+      _send('POST', '/api/v1/auth/two-factor/disable', body: const {});
+
+  /// New recovery codes; the old ones stop working.
+  Future<List<String>> renewRecoveryCodes() async => RecoveryCodes.fromJson(
+    await _send(
+      'POST',
+      '/api/v1/auth/two-factor/recovery-codes',
+      body: const {},
+    ),
+  ).recoveryCodes;
 
   /// Sets the language the server writes in: alert e-mails, generated rule
   /// names. Not the app's own language, which follows the phone.
@@ -4475,20 +4652,66 @@ class OpenlogClient {
     Map<String, Object?>? body,
     List<int>? bytes,
   }) async {
-    try {
-      return await _sendOnce(method, path, body: body, bytes: bytes);
-    } on ApiException catch (e) {
-      final ask = onStepUp;
-      if (!e.needsStepUp || ask == null) rethrow;
-      // Several requests can run into it at once; the person is asked once.
-      final asking = _steppingUp ??= ask().whenComplete(
-        () => _steppingUp = null,
-      );
-      if (!await asking) {
-        throw ApiException(403, code: 'step_up_cancelled', message: e.message);
+    final request = '$method ${path.split('?').first}';
+    String? confirmation;
+    String? asked;
+    while (true) {
+      try {
+        return await _sendOnce(
+          method,
+          path,
+          body: body,
+          bytes: bytes,
+          confirmation: confirmation,
+        );
+      } on ApiException catch (e) {
+        if (onStepUp == null || !(e.needsStepUp || e.needsConfirmation)) {
+          rethrow;
+        }
+        // Once, unless the answer went to another request that waited for the
+        // same question, and this one needs its own.
+        if (confirmation != null || asked == e.code) rethrow;
+        asked = e.code;
+        final (given, mine) = await _steppingUpFor(
+          request,
+          once: e.needsConfirmation,
+        );
+        if (!given) {
+          throw ApiException(
+            403,
+            code: 'step_up_cancelled',
+            message: e.message,
+          );
+        }
+        confirmation = mine;
       }
-      return _sendOnce(method, path, body: body, bytes: bytes);
     }
+  }
+
+  /// Asks the person to prove themselves, and answers whether they did and what
+  /// [request] carries to show it. Several requests can run into it at once:
+  /// they share one question, unless one needs a proof of its own ([once]).
+  Future<(bool, String?)> _steppingUpFor(
+    String request, {
+    required bool once,
+  }) async {
+    while (_steppingUp != null) {
+      final given = await _steppingUp!;
+      if (!once || !given) return (given, null);
+    }
+    final ask = onStepUp;
+    if (ask == null) return (false, null);
+    _confirming = request;
+    confirmingOnce = once;
+    _confirmation = null;
+    final given = await (_steppingUp = ask().whenComplete(() {
+      _steppingUp = null;
+      _confirming = null;
+      confirmingOnce = false;
+    }));
+    final mine = _confirmation;
+    _confirmation = null;
+    return (given, mine);
   }
 
   Future<Object?> _sendOnce(
@@ -4496,9 +4719,13 @@ class OpenlogClient {
     String path, {
     Map<String, Object?>? body,
     List<int>? bytes,
+    String? confirmation,
   }) async {
     final request = http.Request(method, _uri(path))
       ..headers.addAll(_headers(json: body != null));
+    if (confirmation != null) {
+      request.headers['x-openlog-confirmation'] = confirmation;
+    }
     if (body != null) request.body = jsonEncode(body);
     if (bytes != null) {
       request.headers['content-type'] = 'application/octet-stream';

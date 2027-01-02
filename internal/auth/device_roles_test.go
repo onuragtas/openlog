@@ -75,7 +75,7 @@ func TestStepUpOpensOnlyWhatIsListed(t *testing.T) {
 	elevated := []Action{ActBlockAddress, ActLinkTelegram, ActManageChecks, ActManageReviews, ActOperateScannerPermission, ActSetUpScanner,
 		ActManageScanner, ActManageInvitations, ActManageLicenseKeys, ActManageBrowserKeys, ActManageSourceMaps, ActRevokeAPIKey, ActRevokeAnyAPIKey,
 		ActManageFleet, ActRequestUpdate, ActManageQueryLimits, ActManageDiskSpace, ActManageSupportAccess, ActReadOrgExports, ActManageSSO,
-		ActManageOwnAccount}
+		ActManageOwnAccount, ActOperate}
 	fresh := []Action{ActManageMembers, ActSendInvitation, ActCreateLicenseKey, ActCreateAPIKey, ActCreateWritingAPIKey, ActDeleteOrganization,
 		ActChangeSSO, ActEnforceSSO, ActCreateSCIMToken, ActProtectOwnAccount, ActDeleteOwnAccount}
 	asItIs := []Action{ActListInvitations, ActReadSSO, ActUseOwnAccount, ActConfirmTwoFactor}

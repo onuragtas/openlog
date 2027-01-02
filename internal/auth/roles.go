@@ -198,6 +198,8 @@ const (
 	// ActOperateScannerPermission is allowing an organization to use the scanner (operator.go, D-171) or the installation's reviewer (D-184). Who is an operator is not a role; the
 	// handler looks that up. This only says what kind of caller may.
 	ActOperateScannerPermission Action = "operator.scanner_permission"
+	// ActOperate is the operator console: organizations, support sessions, flags (operator.go, D-105). Likewise only what kind of caller may.
+	ActOperate Action = "operator.console"
 
 	// ActManageOwnAccount is everything a principal does to its own account rather than to an
 	// organization: sign out, change the password or language, list and revoke sessions, export
@@ -333,6 +335,7 @@ var matrix = map[Action]Permission{
 	ActDeleteOwnAccount:    {UserOnly: true, StepUp: true, Fresh: true},
 
 	ActOperateScannerPermission: {UserOnly: true, StepUp: true},
+	ActOperate:                  {UserOnly: true, StepUp: true},
 }
 
 // Can reports whether role r may perform a, by role rank alone. Unknown actions

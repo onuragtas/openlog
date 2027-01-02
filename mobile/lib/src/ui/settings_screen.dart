@@ -22,6 +22,7 @@ import '../usage.dart';
 import '../status.dart';
 import '../version.dart';
 import 'failure_text.dart';
+import 'form_parts.dart';
 import 'list_scaffold.dart';
 import 'audit_tab.dart';
 import 'keys_tabs.dart';
@@ -35,6 +36,7 @@ import 'storage_tab.dart';
 import 'usage_tab.dart';
 import 'status_tab.dart';
 import 'step_up_sheet.dart';
+import 'two_factor_card.dart';
 import 'version_tab.dart';
 import 'severity.dart';
 import 'theme.dart';
@@ -682,7 +684,8 @@ class _SessionRow extends StatelessWidget {
   }
 }
 
-/// The Güvenlik tab: the password, and where this account is signed in.
+/// The Güvenlik tab: the password, the second factor, and where this account
+/// is signed in.
 ///
 /// The two belong together because changing the password ends the other
 /// sessions -- the list underneath is what that sentence is about.
@@ -703,13 +706,13 @@ class SecurityTab extends StatefulWidget {
 }
 
 class _SecurityTabState extends State<SecurityTab> {
-  final _current = TextEditingController();
   final _next = TextEditingController();
+  final _again = TextEditingController();
 
   @override
   void dispose() {
-    _current.dispose();
     _next.dispose();
+    _again.dispose();
     super.dispose();
   }
 
@@ -720,12 +723,15 @@ class _SecurityTabState extends State<SecurityTab> {
     final a = widget.account;
     final minLength = widget.session.authConfig?.passwordMinLength ?? 8;
     final tooShort = _next.text.isNotEmpty && _next.text.length < minLength;
+    final differs = _again.text.isNotEmpty && _again.text != _next.text;
+    final can = canStepUp(widget.session);
 
     return ListenableBuilder(
       listenable: a,
       builder: (context, _) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          StepUpNote(session: widget.session),
           StepUpStatus(session: widget.session),
           Card(
             child: Padding(
@@ -744,32 +750,25 @@ class _SecurityTabState extends State<SecurityTab> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  TextField(
-                    key: const Key('password-current'),
-                    controller: _current,
-                    obscureText: true,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      labelText: l.securityCurrentPassword,
-                      border: const OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
+                  SecretField(
                     key: const Key('password-new'),
                     controller: _next,
-                    obscureText: true,
+                    label: l.securityNewPassword,
+                    helper: l.securityMinLength(minLength),
+                    error: tooShort ? l.securityMinLength(minLength) : null,
+                    autofillHint: AutofillHints.newPassword,
+                    enabled: can,
                     onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      labelText: l.securityNewPassword,
-                      helperText: l.securityMinLength(minLength),
-                      errorText: tooShort
-                          ? l.securityMinLength(minLength)
-                          : null,
-                      border: const OutlineInputBorder(),
-                      isDense: true,
-                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SecretField(
+                    key: const Key('password-again'),
+                    controller: _again,
+                    label: l.securityConfirmPassword,
+                    error: differs ? l.securityMismatch : null,
+                    autofillHint: AutofillHints.newPassword,
+                    enabled: can,
+                    onChanged: (_) => setState(() {}),
                   ),
                   FailureBanner(
                     failure: a.failure,
@@ -792,18 +791,17 @@ class _SecurityTabState extends State<SecurityTab> {
                     child: FilledButton(
                       key: const Key('password-save'),
                       onPressed:
-                          a.busy ||
-                              _current.text.isEmpty ||
-                              _next.text.length < minLength
+                          !can ||
+                              a.busy ||
+                              _next.text.length < minLength ||
+                              _again.text != _next.text
                           ? null
                           : () async {
-                              final ok = await a.changePassword(
-                                currentPassword: _current.text,
-                                newPassword: _next.text,
-                              );
-                              if (ok) {
-                                _current.clear();
+                              if (await a.changePassword(_next.text)) {
                                 _next.clear();
+                                _again.clear();
+                                // It also ended what was open on this device.
+                                await widget.session.reloadMe();
                                 // The other sessions are gone, so the list
                                 // below is now wrong until it is reloaded.
                                 await widget.sessions.refresh();
@@ -816,6 +814,11 @@ class _SecurityTabState extends State<SecurityTab> {
                 ],
               ),
             ),
+          ),
+          const SizedBox(height: 12),
+          ListenableBuilder(
+            listenable: widget.session,
+            builder: (context, _) => TwoFactorCard(session: widget.session),
           ),
           const SizedBox(height: 12),
           ListenableBuilder(

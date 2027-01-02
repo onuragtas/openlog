@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'api/client.dart';
 import 'api/schema.g.dart';
 import 'session.dart';
+import 'step_up.dart';
 
 class AccountController extends ChangeNotifier {
   AccountController(this.client, {this.onMe});
@@ -26,37 +27,19 @@ class AccountController extends ChangeNotifier {
   /// say the part that is not obvious: the other sessions are gone.
   bool passwordChanged = false;
 
-  Future<bool> changePassword({
-    required String currentPassword,
-    required String newPassword,
-  }) async {
+  /// The server asks for the current one, and for a code, in the question that
+  /// the client puts before every change like this.
+  Future<bool> changePassword(String newPassword) async {
     busy = true;
     failure = null;
     passwordChanged = false;
     notifyListeners();
-    try {
-      await client.changePassword(
-        currentPassword: currentPassword,
-        newPassword: newPassword,
-      );
-      passwordChanged = true;
-      return true;
-    } on ApiUnreachable {
-      failure = const SessionFailure('unreachable', '');
-      return false;
-    } on ApiException catch (e) {
-      failure = switch (e.status) {
-        // The current password was wrong, which is the usual reason and
-        // worth its own sentence rather than the server's.
-        401 || 403 => const SessionFailure('badCredentials', ''),
-        429 => const SessionFailure('rateLimited', ''),
-        _ => SessionFailure('unexpected', e.message),
-      };
-      return false;
-    } finally {
-      busy = false;
-      notifyListeners();
-    }
+    final (_, failed) = await attempt(() => client.changePassword(newPassword));
+    failure = failed;
+    passwordChanged = failed == null;
+    busy = false;
+    notifyListeners();
+    return passwordChanged;
   }
 
   Future<void> setLanguage(String language) async {

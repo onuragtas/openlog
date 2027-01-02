@@ -229,6 +229,7 @@ kullanmak süresini uzatmaz. On dakika sonra kendiliğinden, çıkış yapınca,
 | `security.review.manage` | on dakikalık | Anahtar girer, bir daha çıkmaz. Gönderilenler aynı onayı ister ve metnin tamamı ekrandadır ([security-review.md](/tr/contracts/security-review)) |
 | `security.scanner.setup`, `security.scanner.manage` | on dakikalık | Kod bir kez ve 30 dakika çalışır, yalnızca tarama alabilen bir anahtar verir. Hedef, web'deki onayı ve sahiplik kanıtını ister ([scanner.md](/tr/contracts/scanner)); yabancı bir adres kim isterse istesin reddedilir |
 | `security.telegram.link` | on dakikalık | Yalnız kişinin kendi hesabını bağlar; o hesap da bulgu üstlenebilir |
+| `operator.console` | on dakikalık | Operatör konsolu. Yalnız operatörler; bir organizasyona yapılanlar gerekçesiyle o organizasyonun denetim kaydındadır |
 | `operator.scanner_permission` | on dakikalık | Bir organizasyonun scanner'ı ya da kurulumun inceleyicisini kullanmasına izin vermek. Yalnız operatörler, organizasyonun denetim kaydına yazılan bir gerekçeyle. Organizasyonu bulmak için organizasyon listesini de kapsar |
 | `invitations.manage`, `license_keys.manage`, `api_keys.revoke`, `browser_keys.manage`, `source_maps.manage` | on dakikalık | İptal etmek yalnız erişimi alır. Tarayıcı anahtarı zaten açıktır: onu kullanan her sayfada yazar |
 | `fleet.manage`, `updates.request` | on dakikalık | Politikalar, bekletmeler ve bir sunucunun anahtarı geri alınabilir; yalnız imzalı sürümler kurulur |

@@ -14519,6 +14519,163 @@ class SecurityScannerScannersItem {
   final List<SecurityScanEngine> engines;
 }
 
+/// `SecurityScanCandidates` of the openlog API contract.
+class SecurityScanCandidates {
+  const SecurityScanCandidates({
+    required this.hosts,
+    required this.images,
+    this.networks,
+  });
+
+  factory SecurityScanCandidates.fromJson(
+    Object? json, [
+    String path = 'SecurityScanCandidates',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanCandidates(
+      hosts: _req(
+        m,
+        'hosts',
+        path,
+        (v, p) => _list<SecurityScanCandidatesHostsItem>(
+          v,
+          p,
+          (v, p) => SecurityScanCandidatesHostsItem.fromJson(v, p),
+        ),
+      ),
+      images: _req(m, 'images', path, (v, p) => _list<String>(v, p, _str)),
+      networks: _opt(
+        m,
+        'networks',
+        path,
+        (v, p) => _list<SecurityScanCandidatesNetworksItem>(
+          v,
+          p,
+          (v, p) => SecurityScanCandidatesNetworksItem.fromJson(v, p),
+        ),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'hosts': [for (final e in hosts) e.toJson()],
+    'images': images,
+    if (networks != null) 'networks': [for (final e in networks!) e.toJson()],
+  };
+
+  final List<SecurityScanCandidatesHostsItem> hosts;
+  final List<String> images;
+  final List<SecurityScanCandidatesNetworksItem>? networks;
+}
+
+/// `SecurityScanCandidatesHostsItem` of the openlog API contract.
+class SecurityScanCandidatesHostsItem {
+  const SecurityScanCandidatesHostsItem({
+    required this.hostId,
+    required this.hostName,
+    required this.addresses,
+  });
+
+  factory SecurityScanCandidatesHostsItem.fromJson(
+    Object? json, [
+    String path = 'SecurityScanCandidatesHostsItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanCandidatesHostsItem(
+      hostId: _req(m, 'host_id', path, _str),
+      hostName: _req(m, 'host_name', path, _str),
+      addresses: _req(
+        m,
+        'addresses',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'host_id': hostId,
+    'host_name': hostName,
+    'addresses': addresses,
+  };
+
+  final String hostId;
+  final String hostName;
+  final List<String> addresses;
+}
+
+/// `SecurityScanCandidatesNetworksItem` of the openlog API contract.
+class SecurityScanCandidatesNetworksItem {
+  const SecurityScanCandidatesNetworksItem({
+    required this.network,
+    required this.hosts,
+  });
+
+  factory SecurityScanCandidatesNetworksItem.fromJson(
+    Object? json, [
+    String path = 'SecurityScanCandidatesNetworksItem',
+  ]) {
+    final m = _obj(json, path);
+    return SecurityScanCandidatesNetworksItem(
+      network: _req(m, 'network', path, _str),
+      hosts: _req(m, 'hosts', path, _int),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'network': network, 'hosts': hosts};
+
+  final String network;
+  final int hosts;
+}
+
+/// `TwoFactorSetup` of the openlog API contract.
+class TwoFactorSetup {
+  const TwoFactorSetup({required this.secret, required this.otpauthUri});
+
+  factory TwoFactorSetup.fromJson(
+    Object? json, [
+    String path = 'TwoFactorSetup',
+  ]) {
+    final m = _obj(json, path);
+    return TwoFactorSetup(
+      secret: _req(m, 'secret', path, _str),
+      otpauthUri: _req(m, 'otpauth_uri', path, _str),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'secret': secret,
+    'otpauth_uri': otpauthUri,
+  };
+
+  final String secret;
+  final String otpauthUri;
+}
+
+/// `RecoveryCodes` of the openlog API contract.
+class RecoveryCodes {
+  const RecoveryCodes({required this.recoveryCodes});
+
+  factory RecoveryCodes.fromJson(
+    Object? json, [
+    String path = 'RecoveryCodes',
+  ]) {
+    final m = _obj(json, path);
+    return RecoveryCodes(
+      recoveryCodes: _req(
+        m,
+        'recovery_codes',
+        path,
+        (v, p) => _list<String>(v, p, _str),
+      ),
+    );
+  }
+
+  Map<String, Object?> toJson() => {'recovery_codes': recoveryCodes};
+
+  final List<String> recoveryCodes;
+}
+
 /// `SecurityScanJobList` of the openlog API contract.
 class SecurityScanJobList {
   const SecurityScanJobList({

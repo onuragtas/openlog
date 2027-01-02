@@ -54,8 +54,11 @@ func (s *Server) saasGate(r *http.Request, p *auth.Principal) (*auth.Principal, 
 	path := r.URL.Path
 	if id := strings.TrimSpace(r.Header.Get(HeaderSupportSession)); id != "" && !strings.HasPrefix(path, "/api/v1/operator/") &&
 		!(unsafe(r.Method) && strings.HasPrefix(path, "/api/v1/auth/")) {
-		if !isUser(p) || !s.isSuperadmin(p) {
+		if !s.operatorAddress(p) {
 			return p, r, &apiError{http.StatusForbidden, "permission_denied", "support sessions are for openlog operators only"}
+		}
+		if ae := authorize(p, auth.ActOperate); ae != nil {
+			return p, r, ae
 		}
 		ss, err := s.saas.d.Store.ResolveSupportSession(r.Context(), id, p.UserID, p.SessionID, s.now())
 		if errors.Is(err, operator.ErrNotFound) || errors.Is(err, operator.ErrNoAccess) {
